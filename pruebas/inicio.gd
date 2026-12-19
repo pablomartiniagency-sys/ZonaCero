@@ -1,0 +1,53 @@
+extends SceneTree
+
+var fallos := 0
+var carpeta := ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir().path_join("capturas")
+var fotos := "--capturas" in OS.get_cmdline_user_args()
+
+func _initialize() -> void:
+	call_deferred("_probar")
+
+func comprobar(valido: bool, mensaje: String) -> void:
+	if not valido:
+		push_error(mensaje)
+		fallos += 1
+
+func _capturar(nombre: String) -> void:
+	if not fotos:
+		return
+	await RenderingServer.frame_post_draw
+	var ruta := carpeta.path_join("%s-%d.png" % [nombre, root.size.x])
+	var error := root.get_texture().get_image().save_png(ruta)
+	comprobar(error == OK, "Falló la captura " + ruta)
+
+func _probar() -> void:
+	if fotos:
+		DirAccess.make_dir_recursive_absolute(carpeta)
+	var ruta: String = ProjectSettings.get_setting("application/run/main_scene")
+	var escena := load(ruta) as PackedScene
+	if escena == null:
+		quit(1)
+		return
+	var menu = escena.instantiate()
+	root.add_child(menu)
+	await process_frame
+	comprobar(menu.is_node_ready(), "Fallo de inicio")
+	comprobar(menu.visita.has_focus(), "La visita debe poder abrirse por teclado")
+	comprobar(menu.get_node("Pinar").material.get_shader_parameter("aldeas") is Texture2D, "Paisaje ausente")
+	await _capturar("Portada")
+	menu.visita.pressed.emit()
+	await create_timer(.85).timeout
+	comprobar(menu.explorando and menu.transicion == 1., "Entrada en El Pinar")
+	var tecla := InputEventKey.new()
+	tecla.pressed = true
+	tecla.keycode = KEY_RIGHT
+	menu.destino = .25
+	menu._input(tecla)
+	comprobar(is_equal_approx(menu.destino, .47), "Desplazamiento")
+	await _capturar("Pinar")
+	tecla.keycode = KEY_ESCAPE
+	menu._input(tecla)
+	await create_timer(.85).timeout
+	comprobar(not menu.explorando and menu.transicion == 0., "Regreso al menú")
+	print("Prueba de inicio · ", fallos, " fallos")
+	quit(0 if fallos == 0 else 1)

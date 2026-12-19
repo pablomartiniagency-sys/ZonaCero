@@ -1,0 +1,30 @@
+; Zona Cero · Proyecto de producción
+config_version=5
+
+[application]
+
+config/name="Zona Cero"
+config/version="0.1.0-dev"
+run/main_scene="res://inicio/inicio.tscn"
+config/features=PackedStringArray("4.8", "Mobile")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="ZonaCero/Produccion"
+boot_splash/bg_color=Color(0.035, 0.06, 0.09, 1)
+config/icon="res://inicio/insignia.svg"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+rendering_device/driver.windows="vulkan"
+textures/default_filters/use_nearest_mipmap_filter=false
+environment/defaults/default_clear_color=Color(0.035, 0.06, 0.09, 1)

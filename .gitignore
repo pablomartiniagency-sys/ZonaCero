@@ -1,0 +1,11 @@
+# El editor y los datos de importación se pueden regenerar.
+/motor/
+/juego/.godot/
+/juego/export_credentials.cfg
+/exportaciones/
+/respaldo/
+/capturas/
+*.tmp
+*.log
+Thumbs.db
+.DS_Store

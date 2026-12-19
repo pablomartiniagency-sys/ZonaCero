@@ -1,0 +1,42 @@
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D aldeas : source_color, filter_nearest, repeat_disable;
+uniform float vista = 0.0;
+uniform float reloj = 0.0;
+uniform float centro = 0.5;
+float grano(vec2 p) {
+	return fract(52.982 * fract(dot(p, vec2(.06711, .005837))));
+}
+void fragment() {
+	vec2 px = floor(UV * vec2(1600.,900.));
+	float avance = vista * .32;
+	float x = .04 + .92 * (UV.x * (1.-avance) + avance * centro);
+	float y = UV.y * (1.-avance) + avance * .525;
+	float altura = 660.;
+	float t = y * 900. / altura;
+	// Reservar más cielo para el título y mantener las proporciones de la aldea.
+	float fila = 245. * t + 160. * max(0., t-.4);
+	vec2 sample_px = vec2(x * 1536., fila);
+	vec3 base = texture(aldeas, vec2(sample_px.x,clamp(sample_px.y,1.,340.))/vec2(1536.,1024.)).rgb;
+	vec3 sol = vec3(1.,.51,.19);
+	float cielo = 1.-smoothstep(0.,.61,y);
+	float distancia = length(vec2((x-.125)*1.78,y-.255));
+	float luz = exp(-distancia*6.);
+	vec3 color = base * vec3(.99,.88,.86) + vec3(.015,.028,.055);
+	color = mix(color,color*vec3(.31,.44,.7)+vec3(.017,.041,.09),cielo*.84);
+	color += sol*luz*.58 + luz*luz*vec3(.53,.44,.18);
+	float contraste = (1.-vista)*exp(-length((UV-vec2(.5,.30))*vec2(4.,6.)));
+	color *= 1.-.77*contraste;
+	float suelo = smoothstep(altura-22.,altura+10.,y*900.+grano(floor(px/5.))*9.);
+	vec2 cell = floor(vec2(x*800.,y*450.));
+	float tierra = grano(cell)*.21+grano(floor(cell/vec2(7.,2.)))*.5+grano(floor(cell/vec2(29.,5.)))*.34;
+	vec3 camino = vec3(.055,.078,.115)+vec3(.19,.132,.066)*tierra;
+	camino += sol*exp(-abs(x-.17)*5.)*tierra*.42;
+	color = mix(color,camino,suelo);
+	color *= 1.-.39*pow(abs(UV.x-.5)*2.,3.);
+	color = mix(color,vec3(.026,.05,.083),(.92-vista*.44)*smoothstep(.59,.97,UV.y));
+	color *= .74+.26*smoothstep(0.,.15,UV.y);
+	float faro = exp(-length(vec2((x-.341)*1.77,y-.477))*85.);
+	color += sol*faro*(.64+.07*sin(reloj*3.));
+	COLOR = vec4(color,1.);
+}
