@@ -1,13 +1,18 @@
 {
   "version": 1,
   "unidades": {
-    "voluntario": {"vida": 25, "arma": "pistola"},
+    "voluntario": {"vida": 25, "arma": "pistola", "coste": 25},
     "caminante": {"vida": 11, "avance": 2, "golpe": 2, "intervalo": 60, "monedas": 1}
   },
   "armas": {
     "pistola": {"dano": 6, "intervalo": 41, "avance": 46}
   },
   "oleadas": {
+    "apertura_pinar": {
+      "defensor": "voluntario", "enemigo": "caminante", "saldo": 75, "reclutar": true,
+      "cantidad": 9, "distancia": 980, "variacion": 125,
+      "primer_paso": 1, "intervalo": 48
+    },
     "ensayo_pinar": {
       "defensor": "voluntario", "enemigo": "caminante", "saldo": 50,
       "cantidad": 9, "distancia": 980, "variacion": 125,

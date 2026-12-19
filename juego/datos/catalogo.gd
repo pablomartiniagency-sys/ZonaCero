@@ -39,6 +39,8 @@ static func resolver(datos: Variant, id: String) -> Dictionary:
 	var enemigo := _ficha(datos.unidades, ola.get("enemigo"))
 	if not _enteros(aliado, ["vida"]) or not _enteros(enemigo, ["vida", "avance", "golpe", "intervalo", "monedas"]):
 		return {"error": "Unidades inválidas en " + id}
+	if not ola.get("reclutar", false) is bool or (ola.get("reclutar", false) and not _enteros(aliado, ["coste"])):
+		return {"error": "Reclutamiento inválido en " + id}
 	var arma := _ficha(datos.armas, aliado.get("arma"))
 	if not _enteros(arma, ["dano", "intervalo", "avance"]):
 		return {"error": "Arma inválida en " + id}

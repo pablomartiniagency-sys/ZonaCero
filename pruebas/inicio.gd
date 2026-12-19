@@ -32,7 +32,7 @@ func _probar() -> void:
 	root.add_child(menu)
 	await process_frame
 	comprobar(menu.is_node_ready(), "Fallo de inicio")
-	comprobar(menu.visita.has_focus(), "La visita debe poder abrirse por teclado")
+	comprobar(menu.get_node("Jugar").has_focus(), "Jugar debe abrirse por teclado")
 	comprobar(menu.get_node("Pinar").material.get_shader_parameter("aldeas") is Texture2D, "Paisaje ausente")
 	await _capturar("Portada")
 	menu.visita.pressed.emit()
@@ -66,6 +66,25 @@ func _probar() -> void:
 	_pulsar(KEY_ESCAPE)
 	await process_frame
 	comprobar(menu.ensayo == null and menu.get_node("Ensayo").has_focus(), "Volver al menú con Esc")
+	menu.get_node("Jugar").grab_focus()
+	_pulsar(KEY_ENTER)
+	var frente = menu.ensayo
+	if not frente or not frente.has_node("Carta"):
+		push_error("No se abrió Jugar con Intro")
+		quit(1)
+		return
+	comprobar(frente.reloj.partida.preparando(), "Intro abre sin gastar")
+	_pulsar(KEY_ENTER)
+	comprobar(frente.reloj.partida.resumen().monedas == 50 and frente.get_node("Carta").disabled, "Reclutar con Intro")
+	_pulsar(KEY_SPACE)
+	comprobar(frente.reloj.pausado, "Pausar la defensa")
+	_pulsar(KEY_R)
+	comprobar(frente.reloj.partida.preparando() and frente.get_node("Carta").has_focus(), "Reiniciar en pausa")
+	_pulsar(KEY_SPACE)
+	comprobar(frente.reloj.partida.resumen().monedas == 50, "Reclutar con Espacio")
+	_pulsar(KEY_ESCAPE)
+	await process_frame
+	comprobar(menu.ensayo == null and menu.get_node("Jugar").has_focus(), "Regreso desde la defensa")
 	print("Prueba de inicio · ", fallos, " fallos")
 	quit(0 if fallos == 0 else 1)
 

@@ -26,8 +26,16 @@ Con la semilla 19026, un Voluntario ya presente y 50 monedas, el ensayo termina 
 
 Sin gráficos se compararon los 55 eventos en orden a 30, 60, 120 y 144 FPS y con intervalos irregulares. También se probaron el cambio de semilla, la pausa, la derrota, el cruce de proyectiles, el cierre único, la modificación de copias y el rechazo de datos inválidos. En la escena se verificaron los controles de teclado, los botones y las vistas de 1280 × 720 y 800 × 450. Los comandos están en [README.md](README.md).
 
+## 19 de diciembre de 2026 · A03
+
+**Jugar** abre [la defensa de El Pinar](juego/partida/defensa.tscn) en preparación. El jugador puede leer la única carta visible sin que avance la oleada. La simulación valida la fase y el saldo, cobra las 25 monedas del catálogo una vez, ocupa el puesto y habilita el fuego en el siguiente paso. Un doble clic o un intento con fondos insuficientes no vuelven a descontar monedas. El reloj ignora el tiempo de espera. F2 conserva el ensayo reproducible de A02.
+
+La [carta inferior](juego/partida/carta.gd) es un solo botón con retrato, arma, vida, daño y precio. La ficha pasa del ámbar al verde, muestra una marca y el texto «En posición» tras el despliegue. El saldo indica brevemente cada variación. El retrato procede de la primera celda de una copia local del atlas original `assets/equipo.png`. El banderín y los sacos sitúan al defensor y por ahora solo son decorativos.
+
+Se comprobó la compra mediante ratón, doble clic, retrato, Intro y Espacio. También se probaron el reinicio, la pausa, el regreso y las vistas de 800 × 450, 1280 × 720 y 1600 × 900. Sin gráficos se verificaron los fondos insuficientes, el coste inválido, una espera de una hora simulada y la igualdad de los 55 eventos de combate con A02 a 30, 60, 120 y 144 FPS tras la compra. El saldo pasa de 75 a 50 al reclutar y a 59 tras las nueve bajas de prueba.
+
 ## Siguiente trabajo
 
-En A03 la partida comenzará con 75 monedas y una sola clase disponible abajo. Al reclutar al Voluntario se cobrarán 25 monedas y comenzará el fuego automático. El ensayo A02 parte de una situación ya preparada y no realiza esa compra. La protección y la brecha quedan para A04. En A06 incluir el catálogo JSON en el paquete exportado y comprobar su lectura desde el ejecutable.
+En A04 definir la protección, las bajas y la brecha. La mejora o el segundo Voluntario por 31 monedas corresponden a A05. La apertura actual dura una oleada corta y no guarda progreso. En A06 incluir el catálogo JSON en el paquete exportado y comprobar su lectura desde el ejecutable.
 
 Al retomar, consultar el [tablero](../ZonaCero-Godot2D/Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero desde la carpeta de planificación. Mantener una referencia de recuperación por entrega.

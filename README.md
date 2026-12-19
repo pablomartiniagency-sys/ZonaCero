@@ -1,10 +1,12 @@
 # Zona Cero · Producción en Godot 2D
 
-**0.1.0-dev · A02 · 19 de diciembre de 2026**
+**0.1.0-dev · A03 · 19 de diciembre de 2026**
 
-Abre **Zona Cero.cmd** para iniciar la portada. Pulsa **Explorar El Pinar** y recorre el paisaje con el ratón o con las flechas. **Esc** vuelve al inicio desde la visita y cierra el juego desde la portada. **F11** alterna la pantalla completa. El botón principal y los demás controles admiten teclado.
+Abre **Zona Cero.cmd** y elige **Jugar**. En El Pinar, pulsa la carta inferior del **Voluntario** o confirma con **Intro**. Las 75 monedas iniciales pasan a 50 y empieza la defensa automática. **Espacio** pausa o reanuda el combate. **R** vuelve a la preparación con 75 monedas y **Esc** regresa a la portada. Esta primera oleada es una prueba corta sin guardado. Para entrar directamente en la preparación usa `& '.\Zona Cero.cmd' --jugar` desde PowerShell.
 
-En la portada, pulsa **F2** o elige **Ensayo de combate**. El Voluntario ya está en su puesto frente a nueve caminantes. **Espacio** pausa o reanuda, **R** repite la oleada con la misma semilla y **Esc** vuelve a la portada. El ensayo es independiente de la campaña y no guarda progreso.
+Pulsa **Explorar El Pinar** y recorre el paisaje con el ratón o con las flechas. **Esc** vuelve al inicio desde la visita y cierra el juego desde la portada. **F11** alterna la pantalla completa. El botón principal y los demás controles admiten teclado.
+
+En la portada, pulsa **F2** o elige **Ensayo**. El Voluntario ya está en su puesto frente a nueve caminantes. **Espacio** pausa o reanuda, **R** repite la oleada con la misma semilla y **Esc** vuelve a la portada. El ensayo es independiente de la campaña y no guarda progreso.
 
 ## Arranque en Windows
 
@@ -19,11 +21,12 @@ Desde PowerShell, en la raíz del proyecto, se puede ejecutar
 & '.\Zona Cero.cmd' --comprobar-dibujo
 ```
 
-El tercer comando importa el proyecto, carga la escena, comprueba los controles principales y verifica el determinismo sin gráficos. El cuarto repite esas pruebas y además renderiza la oleada a 30, 60 y 120 FPS controlados en ventanas sucesivas. Ambos devuelven 0 si se supera la comprobación. Para guardar imágenes de la portada y del ensayo en `capturas/` usa estos comandos con la copia portátil.
+El tercer comando importa el proyecto, carga la escena, comprueba los controles principales y verifica el determinismo sin gráficos. El cuarto repite esas pruebas y además renderiza la oleada a 30, 60 y 120 FPS controlados en ventanas sucesivas. Después prueba la compra en la escena de juego mediante eventos de ratón. Ambos devuelven 0 si se supera la comprobación. Para guardar imágenes de la portada, del ensayo y del reclutamiento en `capturas/` usa estos comandos con la copia portátil.
 
 ```powershell
 .\motor\Godot_v4.8-stable_win64_console.exe --path juego --resolution 1280x720 --script ../pruebas/inicio.gd -- --capturas
 .\motor\Godot_v4.8-stable_win64_console.exe --path juego --resolution 1280x720 --disable-vsync --fixed-fps 60 --script ../pruebas/ensayo.gd -- --fps=60 --capturas
+.\motor\Godot_v4.8-stable_win64_console.exe --path juego --resolution 1280x720 --disable-vsync --fixed-fps 60 --script ../pruebas/reclutar.gd -- --capturas
 ```
 
 También se puede importar [juego/project.godot](juego/project.godot) directamente en el editor y pulsar F5. El lanzador utiliza Godot. La primera distribución ejecutable de campaña está prevista en A06.
@@ -36,14 +39,14 @@ También se puede importar [juego/project.godot](juego/project.godot) directamen
 
 ## Recuperar un punto de control
 
-La etiqueta local `restauracion-a02` conserva la entrega actual. `restauracion-a01` conserva la portada anterior. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
+La etiqueta local `restauracion-a03` conserva la entrega actual. `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
 
 ```powershell
 $destino = Join-Path $env:TEMP ('ZonaCero-' + [guid]::NewGuid().ToString('N'))
 $env:GODOT4 = (Resolve-Path .\motor\Godot_v4.8-stable_win64.exe).Path
-git clone --branch restauracion-a02 . $destino
+git clone --branch restauracion-a03 . $destino
 & (Join-Path $destino 'Zona Cero.cmd') --comprobar
 & (Join-Path $destino 'Zona Cero.cmd')
 ```
 
-También se puede usar el archivo `respaldo/ZonaCero-A02.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.
+También se puede usar el archivo `respaldo/ZonaCero-A03.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.

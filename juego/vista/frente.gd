@@ -4,7 +4,7 @@ const HUMANO := preload("res://arte/supervivientes.png")
 const CAMINANTE := preload("res://arte/zombis.png")
 const CAIDA := preload("res://arte/caidas.png")
 const PIES := Vector2(214, 724)
-const BOCA := Vector2(318, 515)
+const BOCA := Vector2(304, 515)
 const SUELO := 722.
 const LINEA := 429.
 const ESCALA := .91
@@ -15,6 +15,7 @@ const AMBAR := Color("ffbf51")
 const AGUA := Color("93e1d7")
 const OSCURO := Color("0d1826")
 
+@export var panel_ensayo := true
 var _estado: Dictionary
 var _ultimo_tiro := -100
 var _impactos := {}
@@ -52,7 +53,7 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 			"tiro": _ultimo_tiro = e.paso
 			"impacto": _impactos[e.id] = e.paso
 			"baja": _caidas.append(e)
-	if estado.estado != "en_curso":
+	if estado.estado in ["despejado", "derrota"]:
 		_fin += delta
 	while not _caidas.is_empty() and _edad(_caidas[0].paso) > 1.8:
 		_impactos.erase(_caidas.pop_front().id)
@@ -74,7 +75,7 @@ func _sombra(lugar: Vector2, radio: float) -> void:
 
 func _draw() -> void:
 	if _estado.is_empty(): return
-	_sombra(PIES, 110.)
+	if _estado.vida > 0: _sombra(PIES, 110.)
 	for z in _estado.enemigos:
 		_sombra(_pie(z), 80.)
 
@@ -97,6 +98,9 @@ func _personajes() -> void:
 		_figuras.draw_set_transform(_pie(z), .16 * golpe)
 		var color := Color(.94,.99,1.05) + Color(1.,.51,.21,0)*golpe
 		_figuras.draw_texture_rect_region(CAMINANTE, Rect2(-w*[.60,.66,.53,.63][paso],-alto,w,alto), origen, color)
+	if _estado.vida <= 0:
+		_figuras.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	_figuras.draw_set_transform(PIES)
 	_figuras.draw_texture_rect_region(HUMANO,Rect2(-112,-121,216,122),Rect2(36,262,415,234))
 	var retroceso := maxf(0., 1. - _edad(_ultimo_tiro) / .16)
@@ -116,12 +120,18 @@ func _panel() -> void:
 		$Panel.draw_line(cola, punta, Color("ffdc87"), 2.)
 	var flash := maxf(0., 1. - _edad(_ultimo_tiro) / .1)
 	if flash > 0.:
-		var punto := BOCA - Vector2(4,5)*flash
+		var punto := BOCA - Vector2(8,5)*flash
 		for i in 8:
 			$Panel.draw_circle(punto, (78 - 8*i)*flash, Color(1,.52,.08,.096))
 		$Panel.draw_set_transform(punto, 0., Vector2.ONE*flash)
-		$Panel.draw_colored_polygon(PackedVector2Array([Vector2.ZERO,Vector2(23,-22),Vector2(20,-6),Vector2(86,0),Vector2(20,6),Vector2(26,22)]), Color("fff3a7"))
+		var destello := PackedVector2Array([Vector2.ZERO,Vector2(12,-5),Vector2(9,-20),
+			Vector2(25,-8),Vector2(52,-14),Vector2(41,-4),Vector2(86,0),
+			Vector2(37,5),Vector2(48,13),Vector2(24,7),Vector2(13,18),Vector2(14,4)])
+		$Panel.draw_colored_polygon(destello, Color("ffbf4d"))
+		$Panel.draw_set_transform(punto, 0., Vector2.ONE*flash*.68)
+		$Panel.draw_colored_polygon(destello, Color("fffcd5"))
 		$Panel.draw_set_transform_matrix(Transform2D.IDENTITY)
+	if not panel_ensayo: return
 	for i in 44:
 		$Panel.draw_rect(Rect2(0,i*4,1600,4), Color(.024,.043,.08,.97*pow(1.-i/44.,1.3)))
 	$Panel.draw_rect(Rect2(0,766,1600,134),Color("0b1622f5"))

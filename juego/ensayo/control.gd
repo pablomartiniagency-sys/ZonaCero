@@ -1,15 +1,16 @@
 extends Node2D
-## Punto de conexión entre catálogo, reglas y presentación del ensayo.
+## Conexión compartida entre catálogo, reglas y presentación del frente.
 const Catalogo := preload("res://datos/catalogo.gd")
 const Reloj := preload("res://simulacion/reloj.gd")
 const SEMILLA := 19026
+@export var oleada := "ensayo_pinar"
 var reloj: Reloj
 var _config: Dictionary
 var _vista: Node2D
 signal volver
 
 func _ready() -> void:
-	_config = Catalogo.cargar("ensayo_pinar")
+	_config = Catalogo.cargar(oleada)
 	if _config.has("error"):
 		$Repetir.disabled = true
 		$Pausa.disabled = true
@@ -27,12 +28,12 @@ func reiniciar() -> void:
 	_presentar(0.)
 
 func pausa() -> void:
-	if not reloj or reloj.partida.terminada(): return
+	if not reloj or not reloj.partida.en_marcha(): return
 	reloj.pausado = not reloj.pausado
 	_presentar(0.)
 
 func _process(delta: float) -> void:
-	if reloj.pausado: return
+	if reloj.pausado or reloj.partida.preparando(): return
 	reloj.actualizar(delta)
 	_presentar(delta)
 
@@ -40,14 +41,19 @@ func _presentar(delta: float) -> void:
 	var sim := reloj.partida
 	var estado := sim.instantanea()
 	_vista.presentar(estado, sim.extraer_eventos(), reloj.pausado, delta)
-	$Pausa.disabled = sim.terminada()
-	$Pausa.text = "Continuar" if reloj.pausado else "Pausa"
 	$Fondo.material.set_shader_parameter("reloj", float(estado.paso)/sim.HZ)
+	_actualizar_interfaz(estado)
+
+func _actualizar_interfaz(_estado: Dictionary) -> void:
+	$Pausa.disabled = reloj.partida.terminada()
+	$Pausa.text = "Continuar" if reloj.pausado else "Pausa"
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
-			KEY_SPACE: pausa()
+			KEY_SPACE:
+				if not reloj or not reloj.partida.en_marcha(): return
+				pausa()
 			KEY_R: reiniciar()
 			KEY_ESCAPE: volver.emit()
 			_: return

@@ -2,6 +2,7 @@ extends RefCounted
 ## Un paso de campaña dura 1/60 s. Todas las magnitudes de juego son enteras.
 ## La distancia se mide desde la línea de contacto hacia el origen de la horda.
 const HZ := 60
+const PREPARACION := "preparacion"
 const MARCHA := "en_curso"
 const VICTORIA := "despejado"
 const DERROTA := "derrota"
@@ -24,10 +25,30 @@ func _init(config: Dictionary, semilla: int) -> void:
 	_datos = config.duplicate(true)
 	_azar.seed = semilla
 	_saldo = _datos.ola.saldo
+	if _datos.ola.get("reclutar", false):
+		_estado = PREPARACION
+		_vida = 0
+	else:
+		_vida = _datos.aliado.vida
+
+func reclutar() -> bool:
+	# La compra ocupa el único puesto de la apertura. Un segundo clic ya no es válido.
+	if _estado != PREPARACION or _saldo < _datos.aliado.coste:
+		return false
+	_saldo -= _datos.aliado.coste
 	_vida = _datos.aliado.vida
+	_estado = MARCHA
+	_anotar("recluta", 1, 0)
+	return true
+
+func preparando() -> bool:
+	return _estado == PREPARACION
+
+func en_marcha() -> bool:
+	return _estado == MARCHA
 
 func terminada() -> bool:
-	return _estado != MARCHA
+	return _estado == VICTORIA or _estado == DERROTA
 
 func _anotar(tipo: String, id: int, distancia: int) -> void:
 	_eventos.append({"paso": _paso, "tipo": tipo, "id": id, "distancia": distancia})
@@ -78,7 +99,7 @@ func _resolver_balas() -> void:
 	_balas = pendientes
 
 func avanzar() -> void:
-	if terminada():
+	if not en_marcha():
 		return
 	_paso += 1
 	_entrada()

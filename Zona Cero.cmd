@@ -19,7 +19,11 @@ if not exist "juego\.godot\uid_cache.bin" (
     start "" /wait "%motor%" --headless --path juego --import
     if errorlevel 1 goto fallo
 )
-start "" "%motor%" --path juego
+if /i "%~1"=="--jugar" (
+    start "" "%motor%" --path juego -- --jugar
+) else (
+    start "" "%motor%" --path juego
+)
 exit /b
 :comprobar
 start "" /wait "%motor%" --headless --path juego --import
@@ -33,7 +37,8 @@ for %%F in (30 60 120) do (
     start "" /wait "%motor%" --path juego --resolution 1280x720 --disable-vsync --fixed-fps %%F --script ../pruebas/ensayo.gd -- --fps=%%F
     if errorlevel 1 exit /b 1
 )
-exit /b 0
+start "" /wait "%motor%" --path juego --resolution 1280x720 --disable-vsync --fixed-fps 60 --script ../pruebas/reclutar.gd
+exit /b %errorlevel%
 :fallo
 echo No se pudo importar el proyecto. Revisa la instalacion de Godot 4.8.
 pause

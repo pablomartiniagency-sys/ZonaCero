@@ -9,7 +9,7 @@ func _init(config: Dictionary, semilla: int) -> void:
 	partida = Partida.new(config, semilla)
 
 func actualizar(segundos: float) -> void:
-	if pausado or partida.terminada() or not is_finite(segundos) or segundos <= 0.:
+	if pausado or not partida.en_marcha() or not is_finite(segundos) or segundos <= 0.:
 		return
 	_pendiente += segundos * Partida.HZ
 	# El margen solo absorbe el error binario al sumar fracciones de un paso.

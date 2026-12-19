@@ -21,7 +21,9 @@ var destino := 0.5
 
 func _ready() -> void:
 	rotulos.draw.connect(_dibujar)
-	_preparar_boton(visita, true)
+	_preparar_boton(visita)
+	_preparar_boton($Jugar, true)
+	$Jugar.pressed.connect(jugar)
 	_preparar_boton($Ensayo)
 	$Ensayo.pressed.connect(abrir_ensayo)
 	_preparar_boton(pantalla)
@@ -29,7 +31,8 @@ func _ready() -> void:
 	visita.pressed.connect(alternar_visita)
 	pantalla.pressed.connect(_pantalla_completa)
 	$Salir.pressed.connect(get_tree().quit)
-	visita.grab_focus()
+	$Jugar.grab_focus()
+	if "--jugar" in OS.get_cmdline_user_args(): jugar.call_deferred()
 	print("Zona Cero · inicio listo · ", get_window().size)
 
 func _estilo(fondo: Color, borde: Color, ancho: int) -> StyleBoxFlat:
@@ -53,28 +56,35 @@ func _preparar_boton(b: Button, destacado := false) -> void:
 	b.add_theme_stylebox_override("pressed", _estilo(fondo.darkened(.14), AMBAR, 2))
 	b.add_theme_stylebox_override("focus", _estilo(Color.TRANSPARENT, MARFIL, 2))
 
+func jugar() -> void:
+	_abrir(preload("res://partida/defensa.tscn"), "Carta")
+
 func abrir_ensayo() -> void:
+	_abrir(preload("res://ensayo/ensayo.tscn"), "Pausa")
+
+func _abrir(escena: PackedScene, foco: String) -> void:
 	if ensayo or explorando: return
-	ensayo = preload("res://ensayo/ensayo.tscn").instantiate()
+	ensayo = escena.instantiate()
 	for b in [ensayo.get_node("Pausa"), ensayo.get_node("Repetir"), ensayo.get_node("Inicio")]:
 		_preparar_boton(b, b.name == "Repetir")
 	for nodo in get_children():
 		nodo.hide()
-	ensayo.volver.connect(_volver, CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	ensayo.volver.connect(_volver.bind($Jugar if foco == "Carta" else $Ensayo), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 	add_child(ensayo)
-	ensayo.get_node("Pausa").grab_focus()
+	ensayo.get_node(foco).grab_focus()
 
-func _volver() -> void:
+func _volver(boton: Button) -> void:
 	ensayo.queue_free()
 	remove_child(ensayo)
 	ensayo = null
 	for nodo in get_children():
 		nodo.show()
-	$Ensayo.grab_focus()
+	boton.grab_focus()
 
 func alternar_visita() -> void:
 	explorando = not explorando
 	$Ensayo.visible = not explorando
+	$Jugar.visible = not explorando
 	visita.text = "Volver al inicio" if explorando else "Explorar El Pinar"
 	destino = .18 if explorando else .5
 

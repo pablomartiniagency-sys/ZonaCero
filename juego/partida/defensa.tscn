@@ -1,0 +1,54 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://ensayo/ensayo.tscn" id="1"]
+[ext_resource type="Script" path="res://partida/defensa.gd" id="2"]
+[ext_resource type="Script" path="res://partida/carta.gd" id="3"]
+[ext_resource type="Script" path="res://partida/marcador.gd" id="4"]
+[ext_resource type="Script" path="res://partida/puesto.gd" id="5"]
+
+[node name="Defensa" instance=ExtResource("1")]
+script = ExtResource("2")
+oleada = "apertura_pinar"
+
+[node name="Fondo" parent="." index="0"]
+offset_top = -76.0
+offset_bottom = 824.0
+
+[node name="Frente" parent="." index="1"]
+position = Vector2(0, -76)
+panel_ensayo = false
+
+[node name="Pausa" parent="." index="2"]
+offset_left = 1242.0
+offset_top = 30.0
+offset_right = 1392.0
+offset_bottom = 92.0
+
+[node name="Repetir" parent="." index="3"]
+offset_left = 1216.0
+offset_top = 30.0
+offset_right = 1392.0
+offset_bottom = 92.0
+
+[node name="Inicio" parent="." index="4"]
+offset_left = 1410.0
+offset_top = 30.0
+offset_right = 1552.0
+offset_bottom = 92.0
+
+[node name="Puesto" type="Node2D" parent="." index="6"]
+script = ExtResource("5")
+
+[node name="Marcador" type="Node2D" parent="." index="7"]
+z_index = 1
+script = ExtResource("4")
+
+[node name="Carta" type="Button" parent="." index="8"]
+z_index = 2
+offset_left = 452.0
+offset_top = 721.0
+offset_right = 1148.0
+offset_bottom = 881.0
+script = ExtResource("3")
+
+[connection signal="pressed" from="Carta" to="." method="reclutar"]
