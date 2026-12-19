@@ -4,6 +4,9 @@ extends RefCounted
 const HZ := 60
 const Duelo := preload("res://simulacion/duelo.gd")
 var _duelo: Duelo
+var _parte := {}
+var _descanso := false
+var _faltaron := 0
 const RETRASO_PUESTO := 132
 const PREPARACION := "preparacion"
 const MARCHA := "en_curso"
@@ -202,6 +205,7 @@ func _avanzar_caminante(z: Dictionary) -> void:
 func _danar_puesto(dano: int, tramo: int, id: int, destino: int) -> void:
 	for d in _defensores:
 		if d.vida <= 0: continue
+		if _vida <= dano and _vida == d.vida: _faltaron = dano-d.vida+1
 		d.vida = maxi(0, d.vida - dano)
 		_ultimo_golpe = tramo
 		_anotar("contacto", id, destino)
@@ -266,7 +270,37 @@ func avanzar() -> void:
 				_anotar("duelo",_duelo.jefe.id,_duelo.jefe.distancia)
 			elif _duelo.terminado():
 				_estado = VICTORIA
-	if terminada(): _anotar(_estado, 0, 0)
+	if terminada():
+		if _datos.has("lider"): _cerrar_ronda()
+		_anotar(_estado, 0, 0)
+
+func _cerrar_ronda() -> void:
+	# La animación consume el resultado. Nunca decide, cobra ni modifica el combate.
+	var sellado: bool = _estado == VICTORIA and _vida > 0 and _duelo != null and _duelo.terminado()
+	var vivos := 0
+	for d in _defensores:
+		if d.vida > 0: vivos += 1
+	var duelo := _duelo.instantanea() if _duelo else {}
+	var perdidas := 0 if sellado else _saldo
+	_saldo -= perdidas
+	_parte = {
+		"sellado":sellado, "paso":_paso, "bajas":_bajas, "total":_datos.ola.cantidad,
+		"vivos":vivos, "caidos":_defensores.size()-vivos, "vida":_vida, "dano":_dano_util,
+		"disparos":_disparos, "mejorada":_mejorada, "tramos":_tramos.duplicate(),
+		"monedas":_saldo, "perdidas":perdidas, "faltaron":_faltaron if not sellado else 0,
+		"tramo":_ultimo_golpe+1, "ataque":duelo.get("ataque","Zarpazo de caminante"),
+		"lider":_duelo.jefe.vida if _duelo else -1, "contraataque":duelo.get("ultimo",false),
+		"precio_arma":_datos.mejora.coste, "precio_refuerzo":_datos.aliado.refuerzo
+	}
+	if sellado: _anotar("sellado",0,0)
+
+func descansar() -> bool:
+	if not _parte.get("sellado",false) or _descanso: return false
+	_descanso = true
+	return true
+
+func en_descanso() -> bool:
+	return _descanso
 
 func resumen() -> Dictionary:
 	return {"paso": _paso, "monedas": _saldo, "vida": _vida, "bajas": _bajas,
@@ -275,6 +309,7 @@ func resumen() -> Dictionary:
 func instantanea() -> Dictionary:
 	var salida := resumen()
 	if _datos.has("lider"): salida.aserradero = true
+	if not _parte.is_empty(): salida.parte = _parte.duplicate(true)
 	if _datos.ola.has("fases"):
 		salida.fase = _datos.ola.fases[_fase].nombre
 		salida.duracion = _datos.ola.duracion

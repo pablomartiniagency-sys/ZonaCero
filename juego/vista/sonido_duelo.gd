@@ -16,7 +16,13 @@ func _ready() -> void:
 	clips.aviso_lider = _crear(.62,417.,-64.,.09)
 	clips.aterrizaje = _crear(.67,118.,-99.,.51)
 	clips.ataque_lider = _crear(.57,162.,-122.,.69)
-	clips.despejado = _crear(1.26,220.,110.,.04)
+	clips.derrota = _crear(1.16,112.,-70.,.14)
+	clips.lama = _crear(.115,151.,-87.,.74)
+	clips.tope = _crear(.68,126.,-88.,.48)
+	clips.cerrojo = _crear(.24,285.,-145.,.58)
+	clips.nota1 = _crear(.83,329.63,0.,.015)
+	clips.nota2 = _crear(.91,493.88,0.,.015)
+	clips.nota3 = _crear(1.26,659.26,0.,.015)
 
 func _crear(duracion: float, base: float, barrido: float, aire: float) -> AudioStreamWAV:
 	var clip := AudioStreamWAV.new()
@@ -44,8 +50,23 @@ func actualizar(eventos: Array, pausa: bool, paso: int) -> void:
 		if paso == 0: voz.stop()
 		voz.stream_paused = pausa
 	for e in eventos:
-		if not clips.has(e.tipo): continue
-		var voz := canales[canal]
-		voz.stream = clips[e.tipo]
-		voz.play()
-		canal = (canal+1)%canales.size()
+		_tocar(e.tipo)
+
+func _tocar(nombre: String) -> void:
+	if not clips.has(nombre): return
+	var voz := canales[canal]
+	voz.stream = clips[nombre]
+	voz.play()
+	canal = (canal+1)%canales.size()
+
+func silenciar() -> void:
+	for voz in canales: voz.stop()
+
+func secuencia(antes: float, ahora: float) -> void:
+	if antes == ahora: return
+	for i in [83,94,104,113,121,128]:
+		if antes < i and ahora >= i: _tocar("lama")
+	for paso in GOLPES:
+		if antes < paso and ahora >= paso: _tocar(GOLPES[paso])
+
+const GOLPES := {135:"tope",155:"cerrojo",170:"cerrojo",177:"nota1",185:"nota2",193:"nota3"}

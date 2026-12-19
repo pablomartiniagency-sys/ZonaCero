@@ -2,12 +2,19 @@ extends "res://ensayo/control.gd"
 
 var _escenario: Node2D
 var _atajo := false
+var _ensayo_derrota := false
+var _informe: Control
+var _reposo := false
 
 func _ready() -> void:
 	if oleada == "duelo_pinar":
+		$Fondo.material = $Fondo.material.duplicate()
 		_escenario = preload("res://vista/aserradero.gd").new()
 		add_child(_escenario)
 		move_child(_escenario,$Frente.get_index())
+		_informe = preload("res://partida/informe.gd").new()
+		add_child(_informe)
+		_informe.accion.connect(_accion_final)
 	super()
 	if _config.has("error"):
 		$Comparar.hide()
@@ -32,6 +39,11 @@ func cambiar() -> void:
 
 func reiniciar() -> void:
 	if _config.has("error"): return
+	if _informe:
+		_informe.reiniciar()
+		_reposo = false
+		$Marcador.show()
+		$Inicio.show()
 	$Cambiar.text = "Probar patrulla" if oleada == "asedio_pinar" else "Probar asedio"
 	$Carabina.configurar(_config)
 	$Refuerzo.configurar(_config)
@@ -50,9 +62,9 @@ func _saltar_horda() -> void:
 	# La misma partida de Jugar con ambas compras al segundo 20.
 	reloj.partida.reclutar()
 	reloj.actualizar(20.)
-	reloj.partida.invertir("carabina")
+	if not _ensayo_derrota: reloj.partida.invertir("carabina")
 	reloj.partida.invertir("refuerzo")
-	reloj.actualizar(38.)
+	reloj.actualizar(78. if _ensayo_derrota else 38.)
 	reloj.partida.extraer_eventos()
 	_presentar(0.)
 	$Pausa.grab_focus()
@@ -85,7 +97,32 @@ func reproducir(opcion: String, segundo: int) -> void:
 		_presentar(0.)
 		$Pausa.grab_focus()
 
+func _accion_final(opcion: String) -> void:
+	match opcion:
+		"Principal":
+			if not _informe.parte.sellado:
+				reiniciar()
+				return
+			reloj.partida.descansar()
+			_reposo = true
+			_escenario.descansar(true)
+		"Resumen":
+			_reposo = false
+			_escenario.descansar(false)
+		"Revivir": _escenario.repetir_cierre()
+		"Inicio": volver.emit()
+		"Repetir": reiniciar()
+		"Otra":
+			_ensayo_derrota = not _ensayo_derrota
+			reiniciar()
+
 func _input(e: InputEvent) -> void:
+	if _informe and _informe.visible and not _informe.listo:
+		var tecla: bool = e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_SPACE,KEY_ENTER]
+		if tecla or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
+			_escenario.omitir()
+			get_viewport().set_input_as_handled()
+			return
 	if $Resultados.visible:
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_ESCAPE,KEY_R]:
 			cerrar_tabla()
@@ -96,6 +133,13 @@ func _input(e: InputEvent) -> void:
 
 func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 	if _escenario: _escenario.presentar(estado,eventos,reloj.pausado)
+	if _informe and estado.has("parte"):
+		if not _informe.visible:
+			for boton in [$Carta,$Refuerzo,$Carabina,$Pausa,$Repetir,$Inicio,$Marcador]:
+				boton.hide()
+			$Puesto.actualizar(estado,eventos)
+		_informe.actualizar(estado.parte,_escenario._final,_atajo,_escenario._reducido,_reposo)
+		return
 	var espera := reloj.partida.preparando()
 	var fin := reloj.partida.terminada()
 	# Dejar terminar el gesto de reclutamiento antes de cambiar la superficie de compra.

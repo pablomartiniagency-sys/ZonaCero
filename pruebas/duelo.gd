@@ -60,15 +60,47 @@ func partida(config: Dictionary, fps: int, opcion: String) -> Dictionary:
 	if abatido > 0:
 		verificar(ataques.size()==4 and ataques.back()>abatido and fin.duelo.jefe.vida == 0,"Contraataque")
 		verificar(fin.dano == 78*11+342,"Daño efectivo al minijefe")
+	var victoria: bool = opcion == "ambas"
+	var sellos := eventos.filter(func(e): return e.tipo == "sellado")
+	verificar(sellos.size() == (1 if victoria else 0) and fin.parte.sellado == victoria,"Sellado único")
+	verificar(fin.parte.perdidas == {"base":91,"refuerzo":97,"carabina":125,"ambas":0}[opcion], "Pérdida de saldo")
+	verificar(fin.parte.monedas == fin.monedas and fin.parte.bajas == bajas and fin.parte.vida == fin.vida, "Parte real")
+	verificar(sim.descansar() == victoria and not sim.descansar() and sim.en_descanso() == victoria,"Descanso único")
+	var copia_final := sim.instantanea()
+	copia_final.parte.sellado = not victoria
+	copia_final.parte.tramos.clear()
+	verificar(not sim.invertir("carabina") and not sim.reclutar(), "No hay compras de combate tras el cierre")
 	reloj.actualizar(60.)
 	verificar(sim.instantanea()==fin and sim.extraer_eventos().is_empty(),"Cierre repetido")
 	return {"eventos":eventos,"fin":[inicio,fin.paso,fin.estado,fin.vida,fin.monedas,ataques.size()]}
 
+func golpe_simultaneo() -> void:
+	# La décima bala al líder llega en el mismo paso que el segundo ataque.
+	var datos := C.cargar("duelo_pinar")
+	datos.ola.cantidad = 1
+	datos.ola.duracion = 100
+	datos.aliado.vida = 10
+	datos.lider.vida = 60
+	datos.lider.ataques[1].aviso = 185
+	var reloj := R.new(datos,19026)
+	var sim := reloj.partida
+	sim.reclutar()
+	reloj.actualizar(15.)
+	var eventos := sim.extraer_eventos()
+	var finales := eventos.filter(func(e): return e.tipo in ["abatido","caida","derrota"])
+	verificar(finales.size()==3 and finales.all(func(e): return e.paso==522), "Caídas simultáneas")
+	verificar(not eventos.any(func(e): return e.tipo=="sellado"), "Sellado en empate")
+	var f := sim.instantanea()
+	verificar(f.estado=="derrota" and f.parte.lider==0 and f.parte.vivos==0 and not f.parte.sellado and not sim.descansar(),"Empate sin supervivientes")
+	verificar(f.parte.faltaron==1 and f.monedas==0 and f.parte.perdidas==51, "Informe de empate")
+	print("Golpe simultáneo · paso ",f.paso," · ",f.estado)
+
 func _initialize() -> void:
+	golpe_simultaneo()
 	var esperados := {
-		"base":[-1,3378,"derrota",0,91,0],
-		"carabina":[4187,4961,"derrota",0,125,2],
-		"refuerzo":[4172,6056,"derrota",0,97,4],
+		"base":[-1,3378,"derrota",0,0,0],
+		"carabina":[4187,4961,"derrota",0,0,2],
+		"refuerzo":[4172,6056,"derrota",0,0,4],
 		"ambas":[3600,4500,"despejado",25,94,4]}
 	var config := C.cargar("duelo_pinar")
 	for opcion in esperados:
@@ -84,5 +116,5 @@ func _initialize() -> void:
 		verificar(C.resolver(rota,"duelo_pinar").has("error"),"Ataque sin "+campo)
 	datos.lideres.velocista.ataques[3].umbral = 1
 	verificar(C.resolver(datos,"duelo_pinar").has("error"),"Contraataque antes de caer")
-	print("Duelo B01 · ",fallos," fallos")
+	print("Duelo y cierre B02 · ",fallos," fallos")
 	quit(0 if fallos == 0 else 1)

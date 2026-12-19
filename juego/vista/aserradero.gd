@@ -3,6 +3,10 @@ extends Node2D
 const ACCESOS := preload("res://arte/accesos.png")
 const ORILLA := [8,212,130,114,293,76,351,85,516,19,705,72,845,82,1016,215,972,239,974,362,1017,469,870,473,740,464,262,464,30,473,44,297]
 const PUERTA := Vector2(1396,559)
+const Sello := preload("res://vista/sellado.gd")
+var _persiana := Sello.new()
+var _descansando := false
+var _transicion := 0.
 var _duelo := preload("res://vista/velocista.gd").new()
 var _sonido := preload("res://vista/sonido_duelo.gd").new()
 var _estado := {}
@@ -19,6 +23,9 @@ var _pausa := false
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_persiana.position = PUERTA
+	_persiana.hide()
+	add_child(_persiana)
 	_duelo.z_index = 1
 	add_child(_duelo)
 	add_child(_sonido)
@@ -39,6 +46,9 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool) -> void:
 		_ultimo = 0
 		_sacudida = -100
 		_final = 0.
+		_transicion = 0.
+		_descansando = false
+		_persiana.hide()
 		_omitir = false
 		_presion = 0.
 		_duelo.reiniciar()
@@ -48,19 +58,38 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool) -> void:
 		if e.tipo in ["salto","aterrizaje","ataque_lider","brecha"]:
 			_sacudida = e.paso
 			_fuerza = 1. if e.tipo != "salto" else .45
+	if _inicio < 0 and s.has("duelo"): _inicio = paso-s.duelo.edad
 	var edad := paso-_inicio if _inicio >= 0 else -1
 	var objetivo := smoothstep(1.,9.,s.enemigos.size())
 	if edad >= 0: objetivo = 1.
 	_presion = lerpf(_presion,objetivo,1.-exp(-maxi(0,paso-_ultimo)/35.))
 	_ultimo = paso
 	_luz = .34*_presion if edad < 0 else .34+.66*smoothstep(0,30,edad)
+	var victoria: bool = s.has("parte") and s.parte.sellado
+	var paz := smoothstep(128.,196.,_final) if victoria else 0.
+	_luz *= 1.-paz
+	_persiana.actualizar(_final if victoria else 0.,_reducido)
 	var zoom := .96-.111*_presion
 	if edad >= 0: zoom += .12*smoothstep(64,110,edad)
 	if _reducido: zoom = .86
 	var t := float(paso-_sacudida)+_final
 	var temblor := Vector2.ZERO if _reducido else Vector2(sin(t*1.41),cos(t*1.73))*_fuerza*9.*exp(-t*.15)
 	var ancla := Vector2(250,612)
-	position = ancla*(1.-zoom)+temblor
+	var foco := Vector2.ZERO
+	if s.has("parte") and not _reducido:
+		var acercar := smoothstep(Sello.INICIO,95,_final) if victoria else smoothstep(31,80,_final)
+		var abrir := smoothstep(Sello.FIN,241,_final) if victoria else 1.
+		var destino := Vector2(801,677).lerp(Vector2(1164,590),abrir)
+		var tam := lerpf(1.43,.97,abrir)
+		var descanso := smoothstep(0.,1.,_transicion)
+		destino = destino.lerp(Vector2(1240,565),descanso)
+		tam = lerpf(tam,.86,descanso)
+		zoom = lerpf(zoom,tam,acercar)
+		foco = (destino-PUERTA*zoom-ancla*(1.-zoom))*acercar
+		if victoria:
+			var golpe := maxf(0.,_final-Sello.CAIDA)
+			temblor.y += 8.*sin(golpe*.83)*exp(-golpe*.21)
+	position = ancla*(1.-zoom)+temblor+foco
 	scale = Vector2.ONE*zoom
 	var padre := get_parent()
 	padre.get_node("Puesto").transform = transform
@@ -70,18 +99,34 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool) -> void:
 	var fondo: ShaderMaterial = padre.get_node("Fondo").material
 	fondo.set_shader_parameter("amplitud",_presion)
 	fondo.set_shader_parameter("amenaza",_luz)
+	fondo.set_shader_parameter("regreso",paz)
+	fondo.set_shader_parameter("enfoque",clampf(-foco.x/1200.,0.,1.))
 	_duelo.presentar(s,eventos,_omitir or _reducido,_reducido,_final)
 	queue_redraw()
 
+func omitir() -> void:
+	_final = 242.
+	_sonido.silenciar()
+
+func repetir_cierre() -> void:
+	if _estado.has("parte") and _estado.parte.sellado and not _reducido:
+		_final = Sello.INICIO
+
+func descansar(valor: bool) -> void:
+	_descansando = valor
+
 func _process(delta: float) -> void:
-	if _pausa or _estado.is_empty() or _estado.estado not in ["despejado","derrota"]: return
-	if _final < 125.:
-		_final += delta*60.
-		presentar(_estado,[],false)
+	if _pausa or not _estado.has("parte"): return
+	_transicion = move_toward(_transicion,1. if _descansando else 0.,delta*1.6)
+	var previo := _final
+	if _reducido: _final = 242.
+	_final = minf(242.,_final+60.*delta)
+	if _estado.parte.sellado and not _reducido:
+		_sonido.secuencia(previo,_final)
 
 func _draw() -> void:
 	if _estado.is_empty(): return
-	var t: float = _estado.paso/60.
+	var t: float = (_estado.paso+_final)/60.
 	var edad: int = _estado.paso-_inicio if _inicio >= 0 else -1
 	var pulso := smoothstep(0,42,edad)*(1.-smoothstep(50,90,edad))
 	if _reducido: pulso = 0.
@@ -101,8 +146,9 @@ func _draw() -> void:
 		var ancho := 398.-j*16.
 		draw_rect(Rect2(1396-ancho*.5,393+j*5,ancho,165-j*5),Color(1.,.135,.015,.013+.021*_luz+.075*pulso))
 	for i in 15:
+		if _persiana.visible and _final >= Sello.CAIDA: break
 		draw_line(PUERTA+Vector2(-195+i*27,1),PUERTA+Vector2(-320+i*43,54),Color(1.,.41,.1,.035+.22*pulso),4.)
-	if _reducido: return
+	if _reducido or (_persiana.visible and _final >= Sello.CAIDA): return
 	for j in 56:
 		var u := fposmod(t*(.23+.01*(j%12))+sin(j*3.12)*18.,1.)
 		var p := Vector2(1420+sin(j*3.59)*173-u*83,559-u*(170+j%89))

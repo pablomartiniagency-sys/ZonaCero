@@ -176,4 +176,4 @@ func _dibujar() -> void:
 	rotulos.draw_rect(Rect2(54, 761, 5, 65), AMBAR)
 	_texto("01   /   ALDEAS", MONO, 18, Vector2(77, 780), AMBAR)
 	_texto("Aldea del Pinar", TITULO, 51, Vector2(76, 829), MARFIL)
-	_centrado("EL VELOCISTA   /   %s" % ProjectSettings.get_setting("application/config/version"), MONO, 16, 876, Color("b1c2d4"))
+	_centrado("EL PINAR   /   %s" % ProjectSettings.get_setting("application/config/version"), MONO, 16, 876, Color("b1c2d4"))

@@ -1,12 +1,18 @@
 # Zona Cero · Producción en Godot 2D
 
-**0.2.0-b01 · B01 · 19 de diciembre de 2026**
+**0.2.0-b02 · B02 · 19 de diciembre de 2026**
 
-Abre [Zona Cero.exe](exportaciones/Zona-Cero-B01-Windows-x64/Zona%20Cero.exe) y elige **Jugar**. El [ZIP para Windows x64](exportaciones/Zona-Cero-B01-Windows-x64.zip) incluye las licencias. Extrae su contenido antes de abrir el juego. La versión interna funciona sin el editor, no está firmada y no guarda progreso.
+Abre [Zona Cero.exe](exportaciones/Zona-Cero-B02-Windows-x64/Zona%20Cero.exe) y elige **Jugar**. El [ZIP para Windows x64](exportaciones/Zona-Cero-B02-Windows-x64.zip) incluye las licencias. Extrae su contenido antes de abrir el juego. La versión interna funciona sin el editor, no está firmada y no guarda progreso.
 
 Defiende El Pinar durante un minuto, despeja los 78 caminantes del aserradero y sobrevive a El Velocista. El duelo conserva las compras, los daños y las bajas de la oleada. Al agotarse su vida, el minijefe todavía lanza un último ataque.
 
 **Probar duelo** arranca en el segundo 58 de un ensayo con dos Voluntarios y Carabina. Pulsa **R** para repetir desde ese momento. También se puede lanzar con `-- --duelo`. Un clic o una tecla retira el rótulo de presentación. **M** alterna la cámara fija y reduce los efectos en la defensa de El Pinar. Los avisos y el combate continúan. La primera prueba de un minuto sigue disponible en la [entrega A06](exportaciones/Zona-Cero-0.1.1-Windows-x64.zip).
+
+## Desenlaces de El Pinar
+
+El aserradero se sella si queda alguien en pie tras el último golpe. Puedes omitir la secuencia con un clic, Espacio o Intro. El resumen aparece automáticamente. **Ver sellado** repite la animación sin modificar el resultado. **Descansar** detiene el reloj y permite volver con **Ver resumen**. Al perder, el acceso sigue abierto y se pierde el saldo de la ronda. **Reintentar** prepara una defensa nueva.
+
+Para comparar los finales, elige **Probar duelo**. Tras la victoria pulsa **Ver derrota**. El segundo ensayo empieza en el segundo 98 con dos Voluntarios sin Carabina. **Ver victoria** vuelve al ensayo inicial. Estos accesos solo aparecen en la prueba. [Vídeo y capturas de ambos finales](../ZonaCero-Godot2D/plan/b02.html).
 
 ## Controles de la defensa
 
@@ -48,7 +54,7 @@ También se puede importar [juego/project.godot](juego/project.godot) directamen
 
 Instala las plantillas oficiales de exportación de Godot 4.8 estable en el mismo motor. En modo portátil la plantilla de Windows x64 va en `motor/editor_data/export_templates/4.8.stable/`. Ejecuta `.\exportar.ps1` desde PowerShell con el juego de destino cerrado. El script importa los recursos, genera un ejecutable con el paquete integrado, copia el EXE a una carpeta temporal vacía, prueba allí los dos desenlaces y prepara el ZIP con las licencias. La exportación utiliza [el perfil de Windows](juego/export_presets.cfg), incluido el catálogo JSON.
 
-La opción `-- --prueba-minuto` reproduce la interacción con botones. Se puede combinar con `--capturas` tras el separador para guardar las vistas en `%APPDATA%/ZonaCero/Produccion`. La prueba gráfica del lanzador incluye la defensa completa a 800 × 450 y un ensayo del duelo a 1280 × 720. Añade `--breve` al final del comando de grabación para capturar solo la entrada y el duelo. Para grabar el recorrido de victoria en Godot, crea antes la carpeta `capturas` y ejecuta
+La opción `-- --prueba-minuto` reproduce la interacción con botones. Se puede combinar con `--capturas` tras el separador para guardar las vistas en `%APPDATA%/ZonaCero/Produccion`. La prueba gráfica del lanzador incluye la defensa completa a 800 × 450 y un ensayo del duelo a 1280 × 720. Añade `--breve` al final del comando de grabación para grabar desde el segundo 58, con sellado, descanso y derrota de prueba. Para grabar el recorrido de victoria en Godot, crea antes la carpeta `capturas` y ejecuta
 
 ```powershell
 .\motor\Godot_v4.8-stable_win64_console.exe --path juego --resolution 1280x720 --write-movie "$PWD\capturas\Minuto.avi" --fixed-fps 30 --disable-vsync -- --prueba-minuto --recorrido
@@ -62,14 +68,14 @@ La opción `-- --prueba-minuto` reproduce la interacción con botones. Se puede 
 
 ## Recuperar un punto de control
 
-La etiqueta local `restauracion-b01` conserva la entrega actual. `restauracion-a06`, `restauracion-a05`, `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
+La etiqueta local `restauracion-b02` conserva la entrega actual. `restauracion-b01`, `restauracion-a06`, `restauracion-a05`, `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
 
 ```powershell
 $destino = Join-Path $env:TEMP ('ZonaCero-' + [guid]::NewGuid().ToString('N'))
 $env:GODOT4 = (Resolve-Path .\motor\Godot_v4.8-stable_win64.exe).Path
-git clone --branch restauracion-b01 . $destino
+git clone --branch restauracion-b02 . $destino
 & (Join-Path $destino 'Zona Cero.cmd') --comprobar
 & (Join-Path $destino 'Zona Cero.cmd')
 ```
 
-También se puede usar el archivo `respaldo/ZonaCero-B01.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.
+También se puede usar el archivo `respaldo/ZonaCero-B02.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.

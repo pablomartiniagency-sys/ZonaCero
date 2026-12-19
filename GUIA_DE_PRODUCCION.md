@@ -111,8 +111,18 @@ La [simulación del duelo](juego/simulacion/duelo.gd) comparte la posición del 
 
 [Pruebas del duelo](pruebas/duelo.gd) compara todos los eventos a 30, 60, 120 y 144 FPS y comprueba la pausa, el fin de cada bala y el golpe final. Se ha probado la copia de Windows aislada a 1280 × 720 y la partida completa del ZIP a 800 × 450, con reinicio y regreso a portada. [Vídeo del ensayo](../ZonaCero-Godot2D/plan/b01-El-Velocista.mp4).
 
+## Entrega B02 · 19 de diciembre de 2026
+
+La simulación resuelve las balas en vuelo y registra el parte una sola vez. Para sellar se exige que haya terminado el duelo y quede al menos un soldado vivo. Si el último Voluntario y el líder caen en el mismo paso, el resultado es derrota. El acceso sigue abierto y se pierde el saldo de la ronda, igual que al caer ante la horda. Los ensayos de Patrulla y Asedio conservan sus reglas.
+
+Al ganar, la cámara se acerca a la entrada. La persiana cae, los cerrojos encajan y la luz pasa a verde. El resumen automático deja visible el acceso y explica el desenlace con cifras del combate. Al perder propone la siguiente compra. Omitir o repetir el sellado no vuelve a resolver la batalla. En el descanso se conservan vida, tramos y monedas con el tiempo detenido. La recuperación de tropas y la tienda quedan pendientes.
+
+Con las dos compras en el segundo 20 se gana a los 75,00 s con un superviviente, 25 PV y 94 monedas. Solo con el segundo Voluntario se eliminan los mismos 78 caminantes y al líder, pero faltan 2 PV para resistir el contraataque a los 100,93 s y se pierden 97 monedas. Ambos ensayos están en **Probar duelo**. El jugador confirma que le gusta el sellado y entiende los dos resúmenes.
+
+Verificados el golpe simultáneo en el paso 522 con datos aislados, las cuatro estrategias a 30, 60, 120 y 144 FPS, pausa, repetición, descanso y reinicio. Probados el ejecutable aislado a 1280 × 720 y la partida del ZIP a 800 × 450. [Vídeo y capturas de B02](../ZonaCero-Godot2D/plan/b02.html).
+
 ## Siguiente trabajo
 
-B02 conectará el desenlace con el sellado del aserradero, el resumen y el descanso. Esta entrega resuelve el combate local y el contraataque. No guarda progreso, concede premios de campaña ni aplica los perjuicios de la versión web. Los parámetros de los golpes y el tratamiento del daño por tramo son provisionales.
+B03 abordará el guardado y la reanudación, incluida la decisión sobre importar partidas anteriores. La entrega actual aún no guarda progreso ni concede componentes o méritos. El desglose de estadísticas y los premios de campaña corresponden a B04 y C01. Los parámetros de los golpes y el tratamiento del daño por tramo son provisionales.
 
 Al retomar, consultar el [tablero](../ZonaCero-Godot2D/Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero desde la carpeta de planificación. Mantener una referencia de recuperación por entrega.

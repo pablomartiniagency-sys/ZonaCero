@@ -4,6 +4,8 @@ uniform sampler2D aldeas : source_color, filter_nearest, repeat_disable;
 uniform float vista = 0.0;
 uniform float reloj = 0.0;
 uniform float amplitud = 0.;
+uniform float enfoque = 0.;
+uniform float regreso = 0.;
 uniform float amenaza = 0.;
 uniform float centro = 0.5;
 float grano(vec2 p) {
@@ -13,7 +15,9 @@ void fragment() {
 	vec2 px = floor(UV * vec2(1600.,900.));
 	float avance = vista * .32;
 	float x = .04 + .92 * (UV.x * (1.-avance) + avance * centro) + (UV.x-.5)*amplitud*.075;
+	x += enfoque * (.995-x)*.29;
 	float y = UV.y * (1.-avance) + avance * .525;
+	y -= enfoque*.075;
 	float altura = 660.;
 	float t = y * 900. / altura;
 	// Reservar más cielo para el título y mantener las proporciones de la aldea.
@@ -42,5 +46,6 @@ void fragment() {
 	color += sol*faro*(.64+.07*sin(reloj*3.));
 	color *= mix(vec3(1.),vec3(.39,.32,.49),amenaza);
 	color += vec3(.38,.057,.015)*amenaza*exp(-length((UV-vec2(.79,.65))*vec2(4.,3.)));
+	color += regreso * (vec3(.11,.076,.027)*cielo + vec3(.07,.058,.018)*luz);
 	COLOR = vec4(color,1.);
 }
