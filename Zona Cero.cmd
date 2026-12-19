@@ -32,6 +32,8 @@ start "" /wait "%motor%" --headless --path juego --script ../pruebas/inicio.gd
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/determinismo.gd
 if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/barricada.gd
+if errorlevel 1 exit /b 1
 if /i not "%~1"=="--comprobar-dibujo" exit /b 0
 for %%F in (30 60 120) do (
     start "" /wait "%motor%" --path juego --resolution 1280x720 --disable-vsync --fixed-fps %%F --script ../pruebas/ensayo.gd -- --fps=%%F

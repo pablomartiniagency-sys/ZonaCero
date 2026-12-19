@@ -15,7 +15,7 @@ func comprobar(bien: bool, mensaje: String) -> void:
 
 func _foto(nombre: String) -> void:
 	if not fotos: return
-	var ruta := carpeta.path_join("A03-%s-%d.png" % [nombre, root.size.x])
+	var ruta := carpeta.path_join("A04-%s-%d.png" % [nombre, root.size.x])
 	comprobar(root.get_texture().get_image().save_png(ruta) == OK, "Captura")
 
 func _clic(lugar: Vector2) -> void:
@@ -58,16 +58,41 @@ func _probar() -> void:
 	comprobar(sim.resumen().disparos == 1 and sim.instantanea().balas.size() == 1, "Primer tiro")
 	_foto("Disparo")
 	var puesto: Vector2 = escena.get_node("Frente").global_position + escena.get_node("Frente").PIES
-	for i in 705:
+	comprobar(sim.instantanea().tramos == [14,14,14], "Tres tramos intactos")
+	for i in 1573:
 		await RenderingServer.frame_post_draw
-		if i == 411: _foto("Defensa")
+		match sim.resumen().paso:
+			910:
+				_foto("Desgaste")
+				var antes: Dictionary = sim.instantanea()
+				_clic(escena.get_node("Pausa").get_global_rect().get_center())
+				for j in 10: await RenderingServer.frame_post_draw
+				comprobar(antes == sim.instantanea(), "Pausa durante la defensa")
+				_clic(escena.get_node("Pausa").get_global_rect().get_center())
+			1030: _foto("Brecha")
+			1340: _foto("Cruce")
+			1480: _foto("Herida")
 		if escena.get_node("Frente").global_position + escena.get_node("Frente").PIES != puesto:
 			comprobar(false,"Desplazamiento del puesto")
 			break
+	for i in 38: await RenderingServer.frame_post_draw
+	_foto("Caida")
+	for i in 70: await RenderingServer.frame_post_draw
 	_foto("Final")
-	comprobar(sim.resumen().estado == "despejado" and sim.resumen().monedas == 59 and sim.resumen().disparos == 18, "Fin automático")
+	comprobar(sim.resumen().estado == "derrota" and sim.resumen().monedas == 69 and sim.instantanea().tramos == [6,0,0], "Asedio")
+	_clic(escena.get_node("Cambiar").get_global_rect().get_center())
+	comprobar(escena.oleada == "patrulla_pinar" and escena.reloj.partida.preparando(), "Probar patrulla")
+	_clic(destino)
+	for i in 1281: await RenderingServer.frame_post_draw
+	var final: Dictionary = escena.reloj.partida.instantanea()
+	for i in 115: await RenderingServer.frame_post_draw
+	_foto("Patrulla")
+	comprobar(final.estado == "despejado" and final.monedas == 66 and final.tramos == [14,8,2], "Patrulla")
 	_clic(escena.get_node("Repetir").get_global_rect().get_center())
 	comprobar(escena.reloj.partida.preparando() and escena.reloj.partida.resumen().monedas == 75 and not carta.disabled, "Repetir")
+	comprobar(escena.reloj.partida.instantanea().tramos == [14,14,14], "Restaurar tramos")
+	_clic(escena.get_node("Cambiar").get_global_rect().get_center())
+	comprobar(escena.oleada == "asedio_pinar", "Volver al asedio")
 	_clic(carta.global_position + Vector2(78,78))
 	comprobar(escena.reloj.partida.resumen().monedas == 50, "Clic sobre retrato")
 	_clic(escena.get_node("Inicio").get_global_rect().get_center())

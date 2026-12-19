@@ -7,7 +7,22 @@
   "armas": {
     "pistola": {"dano": 6, "intervalo": 41, "avance": 46}
   },
+  "barricadas": {
+    "sacos": {"resistencia": 14, "contacto": 72, "frente": [230, 340, 450]}
+  },
   "oleadas": {
+    "asedio_pinar": {
+      "defensor": "voluntario", "enemigo": "caminante", "saldo": 75, "reclutar": true,
+      "barricada": "sacos", "rutas": [1, 0, 2, 1, 2, 1, 0, 1],
+      "cantidad": 24, "distancia": 1200, "variacion": 84,
+      "primer_paso": 1, "intervalo": 44
+    },
+    "patrulla_pinar": {
+      "defensor": "voluntario", "enemigo": "caminante", "saldo": 75, "reclutar": true,
+      "barricada": "sacos", "rutas": [1, 0, 2, 1, 2, 1, 0, 1],
+      "cantidad": 16, "distancia": 1200, "variacion": 84,
+      "primer_paso": 1, "intervalo": 48
+    },
     "apertura_pinar": {
       "defensor": "voluntario", "enemigo": "caminante", "saldo": 75, "reclutar": true,
       "cantidad": 9, "distancia": 980, "variacion": 125,

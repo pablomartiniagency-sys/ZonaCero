@@ -1,13 +1,41 @@
 extends Node2D
-## El parapeto solo marca el puesto. No concede vida ni absorbe daño.
+## Las tres secciones proyectan la misma línea del motor en perspectiva.
+var _vida: Array = []
+var _maximo: int
+var _frente: Array = []
+var _golpes := [-1000,-1000,-1000]
+var _reloj := 0.
+var _fin := false
 var _tiempo := 0.
 var _banderin := Node2D.new()
+const Frente := preload("res://vista/frente.gd")
+
+func actualizar(estado: Dictionary, eventos: Array) -> void:
+	if estado.paso == 0:
+		_golpes.fill(-1000)
+		_tiempo = 0.
+		_frente = estado.frente
+		_maximo = estado.resistencia
+	_fin = estado.estado in ["derrota","despejado"]
+	if not _fin or _reloj < estado.paso: _reloj = estado.paso
+	for e in eventos:
+		if e.tipo == "golpe_muro": _golpes[e.tramo] = e.paso
+	if _vida != estado.tramos or estado.paso == 0:
+		_vida = estado.tramos
+		queue_redraw()
+
+func _centro(i: int) -> Vector2:
+	return Vector2(roundf(Frente.BOCA.x + _frente[i]*Frente.ESCALA) - 96, 580+34*i)
+
 
 func _ready() -> void:
 	_banderin.draw.connect(_tela)
+	_banderin.position = Vector2(-40,-145)
 	add_child(_banderin)
 
 func _process(delta: float) -> void:
+	if _fin: _reloj += delta*60.
+	if _reloj - _golpes.max() < 49: queue_redraw()
 	var fase := int(_tiempo*9.)
 	_tiempo += delta
 	if fase != int(_tiempo*9.): _banderin.queue_redraw()
@@ -50,14 +78,55 @@ func _draw() -> void:
 		var x := (i*137)%1600
 		var y := 585+(i*i*73+i*19)%84
 		draw_rect(Rect2(x,y,3+i%15,2+i%3),Color("ffca7e22") if i%3 else Color("000a1555"))
-	draw_rect(Rect2(404,493,12,143),Color("211d21"))
-	draw_rect(Rect2(406,495,7,128),Color("855536"))
-	draw_rect(Rect2(406,495,3,121),Color("e39c4c"))
-	for y in [507,538,564]:
-		draw_rect(Rect2(402,y,15,7),Color("433535"))
-		draw_rect(Rect2(402,y,14,3),Color("d4ae77"))
-	draw_rect(Rect2(241,642,251,12),Color("080f1999"))
-	draw_rect(Rect2(252,646,219,10),Color("080f19cf"))
-	for i in 3: _saco(252+i*74,624,i*.065)
-	for i in 2: _saco(293+i*74,601,i*.06)
-	_saco(335,579,.02)
+	if _vida.is_empty(): return
+	draw_rect(Rect2(364,348,12,230),Color("211d21"))
+	draw_rect(Rect2(366,350,7,225),Color("855536"))
+	draw_rect(Rect2(366,350,3,223),Color("e39c4c"))
+	for y in [362,393,481]:
+		draw_rect(Rect2(362,y,15,7),Color("433535"))
+		draw_rect(Rect2(362,y,14,3),Color("d4ae77"))
+	for i in _vida.size(): _tramo(i)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func _tramo(i: int) -> void:
+	var centro := _centro(i)
+	var edad := clampf((_reloj-_golpes[i])/60.,0.,.78)
+	var salud: float = float(_vida[i])/_maximo
+	var capas := ceili(salud*4)
+	var alto := 23*capas
+	var golpe := maxf(0.,1.-edad*6.)
+	draw_set_transform(centro)
+	draw_rect(Rect2(-60,-4,126,12),Color("080f19aa"))
+	draw_set_transform(centro-Vector2(7,3)*golpe)
+	if capas > 0:
+		for j in capas:
+			for k in 2:
+				draw_set_transform(centro+Vector2(-53+k*51+(j%2)*5,-23*(j+1))-Vector2(7,3)*golpe,0.,Vector2(.68,.92))
+				_saco(0,0,(1.-salud)*.38+.04*k)
+		draw_set_transform(centro-Vector2(7,3)*golpe)
+		for x in [-50,35]:
+			draw_rect(Rect2(x,-alto-9,15,alto+12),Color("281b21"))
+			draw_rect(Rect2(x+2,-alto-6,10,alto+7),Color("79472e"))
+			draw_rect(Rect2(x+2,-alto-6,3,alto+4),Color("d88d4a"))
+			for y in [-alto+3,-14]:
+				draw_rect(Rect2(x-1,y,17,9),Color("313443"))
+				draw_rect(Rect2(x-1,y,17,2),Color("ac9b7c"))
+				draw_rect(Rect2(x+5,y+3,4,4),Color("ded1aa"))
+		draw_rect(Rect2(-18,-alto*.5-13,36,26),Color("141c29ec"))
+		draw_string(Frente.TITULO,Vector2(-18,-alto*.5+8),"%02d" % (i+1),HORIZONTAL_ALIGNMENT_CENTER,36,27,Color("ffe5a7"))
+		draw_rect(Rect2(-40,-alto-22,80,11),Color("0c1421"))
+		draw_rect(Rect2(-38,-alto-20,76*salud,7),Color("86e5b7") if salud>.6 else Color("ffc24e") if salud>.3 else Color("ff6755"))
+	else:
+		for j in 9:
+			draw_rect(Rect2(-55+j*12,-(j*7%13),16,8),Color("795237") if j%2 else Color("b17a44"))
+		draw_line(Vector2(-48,0),Vector2(-33,-21),Color("714631"),12)
+		draw_line(Vector2(24,0),Vector2(42,-15),Color("d7944f"),9)
+		draw_rect(Rect2(-40,-21,80,5),Color("ff6552"))
+	if edad < .76:
+		var t := edad/.76
+		for j in (20 if capas == 0 else 8):
+			var x := 28.+(j*73%162-108)*t
+			var y := -alto-30.-(j*39%110+70)*t+195.*t*t
+			if y > 0.: continue
+			draw_rect(Rect2(roundf(x),roundf(y),5+j%6,4+j%4),Color(Color("ffcb75") if j%2 else Color("b7875d"),1.-t))
+		draw_rect(Rect2(-50,-alto-12,101,alto+13),Color(1.,.51,.19,golpe*.48))

@@ -34,8 +34,25 @@ La [carta inferior](juego/partida/carta.gd) es un solo botón con retrato, arma,
 
 Se comprobó la compra mediante ratón, doble clic, retrato, Intro y Espacio. También se probaron el reinicio, la pausa, el regreso y las vistas de 800 × 450, 1280 × 720 y 1600 × 900. Sin gráficos se verificaron los fondos insuficientes, el coste inválido, una espera de una hora simulada y la igualdad de los 55 eventos de combate con A02 a 30, 60, 120 y 144 FPS tras la compra. El saldo pasa de 75 a 50 al reclutar y a 59 tras las nueve bajas de prueba.
 
+## 19 de diciembre de 2026 · A04
+
+**Decisión en prueba.** Una sola barricada protege un carril. Sus tres tramos comparten nivel y resistencia máxima. El total que muestra el panel es la suma de los puntos restantes de los tramos. Cada uno empieza con 14 y pierde sus propias filas de sacos. La ruptura de uno deja expuesta esa ruta aunque quede protección en las demás. No se reparten los golpes sobrantes ni se exige reparar durante la batalla.
+
+El [catálogo](juego/datos/pinar.json) fija los puntos de contacto, la resistencia común y las rutas de cada oleada. Las rutas 0, 1 y 2 se representan con los números 01, 02 y 03 dentro de un único carril. Los atacantes tienen vida y cadencia individuales. Se detienen en el tramo asignado y le quitan 2 puntos al llegar y cada 60 pasos mientras sigan vivos. Si cede, avanzan hasta el Voluntario para atacarlo, respetando la cadencia del último golpe. La pistola dispara al frente del carril. Cada proyectil resuelve el primer cruce o se agota. Los impactos se procesan antes que los ataques de los caminantes del mismo paso.
+
+**Criterio de baja.** Al perder sus 25 PV, el Voluntario cae y deja de disparar. Las balas pendientes siguen resolviéndose una sola vez. Si el último tiro elimina al último caminante tras la caída, se cobra esa baja y la defensa sigue perdida. Para despejar la oleada debe sobrevivir el defensor. Al repetir o cambiar de oleada se restablecen los tres tramos, el recluta vuelve a estar disponible y se recuperan las 75 monedas de prueba. La recuperación de bajas entre rondas sigue pendiente.
+
+### Resultados con la semilla 19026
+
+| Prueba | Bajas | Tramos 01 / 02 / 03 | Vida | Saldo | Desenlace |
+| --- | --- | --- | --- | --- | --- |
+| Patrulla | 16 de 16 | 14 / 8 / 2 | 25 | 66 | Defensa sostenida en el paso 1281 |
+| Asedio | 19 de 24 | 6 / 0 / 0 | 0 | 69 | Derrota en el paso 1574. Golpe final por la brecha 02 |
+
+En Asedio se abre primero el tramo 03 en el paso 1018 y después el 02 en el 1235. Las dos oleadas usan parámetros provisionales para comparar el desgaste y la ruptura. [Pruebas del motor](pruebas/barricada.gd) compara los eventos a 30, 60, 120 y 144 FPS sin gráficos y verifica un último disparo tras la caída. [Pruebas de escena](pruebas/reclutar.gd) recorre ambos modos, la pausa, el cambio de oleada y el reinicio. El ensayo anterior sigue en F2.
+
 ## Siguiente trabajo
 
-En A04 definir la protección, las bajas y la brecha. La mejora o el segundo Voluntario por 31 monedas corresponden a A05. La apertura actual dura una oleada corta y no guarda progreso. En A06 incluir el catálogo JSON en el paquete exportado y comprobar su lectura desde el ejecutable.
+La mejora o el segundo Voluntario por 31 monedas corresponden a A05. La apertura actual dura una oleada corta y no guarda progreso. En A06 incluir el catálogo JSON en el paquete exportado y comprobar su lectura desde el ejecutable.
 
 Al retomar, consultar el [tablero](../ZonaCero-Godot2D/Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero desde la carpeta de planificación. Mantener una referencia de recuperación por entrega.

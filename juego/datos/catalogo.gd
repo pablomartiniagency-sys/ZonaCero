@@ -44,4 +44,26 @@ static func resolver(datos: Variant, id: String) -> Dictionary:
 	var arma := _ficha(datos.armas, aliado.get("arma"))
 	if not _enteros(arma, ["dano", "intervalo", "avance"]):
 		return {"error": "Arma inválida en " + id}
-	return {"version": VERSION, "id": id, "ola": ola, "aliado": aliado, "arma": arma, "enemigo": enemigo}
+	var config := {"version": VERSION, "id": id, "ola": ola, "aliado": aliado, "arma": arma, "enemigo": enemigo}
+	if ola.has("barricada"):
+		if not datos.get("barricadas") is Dictionary:
+			return {"error": "Falta la tabla de barricadas"}
+		var muro := _ficha(datos.barricadas, ola.barricada)
+		if not _enteros(muro, ["resistencia", "contacto"]) or not muro.get("frente") is Array or muro.frente.size() != 3:
+			return {"error": "Barricada inválida en " + id}
+		var previo: int = muro.contacto
+		for i in muro.frente.size():
+			var valor = muro.frente[i]
+			if typeof(valor) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(valor) or valor <= previo or valor >= ola.distancia - ola.variacion or valor != int(valor):
+				return {"error": "Posición de tramo inválida"}
+			muro.frente[i] = int(valor)
+			previo = int(valor)
+		if not ola.get("rutas") is Array or ola.rutas.is_empty():
+			return {"error": "Oleada sin rutas"}
+		for i in ola.rutas.size():
+			var ruta = ola.rutas[i]
+			if typeof(ruta) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(ruta) or ruta < 0 or ruta > 2 or ruta != int(ruta):
+				return {"error": "Ruta de entrada inválida"}
+			ola.rutas[i] = int(ruta)
+		config.muro = muro
+	return config

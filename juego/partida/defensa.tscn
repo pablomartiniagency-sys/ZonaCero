@@ -8,7 +8,7 @@
 
 [node name="Defensa" instance=ExtResource("1")]
 script = ExtResource("2")
-oleada = "apertura_pinar"
+oleada = "asedio_pinar"
 
 [node name="Fondo" parent="." index="0"]
 offset_top = -76.0
@@ -51,4 +51,13 @@ offset_right = 1148.0
 offset_bottom = 881.0
 script = ExtResource("3")
 
+[node name="Cambiar" type="Button" parent="." index="9"]
+z_index = 2
+offset_left = 1200.0
+offset_top = 803.0
+offset_right = 1552.0
+offset_bottom = 868.0
+text = "Probar patrulla"
+
+[connection signal="pressed" from="Cambiar" to="." method="cambiar"]
 [connection signal="pressed" from="Carta" to="." method="reclutar"]

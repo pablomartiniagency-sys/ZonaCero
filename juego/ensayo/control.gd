@@ -40,11 +40,12 @@ func _process(delta: float) -> void:
 func _presentar(delta: float) -> void:
 	var sim := reloj.partida
 	var estado := sim.instantanea()
-	_vista.presentar(estado, sim.extraer_eventos(), reloj.pausado, delta)
+	var eventos := sim.extraer_eventos()
+	_vista.presentar(estado, eventos, reloj.pausado, delta)
 	$Fondo.material.set_shader_parameter("reloj", float(estado.paso)/sim.HZ)
-	_actualizar_interfaz(estado)
+	_actualizar_interfaz(estado, eventos)
 
-func _actualizar_interfaz(_estado: Dictionary) -> void:
+func _actualizar_interfaz(_estado: Dictionary, _eventos: Array) -> void:
 	$Pausa.disabled = reloj.partida.terminada()
 	$Pausa.text = "Continuar" if reloj.pausado else "Pausa"
 

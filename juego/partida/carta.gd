@@ -53,6 +53,7 @@ func _placa(r: Rect2, corte: float, color: Color) -> void:
 
 func _draw() -> void:
 	var tono := MENTA if _ocupada else ORO if not disabled else Color("94a4b3")
+	if _ocupada and _vida == 0: tono = Color("ff7966")
 	var borde := tono.lerp(MARFIL, _acento*.6)
 	var r := Rect2(Vector2.ZERO, size)
 	var y := 3. if button_pressed else -4.*_acento
@@ -75,9 +76,13 @@ func _draw() -> void:
 	draw_string(TEXTO,Vector2(335,130),"%d daño" % _dano,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MARFIL)
 	var boton := Rect2(448,26,224,108)
 	if _ocupada:
-		_placa(boton,10,Color("163c3b"))
+		_placa(boton,10,Color("163c3b") if _vida else Color("452531"))
+		if _vida == 0:
+			draw_rect(Rect2(12,12,136,136),Color("101b2888"))
+			for sentido in [-1,1]:
+				draw_line(Vector2(545,58-sentido*15),Vector2(575,58+sentido*15),tono,7)
 		if _vida > 0: Iconos.pintar(self,Iconos.MARCA,Vector2(560,58),3)
-		draw_string(TEXTO,Vector2(448,109),"En posición" if _vida > 0 else "Baja",HORIZONTAL_ALIGNMENT_CENTER,224,28,MENTA)
+		draw_string(TEXTO,Vector2(448,109),"En posición" if _vida > 0 else "Caído",HORIZONTAL_ALIGNMENT_CENTER,224,28,tono)
 	else:
 		_placa(Rect2(448,31,224,108),10,Color("98622f") if not disabled else TINTA)
 		_placa(boton,10,tono.lerp(Color("ffdc86"),_acento))
