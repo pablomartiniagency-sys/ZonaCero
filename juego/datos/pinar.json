@@ -11,7 +11,19 @@
   "barricadas": {
     "sacos": {"resistencia": 14, "contacto": 72, "frente": [230, 340, 450]}
   },
+  "lideres": {
+    "velocista": {
+      "nombre": "El Velocista", "vida": 342, "tramo": 1,
+      "ataques": [
+        {"nombre": "Carga relámpago", "umbral": 85, "aviso": 84, "dano": 14},
+        {"nombre": "Zarpazo doble", "umbral": 58, "aviso": 72, "dano": 10},
+        {"nombre": "Carga relámpago", "umbral": 30, "aviso": 84, "dano": 14},
+        {"nombre": "Zarpazo doble", "umbral": 0, "aviso": 90, "dano": 12}
+      ]
+    }
+  },
   "oleadas": {
+    "duelo_pinar": {"base": "minuto_pinar", "lider": "velocista"},
     "minuto_pinar": {
       "defensor": "voluntario", "enemigo": "caminante", "saldo": 75, "reclutar": true,
       "barricada": "sacos", "rutas": [1, 0, 2, 1, 2, 1, 0, 1],

@@ -3,6 +3,8 @@ render_mode unshaded;
 uniform sampler2D aldeas : source_color, filter_nearest, repeat_disable;
 uniform float vista = 0.0;
 uniform float reloj = 0.0;
+uniform float amplitud = 0.;
+uniform float amenaza = 0.;
 uniform float centro = 0.5;
 float grano(vec2 p) {
 	return fract(52.982 * fract(dot(p, vec2(.06711, .005837))));
@@ -10,7 +12,7 @@ float grano(vec2 p) {
 void fragment() {
 	vec2 px = floor(UV * vec2(1600.,900.));
 	float avance = vista * .32;
-	float x = .04 + .92 * (UV.x * (1.-avance) + avance * centro);
+	float x = .04 + .92 * (UV.x * (1.-avance) + avance * centro) + (UV.x-.5)*amplitud*.075;
 	float y = UV.y * (1.-avance) + avance * .525;
 	float altura = 660.;
 	float t = y * 900. / altura;
@@ -38,5 +40,7 @@ void fragment() {
 	color *= .74+.26*smoothstep(0.,.15,UV.y);
 	float faro = exp(-length(vec2((x-.341)*1.77,y-.477))*85.);
 	color += sol*faro*(.64+.07*sin(reloj*3.));
+	color *= mix(vec3(1.),vec3(.39,.32,.49),amenaza);
+	color += vec3(.38,.057,.015)*amenaza*exp(-length((UV-vec2(.79,.65))*vec2(4.,3.)));
 	COLOR = vec4(color,1.);
 }

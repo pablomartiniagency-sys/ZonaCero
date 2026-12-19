@@ -1,6 +1,13 @@
 extends "res://ensayo/control.gd"
 
+var _escenario: Node2D
+var _atajo := false
+
 func _ready() -> void:
+	if oleada == "duelo_pinar":
+		_escenario = preload("res://vista/aserradero.gd").new()
+		add_child(_escenario)
+		move_child(_escenario,$Frente.get_index())
 	super()
 	if _config.has("error"):
 		$Comparar.hide()
@@ -31,6 +38,24 @@ func reiniciar() -> void:
 	$Carta.configurar(_config)
 	super()
 	$Carta.grab_focus()
+
+	if _atajo: _saltar_horda()
+
+func ensayo_duelo() -> void:
+	if not reloj: return
+	_atajo = true
+	_saltar_horda()
+
+func _saltar_horda() -> void:
+	# La misma partida de Jugar con ambas compras al segundo 20.
+	reloj.partida.reclutar()
+	reloj.actualizar(20.)
+	reloj.partida.invertir("carabina")
+	reloj.partida.invertir("refuerzo")
+	reloj.actualizar(38.)
+	reloj.partida.extraer_eventos()
+	_presentar(0.)
+	$Pausa.grab_focus()
 
 func reclutar() -> void:
 	if reloj and reloj.partida.reclutar():
@@ -70,6 +95,7 @@ func _input(e: InputEvent) -> void:
 	super(e)
 
 func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
+	if _escenario: _escenario.presentar(estado,eventos,reloj.pausado)
 	var espera := reloj.partida.preparando()
 	var fin := reloj.partida.terminada()
 	# Dejar terminar el gesto de reclutamiento antes de cambiar la superficie de compra.

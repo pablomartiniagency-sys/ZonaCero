@@ -12,7 +12,7 @@ func comprobar(bien: bool, mensaje: String) -> void:
 func foto(nombre: String) -> void:
 	if not fotos: return
 	await RenderingServer.frame_post_draw
-	var ruta := "user://A06-%s-%d.png" % [nombre,get_window().size.x]
+	var ruta := "user://B01-%s-%d.png" % [nombre,get_window().size.x]
 	comprobar(get_viewport().get_texture().get_image().save_png(ruta) == OK, ruta)
 
 func pulsar(escena: Node, nombre: String) -> void:
@@ -35,10 +35,13 @@ func esperar(sim, paso: int) -> void:
 
 func probar(menu) -> void:
 	await get_tree().process_frame
+	if "--breve" in OS.get_cmdline_user_args():
+		await _breve(menu)
+		return
 	if video: await get_tree().create_timer(1.5).timeout
 	pulsar(menu,"Jugar")
 	var escena = menu.ensayo
-	if not escena or not escena.reloj or escena.oleada != "minuto_pinar":
+	if not escena or not escena.reloj or escena.oleada != "duelo_pinar":
 		push_error("No abrió el minuto")
 		get_tree().quit(1)
 		return
@@ -66,10 +69,13 @@ func probar(menu) -> void:
 	await esperar(sim,3180)
 	pulsar(escena,"Refuerzo")
 	comprobar(not marcador._ofrece_arma and not marcador._ofrece_refuerzo, "Retirar avisos")
-	await esperar(sim,4800)
+	await esperar(sim,3600)
+	comprobar(sim.en_marcha() and not sim.instantanea().has("duelo"),"Esperar a los rezagados")
+	await esperar(sim,5200)
 	var fin: Dictionary = sim.instantanea()
-	print("A06 victoria · ", sim.resumen())
-	comprobar(fin.estado == "despejado" and fin.paso >= 3600 and fin.bajas == 78 and fin.monedas == 94 and fin.vida == 50,"Victoria")
+	print("B01 victoria · ", sim.resumen())
+	comprobar(fin.estado == "despejado" and fin.paso >= 3600 and fin.bajas == 78 and fin.monedas == 94 and fin.vida == 25 and fin.duelo.jefe.vida == 0 and fin.tramos == [14,0,14],"Victoria")
+	await get_tree().create_timer(1.15).timeout
 	await foto("Victoria")
 	if video: await get_tree().create_timer(2.).timeout
 	pulsar(escena,"Repetir")
@@ -80,7 +86,7 @@ func probar(menu) -> void:
 	else:
 		pulsar(escena,"Carta")
 		await esperar(sim,4800)
-		print("A06 derrota · ", sim.resumen())
+		print("B01 derrota · ", sim.resumen())
 		comprobar(sim.resumen().estado == "derrota" and sim.paso_actual() == 3378, "Derrota")
 		await foto("Derrota")
 		pulsar(escena,"Repetir")
@@ -89,5 +95,28 @@ func probar(menu) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	comprobar(menu.ensayo == null and menu.get_node("Jugar").has_focus(),"Volver")
-	print("Prueba A06 · ",errores," fallos · ",get_window().size)
+	print("Prueba B01 · ",errores," fallos · ",get_window().size)
+	get_tree().quit(0 if errores == 0 else 1)
+
+func _breve(menu) -> void:
+	pulsar(menu,"Duelo")
+	var escena = menu.ensayo
+	var sim = escena.reloj.partida
+	comprobar(sim.paso_actual() == 3480,"Atajo al segundo 58")
+	for muestra in [[3500,"Foco"],[3643,"Umbral"],[3657,"Estallido"],[3666,"Salto"],[3690,"Tierra"],[3800,"Aviso"],[3841,"Carga"],[4038,"Garras"],[4465,"Final"]]:
+		await esperar(sim,muestra[0])
+		await foto(muestra[1])
+		if muestra[0] == 3800 and not video:
+			pulsar(escena,"Pausa")
+			var antes: Dictionary = sim.instantanea()
+			for i in 8: await get_tree().process_frame
+			comprobar(sim.instantanea()==antes, "Pausa durante el aviso")
+			pulsar(escena,"Pausa")
+	await esperar(sim,4800)
+	comprobar(sim.resumen().estado == "despejado" and sim.paso_actual()==4500,"Victoria en ensayo")
+	await get_tree().create_timer(1.4).timeout
+	await foto("Caida")
+	pulsar(escena,"Repetir")
+	comprobar(escena.reloj.partida.paso_actual()==3480, "Repetir el duelo")
+	print("Prueba B01 breve · ",errores," fallos · ",get_window().size)
 	get_tree().quit(0 if errores == 0 else 1)

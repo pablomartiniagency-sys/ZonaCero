@@ -1,0 +1,124 @@
+extends Node2D
+## La proyección de la escena deja fuera de la cámara los controles y el marcador.
+const ACCESOS := preload("res://arte/accesos.png")
+const ORILLA := [8,212,130,114,293,76,351,85,516,19,705,72,845,82,1016,215,972,239,974,362,1017,469,870,473,740,464,262,464,30,473,44,297]
+const PUERTA := Vector2(1396,559)
+var _duelo := preload("res://vista/velocista.gd").new()
+var _sonido := preload("res://vista/sonido_duelo.gd").new()
+var _estado := {}
+var _presion := 0.
+var _luz := 0.
+var _inicio := -1
+var _ultimo := 0
+var _sacudida := -100
+var _fuerza := 1.
+var _omitir := false
+var _reducido := false
+var _final := 0.
+var _pausa := false
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_duelo.z_index = 1
+	add_child(_duelo)
+	add_child(_sonido)
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_M:
+		_reducido = not _reducido
+	if _pausa or _inicio < 0: return
+	if (e is InputEventMouseButton and e.pressed) or (e is InputEventKey and e.pressed and not e.echo):
+		_omitir = true
+
+func presentar(s: Dictionary, eventos: Array, pausa: bool) -> void:
+	_estado = s
+	_pausa = pausa
+	var paso: int = s.paso
+	if paso == 0:
+		_inicio = -1
+		_ultimo = 0
+		_sacudida = -100
+		_final = 0.
+		_omitir = false
+		_presion = 0.
+		_duelo.reiniciar()
+	_sonido.actualizar(eventos,pausa,paso)
+	for e in eventos:
+		if e.tipo == "duelo": _inicio = e.paso
+		if e.tipo in ["salto","aterrizaje","ataque_lider","brecha"]:
+			_sacudida = e.paso
+			_fuerza = 1. if e.tipo != "salto" else .45
+	var edad := paso-_inicio if _inicio >= 0 else -1
+	var objetivo := smoothstep(1.,9.,s.enemigos.size())
+	if edad >= 0: objetivo = 1.
+	_presion = lerpf(_presion,objetivo,1.-exp(-maxi(0,paso-_ultimo)/35.))
+	_ultimo = paso
+	_luz = .34*_presion if edad < 0 else .34+.66*smoothstep(0,30,edad)
+	var zoom := .96-.111*_presion
+	if edad >= 0: zoom += .12*smoothstep(64,110,edad)
+	if _reducido: zoom = .86
+	var t := float(paso-_sacudida)+_final
+	var temblor := Vector2.ZERO if _reducido else Vector2(sin(t*1.41),cos(t*1.73))*_fuerza*9.*exp(-t*.15)
+	var ancla := Vector2(250,612)
+	position = ancla*(1.-zoom)+temblor
+	scale = Vector2.ONE*zoom
+	var padre := get_parent()
+	padre.get_node("Puesto").transform = transform
+	var frente := padre.get_node("Frente") as Node2D
+	frente.scale = scale
+	frente.position = position+Vector2(0,-76)*zoom
+	var fondo: ShaderMaterial = padre.get_node("Fondo").material
+	fondo.set_shader_parameter("amplitud",_presion)
+	fondo.set_shader_parameter("amenaza",_luz)
+	_duelo.presentar(s,eventos,_omitir or _reducido,_reducido,_final)
+	queue_redraw()
+
+func _process(delta: float) -> void:
+	if _pausa or _estado.is_empty() or _estado.estado not in ["despejado","derrota"]: return
+	if _final < 125.:
+		_final += delta*60.
+		presentar(_estado,[],false)
+
+func _draw() -> void:
+	if _estado.is_empty(): return
+	var t: float = _estado.paso/60.
+	var edad: int = _estado.paso-_inicio if _inicio >= 0 else -1
+	var pulso := smoothstep(0,42,edad)*(1.-smoothstep(50,90,edad))
+	if _reducido: pulso = 0.
+	# La silueta excluye las otras fachadas y el margen del atlas.
+	var puntos := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for i in range(0,ORILLA.size(),2):
+		var p := Vector2(ORILLA[i],ORILLA[i+1])
+		puntos.append(PUERTA+(p-Vector2(512,462))*.81)
+		uv.append(p/Vector2(ACCESOS.get_size()))
+	draw_polygon(puntos,PackedColorArray([Color("d8d0ce").lerp(Color("976569"),_luz)]),uv,ACCESOS)
+	for i in 2:
+		var sitio := PUERTA+Vector2(-239 if i==0 else 239,-126)
+		for j in 10: draw_circle(sitio,8+j*4,Color(1.,.4,.05,.058+.035*sin(t*4.)))
+	draw_rect(Rect2(1197,392,398,166),Color("120f1b"))
+	for j in 20:
+		var ancho := 398.-j*16.
+		draw_rect(Rect2(1396-ancho*.5,393+j*5,ancho,165-j*5),Color(1.,.135,.015,.013+.021*_luz+.075*pulso))
+	for i in 15:
+		draw_line(PUERTA+Vector2(-195+i*27,1),PUERTA+Vector2(-320+i*43,54),Color(1.,.41,.1,.035+.22*pulso),4.)
+	if _reducido: return
+	for j in 56:
+		var u := fposmod(t*(.23+.01*(j%12))+sin(j*3.12)*18.,1.)
+		var p := Vector2(1420+sin(j*3.59)*173-u*83,559-u*(170+j%89))
+		draw_rect(Rect2(p,Vector2(3+j%3,3)),Color(1.,.56,.12,sin(PI*u)*(.29+.6*_luz)))
+	if edad >= 42 and edad < 69:
+		var carga := sin(PI*(edad-42)/27.)
+		var centro := PUERTA-Vector2(0,106)
+		for j in 17:
+			var dir := Vector2.from_angle(2.*PI*j/17.+.7)
+			var largo := (115.+j*53%234)*carga
+			var a := centro+dir*58.
+			draw_line(a,a+dir*largo,Color(1.,.31,.04,.68*carga),2+j%5)
+		for j in 16:
+			draw_circle(centro,11.*j,Color(1.,.51,.06,.085*carga))
+	if edad >= 50 and edad < 88:
+		for j in 28:
+			var u := (edad-50)/38.
+			var p := PUERTA+Vector2(sin(j*2.7)*240*u-200*u,-30-(100+j*17%310)*u+300*u*u)
+			draw_rect(Rect2(p,Vector2(9+j%12,5)),Color(Color("ffb456"),1.-u))

@@ -1,0 +1,175 @@
+extends Node2D
+const ATLAS := preload("res://arte/especiales.png")
+const TITULO := preload("res://fuentes/jersey-10-400.ttf")
+const MONO := preload("res://fuentes/ibm-plex-mono-600.ttf")
+const CORTES := [0,391,710,1107,1448]
+const CENTROS := [187,544,907,1267]
+const ORO := Color("ffbf54")
+const ROJO := Color("ff5039")
+const HUESO := Color("fff3db")
+var d := {}
+var paso := 0
+var final := 0.
+var herida := -100
+var omitir := false
+var reducido := false
+var victoria := false
+
+func reiniciar() -> void:
+	herida = -100
+
+func presentar(s: Dictionary, eventos: Array, saltar: bool, fijo: bool, fin: float) -> void:
+	d = s.get("duelo",{})
+	paso = s.paso
+	final = fin
+	omitir = saltar
+	reducido = fijo
+	victoria = s.estado == "despejado"
+	for e in eventos:
+		if e.tipo == "impacto" and not d.is_empty() and e.id == d.jefe.id: herida = e.paso
+	queue_redraw()
+
+func _rotulo(txt: String, p: Vector2, tam: int, color: Color, fuente: Font = TITULO) -> void:
+	draw_string(fuente,p+Vector2(3,4),txt,HORIZONTAL_ALIGNMENT_LEFT,-1,tam,Color("140f1b",color.a))
+	draw_string(fuente,p,txt,HORIZONTAL_ALIGNMENT_LEFT,-1,tam,color)
+
+func _presentacion(edad: int) -> void:
+	if omitir or edad < 10 or edad >= 109: return
+	var op := smoothstep(10,26,edad)*(1.-smoothstep(89,109,edad))
+	var x := 158.-(1.-op)*280.
+	draw_set_transform(Vector2(x,186),-.045)
+	for i in 25:
+		var y := i*7
+		draw_rect(Rect2(-255,y,910+sin(i*3.1)*34-i*3,8),Color(.095,.037,.058,.90*op))
+	for i in 4:
+		draw_rect(Rect2(-210,5+i*4,905-i*51,4),Color(ROJO,op*(1.-i*.2)))
+	for i in 3:
+		var p := Vector2(560+i*28,41-i*12)
+		draw_line(p,p+Vector2(-61,123),Color(ROJO,op),9.-i*2)
+	_rotulo("01   /   MINIJEFE",Vector2(0,53),26,Color(ORO,op),MONO)
+	_rotulo("EL VELOCISTA",Vector2(-3,151),112,Color(HUESO,op))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func _impacto(p: Vector2, t: float, zarpazo: bool) -> void:
+	if t < 0. or t > 38.: return
+	var u := t/38.
+	if not reducido:
+		for i in 36:
+			var q := p+Vector2((i*71%470-235)*u,-(125+i*57%400)*u+365*u*u)
+			if q.y > p.y: continue
+			draw_rect(Rect2(q,Vector2(4+i%10,3+i%5)),Color(ORO if i%2 else ROJO,1.-u))
+		draw_set_transform(p,0.,Vector2(1.,.15))
+		draw_arc(Vector2.ZERO,195*sqrt(u),0,TAU,48,Color(ORO,(1.-u)*.65),7.)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+	if zarpazo:
+		for j in 2:
+			var f := clampf((t-j*6.)/16.,0.,1.)
+			if f <= 0. or f >= 1.: continue
+			for i in 3:
+				var a := p+Vector2(35+i*27,-237+j*120)
+				var b := a+Vector2(-207,150-j*300)*minf(f*4.,1.)
+				draw_line(a,b,Color(ROJO,1.-f),16.)
+				draw_line(a,b,Color(HUESO,1.-f),5.)
+
+func _figura(p: Vector2, alto: float, giro: float, fase: int, tinta: Color) -> void:
+	var ratio := alto/333.
+	var rect := Rect2(CORTES[fase],13,CORTES[fase+1]-CORTES[fase],345)
+	draw_set_transform(p,giro,Vector2.ONE*ratio)
+	draw_texture_rect_region(ATLAS,Rect2(CORTES[fase]-CENTROS[fase],-335,rect.size.x,rect.size.y),rect,tinta)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func _draw() -> void:
+	if d.is_empty(): return
+	var edad: int = d.edad
+	var z: Dictionary = d.jefe
+	var t: float = paso-d.golpe+final if d.indice >= 0 else -2000.
+	var vuelo := clampf(float(edad-d.salida)/(d.aterrizaje-d.salida),0.,1.)
+	var estocada := t >= -16 and t <= 10
+	var doble: bool = d.indice in [1,3]
+	var x: float = 304.+.91*z.distancia
+	var piso := lerpf(554.,613.,smoothstep(0,1,vuelo))
+	var pies := Vector2(x,piso)
+	var objetivo := Vector2(214,643) if d.objetivo == 155 else Vector2(102,580)
+	if d.objetivo > 155:
+		objetivo = Vector2(304.+.91*(d.objetivo-125)-96,614.)
+	var aviso: bool = d.indice >= 0 and t < 0.
+	if aviso:
+		var tono := ROJO if d.ultimo or doble else ORO
+		var carga: float = 1.+t/d.aviso
+		draw_rect(Rect2(objetivo.x,objetivo.y-12,maxf(x-objetivo.x,5.),20),Color(tono,.28))
+		for i in 14:
+			var px := objetivo.x+fposmod(i*58.-paso*(0. if reducido else 3.),812.)
+			if px < x-85: draw_polyline(PackedVector2Array([Vector2(px+12,objetivo.y-12),Vector2(px,objetivo.y-2),Vector2(px+12,objetivo.y+8)]),Color(tono,.83),4.)
+		draw_set_transform(objetivo,0.,Vector2(1.,.24))
+		draw_arc(Vector2.ZERO,69 if d.objetivo > 155 else 96,0,TAU,48,tono,9.)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		var rotulo: String = ("ÚLTIMO GOLPE  ·  " if d.ultimo else "")+d.ataque.to_upper()
+		var ancho := MONO.get_string_size(rotulo,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x+88
+		var pos := Vector2((1600.-ancho)*.5,145)
+		draw_rect(Rect2(pos,Vector2(ancho,62)),Color("210f1bee"))
+		draw_rect(Rect2(pos,Vector2(ancho,62)),tono,false,2)
+		draw_rect(Rect2(pos+Vector2(0,55),Vector2(ancho*carga,7)),tono)
+		_rotulo("!",pos+Vector2(17,45),53,tono)
+		_rotulo(rotulo,pos+Vector2(52,37),25,HUESO,MONO)
+	var giro := 0.
+	var alto := lerpf(159.,326.,smoothstep(0.,1.,vuelo))
+	var fase := 1
+	var op := smoothstep(19,43,edad)
+	var luz := 1.-smoothstep(0.,12.,paso-herida+final)
+	var color := Color(.89+.95*luz,.92+.43*luz,.94+.15*luz,op)
+	if edad < d.salida:
+		color = Color(.39,.20,.21,op)
+		if edad > 23:
+			var ojo := pies+Vector2(-56,-135)
+			for i in 10: draw_circle(ojo,3.+i*2,Color(1.,.13,.02,.15*op))
+			draw_rect(Rect2(ojo-Vector2(25,2),Vector2(59,4)),Color(ORO,op))
+	if vuelo > 0. and vuelo < 1.:
+		fase = int(edad/5.)%4
+		giro = -.18*sin(vuelo*PI)
+		pies.y -= 127.*4.*vuelo*(1.-vuelo)
+	elif t > -40. and t < -16.:
+		fase = 3
+		giro = .12*smoothstep(-40,-20,t)
+		pies.y += 14.*smoothstep(-40,-18,t)
+	elif estocada:
+		fase = 2 if t < -5. else 0
+		giro = -.29 if t < 4. else -.13
+		if doble and t >= 3.: fase = 2
+		pies.y -= 48.*sin(PI*clampf((t+16.)/16.,0.,1.))
+	elif t > 10. and t < 43.:
+		fase = 3
+		pies.y -= 74.*sin(PI*(t-10.)/33.)
+	else:
+		giro = .042*sin(edad*.12)+.105*luz
+		alto += 5.*sin(edad*.15)
+		if edad >= d.aterrizaje and edad < d.aterrizaje+15: fase = 3
+	if victoria or (z.vida == 0 and final > 0.):
+		var caida := smoothstep(7.,46.,final)
+		fase = 1
+		giro = 1.54*caida
+		pies.x += 115.*caida
+		pies.y -= 64.*caida
+		color.a *= 1.-smoothstep(78.,117.,final)
+	draw_set_transform(Vector2(pies.x,piso),0.,Vector2(1.,.13))
+	for j in 6: draw_circle(Vector2.ZERO,(154-j*14)*alto/326.,Color(.018,.012,.04,.3*color.a))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if not reducido and ((vuelo > 0. and vuelo < 1.) or estocada) and not victoria:
+		for i in 20:
+			var a := pies+Vector2(i*21%128,-(55+i*43%215)*alto/326.)
+			draw_line(a,a+Vector2(75+i*37%307,-12.),Color(ORO if i%3 else ROJO,.36),2.+i%5)
+		for j in [3,2,1]:
+			_figura(pies+Vector2(49*j,-3*j),alto,giro,fase,Color(1.,.28,.12,.31-.07*j))
+	_figura(pies,alto,giro,fase,color)
+	_impacto(Vector2(1068,613),edad-d.aterrizaje,false)
+	_impacto(objetivo,t,doble)
+	if t >= 0. and t < 16. and not reducido:
+		var choque := objetivo-Vector2(0,106)
+		var intensidad := 1.-t/16.
+		for i in 12:
+			draw_circle(choque,i*8,Color(1.,.48,.08,.105*intensidad))
+		for i in 13:
+			var eje := Vector2.from_angle(3.+i*PI/12.)
+			var punta := choque+eje*(66.+(47*i)%93)*sqrt(1.-intensidad)
+			draw_line(punta-eje*27,punta,Color(ORO,intensidad),3.)
+	if victoria: _impacto(Vector2(pies.x+170,618),final-38.,false)
+	_presentacion(edad)

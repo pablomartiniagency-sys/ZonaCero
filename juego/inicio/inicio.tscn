@@ -20,21 +20,28 @@ mouse_filter = 2
 [node name="Rotulos" type="Node2D" parent="."]
 
 [node name="Visita" type="Button" parent="."]
-offset_left = 410.0
+offset_left = 344.0
 offset_top = 756.0
-offset_right = 636.0
+offset_right = 536.0
 offset_bottom = 830.0
 text = "Explorar El Pinar"
 
 [node name="Jugar" type="Button" parent="."]
-offset_left = 654.0
+offset_left = 550.0
 offset_top = 756.0
-offset_right = 882.0
+offset_right = 734.0
 offset_bottom = 830.0
 text = "Jugar"
 
+[node name="Duelo" type="Button" parent="."]
+offset_left = 748.0
+offset_top = 756.0
+offset_right = 942.0
+offset_bottom = 830.0
+text = "Probar duelo"
+
 [node name="Ensayo" type="Button" parent="."]
-offset_left = 900.0
+offset_left = 956.0
 offset_top = 764.0
 offset_right = 1136.0
 offset_bottom = 822.0

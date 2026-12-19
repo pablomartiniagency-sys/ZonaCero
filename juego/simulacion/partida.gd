@@ -2,6 +2,8 @@ extends RefCounted
 ## Un paso de campaña dura 1/60 s. Todas las magnitudes de juego son enteras.
 ## El origen es la boca del arma. Sin muro se conserva la referencia del ensayo A02.
 const HZ := 60
+const Duelo := preload("res://simulacion/duelo.gd")
+var _duelo: Duelo
 const RETRASO_PUESTO := 132
 const PREPARACION := "preparacion"
 const MARCHA := "en_curso"
@@ -129,6 +131,7 @@ func _disparar(tirador: Dictionary) -> void:
 			if z.distancia < blanco.distancia: blanco = z
 		_balas.back().tramo = blanco.tramo
 		_balas.back().alcance = blanco.distancia
+		if _duelo: _balas.back().lider = true
 	_anotar("tiro", _disparos, origen)
 	_eventos.back().tirador = tirador.id
 
@@ -154,7 +157,10 @@ func _resolver_balas() -> void:
 			_eventos.back().bala = bala.id
 			_eventos.back().dano = efectivo
 			_eventos.back().restantes = bala.restantes
-			if victima.vida == 0:
+			if victima.vida == 0 and victima.has("lider"):
+				_enemigos.erase(victima)
+				_anotar("abatido",victima.id,victima.distancia)
+			elif victima.vida == 0:
 				_bajas += 1
 				_saldo += _datos.enemigo.monedas
 				_anotar("baja", victima.id, victima.distancia)
@@ -191,35 +197,75 @@ func _avanzar_caminante(z: Dictionary) -> void:
 			_eventos.back().tramo = tramo
 		return
 	# El primer puesto cubre la línea. El relevo conserva su propia vida y cadencia.
+	_danar_puesto(_datos.enemigo.golpe, tramo, z.id, destino)
+
+func _danar_puesto(dano: int, tramo: int, id: int, destino: int) -> void:
 	for d in _defensores:
 		if d.vida <= 0: continue
-		d.vida = maxi(0, d.vida - _datos.enemigo.golpe)
+		d.vida = maxi(0, d.vida - dano)
 		_ultimo_golpe = tramo
-		_anotar("contacto", z.id, destino)
+		_anotar("contacto", id, destino)
 		_eventos.back().defensor = d.id
 		if d.vida == 0: _anotar("caida", d.id, 0)
 		break
+
+func _ataque_lider() -> void:
+	var z := _duelo.jefe
+	var tramo: int = z.tramo
+	var dano: int = _duelo.ataques[_duelo.indice].dano
+	_anotar("ataque_lider",_duelo.indice,z.distancia)
+	if _tramos[tramo] > 0:
+		_tramos[tramo] = maxi(0,_tramos[tramo]-dano)
+		_anotar("golpe_muro",z.id,z.distancia)
+		_eventos.back().tramo = tramo
+		if _tramos[tramo] == 0:
+			_anotar("brecha",z.id,z.distancia)
+			_eventos.back().tramo = tramo
+	else:
+		_danar_puesto(dano,tramo,z.id,z.distancia)
+
+func _actualizar_duelo() -> void:
+	var z := _duelo.jefe
+	var cerca: int = _datos.muro.frente[z.tramo]+125
+	if _tramos[z.tramo] == 0:
+		cerca = 155 if _defensores[0].vida > 0 else 155-RETRASO_PUESTO
+	if _duelo.preparar(_paso,cerca):
+		_anotar("aviso_lider",_duelo.indice,z.distancia)
+	if _duelo.edad == Duelo.SALIDA:
+		_enemigos.append(z)
+		_anotar("salto",z.id,z.distancia)
+	if _duelo.edad == Duelo.ATERRIZAJE: _anotar("aterrizaje",z.id,z.distancia)
 
 func avanzar() -> void:
 	if not en_marcha(): return
 	_paso += 1
 	if _vida > 0:
-		_entrada()
+		if _duelo: _actualizar_duelo()
+		else: _entrada()
 		for d in _defensores: _disparar(d)
 	# Una vez emitidas, las balas se agotan incluso después de la baja.
 	_resolver_balas()
-	for z in _enemigos:
-		if _vida == 0: break
-		_avanzar_caminante(z)
+	if _duelo:
+		if _vida > 0 and _duelo.impacta(_paso): _ataque_lider()
+	else:
+		for z in _enemigos:
+			if _vida == 0: break
+			_avanzar_caminante(z)
 	# Al despejar la oleada, cerrar los proyectiles sin blanco en el mismo paso.
-	if _vida > 0 and _bajas == _datos.ola.cantidad:
+	if _vida > 0 and _bajas == _datos.ola.cantidad and (not _duelo or _duelo.jefe.vida == 0):
 		for bala in _balas: _anotar("fin_bala", bala.id, bala.distancia)
 		_balas.clear()
 	if _balas.is_empty():
 		if _vida == 0:
 			_estado = DERROTA
 		elif _bajas == _datos.ola.cantidad and _paso >= _datos.ola.get("duracion", 0):
-			_estado = VICTORIA
+			if not _datos.has("lider"):
+				_estado = VICTORIA
+			elif not _duelo:
+				_duelo = Duelo.new(_datos.lider,_paso,_datos.ola.cantidad+1)
+				_anotar("duelo",_duelo.jefe.id,_duelo.jefe.distancia)
+			elif _duelo.terminado():
+				_estado = VICTORIA
 	if terminada(): _anotar(_estado, 0, 0)
 
 func resumen() -> Dictionary:
@@ -228,9 +274,13 @@ func resumen() -> Dictionary:
 
 func instantanea() -> Dictionary:
 	var salida := resumen()
+	if _datos.has("lider"): salida.aserradero = true
 	if _datos.ola.has("fases"):
 		salida.fase = _datos.ola.fases[_fase].nombre
 		salida.duracion = _datos.ola.duracion
+	if _duelo:
+		salida.duelo = _duelo.instantanea()
+		salida.fase = _duelo.jefe.nombre
 	salida.defensores = _defensores.duplicate(true)
 	salida.mejorada = _mejorada
 	salida.dano = _dano_util

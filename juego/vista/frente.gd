@@ -58,10 +58,10 @@ func iniciar(semilla: int, hz: int, total: int) -> void:
 	_fin = 0.
 
 func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) -> void:
+	_estado = estado
 	if estado.has("tramos"):
 		# Orden de profundidad solo en la copia de presentación.
 		estado.enemigos.sort_custom(func(a,b): return _pie(a).y < _pie(b).y)
-	_estado = estado
 	_pausa = pausa
 	for e in eventos:
 		match e.tipo:
@@ -87,7 +87,10 @@ func _pie(z: Dictionary) -> Vector2:
 		var x: float = BOCA.x + z.distancia*ESCALA
 		var y: float = 656.+34.*z.tramo
 		# Escalonar a quienes comparten tramo sin desplazar su punto de contacto lógico.
-		return Vector2(x+((z.id*23)%65)-15, y+((z.id*17)%19)-8)
+		var punto := Vector2(x+((z.id*23)%65)-15, y+((z.id*17)%19)-8)
+		if _estado.get("aserradero",false):
+			punto = punto.lerp(Vector2(1396,635),smoothstep(973,1210,z.distancia))
+		return punto
 	return Vector2(LINEA + z.distancia * ESCALA, SUELO - (z.id % 3) * 11.)
 
 func _sombra(lugar: Vector2, radio: float) -> void:
@@ -102,7 +105,7 @@ func _draw() -> void:
 		if d.vida > 0: _sombra(_puesto(d.id), 110.*_tam(d.id))
 		elif _derribos.has(d.id) and _edad(_derribos[d.id]) < 1.6: _sombra(_puesto(d.id)-Vector2(50,0),110.)
 	for z in _estado.enemigos:
-		_sombra(_pie(z), 80.)
+		if not z.has("lider"): _sombra(_pie(z), 80.)
 
 func _personajes() -> void:
 	if _estado.is_empty(): return
@@ -122,6 +125,7 @@ func _infiltrados() -> void:
 
 func _caminantes(capa: Node2D, delante: bool) -> void:
 	for z in _estado.enemigos:
+		if z.has("lider"): continue
 		var cruzo: bool = z.has("tramo") and z.distancia < _estado.frente[z.tramo] - 25
 		if delante != cruzo: continue
 		var paso := int((z.origen - z.distancia) / 25.) % 4
@@ -136,10 +140,12 @@ func _caminantes(capa: Node2D, delante: bool) -> void:
 		var golpe := maxf(0., 1. - _edad(_impactos.get(z.id, -100)) / .21)
 		var alto: float = 216. + z.id % 3 * 5.
 		if z.has("tramo"): alto = 184.+z.tramo*12.+(z.id%3)*5.
+		var fondo := smoothstep(980,1200,z.distancia) if _estado.get("aserradero",false) else 0.
+		alto *= 1.-.33*fondo
 		var w := alto * ancho / 299.
 		var barrera: bool = z.get("objetivo","") == "muro"
 		capa.draw_set_transform(_pie(z), .16 * golpe-(.43 if barrera else .24)*garra)
-		var color := Color(.94,.99,1.05) + Color(1.,.51,.21,0)*golpe
+		var color := Color(.94,.99,1.05).darkened(fondo*.58) + Color(1.,.51,.21,0)*golpe
 		capa.draw_texture_rect_region(CAMINANTE, Rect2(-w*[.60,.66,.53,.63][paso],-alto,w,alto), origen, color)
 
 func _puesto(id: int) -> Vector2:
@@ -208,6 +214,10 @@ func _panel() -> void:
 		var cola := punta - Vector2(82, 4)
 		if bala.has("tramo"):
 			var altura: float = 509.+bala.tramo*24.
+			if bala.has("lider"):
+				var d: Dictionary = _estado.duelo
+				var salto := clampf(float(d.edad-d.salida)/(d.aterrizaje-d.salida),0.,1.)
+				altura = 462.-460.*salto*(1.-salto)
 			var origen := _boca(bala.tirador,bala.get("carabina",false))
 			var objetivo := Vector2(BOCA.x+bala.alcance*ESCALA,altura)
 			punta = origen.lerp(objetivo,minf(1.,float(bala.distancia-bala.origen)/maxi(1,bala.alcance-bala.origen)))
@@ -218,8 +228,9 @@ func _panel() -> void:
 	for id in _tiros: _destello(id)
 	if not panel_ensayo:
 		var rojo := 1.-smoothstep(0.,.36,_edad(maxi(_heridas.get(1,-100),_heridas.get(2,-100))))
-		if rojo > 0.: $Panel.draw_rect(Rect2(0,76,1600,672),Color(.9,.06,.02,.15*rojo))
+		if rojo > 0.: $Panel.draw_rect(Rect2(-200,-120,2300,1060),Color(.9,.06,.02,.15*rojo))
 		for z in _estado.enemigos:
+			if z.has("lider"): continue
 			if not _impactos.has(z.id) and z.objetivo.is_empty(): continue
 			var pos := _pie(z)-Vector2(28,212.+z.tramo*12.)
 			$Panel.draw_rect(Rect2(pos,Vector2(56,9)),Color("180e17"))

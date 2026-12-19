@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $motor = if ($env:GODOT4) { $env:GODOT4 } else { Join-Path $PSScriptRoot 'motor/Godot_v4.8-stable_win64_console.exe' }
-$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-0.1.1-Windows-x64'
+$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-B01-Windows-x64'
 $exe = Join-Path $salida 'Zona Cero.exe'
 if (Get-Process -Name 'Zona Cero' -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) {
     throw 'Cierra la copia de Zona Cero que vas a reemplazar.'
@@ -29,7 +29,7 @@ try {
     }
     $texto = Get-Content -Raw -LiteralPath $log
     Write-Output $texto
-    if ($proceso.ExitCode -ne 0 -or $texto -notmatch 'Prueba A06 .* 0 fallos' -or $texto -match 'ERROR:') {
+    if ($proceso.ExitCode -ne 0 -or $texto -notmatch 'Prueba B01 .* 0 fallos' -or $texto -match 'ERROR:') {
         throw 'Falló la prueba del ejecutable aislado'
     }
 } finally {

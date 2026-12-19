@@ -43,6 +43,20 @@ static func _calendario(ola: Dictionary) -> bool:
 		if paso - fase.intervalo > ola.duracion: return false
 	return true
 
+static func _lider(ficha: Dictionary) -> bool:
+	if not _enteros(ficha, ["vida"]) or not _enteros(ficha, ["tramo"], 0) or ficha.tramo > 2:
+		return false
+	if not ficha.get("nombre") is String or ficha.nombre.is_empty(): return false
+	if not ficha.get("ataques") is Array or ficha.ataques.size() != 4: return false
+	var anterior := 100
+	for ataque in ficha.ataques:
+		if not ataque is Dictionary or not _enteros(ataque, ["aviso","dano"]) or not _enteros(ataque, ["umbral"],0):
+			return false
+		if ataque.umbral >= anterior or ataque.aviso < 30 or not ataque.get("nombre") is String or ataque.nombre.is_empty():
+			return false
+		anterior = ataque.umbral
+	return anterior == 0
+
 static func resolver(datos: Variant, id: String) -> Dictionary:
 	if not datos is Dictionary or datos.get("version") != VERSION:
 		return {"error": "Versión de catálogo incompatible"}
@@ -50,6 +64,13 @@ static func resolver(datos: Variant, id: String) -> Dictionary:
 		if not datos.get(tabla) is Dictionary:
 			return {"error": "Falta la tabla " + tabla}
 	var ola := _ficha(datos.oleadas, id)
+	var lider := {}
+	if ola.has("base"):
+		if not datos.get("lideres") is Dictionary: return {"error":"Faltan los líderes"}
+		lider = _ficha(datos.lideres,ola.get("lider"))
+		ola = _ficha(datos.oleadas,ola.base)
+		if not _lider(lider) or not ola.has("barricada") or not ola.has("fases"):
+			return {"error":"Duelo inválido en " + id}
 	if not _enteros(ola, ["distancia", "primer_paso"]) or not _calendario(ola) \
 			or not _enteros(ola, ["saldo", "variacion"], 0) or ola.variacion >= ola.distancia:
 		return {"error": "Oleada inexistente o inválida: " + id}
@@ -88,4 +109,5 @@ static func resolver(datos: Variant, id: String) -> Dictionary:
 				return {"error": "Ruta de entrada inválida"}
 			ola.rutas[i] = int(ruta)
 		config.muro = muro
+	if not lider.is_empty(): config.lider = lider
 	return config

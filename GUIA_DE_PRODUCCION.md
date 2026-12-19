@@ -92,8 +92,27 @@ La compra temprana favorece a la Carabina por su coste. A los 15 s el segundo de
 
 [Pruebas de simulación](pruebas/minuto.gd) compara resultados y eventos a 30, 60, 120 y 144 FPS y rechaza fases inválidas. [Prueba de interfaz](juego/pruebas/minuto.gd) pulsa los botones, comprueba los avisos, pausa, reinicia tras victoria y derrota y vuelve al menú. Se verificaron las ventanas de 800 × 450 y 1280 × 720. A 30 FPS, la compra del arma a los 30 s y del refuerzo a los 53 s termina en victoria en el paso 3695 con 94 monedas. El vídeo reproduce esta ruta con entradas programadas y sin la pausa. El ejecutable de Windows x64 usa el paquete integrado con el catálogo JSON y se ha probado fuera del proyecto. El ZIP incluye las licencias de Godot y las fuentes. Instrucciones de reproducción en [README.md](README.md).
 
+## 19 de diciembre de 2026 · B01
+
+**El Velocista.** Jugar usa la oleada de A06 como base. Los 78 caminantes aparecen en el umbral del aserradero y la cámara responde a la cantidad de enemigos presentes. El duelo empieza una sola vez cuando se han cumplido los 3600 pasos y no quedan caminantes, con un defensor vivo. El equipo conserva las compras, los PV, los tramos y las cadencias. El atajo Probar duelo simula esa misma partida hasta el segundo 58 con ambas compras al segundo 20. Solo en el atajo se automatizan estas compras de monedas.
+
+La [simulación del duelo](juego/simulacion/duelo.gd) comparte la posición del minijefe con los proyectiles y el dibujo. El minijefe sale a los 50 pasos de la transición y aterriza a los 84. Los ataques se avisan al cruzar el 85 %, 58 %, 30 % y 0 % de sus 342 PV, respetando la retirada del golpe anterior. Se alternan Carga relámpago y Zarpazo doble. Los tiempos de aviso son 84, 72, 84 y 90 pasos y los daños 14, 10, 14 y 12. Cada ataque resuelve un único golpe de daño, incluso cuando hay dos trazos de garra. El tramo 02 lo recibe mientras resista. Después lo recibe el primer defensor vivo. No se transfiere el exceso.
+
+**Presentación.** Las copias locales de los atlas de accesos y especiales proceden de la versión web. [El aserradero](juego/vista/aserradero.gd) encuadra el frente y cambia la iluminación. [El Velocista](juego/vista/velocista.gd) usa las cuatro poses del atlas, estelas, un salto y la señal del objetivo. El rótulo dura hasta 1,65 s y se puede ocultar sin alterar el combate. M fija la cámara y reduce los efectos. El [sonido](juego/vista/sonido_duelo.gd) sintetiza las señales localmente. Tras probar el ejecutable, el jugador confirmó que la entrada impresiona y que los ataques se entienden.
+
+### Resultados con la semilla 19026 e inversión en el segundo 20
+
+| Compra adicional | Inicio del duelo | Golpes | Desenlace | Vida restante |
+| --- | --- | --- | --- | --- |
+| Ninguna | No llega | 0 | Derrota a los 56,30 s | 0 |
+| Carabina | 69,78 s | 2 | Derrota a los 82,68 s | 0 |
+| Refuerzo | 69,53 s | 4 | Derrota en el contraataque a los 100,93 s | 0 |
+| Ambas | 60,00 s | 4 | Victoria a los 75,00 s | 25 |
+
+[Pruebas del duelo](pruebas/duelo.gd) compara todos los eventos a 30, 60, 120 y 144 FPS y comprueba la pausa, el fin de cada bala y el golpe final. Se ha probado la copia de Windows aislada a 1280 × 720 y la partida completa del ZIP a 800 × 450, con reinicio y regreso a portada. [Vídeo del ensayo](../ZonaCero-Godot2D/plan/b01-El-Velocista.mp4).
+
 ## Siguiente trabajo
 
-B01 añadirá el origen de la horda en el aserradero, la apertura de cámara y el duelo con el minijefe. La 0.1.1 es una prueba de la defensa sin guardado ni sellado de zona. El criterio de victoria de campaña con líder sigue pendiente para 0.2.
+B02 conectará el desenlace con el sellado del aserradero, el resumen y el descanso. Esta entrega resuelve el combate local y el contraataque. No guarda progreso, concede premios de campaña ni aplica los perjuicios de la versión web. Los parámetros de los golpes y el tratamiento del daño por tramo son provisionales.
 
 Al retomar, consultar el [tablero](../ZonaCero-Godot2D/Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero desde la carpeta de planificación. Mantener una referencia de recuperación por entrega.
