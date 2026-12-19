@@ -1,8 +1,10 @@
 # Zona Cero · Producción en Godot 2D
 
-**0.1.0-dev · A04 · 19 de diciembre de 2026**
+**0.1.0-dev · A05 · 19 de diciembre de 2026**
 
 Abre **Zona Cero.cmd** y elige **Jugar**. En El Pinar, pulsa la carta inferior del **Voluntario** o confirma con **Intro**. Las 75 monedas iniciales pasan a 50 y empieza la defensa automática. **Espacio** pausa o reanuda el combate. **R** vuelve a la preparación con 75 monedas y **Esc** regresa a la portada. En esta prueba corta no hay guardado. Para entrar directamente en la preparación usa `& '.\Zona Cero.cmd' --jugar` desde PowerShell.
+
+Tras reclutar, usa las cartas inferiores para equipar la **Carabina** por 3 monedas o incorporar un **segundo Voluntario** por 31. Puedes comprar ambas en cualquier orden, incluso en pausa. La mejora se aplica a los dos puestos. Pulsa **Comparar** antes de empezar o al terminar para simular tres partidas con la misma horda. En Asedio, elige la compra en el segundo **1**, **15** o **24** y pulsa **Ver** en una fila para reproducirla. En Patrulla se ofrecen los dos primeros instantes. Durante la repetición, **R** devuelve el control a la preparación. El comparador usa partidas independientes y deja intacta la partida de origen hasta que inicies una repetición.
 
 **Asedio** aparece inicialmente en Jugar. Para probar una oleada más ligera pulsa **Probar patrulla** antes de reclutar o al terminar. Puedes volver con **Probar asedio**. Los números 01, 02 y 03 sobre los sacos corresponden al estado de los tres tramos en el panel inferior. Un tramo a cero abre una brecha por la que los caminantes pueden alcanzar al Voluntario. El saldo, los tramos y la vida se reinician al cambiar de prueba o pulsar R.
 
@@ -23,12 +25,13 @@ Desde PowerShell, en la raíz del proyecto, se puede ejecutar
 & '.\Zona Cero.cmd' --comprobar-dibujo
 ```
 
-El tercer comando importa el proyecto, carga la escena, comprueba los controles principales y verifica el determinismo, los tramos y la resolución de balas tras una baja sin gráficos. El cuarto repite esas pruebas y además renderiza la oleada a 30, 60 y 120 FPS controlados en ventanas sucesivas. Después prueba la compra, la pausa durante el asedio, los dos desenlaces y el reinicio mediante eventos de ratón. Ambos devuelven 0 si se supera la comprobación. Para guardar imágenes de la portada, del ensayo y del reclutamiento en `capturas/` usa estos comandos con la copia portátil.
+El tercer comando importa el proyecto, carga la escena, comprueba los controles principales y verifica el determinismo, los tramos y la resolución de balas tras una baja sin gráficos. El cuarto repite esas pruebas y además renderiza la oleada a 30, 60 y 120 FPS controlados en ventanas sucesivas. Después prueba la compra, la pausa durante el asedio, los dos desenlaces y el reinicio mediante eventos de ratón. También prueba las compras y las repeticiones del comparador. Ambos devuelven 0 si se supera la comprobación. Para guardar imágenes de la portada, del ensayo y del reclutamiento en `capturas/` usa estos comandos con la copia portátil.
 
 ```powershell
 .\motor\Godot_v4.8-stable_win64_console.exe --path juego --resolution 1280x720 --script ../pruebas/inicio.gd -- --capturas
 .\motor\Godot_v4.8-stable_win64_console.exe --path juego --resolution 1280x720 --disable-vsync --fixed-fps 60 --script ../pruebas/ensayo.gd -- --fps=60 --capturas
 .\motor\Godot_v4.8-stable_win64_console.exe --path juego --resolution 1280x720 --disable-vsync --fixed-fps 60 --script ../pruebas/reclutar.gd -- --capturas
+.\motor\Godot_v4.8-stable_win64_console.exe --path juego --resolution 1280x720 --disable-vsync --fixed-fps 30 --script ../pruebas/compras.gd -- --capturas
 ```
 
 También se puede importar [juego/project.godot](juego/project.godot) directamente en el editor y pulsar F5. El lanzador utiliza Godot. La primera distribución ejecutable de campaña está prevista en A06.
@@ -41,14 +44,14 @@ También se puede importar [juego/project.godot](juego/project.godot) directamen
 
 ## Recuperar un punto de control
 
-La etiqueta local `restauracion-a04` conserva la entrega actual. `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
+La etiqueta local `restauracion-a05` conserva la entrega actual. `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
 
 ```powershell
 $destino = Join-Path $env:TEMP ('ZonaCero-' + [guid]::NewGuid().ToString('N'))
 $env:GODOT4 = (Resolve-Path .\motor\Godot_v4.8-stable_win64.exe).Path
-git clone --branch restauracion-a04 . $destino
+git clone --branch restauracion-a05 . $destino
 & (Join-Path $destino 'Zona Cero.cmd') --comprobar
 & (Join-Path $destino 'Zona Cero.cmd')
 ```
 
-También se puede usar el archivo `respaldo/ZonaCero-A04.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.
+También se puede usar el archivo `respaldo/ZonaCero-A05.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.

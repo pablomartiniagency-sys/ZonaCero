@@ -46,6 +46,10 @@ static func resolver(datos: Variant, id: String) -> Dictionary:
 		return {"error": "Arma inválida en " + id}
 	var config := {"version": VERSION, "id": id, "ola": ola, "aliado": aliado, "arma": arma, "enemigo": enemigo}
 	if ola.has("barricada"):
+		var mejora := _ficha(datos.armas, aliado.get("mejora"))
+		if not _enteros(aliado, ["refuerzo"]) or not _enteros(mejora, ["coste", "dano", "avance", "intervalo", "perforacion"]):
+			return {"error": "Mejora o refuerzo inválido en " + id}
+		config.mejora = mejora
 		if not datos.get("barricadas") is Dictionary:
 			return {"error": "Falta la tabla de barricadas"}
 		var muro := _ficha(datos.barricadas, ola.barricada)

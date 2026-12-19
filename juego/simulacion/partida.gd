@@ -2,6 +2,7 @@ extends RefCounted
 ## Un paso de campaña dura 1/60 s. Todas las magnitudes de juego son enteras.
 ## El origen es la boca del arma. Sin muro se conserva la referencia del ensayo A02.
 const HZ := 60
+const RETRASO_PUESTO := 132
 const PREPARACION := "preparacion"
 const MARCHA := "en_curso"
 const VICTORIA := "despejado"
@@ -11,13 +12,19 @@ var _datos: Dictionary
 var _azar := RandomNumberGenerator.new()
 var _paso := 0
 var _saldo: int
-var _vida: int
+var _defensores: Array[Dictionary] = []
+var _mejorada := false
+var _dano_util := 0
+var _vida: int:
+	get:
+		var total := 0
+		for d in _defensores: total += d.vida
+		return total
 var _tramos: Array[int] = []
 var _ultimo_golpe := -1
 var _bajas := 0
 var _salidos := 0
 var _disparos := 0
-var _siguiente_tiro := 0
 var _estado := MARCHA
 var _enemigos: Array[Dictionary] = []
 var _balas: Array[Dictionary] = []
@@ -32,19 +39,41 @@ func _init(config: Dictionary, semilla: int) -> void:
 			_tramos.append(_datos.muro.resistencia)
 	if _datos.ola.get("reclutar", false):
 		_estado = PREPARACION
-		_vida = 0
 	else:
-		_vida = _datos.aliado.vida
+		_incorporar()
+
+func _incorporar() -> void:
+	_defensores.append({"id": _defensores.size()+1, "vida": _datos.aliado.vida,
+		"siguiente": _paso+1, "disparos": 0, "dano": 0})
+
+func invertir(opcion: String) -> bool:
+	if not en_marcha() or _vida <= 0 or not _datos.has("mejora"): return false
+	match opcion:
+		"carabina":
+			if _mejorada or _saldo < _datos.mejora.coste: return false
+			_saldo -= _datos.mejora.coste
+			_mejorada = true
+			_anotar("mejora", 1, 0)
+		"refuerzo":
+			if _defensores.size() != 1 or _saldo < _datos.aliado.refuerzo: return false
+			_saldo -= _datos.aliado.refuerzo
+			_incorporar()
+			_anotar("recluta", 2, 0)
+		_: return false
+	return true
 
 func reclutar() -> bool:
-	# La compra ocupa el único puesto de la apertura. Un segundo clic ya no es válido.
+	# La contratación inicial y la compra del refuerzo son acciones independientes.
 	if _estado != PREPARACION or _saldo < _datos.aliado.coste:
 		return false
 	_saldo -= _datos.aliado.coste
-	_vida = _datos.aliado.vida
+	_incorporar()
 	_estado = MARCHA
 	_anotar("recluta", 1, 0)
 	return true
+
+func paso_actual() -> int:
+	return _paso
 
 func preparando() -> bool:
 	return _estado == PREPARACION
@@ -75,49 +104,58 @@ func _entrada() -> void:
 		z.objetivo = ""
 	_anotar("entrada", _salidos, lugar)
 
-func _disparar() -> void:
-	if _paso < _siguiente_tiro or _enemigos.is_empty():
-		return
+func _disparar(tirador: Dictionary) -> void:
+	if tirador.vida <= 0 or _paso < tirador.siguiente or _enemigos.is_empty(): return
+	var arma: Dictionary = _datos.mejora if _mejorada else _datos.arma
 	_disparos += 1
-	_siguiente_tiro = _paso + _datos.arma.intervalo
-	_balas.append({"id": _disparos, "distancia": 0, "dano": _datos.arma.dano})
+	tirador.disparos += 1
+	tirador.siguiente = _paso + arma.intervalo
+	# El equipo se aplica al emitir el proyectil, nunca a los que ya están en vuelo.
+	var origen := 0 if tirador.id == 1 else -RETRASO_PUESTO
+	_balas.append({"id": _disparos, "tirador": tirador.id, "carabina": _mejorada, "distancia": origen, "origen": origen, "dano": arma.dano,
+		"avance": arma.avance, "restantes": 1+arma.get("perforacion",0), "tocados": []})
 	if not _tramos.is_empty():
 		var blanco := _enemigos[0]
 		for z in _enemigos:
 			if z.distancia < blanco.distancia: blanco = z
 		_balas.back().tramo = blanco.tramo
 		_balas.back().alcance = blanco.distancia
-	_anotar("tiro", _disparos, 0)
+	_anotar("tiro", _disparos, origen)
+	_eventos.back().tirador = tirador.id
 
 func _resolver_balas() -> void:
 	# Orden estable de disparo. Una bala cruza al primer adversario en su tramo.
 	var pendientes: Array[Dictionary] = []
 	for bala in _balas:
-		var hasta: int = bala.distancia + _datos.arma.avance
-		var victima: Dictionary = {}
-		for z in _enemigos:
-			# Incluye a quien cruzó la punta de la bala al moverse en el paso anterior.
-			var anterior: int = z.get("anterior", mini(z.origen, z.distancia + _datos.enemigo.avance))
-			if anterior < bala.distancia or z.distancia > hasta:
-				continue
-			if victima.is_empty() or z.distancia < victima.distancia:
-				victima = z
-		if victima.is_empty():
-			if hasta < _datos.ola.distancia + _datos.ola.variacion:
-				bala.distancia = hasta
-				pendientes.append(bala)
-			else:
-				_anotar("fin_bala", bala.id, hasta)
-			continue
-		victima.vida -= bala.dano
-		_anotar("impacto", victima.id, victima.distancia)
-		_eventos.back().bala = bala.id
-		if victima.vida <= 0:
-			_bajas += 1
-			_saldo += _datos.enemigo.monedas
-			_anotar("baja", victima.id, victima.distancia)
-			if victima.has("tramo"): _eventos.back().tramo = victima.tramo
-			_enemigos.erase(victima)
+		var hasta: int = bala.distancia + bala.avance
+		while bala.restantes > 0:
+			var victima: Dictionary = {}
+			for z in _enemigos:
+				var anterior: int = z.get("anterior", mini(z.origen, z.distancia + _datos.enemigo.avance))
+				if anterior < bala.distancia or z.distancia > hasta or z.id in bala.tocados: continue
+				if victima.is_empty() or z.distancia < victima.distancia: victima = z
+			if victima.is_empty(): break
+			bala.tocados.append(victima.id)
+			bala.restantes -= 1
+			var efectivo := mini(victima.vida,bala.dano)
+			_dano_util += efectivo
+			_defensores[bala.tirador-1].dano += efectivo
+			victima.vida -= efectivo
+			_anotar("impacto", victima.id, victima.distancia)
+			_eventos.back().bala = bala.id
+			_eventos.back().dano = efectivo
+			_eventos.back().restantes = bala.restantes
+			if victima.vida == 0:
+				_bajas += 1
+				_saldo += _datos.enemigo.monedas
+				_anotar("baja", victima.id, victima.distancia)
+				if victima.has("tramo"): _eventos.back().tramo = victima.tramo
+				_enemigos.erase(victima)
+		if bala.restantes == 0: continue
+		if hasta < _datos.ola.distancia + _datos.ola.variacion:
+			bala.distancia = hasta
+			pendientes.append(bala)
+		else: _anotar("fin_bala", bala.id, hasta)
 	_balas = pendientes
 
 func _avanzar_caminante(z: Dictionary) -> void:
@@ -127,6 +165,7 @@ func _avanzar_caminante(z: Dictionary) -> void:
 	if tramo >= 0:
 		z.anterior = z.distancia
 		destino = _datos.muro.frente[tramo] if protegido else _datos.muro.contacto
+		if not protegido and _defensores[0].vida == 0: destino -= RETRASO_PUESTO
 	z.distancia = maxi(destino, z.distancia - _datos.enemigo.avance)
 	if tramo >= 0:
 		z.objetivo = ("muro" if protegido else "defensor") if z.distancia == destino else ""
@@ -142,17 +181,22 @@ func _avanzar_caminante(z: Dictionary) -> void:
 			_anotar("brecha", z.id, destino)
 			_eventos.back().tramo = tramo
 		return
-	_vida = maxi(0, _vida - _datos.enemigo.golpe)
-	_ultimo_golpe = tramo
-	_anotar("contacto", z.id, destino)
-	if _vida == 0: _anotar("caida", 1, 0)
+	# El primer puesto cubre la línea. El relevo conserva su propia vida y cadencia.
+	for d in _defensores:
+		if d.vida <= 0: continue
+		d.vida = maxi(0, d.vida - _datos.enemigo.golpe)
+		_ultimo_golpe = tramo
+		_anotar("contacto", z.id, destino)
+		_eventos.back().defensor = d.id
+		if d.vida == 0: _anotar("caida", d.id, 0)
+		break
 
 func avanzar() -> void:
 	if not en_marcha(): return
 	_paso += 1
 	if _vida > 0:
 		_entrada()
-		_disparar()
+		for d in _defensores: _disparar(d)
 	# Una vez emitidas, las balas se agotan incluso después de la baja.
 	_resolver_balas()
 	for z in _enemigos:
@@ -175,6 +219,9 @@ func resumen() -> Dictionary:
 
 func instantanea() -> Dictionary:
 	var salida := resumen()
+	salida.defensores = _defensores.duplicate(true)
+	salida.mejorada = _mejorada
+	salida.dano = _dano_util
 	salida.enemigos = _enemigos.duplicate(true)
 	salida.balas = _balas.duplicate(true)
 	if not _tramos.is_empty():

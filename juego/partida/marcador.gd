@@ -11,6 +11,9 @@ var _tramos: Array = []
 var _maximo := 0
 var _ultimo := -1
 var _modo := ""
+var _situacion := ""
+var _repeticion := ""
+var _espera := 0
 var _contactos := 0
 var _monedas := -1
 var _bajas := 0
@@ -19,12 +22,19 @@ var _fase := ""
 var _cambio := 0
 var _tiempo := 0.
 
-func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String) -> void:
+func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, repeticion: String, segundo: int) -> void:
 	var fase: String = "pausa" if pausa else estado.estado
 	var contactos := 0
 	for z in estado.enemigos:
 		if not z.objetivo.is_empty(): contactos += 1
-	if fase == _fase and estado.monedas == _monedas and estado.bajas == _bajas and _total == total and _tramos == estado.tramos and _ultimo == estado.ultimo_golpe and contactos == _contactos: return
+	var vidas := PackedStringArray()
+	for d in estado.defensores: vidas.append(str(d.vida))
+	var situacion := ("Carabina" if estado.mejorada else "Pistola") + "  ·  " + " + ".join(vidas) + " PV"
+	var espera := maxi(0,segundo-floori(estado.paso/60.)) if repeticion in ["carabina","refuerzo"] else 0
+	if _espera == espera and _repeticion == repeticion and _situacion == situacion and fase == _fase and estado.monedas == _monedas and estado.bajas == _bajas and _total == total and _tramos == estado.tramos and _ultimo == estado.ultimo_golpe and contactos == _contactos: return
+	_espera = espera
+	_repeticion = repeticion
+	_situacion = situacion
 	_contactos = contactos
 	_ultimo = estado.ultimo_golpe
 	_modo = "Asedio" if oleada == "asedio_pinar" else "Patrulla"
@@ -86,6 +96,9 @@ func _draw() -> void:
 		"derrota":
 			texto = "DEFENSA PERDIDA"
 			tono = ROJO
+	if _fase == "en_curso" and _repeticion != "":
+		texto = "REPETICIÓN  /  " + str({"base":"SIN COMPRA EXTRA","refuerzo":"DOS VOLUNTARIOS","carabina":"CARABINA"}[_repeticion])
+		if _espera > 0: texto += " EN %d s" % _espera
 	var ancho := MONO.get_string_size(texto,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x
 	for lado in [-1,1]:
 		var borde: float = 800.+lado*(ancho*.5+22.)
@@ -119,4 +132,4 @@ func _parte() -> void:
 		return
 	var texto := "%d en contacto" % _contactos if _contactos else "En marcha"
 	draw_string(TEXTO,Vector2(1200,826),texto,HORIZONTAL_ALIGNMENT_LEFT,-1,28,ROJO if _contactos else MENTA)
-	draw_string(TEXTO,Vector2(1200,862),"%d bajas de %d" % [_bajas,_total],HORIZONTAL_ALIGNMENT_LEFT,-1,24,MARFIL)
+	draw_string(TEXTO,Vector2(1200,862),_situacion,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MARFIL)

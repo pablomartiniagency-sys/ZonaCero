@@ -1,11 +1,12 @@
 {
   "version": 1,
   "unidades": {
-    "voluntario": {"vida": 25, "arma": "pistola", "coste": 25},
+    "voluntario": {"vida": 25, "arma": "pistola", "coste": 25, "refuerzo": 31, "mejora": "carabina"},
     "caminante": {"vida": 11, "avance": 2, "golpe": 2, "intervalo": 60, "monedas": 1}
   },
   "armas": {
-    "pistola": {"dano": 6, "intervalo": 41, "avance": 46}
+    "pistola": {"dano": 6, "intervalo": 41, "avance": 46},
+    "carabina": {"dano": 9, "intervalo": 41, "avance": 46, "perforacion": 1, "coste": 3}
   },
   "barricadas": {
     "sacos": {"resistencia": 14, "contacto": 72, "frente": [230, 340, 450]}

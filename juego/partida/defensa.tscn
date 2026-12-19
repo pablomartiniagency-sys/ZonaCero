@@ -1,10 +1,13 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="PackedScene" path="res://ensayo/ensayo.tscn" id="1"]
 [ext_resource type="Script" path="res://partida/defensa.gd" id="2"]
 [ext_resource type="Script" path="res://partida/carta.gd" id="3"]
 [ext_resource type="Script" path="res://partida/marcador.gd" id="4"]
 [ext_resource type="Script" path="res://partida/puesto.gd" id="5"]
+
+[ext_resource type="Script" path="res://partida/inversion.gd" id="6"]
+[ext_resource type="Script" path="res://partida/comparar.gd" id="7"]
 
 [node name="Defensa" instance=ExtResource("1")]
 script = ExtResource("2")
@@ -59,5 +62,42 @@ offset_right = 1552.0
 offset_bottom = 868.0
 text = "Probar patrulla"
 
+[node name="Comparar" type="Button" parent="." index="10"]
+z_index = 2
+offset_left = 302.0
+offset_top = 30.0
+offset_right = 523.0
+offset_bottom = 92.0
+text = "Comparar"
+
+[node name="Carabina" type="Button" parent="." index="11"]
+z_index = 2
+offset_left = 452.0
+offset_top = 721.0
+offset_right = 789.0
+offset_bottom = 881.0
+script = ExtResource("6")
+
+[node name="Refuerzo" type="Button" parent="." index="12"]
+z_index = 2
+offset_left = 811.0
+offset_top = 721.0
+offset_right = 1148.0
+offset_bottom = 881.0
+script = ExtResource("6")
+refuerzo = true
+
+[node name="Resultados" type="Control" parent="." index="13"]
+visible = false
+z_index = 4
+offset_right = 1600.0
+offset_bottom = 900.0
+script = ExtResource("7")
+
+[connection signal="pressed" from="Carabina" to="." method="comprar" binds=["carabina"]]
+[connection signal="pressed" from="Refuerzo" to="." method="comprar" binds=["refuerzo"]]
+[connection signal="pressed" from="Comparar" to="." method="comparar"]
+[connection signal="cerrar" from="Resultados" to="." method="cerrar_tabla"]
+[connection signal="reproducir" from="Resultados" to="." method="reproducir"]
 [connection signal="pressed" from="Cambiar" to="." method="cambiar"]
 [connection signal="pressed" from="Carta" to="." method="reclutar"]

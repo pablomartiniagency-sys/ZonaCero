@@ -51,8 +51,32 @@ El [catálogo](juego/datos/pinar.json) fija los puntos de contacto, la resistenc
 
 En Asedio se abre primero el tramo 03 en el paso 1018 y después el 02 en el 1235. Las dos oleadas usan parámetros provisionales para comparar el desgaste y la ruptura. [Pruebas del motor](pruebas/barricada.gd) compara los eventos a 30, 60, 120 y 144 FPS sin gráficos y verifica un último disparo tras la caída. [Pruebas de escena](pruebas/reclutar.gd) recorre ambos modos, la pausa, el cambio de oleada y el reinicio. El ensayo anterior sigue en F2.
 
+## 19 de diciembre de 2026 · A05
+
+**Primera inversión.** Tras la contratación inicial de 25 monedas se puede comprar la Carabina por 3 y un segundo Voluntario por 31. Se mantienen los precios y la mejora de arma de la referencia web. El arma aumenta el daño de 6 a 9 y permite atravesar a un enemigo para golpear a un segundo. Cada bala conserva sus propiedades al salir y solo puede golpear una vez a cada objetivo. Las bajas siguen concediendo una moneda. En la partida manual se aceptan las dos compras en cualquier orden, en combate o en pausa. El equipo se comparte entre los miembros de la clase, incluidos los que se incorporan después.
+
+El segundo Voluntario ocupa un puesto fijo detrás del primero. Cada uno dispone de 25 PV, su propia cadencia, posición de tiro y registro de daño. Los caminantes atacan primero al defensor de primera línea. Al caer este, deben avanzar hasta el puesto de retaguardia. El pelotón puede aguantar con un superviviente. La distancia adicional modifica el tiempo de vuelo de las balas del segundo tirador.
+
+**Comparación reproducible.** [Comparar](juego/partida/comparar.gd) ejecuta [tres simulaciones independientes](juego/simulacion/comparacion.gd) con la misma semilla y oleada. Cada fila contrata al primer Voluntario al inicio. Solo las repeticiones con una inversión adicional la aplican al final del paso correspondiente. El daño suma los PV realmente quitados. El coste mostrado excluye las 25 monedas comunes. El saldo incluye las bajas cobradas.
+
+### Asedio de 24 caminantes · semilla 19026
+
+| Momento | Inversión | Bajas | Daño | Tramos 01 / 02 / 03 | Saldo | Tiempo | Resultado |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Sin compra extra | 0 | 19 | 215 | 6 / 0 / 0 | 69 | 26,23 s | Derrota |
+| 1 s | Carabina | 24 | 264 | 14 / 14 / 14 | 71 | 18,17 s | Victoria |
+| 1 s | Refuerzo | 24 | 264 | 14 / 14 / 14 | 43 | 17,35 s | Victoria |
+| 15 s | Carabina | 24 | 264 | 14 / 10 / 0 | 71 | 24,05 s | Victoria |
+| 15 s | Refuerzo | 24 | 264 | 14 / 12 / 2 | 43 | 23,42 s | Victoria |
+| 24 s | Carabina | 20 | 238 | 6 / 0 / 0 | 67 | 26,43 s | Derrota |
+| 24 s | Refuerzo | 24 | 264 | 2 / 0 / 0 | 43 | 28,10 s | Victoria |
+
+La compra temprana favorece a la Carabina por su coste. A los 15 s el segundo defensor evita una brecha y a los 24 s consigue sobrevivir donde el arma sola resulta insuficiente. La conclusión corresponde a esta oleada y estos parámetros provisionales. Queda por evaluar el equilibrio durante una campaña completa.
+
+[Pruebas de inversión](pruebas/inversion.gd) comprueba las entradas y eventos de la misma horda a 30, 60, 120 y 144 FPS sin gráficos, además de saldos, duplicados, perforación, disparos en vuelo y relevo. [Pruebas de interfaz](pruebas/compras.gd) comprueba las compras en pausa, las elecciones de tiempo, la coincidencia entre tabla y repeticiones y el retorno a la partida manual.
+
 ## Siguiente trabajo
 
-La mejora o el segundo Voluntario por 31 monedas corresponden a A05. La apertura actual dura una oleada corta y no guarda progreso. En A06 incluir el catálogo JSON en el paquete exportado y comprobar su lectura desde el ejecutable.
+En A06 preparar el primer minuto jugable en Windows sin editor y comprobar si se entiende la compra sin explicación. La apertura actual dura una oleada corta y no guarda progreso. En A06 incluir el catálogo JSON en el paquete exportado y comprobar su lectura desde el ejecutable.
 
 Al retomar, consultar el [tablero](../ZonaCero-Godot2D/Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero desde la carpeta de planificación. Mantener una referencia de recuperación por entrega.

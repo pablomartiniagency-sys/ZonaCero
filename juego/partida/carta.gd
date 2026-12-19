@@ -8,6 +8,8 @@ const ORO := Color("ffbf54")
 const MENTA := Color("84e7bf")
 const TINTA := Color("101b28")
 const MARFIL := Color("fff3db")
+var _arma := "PISTOLA"
+var _grupo := "Voluntario"
 var _vida := 0
 var _dano := 0
 var _coste := 0
@@ -27,6 +29,12 @@ func _ready() -> void:
 func configurar(datos: Dictionary) -> void:
 	_coste = datos.aliado.coste
 	_dano = datos.arma.dano
+
+func equipo(estado: Dictionary, datos: Dictionary) -> void:
+	_arma = "CARABINA" if estado.mejorada else "PISTOLA"
+	_dano = datos.mejora.dano if estado.mejorada else datos.arma.dano
+	_grupo = "Voluntarios" if estado.defensores.size() == 2 else "Voluntario"
+	queue_redraw()
 
 func actualizar(espera: bool, vida: int, monedas: int) -> void:
 	if _ocupada == (not espera) and _vida == vida and disabled == (not espera or monedas < _coste):
@@ -68,8 +76,8 @@ func _draw() -> void:
 	draw_texture_rect_region(RETRATOS, Rect2(12,12,136,136), Rect2(2,2,508,508))
 	draw_rect(Rect2(12,12,136,136),Color("ffe3ad80"),false,2)
 	draw_rect(Rect2(161,16,3,128), Color("0d1926"))
-	draw_string(TEXTO,Vector2(188,41),"PISTOLA",HORIZONTAL_ALIGNMENT_LEFT,-1,21,tono)
-	draw_string(TITULO,Vector2(186,92),"Voluntario",HORIZONTAL_ALIGNMENT_LEFT,-1,60,MARFIL)
+	draw_string(TEXTO,Vector2(188,41),_arma,HORIZONTAL_ALIGNMENT_LEFT,-1,21,tono)
+	draw_string(TITULO,Vector2(186,92),_grupo,HORIZONTAL_ALIGNMENT_LEFT,-1,60,MARFIL)
 	Iconos.pintar(self,Iconos.CORAZON,Vector2(200,121),2)
 	draw_string(TEXTO,Vector2(223,130),"%d PV" % _vida,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MARFIL)
 	Iconos.pintar(self,Iconos.BALA,Vector2(317,121),2)

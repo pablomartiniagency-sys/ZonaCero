@@ -69,6 +69,7 @@ func _abrir(escena: PackedScene, foco: String) -> void:
 		_preparar_boton(b, b.name == "Repetir")
 	if ensayo.has_node("Cambiar"):
 		_preparar_boton(ensayo.get_node("Cambiar"))
+		_preparar_boton(ensayo.get_node("Comparar"))
 	for nodo in get_children():
 		nodo.hide()
 	ensayo.volver.connect(_volver.bind($Jugar if foco == "Carta" else $Ensayo), CONNECT_DEFERRED | CONNECT_ONE_SHOT)

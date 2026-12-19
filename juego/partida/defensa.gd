@@ -3,6 +3,9 @@ extends "res://ensayo/control.gd"
 func _ready() -> void:
 	super()
 	if _config.has("error"):
+		$Comparar.hide()
+		$Carabina.hide()
+		$Refuerzo.hide()
 		$Cambiar.hide()
 		$Carta.hide()
 		$Marcador.hide()
@@ -23,6 +26,8 @@ func cambiar() -> void:
 func reiniciar() -> void:
 	if _config.has("error"): return
 	$Cambiar.text = "Probar patrulla" if oleada == "asedio_pinar" else "Probar asedio"
+	$Carabina.configurar(_config)
+	$Refuerzo.configurar(_config)
 	$Carta.configurar(_config)
 	super()
 	$Carta.grab_focus()
@@ -32,14 +37,56 @@ func reclutar() -> void:
 		_presentar(0.)
 		$Pausa.grab_focus()
 
+func comprar(opcion: String) -> void:
+	if reloj.repeticion.is_empty() and reloj.partida.invertir(opcion):
+		_presentar(0.)
+
+func comparar() -> void:
+	if not reloj or reloj.partida.en_marcha(): return
+	for boton in [$Comparar,$Cambiar,$Repetir,$Inicio,$Carta]:
+		boton.focus_mode = Control.FOCUS_NONE
+	$Resultados.abrir(_config,SEMILLA)
+
+func cerrar_tabla() -> void:
+	$Resultados.hide()
+	for boton in [$Comparar,$Cambiar,$Repetir,$Inicio,$Carta]:
+		boton.focus_mode = Control.FOCUS_ALL
+	$Comparar.grab_focus()
+
+func reproducir(opcion: String, segundo: int) -> void:
+	cerrar_tabla()
+	reiniciar()
+	if reloj.iniciar_repeticion(opcion,segundo):
+		_presentar(0.)
+		$Pausa.grab_focus()
+
+func _input(e: InputEvent) -> void:
+	if $Resultados.visible:
+		if e is InputEventKey and e.pressed and e.keycode in [KEY_ESCAPE,KEY_R]:
+			cerrar_tabla()
+			if e.keycode == KEY_R: reiniciar()
+			get_viewport().set_input_as_handled()
+		return
+	super(e)
+
 func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 	var espera := reloj.partida.preparando()
 	var fin := reloj.partida.terminada()
+	# Dejar terminar el gesto de reclutamiento antes de cambiar la superficie de compra.
+	var opciones: bool = reloj.partida.en_marcha() and reloj.repeticion.is_empty() and estado.vida > 0 and (estado.paso >= 36 or reloj.pausado)
+	$Comparar.visible = espera or fin
+	$Carabina.visible = opciones
+	$Refuerzo.visible = opciones
+	$Carta.visible = not opciones
+	$Carta.equipo(estado,_config)
 	$Carta.actualizar(espera, _config.aliado.vida if espera else estado.vida, estado.monedas)
+	if opciones:
+		$Carabina.actualizar(estado)
+		$Refuerzo.actualizar(estado)
 	$Puesto.set_process(not reloj.pausado)
 	$Puesto.actualizar(estado, eventos)
 	$Cambiar.visible = espera or fin
-	$Marcador.actualizar(estado, _config.ola.cantidad, reloj.pausado, oleada)
+	$Marcador.actualizar(estado, _config.ola.cantidad, reloj.pausado, oleada, reloj.repeticion, reloj.segundo_compra)
 	$Pausa.visible = reloj.partida.en_marcha()
 	$Pausa.text = "Continuar" if reloj.pausado else "Pausa"
 	if fin and not $Repetir.visible:

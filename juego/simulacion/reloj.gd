@@ -3,10 +3,19 @@ extends RefCounted
 const Partida := preload("res://simulacion/partida.gd")
 var partida: Partida
 var pausado := false
+var repeticion := ""
+var segundo_compra := 1
 var _pendiente := 0.0
 
 func _init(config: Dictionary, semilla: int) -> void:
 	partida = Partida.new(config, semilla)
+
+# Solo se usa al elegir explícitamente una repetición desde Comparar.
+func iniciar_repeticion(opcion: String, segundo := 1) -> bool:
+	if segundo <= 0 or opcion not in ["base","carabina","refuerzo"] or not partida.reclutar(): return false
+	segundo_compra = segundo
+	repeticion = opcion
+	return true
 
 func actualizar(segundos: float) -> void:
 	if pausado or not partida.en_marcha() or not is_finite(segundos) or segundos <= 0.:
@@ -15,4 +24,6 @@ func actualizar(segundos: float) -> void:
 	# El margen solo absorbe el error binario al sumar fracciones de un paso.
 	while _pendiente >= 1. - 1e-9 and not partida.terminada():
 		partida.avanzar()
+		if repeticion in ["carabina","refuerzo"] and partida.paso_actual() == segundo_compra*Partida.HZ:
+			partida.invertir(repeticion)
 		_pendiente -= 1.
