@@ -24,6 +24,8 @@ var _tramos: Array[int] = []
 var _ultimo_golpe := -1
 var _bajas := 0
 var _salidos := 0
+var _fase := 0
+var _proxima_entrada: int
 var _disparos := 0
 var _estado := MARCHA
 var _enemigos: Array[Dictionary] = []
@@ -34,6 +36,7 @@ func _init(config: Dictionary, semilla: int) -> void:
 	_datos = config.duplicate(true)
 	_azar.seed = semilla
 	_saldo = _datos.ola.saldo
+	_proxima_entrada = _datos.ola.primer_paso
 	if _datos.has("muro"):
 		for i in _datos.muro.frente.size():
 			_tramos.append(_datos.muro.resistencia)
@@ -89,8 +92,14 @@ func _anotar(tipo: String, id: int, distancia: int) -> void:
 
 func _entrada() -> void:
 	var ola: Dictionary = _datos.ola
-	if _salidos >= ola.cantidad or _paso < ola.primer_paso + _salidos * ola.intervalo:
+	if _salidos >= ola.cantidad or _paso < _proxima_entrada:
 		return
+	if ola.has("fases"):
+		if _fase+1 < ola.fases.size() and _paso >= ola.fases[_fase+1].inicio:
+			_fase += 1
+		_proxima_entrada += ola.fases[_fase].intervalo
+	else:
+		_proxima_entrada += ola.intervalo
 	var lugar: int = ola.distancia + _azar.randi_range(-ola.variacion, ola.variacion)
 	_salidos += 1
 	_enemigos.append({"id": _salidos, "distancia": lugar, "origen": lugar,
@@ -209,7 +218,7 @@ func avanzar() -> void:
 	if _balas.is_empty():
 		if _vida == 0:
 			_estado = DERROTA
-		elif _bajas == _datos.ola.cantidad:
+		elif _bajas == _datos.ola.cantidad and _paso >= _datos.ola.get("duracion", 0):
 			_estado = VICTORIA
 	if terminada(): _anotar(_estado, 0, 0)
 
@@ -219,6 +228,9 @@ func resumen() -> Dictionary:
 
 func instantanea() -> Dictionary:
 	var salida := resumen()
+	if _datos.ola.has("fases"):
+		salida.fase = _datos.ola.fases[_fase].nombre
+		salida.duracion = _datos.ola.duracion
 	salida.defensores = _defensores.duplicate(true)
 	salida.mejorada = _mejorada
 	salida.dano = _dano_util

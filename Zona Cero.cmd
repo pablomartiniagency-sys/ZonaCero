@@ -36,6 +36,8 @@ start "" /wait "%motor%" --headless --path juego --script ../pruebas/barricada.g
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/inversion.gd
 if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/minuto.gd
+if errorlevel 1 exit /b 1
 if /i not "%~1"=="--comprobar-dibujo" exit /b 0
 for %%F in (30 60 120) do (
     start "" /wait "%motor%" --path juego --resolution 1280x720 --disable-vsync --fixed-fps %%F --script ../pruebas/ensayo.gd -- --fps=%%F
@@ -44,6 +46,8 @@ for %%F in (30 60 120) do (
 start "" /wait "%motor%" --path juego --resolution 1280x720 --disable-vsync --fixed-fps 60 --script ../pruebas/reclutar.gd
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --path juego --resolution 1280x720 --disable-vsync --fixed-fps 30 --script ../pruebas/compras.gd
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --path juego --resolution 800x450 --disable-vsync --fixed-fps 30 -- --prueba-minuto
 exit /b %errorlevel%
 :fallo
 echo No se pudo importar el proyecto. Revisa la instalacion de Godot 4.8.

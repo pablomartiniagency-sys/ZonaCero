@@ -27,7 +27,7 @@ func _probar() -> void:
 	root.add_child(menu)
 	await RenderingServer.frame_post_draw
 	if fotos: _foto("Inicio")
-	menu.get_node("Ensayo").pressed.emit()
+	menu.abrir_ensayo()
 	var escena = menu.ensayo
 	escena.get_node("Pausa").pressed.emit()
 	await RenderingServer.frame_post_draw

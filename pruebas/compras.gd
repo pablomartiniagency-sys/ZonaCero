@@ -38,7 +38,7 @@ func _probar() -> void:
 	var menu = Inicio.instantiate()
 	root.add_child(menu)
 	await RenderingServer.frame_post_draw
-	pulsar(menu,"Jugar")
+	pulsar(menu,"Ensayo")
 	var escena = menu.ensayo
 	await RenderingServer.frame_post_draw
 	_foto("Inicio")

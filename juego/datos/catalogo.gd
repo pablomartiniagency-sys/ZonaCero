@@ -25,6 +25,24 @@ static func _ficha(tabla: Dictionary, id: Variant) -> Dictionary:
 		return tabla[id].duplicate(true)
 	return {}
 
+static func _calendario(ola: Dictionary) -> bool:
+	if not ola.has("fases"):
+		return _enteros(ola, ["cantidad", "intervalo"])
+	if not _enteros(ola, ["duracion"]) or not ola.fases is Array or ola.fases.is_empty():
+		return false
+	var paso: int = ola.primer_paso
+	ola.cantidad = 0
+	for fase in ola.fases:
+		if not fase is Dictionary or not _enteros(fase, ["cantidad", "intervalo"]):
+			return false
+		if not fase.get("nombre") is String or fase.nombre.strip_edges().is_empty():
+			return false
+		fase.inicio = paso
+		ola.cantidad += fase.cantidad
+		paso += fase.cantidad * fase.intervalo
+		if paso - fase.intervalo > ola.duracion: return false
+	return true
+
 static func resolver(datos: Variant, id: String) -> Dictionary:
 	if not datos is Dictionary or datos.get("version") != VERSION:
 		return {"error": "Versión de catálogo incompatible"}
@@ -32,7 +50,7 @@ static func resolver(datos: Variant, id: String) -> Dictionary:
 		if not datos.get(tabla) is Dictionary:
 			return {"error": "Falta la tabla " + tabla}
 	var ola := _ficha(datos.oleadas, id)
-	if not _enteros(ola, ["cantidad", "distancia", "intervalo", "primer_paso"]) \
+	if not _enteros(ola, ["distancia", "primer_paso"]) or not _calendario(ola) \
 			or not _enteros(ola, ["saldo", "variacion"], 0) or ola.variacion >= ola.distancia:
 		return {"error": "Oleada inexistente o inválida: " + id}
 	var aliado := _ficha(datos.unidades, ola.get("defensor"))

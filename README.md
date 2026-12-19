@@ -1,16 +1,22 @@
 # Zona Cero · Producción en Godot 2D
 
-**0.1.0-dev · A05 · 19 de diciembre de 2026**
+**0.1.1 · A06 · 19 de diciembre de 2026**
 
-Abre **Zona Cero.cmd** y elige **Jugar**. En El Pinar, pulsa la carta inferior del **Voluntario** o confirma con **Intro**. Las 75 monedas iniciales pasan a 50 y empieza la defensa automática. **Espacio** pausa o reanuda el combate. **R** vuelve a la preparación con 75 monedas y **Esc** regresa a la portada. En esta prueba corta no hay guardado. Para entrar directamente en la preparación usa `& '.\Zona Cero.cmd' --jugar` desde PowerShell.
+Abre [Zona Cero.exe](exportaciones/Zona-Cero-0.1.1-Windows-x64/Zona%20Cero.exe) y elige **Jugar**. El [ZIP para Windows x64](exportaciones/Zona-Cero-0.1.1-Windows-x64.zip) incluye las licencias. Extrae su contenido antes de abrir el juego. La versión interna funciona sin el editor, no está firmada y no guarda progreso.
 
-Tras reclutar, usa las cartas inferiores para equipar la **Carabina** por 3 monedas o incorporar un **segundo Voluntario** por 31. Puedes comprar ambas en cualquier orden, incluso en pausa. La mejora se aplica a los dos puestos. Pulsa **Comparar** antes de empezar o al terminar para simular tres partidas con la misma horda. En Asedio, elige la compra en el segundo **1**, **15** o **24** y pulsa **Ver** en una fila para reproducirla. En Patrulla se ofrecen los dos primeros instantes. Durante la repetición, **R** devuelve el control a la preparación. El comparador usa partidas independientes y deja intacta la partida de origen hasta que inicies una repetición.
+Defiende El Pinar durante un minuto y acaba con los 78 caminantes. Las tres fases aumentan la presión. La partida puede terminar antes por derrota o extenderse hasta despejar los últimos enemigos.
 
-**Asedio** aparece inicialmente en Jugar. Para probar una oleada más ligera pulsa **Probar patrulla** antes de reclutar o al terminar. Puedes volver con **Probar asedio**. Los números 01, 02 y 03 sobre los sacos corresponden al estado de los tres tramos en el panel inferior. Un tramo a cero abre una brecha por la que los caminantes pueden alcanzar al Voluntario. El saldo, los tramos y la vida se reinician al cambiar de prueba o pulsar R.
+## Controles de la defensa
+
+Para jugar desde el código, abre **Zona Cero.cmd** y elige **Jugar**. En El Pinar, pulsa la carta inferior del **Voluntario** o confirma con **Intro**. Las 75 monedas iniciales pasan a 50 y empieza la defensa automática. **Espacio** pausa o reanuda el combate. **R** vuelve a la preparación con 75 monedas y **Esc** regresa a la portada. En esta prueba corta no hay guardado. Para entrar directamente en la preparación usa `& '.\Zona Cero.cmd' --jugar` desde PowerShell.
+
+Tras reclutar, usa las cartas inferiores para equipar la **Carabina** por 3 monedas o incorporar un **segundo Voluntario** por 31. Puedes comprar ambas en cualquier orden, incluso en pausa. La mejora se aplica a los dos puestos. Desde la portada, entra en **Probar asedio** y pulsa **Comparar** antes de empezar o al terminar para simular tres partidas con la misma horda. En Asedio, elige la compra en el segundo **1**, **15** o **24** y pulsa **Ver** en una fila para reproducirla. En Patrulla se ofrecen los dos primeros instantes. Durante la repetición, **R** devuelve el control a la preparación. El comparador usa partidas independientes y deja intacta la partida de origen hasta que inicies una repetición.
+
+Para probar una oleada más ligera pulsa **Probar patrulla** antes de reclutar o al terminar. Puedes volver con **Probar asedio**. Los números 01, 02 y 03 sobre los sacos corresponden al estado de los tres tramos en el panel inferior. Un tramo a cero abre una brecha por la que los caminantes pueden alcanzar al Voluntario. El saldo, los tramos y la vida se reinician al cambiar de prueba o pulsar R.
 
 Pulsa **Explorar El Pinar** y recorre el paisaje con el ratón o con las flechas. **Esc** vuelve al inicio desde la visita y cierra el juego desde la portada. **F11** alterna la pantalla completa. El botón principal y los demás controles admiten teclado.
 
-En la portada, pulsa **F2** o elige **Ensayo**. El Voluntario ya está en su puesto frente a nueve caminantes. **Espacio** pausa o reanuda, **R** repite la oleada con la misma semilla y **Esc** vuelve a la portada. El ensayo es independiente de la campaña y no guarda progreso.
+En la portada, pulsa **F2**. El Voluntario ya está en su puesto frente a nueve caminantes. **Espacio** pausa o reanuda, **R** repite la oleada con la misma semilla y **Esc** vuelve a la portada. El ensayo es independiente de la campaña y no guarda progreso.
 
 ## Arranque en Windows
 
@@ -34,7 +40,17 @@ El tercer comando importa el proyecto, carga la escena, comprueba los controles 
 .\motor\Godot_v4.8-stable_win64_console.exe --path juego --resolution 1280x720 --disable-vsync --fixed-fps 30 --script ../pruebas/compras.gd -- --capturas
 ```
 
-También se puede importar [juego/project.godot](juego/project.godot) directamente en el editor y pulsar F5. El lanzador utiliza Godot. La primera distribución ejecutable de campaña está prevista en A06.
+También se puede importar [juego/project.godot](juego/project.godot) directamente en el editor y pulsar F5. El lanzador utiliza Godot. El ejecutable portátil abre directamente la portada.
+
+## Generar y comprobar la versión de Windows
+
+Instala las plantillas oficiales de exportación de Godot 4.8 estable en el mismo motor. En modo portátil la plantilla de Windows x64 va en `motor/editor_data/export_templates/4.8.stable/`. Ejecuta `.\exportar.ps1` desde PowerShell con el juego de destino cerrado. El script importa los recursos, genera un ejecutable con el paquete integrado, copia el EXE a una carpeta temporal vacía, prueba allí los dos desenlaces y prepara el ZIP con las licencias. La exportación utiliza [el perfil de Windows](juego/export_presets.cfg), incluido el catálogo JSON.
+
+La opción `-- --prueba-minuto` reproduce la interacción con botones. Se puede combinar con `--capturas` tras el separador para guardar las vistas en `%APPDATA%/ZonaCero/Produccion`. La prueba gráfica del lanzador incluye el minuto a 800 × 450. Para grabar el recorrido de victoria en Godot, crea antes la carpeta `capturas` y ejecuta
+
+```powershell
+.\motor\Godot_v4.8-stable_win64_console.exe --path juego --resolution 1280x720 --write-movie "$PWD\capturas\Minuto.avi" --fixed-fps 30 --disable-vsync -- --prueba-minuto --recorrido
+```
 
 ## Organización
 
@@ -44,14 +60,14 @@ También se puede importar [juego/project.godot](juego/project.godot) directamen
 
 ## Recuperar un punto de control
 
-La etiqueta local `restauracion-a05` conserva la entrega actual. `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
+La etiqueta local `restauracion-a06` conserva la entrega actual. `restauracion-a05`, `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
 
 ```powershell
 $destino = Join-Path $env:TEMP ('ZonaCero-' + [guid]::NewGuid().ToString('N'))
 $env:GODOT4 = (Resolve-Path .\motor\Godot_v4.8-stable_win64.exe).Path
-git clone --branch restauracion-a05 . $destino
+git clone --branch restauracion-a06 . $destino
 & (Join-Path $destino 'Zona Cero.cmd') --comprobar
 & (Join-Path $destino 'Zona Cero.cmd')
 ```
 
-También se puede usar el archivo `respaldo/ZonaCero-A05.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.
+También se puede usar el archivo `respaldo/ZonaCero-A06.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.

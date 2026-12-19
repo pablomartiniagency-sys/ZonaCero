@@ -74,7 +74,7 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 	var fin := reloj.partida.terminada()
 	# Dejar terminar el gesto de reclutamiento antes de cambiar la superficie de compra.
 	var opciones: bool = reloj.partida.en_marcha() and reloj.repeticion.is_empty() and estado.vida > 0 and (estado.paso >= 36 or reloj.pausado)
-	$Comparar.visible = espera or fin
+	$Comparar.visible = (espera or fin) and not _config.ola.has("fases")
 	$Carabina.visible = opciones
 	$Refuerzo.visible = opciones
 	$Carta.visible = not opciones
@@ -85,8 +85,9 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 		$Refuerzo.actualizar(estado)
 	$Puesto.set_process(not reloj.pausado)
 	$Puesto.actualizar(estado, eventos)
-	$Cambiar.visible = espera or fin
-	$Marcador.actualizar(estado, _config.ola.cantidad, reloj.pausado, oleada, reloj.repeticion, reloj.segundo_compra)
+	$Cambiar.visible = $Comparar.visible
+	$Marcador.actualizar(estado, _config.ola.cantidad, reloj.pausado, oleada, reloj.repeticion, reloj.segundo_compra,
+		opciones and not $Carabina.disabled, opciones and not $Refuerzo.disabled)
 	$Pausa.visible = reloj.partida.en_marcha()
 	$Pausa.text = "Continuar" if reloj.pausado else "Pausa"
 	if fin and not $Repetir.visible:

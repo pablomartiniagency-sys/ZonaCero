@@ -38,7 +38,7 @@ offset_left = 900.0
 offset_top = 764.0
 offset_right = 1136.0
 offset_bottom = 822.0
-text = "F2    Ensayo"
+text = "Probar asedio"
 
 [node name="Pantalla" type="Button" parent="."]
 offset_left = 1154.0

@@ -11,6 +11,11 @@ var _tramos: Array = []
 var _maximo := 0
 var _ultimo := -1
 var _modo := ""
+var _ofrece_arma := false
+var _ofrece_refuerzo := false
+var _segundos := 0
+var _duracion := 0
+const HZ := preload("res://simulacion/partida.gd").HZ
 var _situacion := ""
 var _repeticion := ""
 var _espera := 0
@@ -22,7 +27,8 @@ var _fase := ""
 var _cambio := 0
 var _tiempo := 0.
 
-func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, repeticion: String, segundo: int) -> void:
+func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, repeticion: String, segundo: int,
+		arma: bool, refuerzo: bool) -> void:
 	var fase: String = "pausa" if pausa else estado.estado
 	var contactos := 0
 	for z in estado.enemigos:
@@ -31,13 +37,19 @@ func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, rep
 	for d in estado.defensores: vidas.append(str(d.vida))
 	var situacion := ("Carabina" if estado.mejorada else "Pistola") + "  ·  " + " + ".join(vidas) + " PV"
 	var espera := maxi(0,segundo-floori(estado.paso/60.)) if repeticion in ["carabina","refuerzo"] else 0
-	if _espera == espera and _repeticion == repeticion and _situacion == situacion and fase == _fase and estado.monedas == _monedas and estado.bajas == _bajas and _total == total and _tramos == estado.tramos and _ultimo == estado.ultimo_golpe and contactos == _contactos: return
+	var segundos := floori(float(estado.paso)/HZ) if estado.has("fase") else 0
+	var modo: String = estado.get("fase", "Asedio" if oleada == "asedio_pinar" else "Patrulla")
+	if _ofrece_arma == arma and _ofrece_refuerzo == refuerzo and _segundos == segundos and modo == _modo and _espera == espera and _repeticion == repeticion and _situacion == situacion and fase == _fase and estado.monedas == _monedas and estado.bajas == _bajas and _total == total and _tramos == estado.tramos and _ultimo == estado.ultimo_golpe and contactos == _contactos: return
+	_ofrece_arma = arma
+	_ofrece_refuerzo = refuerzo
 	_espera = espera
 	_repeticion = repeticion
 	_situacion = situacion
 	_contactos = contactos
 	_ultimo = estado.ultimo_golpe
-	_modo = "Asedio" if oleada == "asedio_pinar" else "Patrulla"
+	_modo = modo
+	_segundos = segundos
+	_duracion = floori(float(estado.get("duracion", 0))/HZ)
 	_tramos = estado.tramos
 	_maximo = estado.resistencia
 	if _monedas >= 0 and _monedas != estado.monedas and fase != "preparacion":
@@ -63,18 +75,25 @@ func _draw() -> void:
 	draw_rect(Rect2(48,31,5,64),ORO)
 	draw_string(MONO,Vector2(70,46),"01  /  ALDEAS",HORIZONTAL_ALIGNMENT_LEFT,-1,20,ORO)
 	draw_string(TITULO,Vector2(67,96),"El Pinar",HORIZONTAL_ALIGNMENT_LEFT,-1,60,MARFIL)
-	draw_string(MONO,Vector2(596,53),"OLEADA  01",HORIZONTAL_ALIGNMENT_LEFT,-1,23,MARFIL)
+	if _duracion:
+		draw_string(MONO,Vector2(312,46),"TIEMPO  /  %d s" % _duracion,HORIZONTAL_ALIGNMENT_LEFT,-1,19,ORO)
+		draw_string(TITULO,Vector2(310,96),"%02d:%02d" % [floori(_segundos/60.),_segundos%60],HORIZONTAL_ALIGNMENT_LEFT,-1,58,MARFIL)
+	draw_string(MONO,Vector2(596,53),"BAJAS" if _duracion else "OLEADA  01",HORIZONTAL_ALIGNMENT_LEFT,-1,23,MARFIL)
 	draw_string(TITULO,Vector2(781,59),"%d / %d" % [_bajas,_total],HORIZONTAL_ALIGNMENT_RIGHT,118,39,MARFIL)
 	draw_rect(Rect2(594,70,308,22),Color("0a1525"))
-	var w := 300. / _total
-	for i in _total:
-		draw_rect(Rect2(599+i*w,75,w-3,12),MENTA if i < _bajas else Color("506173"))
+	if _duracion:
+		draw_rect(Rect2(598,75,300,12),Color("506173"))
+		draw_rect(Rect2(598,75,300.*_bajas/_total,12),MENTA)
+	else:
+		var w := 300. / _total
+		for i in _total:
+			draw_rect(Rect2(599+i*w,75,w-3,12),MENTA if i < _bajas else Color("506173"))
 	Iconos.pintar(self,Iconos.MONEDA,Vector2(1046,63),4)
 	draw_string(MONO,Vector2(1088,46),"MONEDAS",HORIZONTAL_ALIGNMENT_LEFT,-1,19,ORO)
 	draw_string(TITULO,Vector2(1086,96),str(_monedas),HORIZONTAL_ALIGNMENT_LEFT,-1,58,MARFIL)
 	if _tiempo > 0.:
 		var color := ORO if _cambio < 0 else MENTA
-		draw_string(TITULO,Vector2(1152,77+15*_tiempo),"%+d" % _cambio,HORIZONTAL_ALIGNMENT_LEFT,-1,43,Color(color,minf(1.,_tiempo*3.)))
+		draw_string(TITULO,Vector2(1176 if _monedas >= 100 else 1152,77+15*_tiempo),"%+d" % _cambio,HORIZONTAL_ALIGNMENT_LEFT,-1,43,Color(color,minf(1.,_tiempo*3.)))
 	# La franja inferior conserva la misma posición antes y después de comprar.
 	draw_rect(Rect2(0,672,1600,228),Color("0c1724"))
 	draw_rect(Rect2(0,672,1600,3),Color("49505a"))
@@ -85,6 +104,7 @@ func _draw() -> void:
 	match _fase:
 		"en_curso":
 			texto = "DEFENSA EN CURSO"
+			if _duracion and _segundos >= _duracion: texto = "ÚLTIMOS CAMINANTES"
 			tono = MENTA
 			if _tramos.has(0):
 				texto = "BRECHA EN LA BARRICADA"
@@ -99,12 +119,25 @@ func _draw() -> void:
 	if _fase == "en_curso" and _repeticion != "":
 		texto = "REPETICIÓN  /  " + str({"base":"SIN COMPRA EXTRA","refuerzo":"DOS VOLUNTARIOS","carabina":"CARABINA"}[_repeticion])
 		if _espera > 0: texto += " EN %d s" % _espera
+	if _duracion and (_ofrece_arma or _ofrece_refuerzo) and not _tramos.has(0):
+		tono = ORO
+		texto = "PULSA UNA CARTA PARA COMPRAR"
+		if not _ofrece_arma: texto = "PUEDES RECLUTAR OTRO VOLUNTARIO"
+		if not _ofrece_refuerzo: texto = "PUEDES COMPRAR LA CARABINA"
+		if _fase == "pausa": texto = "PAUSA  ·  " + texto
+		if _ofrece_arma: _flecha(483,ORO)
+		if _ofrece_refuerzo: _flecha(1117,Color("89ceee"))
 	var ancho := MONO.get_string_size(texto,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x
 	for lado in [-1,1]:
 		var borde: float = 800.+lado*(ancho*.5+22.)
-		draw_line(Vector2(borde,699),Vector2(800+lado*343,699),Color(tono,.55),2)
+		draw_line(Vector2(borde,699),Vector2(800+lado*(291 if _duracion and (_ofrece_arma or _ofrece_refuerzo) else 343),699),Color(tono,.55),2)
 		draw_rect(Rect2(borde-3,696,6,6),tono)
 	draw_string(MONO,Vector2(0,706),texto,HORIZONTAL_ALIGNMENT_CENTER,1600,21,tono)
+
+func _flecha(x: int, color: Color) -> void:
+	draw_rect(Rect2(x-16,680,32,38),Color("0c1724"))
+	draw_rect(Rect2(x-4,685,8,15),color)
+	draw_colored_polygon(PackedVector2Array([Vector2(x-13,698),Vector2(x+13,698),Vector2(x,712)]),color)
 
 func _proteccion() -> void:
 	var suma := 0
@@ -122,6 +155,18 @@ func _proteccion() -> void:
 		draw_string(TITULO,Vector2(x,850),str(pv) if pv else "Brecha",HORIZONTAL_ALIGNMENT_CENTER,110,44 if pv else 33,tono)
 
 func _parte() -> void:
+	if _duracion and _fase in ["preparacion","derrota","despejado"]:
+		var inicio := _fase == "preparacion"
+		var perdido := _fase == "derrota"
+		var tono := ORO if inicio else ROJO if perdido else MENTA
+		var titulo := "Resiste %d s" % _duracion if inicio else "Brecha %02d" % (_ultimo+1) if perdido else "Puesto a salvo"
+		var detalle := "%d caminantes" % _total if inicio else "%d de %d eliminados" % [_bajas,_total]
+		var consejo := "El pelotón dispara solo" if inicio else "Refuerza antes la línea" if perdido else _situacion
+		draw_string(MONO,Vector2(1200,738),"OBJETIVO" if inicio else "RESULTADO",HORIZONTAL_ALIGNMENT_LEFT,-1,21,tono)
+		draw_string(TITULO,Vector2(1199,785),titulo,HORIZONTAL_ALIGNMENT_LEFT,-1,50,MARFIL)
+		draw_string(TEXTO,Vector2(1200,826),detalle,HORIZONTAL_ALIGNMENT_LEFT,-1,28,tono)
+		draw_string(TEXTO,Vector2(1200,862),consejo,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MARFIL)
+		return
 	draw_string(MONO,Vector2(1200,738),"CARRIL 01  /  " + _modo.to_upper() if _fase in ["derrota","despejado"] else "CARRIL  01",HORIZONTAL_ALIGNMENT_LEFT,-1,21,ORO)
 	if _fase not in ["derrota","despejado"]:
 		draw_string(TITULO,Vector2(1199,785),_modo,HORIZONTAL_ALIGNMENT_LEFT,-1,53,MARFIL)

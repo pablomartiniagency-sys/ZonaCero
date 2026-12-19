@@ -34,10 +34,10 @@ func _probar() -> void:
 	root.add_child(menu)
 	await RenderingServer.frame_post_draw
 	_foto("Menu")
-	_clic(menu.get_node("Jugar").get_global_rect().get_center())
+	_clic(menu.get_node("Ensayo").get_global_rect().get_center())
 	var escena = menu.ensayo
 	if not escena or not escena.has_node("Carta") or not escena.reloj:
-		push_error("No se pudo entrar por Jugar")
+		push_error("No se pudo entrar por Probar asedio")
 		quit(1)
 		return
 	var carta: Button = escena.get_node("Carta")
@@ -97,6 +97,6 @@ func _probar() -> void:
 	comprobar(escena.reloj.partida.resumen().monedas == 50, "Clic sobre retrato")
 	_clic(escena.get_node("Inicio").get_global_rect().get_center())
 	await RenderingServer.frame_post_draw
-	comprobar(menu.ensayo == null and menu.get_node("Jugar").has_focus(), "Regreso")
+	comprobar(menu.ensayo == null and menu.get_node("Ensayo").has_focus(), "Regreso")
 	print("Reclutamiento · ", errores, " fallos · ", root.size, " · ", sim.resumen())
 	quit(0 if errores == 0 else 1)

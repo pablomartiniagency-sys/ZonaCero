@@ -59,6 +59,6 @@ func _draw() -> void:
 		Iconos.pintar(self,Iconos.MARCA,Vector2(58,125),2)
 		draw_string(Carta.TEXTO,Vector2(82,133),"En posición" if refuerzo else "Equipada",HORIZONTAL_ALIGNMENT_LEFT,-1,26,Carta.MENTA)
 	else:
-		draw_string(Carta.TEXTO,Vector2(32,133),"Sin fondos" if _faltan else "Reclutar" if refuerzo else "Mejorar",HORIZONTAL_ALIGNMENT_LEFT,-1,26,Carta.TINTA)
-		Iconos.pintar(self,Iconos.MONEDA,Vector2(233,124),2)
-		draw_string(Carta.TITULO,Vector2(255,136),str(_coste),HORIZONTAL_ALIGNMENT_LEFT,-1,38,Carta.TINTA)
+		draw_string(Carta.TEXTO,Vector2(32,133),"Sin fondos" if _faltan else "Reclutar +1" if refuerzo else "Comprar arma",HORIZONTAL_ALIGNMENT_LEFT,-1,26,Carta.TINTA)
+		Iconos.pintar(self,Iconos.MONEDA,Vector2(231,124),3)
+		draw_string(Carta.TITULO,Vector2(259,138),str(_coste),HORIZONTAL_ALIGNMENT_LEFT,-1,44,Carta.TINTA)

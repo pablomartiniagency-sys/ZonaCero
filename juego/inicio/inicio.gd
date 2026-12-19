@@ -25,14 +25,18 @@ func _ready() -> void:
 	_preparar_boton($Jugar, true)
 	$Jugar.pressed.connect(jugar)
 	_preparar_boton($Ensayo)
-	$Ensayo.pressed.connect(abrir_ensayo)
+	$Ensayo.pressed.connect(abrir_asedio)
 	_preparar_boton(pantalla)
 	_preparar_boton($Salir)
 	visita.pressed.connect(alternar_visita)
 	pantalla.pressed.connect(_pantalla_completa)
 	$Salir.pressed.connect(get_tree().quit)
 	$Jugar.grab_focus()
-	if "--jugar" in OS.get_cmdline_user_args(): jugar.call_deferred()
+	if "--prueba-minuto" in OS.get_cmdline_user_args():
+		var prueba := preload("res://pruebas/minuto.gd").new()
+		get_tree().root.add_child.call_deferred(prueba)
+		prueba.probar.call_deferred(self)
+	elif "--jugar" in OS.get_cmdline_user_args(): jugar.call_deferred()
 	print("Zona Cero · inicio listo · ", get_window().size)
 
 func _estilo(fondo: Color, borde: Color, ancho: int) -> StyleBoxFlat:
@@ -57,14 +61,18 @@ func _preparar_boton(b: Button, destacado := false) -> void:
 	b.add_theme_stylebox_override("focus", _estilo(Color.TRANSPARENT, MARFIL, 2))
 
 func jugar() -> void:
-	_abrir(preload("res://partida/defensa.tscn"), "Carta")
+	_abrir(preload("res://partida/defensa.tscn"), "Carta", $Jugar, "minuto_pinar")
+
+func abrir_asedio() -> void:
+	_abrir(preload("res://partida/defensa.tscn"), "Carta", $Ensayo)
 
 func abrir_ensayo() -> void:
-	_abrir(preload("res://ensayo/ensayo.tscn"), "Pausa")
+	_abrir(preload("res://ensayo/ensayo.tscn"), "Pausa", $Ensayo)
 
-func _abrir(escena: PackedScene, foco: String) -> void:
+func _abrir(escena: PackedScene, foco: String, origen: Button, oleada := "") -> void:
 	if ensayo or explorando: return
 	ensayo = escena.instantiate()
+	if not oleada.is_empty(): ensayo.oleada = oleada
 	for b in [ensayo.get_node("Pausa"), ensayo.get_node("Repetir"), ensayo.get_node("Inicio")]:
 		_preparar_boton(b, b.name == "Repetir")
 	if ensayo.has_node("Cambiar"):
@@ -72,7 +80,7 @@ func _abrir(escena: PackedScene, foco: String) -> void:
 		_preparar_boton(ensayo.get_node("Comparar"))
 	for nodo in get_children():
 		nodo.hide()
-	ensayo.volver.connect(_volver.bind($Jugar if foco == "Carta" else $Ensayo), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	ensayo.volver.connect(_volver.bind(origen), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 	add_child(ensayo)
 	ensayo.get_node(foco).grab_focus()
 
@@ -159,4 +167,4 @@ func _dibujar() -> void:
 	rotulos.draw_rect(Rect2(54, 761, 5, 65), AMBAR)
 	_texto("01   /   ALDEAS", MONO, 18, Vector2(77, 780), AMBAR)
 	_texto("Aldea del Pinar", TITULO, 51, Vector2(76, 829), MARFIL)
-	_centrado("DESARROLLO   /   %s" % ProjectSettings.get_setting("application/config/version"), MONO, 16, 876, Color("b1c2d4"))
+	_centrado("PRIMER MINUTO   /   %s" % ProjectSettings.get_setting("application/config/version"), MONO, 16, 876, Color("b1c2d4"))

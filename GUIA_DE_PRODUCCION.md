@@ -75,8 +75,25 @@ La compra temprana favorece a la Carabina por su coste. A los 15 s el segundo de
 
 [Pruebas de inversión](pruebas/inversion.gd) comprueba las entradas y eventos de la misma horda a 30, 60, 120 y 144 FPS sin gráficos, además de saldos, duplicados, perforación, disparos en vuelo y relevo. [Pruebas de interfaz](pruebas/compras.gd) comprueba las compras en pausa, las elecciones de tiempo, la coincidencia entre tabla y repeticiones y el retorno a la partida manual.
 
+## 19 de diciembre de 2026 · A06
+
+**Primer minuto de El Pinar.** Jugar abre la defensa con 75 monedas y una sola carta. El tiempo empieza al contratar al Voluntario. La preparación y las pausas quedan fuera del reloj. La simulación incorpora 18 caminantes en Avanzadilla, 20 en La horda y 40 en Último empuje. Las fases empiezan en los pasos 1, 1369 y 2569. El último enemigo entra en el 3544. Para vencer hay que aguantar 3600 pasos y despejar los 78 caminantes con algún defensor vivo. El contador sigue avanzando si quedan enemigos. Un puesto sin supervivientes pierde aunque falte tiempo. Repetir restablece el pelotón, el saldo, las compras y el muro. Los ensayos de A04 y A05 se conservan en Probar asedio. F2 mantiene A02.
+
+**Prueba de comprensión.** En la primera prueba sin indicaciones externas, el jugador entendió solo la primera compra. En la revisión 0.1.1, una instrucción sobre las cartas y dos flechas muestran que se puede comprar. Los botones indican la acción y destacan las monedas. Al gastar, desaparece cada flecha y se señala solo la opción que queda. Una brecha tiene prioridad sobre la ayuda. El mismo jugador confirmó que ahora entiende la segunda compra. Esta segunda prueba se hizo tras recibir sus comentarios. Conviene repetirla con jugadores nuevos en futuras pruebas.
+
+### Simulación reproducible con semilla 19026
+
+| Inversión en el segundo 20 | Tiempo | Bajas | Vida total | Tramos | Monedas |
+| --- | --- | --- | --- | --- | --- |
+| Ninguna adicional | 56,30 s | 41 | 0 | 0 / 0 / 0 | 91 |
+| Carabina | 69,78 s | 78 | 17 | 6 / 0 / 0 | 125 |
+| Segundo Voluntario | 69,53 s | 78 | 46 | 14 / 0 / 0 | 97 |
+| Ambas | 60,00 s | 78 | 50 | 14 / 14 / 14 | 94 |
+
+[Pruebas de simulación](pruebas/minuto.gd) compara resultados y eventos a 30, 60, 120 y 144 FPS y rechaza fases inválidas. [Prueba de interfaz](juego/pruebas/minuto.gd) pulsa los botones, comprueba los avisos, pausa, reinicia tras victoria y derrota y vuelve al menú. Se verificaron las ventanas de 800 × 450 y 1280 × 720. A 30 FPS, la compra del arma a los 30 s y del refuerzo a los 53 s termina en victoria en el paso 3695 con 94 monedas. El vídeo reproduce esta ruta con entradas programadas y sin la pausa. El ejecutable de Windows x64 usa el paquete integrado con el catálogo JSON y se ha probado fuera del proyecto. El ZIP incluye las licencias de Godot y las fuentes. Instrucciones de reproducción en [README.md](README.md).
+
 ## Siguiente trabajo
 
-En A06 preparar el primer minuto jugable en Windows sin editor y comprobar si se entiende la compra sin explicación. La apertura actual dura una oleada corta y no guarda progreso. En A06 incluir el catálogo JSON en el paquete exportado y comprobar su lectura desde el ejecutable.
+B01 añadirá el origen de la horda en el aserradero, la apertura de cámara y el duelo con el minijefe. La 0.1.1 es una prueba de la defensa sin guardado ni sellado de zona. El criterio de victoria de campaña con líder sigue pendiente para 0.2.
 
 Al retomar, consultar el [tablero](../ZonaCero-Godot2D/Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero desde la carpeta de planificación. Mantener una referencia de recuperación por entrega.
