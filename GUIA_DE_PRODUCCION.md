@@ -121,8 +121,18 @@ Con las dos compras en el segundo 20 se gana a los 75,00 s con un superviviente,
 
 Verificados el golpe simultáneo en el paso 522 con datos aislados, las cuatro estrategias a 30, 60, 120 y 144 FPS, pausa, repetición, descanso y reinicio. Probados el ejecutable aislado a 1280 × 720 y la partida del ZIP a 800 × 450. [Vídeo y capturas de B02](../ZonaCero-Godot2D/plan/b02.html).
 
+## Entrega B03 · 19 de diciembre de 2026
+
+**Decisión del jugador.** Empezar de cero en Godot. La campaña tiene su propia ranura local y se mantiene separada de las partidas del navegador. Los ensayos nunca escriben en ella. Se conserva la última defensa hasta que se contrata al primer soldado de la siguiente. La portada indica la fase y los recursos. Para que el jugador pueda orientarse antes del siguiente ataque, el combate se recupera en pausa. El tiempo fuera del juego no modifica la partida.
+
+**Formato 1.** [Continuidad](juego/simulacion/continuidad.gd) reconstruye únicamente la ronda de El Pinar desde la semilla y las decisiones de compra con su paso exacto. Restituye la fracción del reloj, el descanso y el avance del sellado. Verifica una huella de la instantánea completa. Los eventos antiguos se consumen sin reproducir sonidos ni pagar otra vez. Solo los gestos recientes alimentan el dibujo. El límite de 300 segundos, dos compras adicionales y la huella de las reglas son específicos de esta ronda. Al ampliar la campaña habrá que conservar el progreso anterior por separado, versionar cada cambio de reglas y preparar migraciones compatibles.
+
+[Guardado](juego/datos/guardado.gd) verifica el archivo temporal antes de sustituir el principal y después actualiza una copia del mismo punto. La copia permite recuperar el progreso ante daños del archivo principal. Un cambio externo detectado al escribir detiene la escritura. El guardado local no cubre la pérdida del disco ni sincroniza entre equipos. El [manual](README.md) detalla los momentos de guardado y la ubicación.
+
+**Verificación.** Doble carga en trece situaciones, entre ellas los pasos 62 y 63 antes y después de cobrar la primera moneda, la última bala, el contraataque, ambos desenlaces, el resumen y el descanso. Se compararon los eventos futuros y el resultado con una partida continua. El cierre de ventana a 1280 × 720 y la apertura en otro proceso recuperaron el paso 3160, una bala y 99 monedas. Probados el ZIP a 800 × 450, la recuperación de un archivo truncado y el bloqueo ante archivos ilegibles o incompatibles. [Evidencia de B03](../ZonaCero-Godot2D/plan/b03.html).
+
 ## Siguiente trabajo
 
-B03 abordará el guardado y la reanudación, incluida la decisión sobre importar partidas anteriores. La entrega actual aún no guarda progreso ni concede componentes o méritos. El desglose de estadísticas y los premios de campaña corresponden a B04 y C01. Los parámetros de los golpes y el tratamiento del daño por tramo son provisionales.
+B04 abordará la pausa al abrir Clases o Habilidades y la consulta opcional del daño. En B03 los premios comprobados son las monedas y el saldo de la ronda. Los componentes y méritos de la primera liberación llegarán en C01 y requerirán repetir las pruebas de doble carga. Los parámetros de los golpes y el tratamiento del daño por tramo son provisionales.
 
 Al retomar, consultar el [tablero](../ZonaCero-Godot2D/Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero desde la carpeta de planificación. Mantener una referencia de recuperación por entrega.

@@ -2,13 +2,22 @@ extends RefCounted
 ## Acumula tiempo real sin redondear cada fotograma a un número de pasos.
 const Partida := preload("res://simulacion/partida.gd")
 var partida: Partida
+var semilla_inicial: int
 var pausado := false
 var repeticion := ""
 var segundo_compra := 1
 var _pendiente := 0.0
 
 func _init(config: Dictionary, semilla: int) -> void:
+	semilla_inicial = semilla
 	partida = Partida.new(config, semilla)
+
+func fraccion() -> float:
+	return clampf(_pendiente, 0., 1.) if partida.en_marcha() else 0.
+
+func recuperar_fraccion(valor: float) -> void:
+	_pendiente = valor
+	pausado = partida.en_marcha()
 
 # Solo se usa al elegir explícitamente una repetición desde Comparar.
 func iniciar_repeticion(opcion: String, segundo := 1) -> bool:

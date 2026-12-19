@@ -1,8 +1,18 @@
 # Zona Cero · Producción en Godot 2D
 
-**0.2.0-b02 · B02 · 19 de diciembre de 2026**
+**0.2.0-b03 · B03 · 19 de diciembre de 2026**
 
-Abre [Zona Cero.exe](exportaciones/Zona-Cero-B02-Windows-x64/Zona%20Cero.exe) y elige **Jugar**. El [ZIP para Windows x64](exportaciones/Zona-Cero-B02-Windows-x64.zip) incluye las licencias. Extrae su contenido antes de abrir el juego. La versión interna funciona sin el editor, no está firmada y no guarda progreso.
+Abre [Zona Cero.exe](exportaciones/Zona-Cero-B03-Windows-x64/Zona%20Cero.exe) y elige **Jugar**. El [ZIP para Windows x64](exportaciones/Zona-Cero-B03-Windows-x64.zip) incluye las licencias. Extrae su contenido antes de abrir el juego. Esta versión interna funciona sin el editor, aún no está firmada y guarda el progreso localmente.
+
+## Guardar y continuar
+
+Elige **Jugar** y recluta al Voluntario. Puedes pulsar **Guardar y salir** o **Esc** para volver a la portada o cerrar la ventana de Windows. Al abrir el juego, la portada muestra la fase, el tiempo, la vida y el saldo. Elige **Continuar**. El combate se abre en pausa. Pulsa **Espacio** o el botón **Continuar** de arriba para reanudarlo. Al volver durante el sellado, el resumen o el descanso se recupera esa vista.
+
+Hay una ranura local. Se escribe al reclutar, comprar, pausar, perder el foco, resolver la batalla, entrar o salir del descanso y cerrar, además de cada 120 pasos de combate. Tras un cierre forzado se recupera el último punto escrito. **R** prepara otra defensa. La partida anterior se sustituye al reclutar de nuevo. Los ensayos y las pruebas automáticas están separados.
+
+El juego guarda en `%APPDATA%\ZonaCero\Produccion\partida.json` y mantiene una copia `partida.json.bak`. Si falla el principal, la portada avisa de la recuperación y el siguiente guardado repara el archivo. Si ambas copias fallan o se detecta un formato incompatible, se bloquea la escritura. Conserva los archivos para su recuperación. Antes de probar otras versiones, copia ambos con el juego cerrado. El juego web, los puntos de restauración del código y el ZIP son independientes de la partida.
+
+[Capturas y pruebas de B03](../ZonaCero-Godot2D/plan/b03.html)
 
 Defiende El Pinar durante un minuto, despeja los 78 caminantes del aserradero y sobrevive a El Velocista. El duelo conserva las compras, los daños y las bajas de la oleada. Al agotarse su vida, el minijefe todavía lanza un último ataque.
 
@@ -16,7 +26,7 @@ Para comparar los finales, elige **Probar duelo**. Tras la victoria pulsa **Ver 
 
 ## Controles de la defensa
 
-Para jugar desde el código, abre **Zona Cero.cmd** y elige **Jugar**. En El Pinar, pulsa la carta inferior del **Voluntario** o confirma con **Intro**. Las 75 monedas iniciales pasan a 50 y empieza la defensa automática. **Espacio** pausa o reanuda el combate. **R** vuelve a la preparación con 75 monedas y **Esc** regresa a la portada. En esta prueba corta no hay guardado. Para entrar directamente en la preparación usa `& '.\Zona Cero.cmd' --jugar` desde PowerShell.
+Para jugar desde el código, abre **Zona Cero.cmd** y elige **Jugar**. En El Pinar, pulsa la carta inferior del **Voluntario** o confirma con **Intro**. Las 75 monedas iniciales pasan a 50 y empieza la defensa automática. **Espacio** pausa o reanuda el combate. **R** vuelve a la preparación con 75 monedas y **Esc** regresa a la portada. Para abrir directamente la partida o su preparación inicial usa `& '.\Zona Cero.cmd' --jugar` desde PowerShell.
 
 Tras reclutar, usa las cartas inferiores para equipar la **Carabina** por 3 monedas o incorporar un **segundo Voluntario** por 31. Puedes comprar ambas en cualquier orden, incluso en pausa. La mejora se aplica a los dos puestos. Desde la portada, entra en **Probar asedio** y pulsa **Comparar** antes de empezar o al terminar para simular tres partidas con la misma horda. En Asedio, elige la compra en el segundo **1**, **15** o **24** y pulsa **Ver** en una fila para reproducirla. En Patrulla se ofrecen los dos primeros instantes. Durante la repetición, **R** devuelve el control a la preparación. El comparador usa partidas independientes y deja intacta la partida de origen hasta que inicies una repetición.
 
@@ -52,7 +62,9 @@ También se puede importar [juego/project.godot](juego/project.godot) directamen
 
 ## Generar y comprobar la versión de Windows
 
-Instala las plantillas oficiales de exportación de Godot 4.8 estable en el mismo motor. En modo portátil la plantilla de Windows x64 va en `motor/editor_data/export_templates/4.8.stable/`. Ejecuta `.\exportar.ps1` desde PowerShell con el juego de destino cerrado. El script importa los recursos, genera un ejecutable con el paquete integrado, copia el EXE a una carpeta temporal vacía, prueba allí los dos desenlaces y prepara el ZIP con las licencias. La exportación utiliza [el perfil de Windows](juego/export_presets.cfg), incluido el catálogo JSON.
+Instala las plantillas oficiales de exportación de Godot 4.8 estable en el mismo motor. En modo portátil la plantilla de Windows x64 va en `motor/editor_data/export_templates/4.8.stable/`. Ejecuta `.\exportar.ps1` desde PowerShell con el juego de destino cerrado. El script importa los recursos, genera un ejecutable con el paquete integrado, copia el EXE a una carpeta temporal vacía, prueba allí los dos desenlaces y el guardado y prepara el ZIP con las licencias. La exportación utiliza [el perfil de Windows](juego/export_presets.cfg), incluido el catálogo JSON.
+
+La opción `-- --prueba-guardado` recorre la portada, la reanudación, el duelo, el sellado, el descanso y la recuperación en un perfil aislado. Usa `--capturas` para generar las imágenes de B03. El lanzador también ejecuta [las pruebas de doble carga](pruebas/guardado.gd) con `--comprobar`.
 
 La opción `-- --prueba-minuto` reproduce la interacción con botones. Se puede combinar con `--capturas` tras el separador para guardar las vistas en `%APPDATA%/ZonaCero/Produccion`. La prueba gráfica del lanzador incluye la defensa completa a 800 × 450 y un ensayo del duelo a 1280 × 720. Añade `--breve` al final del comando de grabación para grabar desde el segundo 58, con sellado, descanso y derrota de prueba. Para grabar el recorrido de victoria en Godot, crea antes la carpeta `capturas` y ejecuta
 
@@ -68,14 +80,14 @@ La opción `-- --prueba-minuto` reproduce la interacción con botones. Se puede 
 
 ## Recuperar un punto de control
 
-La etiqueta local `restauracion-b02` conserva la entrega actual. `restauracion-b01`, `restauracion-a06`, `restauracion-a05`, `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
+La etiqueta local `restauracion-b03` conserva la entrega actual. `restauracion-b02`, `restauracion-b01`, `restauracion-a06`, `restauracion-a05`, `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
 
 ```powershell
 $destino = Join-Path $env:TEMP ('ZonaCero-' + [guid]::NewGuid().ToString('N'))
 $env:GODOT4 = (Resolve-Path .\motor\Godot_v4.8-stable_win64.exe).Path
-git clone --branch restauracion-b02 . $destino
+git clone --branch restauracion-b03 . $destino
 & (Join-Path $destino 'Zona Cero.cmd') --comprobar
 & (Join-Path $destino 'Zona Cero.cmd')
 ```
 
-También se puede usar el archivo `respaldo/ZonaCero-B02.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.
+También se puede usar el archivo `respaldo/ZonaCero-B03.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.

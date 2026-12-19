@@ -31,6 +31,7 @@ func _clic(lugar: Vector2) -> void:
 
 func _probar() -> void:
 	var menu = Inicio.instantiate()
+	menu.persistir = false
 	root.add_child(menu)
 	await RenderingServer.frame_post_draw
 	_foto("Menu")

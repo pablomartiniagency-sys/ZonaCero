@@ -29,6 +29,7 @@ func _probar() -> void:
 		quit(1)
 		return
 	var menu = escena.instantiate()
+	menu.persistir = false
 	root.add_child(menu)
 	await process_frame
 	comprobar(menu.is_node_ready(), "Fallo de inicio")

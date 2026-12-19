@@ -12,6 +12,10 @@ const TINTA := Color("0d1826")
 @onready var visita: Button = $Visita
 @onready var pantalla: Button = $Pantalla
 
+const Guardado := preload("res://datos/guardado.gd")
+var persistir := true
+var archivo: Guardado
+var carga := {}
 var ensayo: Node2D
 var explorando := false
 var transicion := 0.0
@@ -21,6 +25,16 @@ var destino := 0.5
 
 func _ready() -> void:
 	rotulos.draw.connect(_dibujar)
+	var argumentos := OS.get_cmdline_user_args()
+	if "--prueba-guardado" in argumentos:
+		var control := preload("res://pruebas/continuar.gd").new()
+		get_tree().root.add_child.call_deferred(control)
+		archivo = Guardado.new(control.carpeta())
+		_leer_partida()
+		control.probar.call_deferred(self)
+	elif persistir and "--prueba-minuto" not in argumentos:
+		archivo = Guardado.new()
+		_leer_partida()
 	_preparar_boton(visita)
 	_preparar_boton($Jugar, true)
 	$Jugar.pressed.connect(jugar)
@@ -34,6 +48,7 @@ func _ready() -> void:
 	pantalla.pressed.connect(_pantalla_completa)
 	$Salir.pressed.connect(get_tree().quit)
 	$Jugar.grab_focus()
+	if "--prueba-guardado" in argumentos: return
 	if "--duelo" in OS.get_cmdline_user_args(): probar_duelo.call_deferred()
 	elif "--prueba-minuto" in OS.get_cmdline_user_args():
 		var prueba := preload("res://pruebas/minuto.gd").new()
@@ -63,8 +78,17 @@ func _preparar_boton(b: Button, destacado := false) -> void:
 	b.add_theme_stylebox_override("pressed", _estilo(fondo.darkened(.14), AMBAR, 2))
 	b.add_theme_stylebox_override("focus", _estilo(Color.TRANSPARENT, MARFIL, 2))
 
+func _leer_partida() -> void:
+	carga = archivo.cargar()
+	$Jugar.text = "Continuar" if not carga.is_empty() else "Jugar"
+	$Jugar.disabled = archivo.bloqueado
+
 func jugar() -> void:
+	if ensayo or explorando or $Jugar.disabled: return
 	_abrir(preload("res://partida/defensa.tscn"), "Carta", $Jugar, "duelo_pinar")
+	if archivo:
+		ensayo.vincular(archivo,carga)
+		carga = {}
 
 func probar_duelo() -> void:
 	if ensayo or explorando: return
@@ -88,11 +112,14 @@ func _abrir(escena: PackedScene, foco: String, origen: Button, oleada := "") -> 
 		_preparar_boton(ensayo.get_node("Comparar"))
 	for nodo in get_children():
 		nodo.hide()
-	ensayo.volver.connect(_volver.bind(origen), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	ensayo.volver.connect(_volver.bind(origen), CONNECT_DEFERRED)
 	add_child(ensayo)
 	ensayo.get_node(foco).grab_focus()
 
 func _volver(boton: Button) -> void:
+	if archivo and boton == $Jugar:
+		if not ensayo.guardar() and not archivo.bloqueado: return
+		_leer_partida()
 	ensayo.queue_free()
 	remove_child(ensayo)
 	ensayo = null
@@ -170,6 +197,7 @@ func _dibujar() -> void:
 		_centrado("U N   M U N D O   S I N   Z O M B I S", MONO, 20, 346, Color(MARFIL, opacidad))
 		for x in [480, 1050]:
 			rotulos.draw_rect(Rect2(x, 337, 70, 3), Color(AMBAR, opacidad))
+	if not explorando and archivo: _dibujar_guardado()
 	if transicion > .75:
 		rotulos.draw_rect(Rect2(490, 649, 620, 47), Color("0d1826d9"))
 		_centrado("Mueve el ratón o usa las flechas para recorrer la aldea", BOTON, 24, 682, MARFIL)
@@ -177,3 +205,27 @@ func _dibujar() -> void:
 	_texto("01   /   ALDEAS", MONO, 18, Vector2(77, 780), AMBAR)
 	_texto("Aldea del Pinar", TITULO, 51, Vector2(76, 829), MARFIL)
 	_centrado("EL PINAR   /   %s" % ProjectSettings.get_setting("application/config/version"), MONO, 16, 876, Color("b1c2d4"))
+
+func _dibujar_guardado() -> void:
+	if carga.is_empty() and not archivo.bloqueado: return
+	var tono := Color("86e5bf") if archivo.aviso.is_empty() else AMBAR
+	rotulos.draw_rect(Rect2(344,617,912,113),Color("0d1826f5"))
+	rotulos.draw_rect(Rect2(344,617,5,113),tono)
+	if archivo.bloqueado:
+		_centrado(archivo.aviso,BOTON,30,665,AMBAR)
+		_centrado("Se conservan los archivos originales. Las pruebas siguen disponibles.",BOTON,23,706,MARFIL)
+		return
+	var estado: Dictionary = carga.estado
+	var segundos := floori(estado.paso/60.)
+	var titulo: String = estado.fase
+	var pista := "El combate se abrirá en pausa"
+	if estado.has("parte"):
+		titulo = "Descanso" if carga.vista.reposo else "Victoria" if estado.parte.sellado else "Derrota"
+		pista = "Aserradero sellado" if estado.parte.sellado else "Ver resumen y reintentar"
+		if estado.parte.sellado and carga.vista.final < 241: pista = "Sellando el aserradero"
+	var cabecera := "PARTIDA GUARDADA" if archivo.aviso.is_empty() else archivo.aviso.to_upper()
+	_texto(cabecera,MONO,20,Vector2(374,653),tono)
+	_texto(titulo,TITULO,52,Vector2(372,706),MARFIL)
+	rotulos.draw_string(BOTON,Vector2(782,655),pista,HORIZONTAL_ALIGNMENT_RIGHT,442,25,MARFIL)
+	var detalle := "%02d:%02d  ·  %d PV  ·  %d monedas" % [floori(segundos/60.),segundos%60,estado.vida,estado.monedas]
+	rotulos.draw_string(MONO,Vector2(736,700),detalle,HORIZONTAL_ALIGNMENT_RIGHT,488,23,AMBAR)

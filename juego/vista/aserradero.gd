@@ -37,7 +37,20 @@ func _input(e: InputEvent) -> void:
 	if (e is InputEventMouseButton and e.pressed) or (e is InputEventKey and e.pressed and not e.echo):
 		_omitir = true
 
-func presentar(s: Dictionary, eventos: Array, pausa: bool) -> void:
+func registrar(reposo: bool) -> Dictionary:
+	return {"reposo":reposo, "reducido":_reducido, "omitir":_omitir, "final":_final,
+		"transicion":_transicion, "presion":_presion}
+
+func recuperar(vista: Dictionary, paso: int) -> void:
+	_reducido = vista.reducido
+	_omitir = vista.omitir
+	_final = vista.final
+	_transicion = vista.transicion
+	_descansando = vista.reposo
+	_presion = vista.presion
+	_ultimo = paso
+
+func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false) -> void:
 	_estado = s
 	_pausa = pausa
 	var paso: int = s.paso
@@ -52,7 +65,7 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool) -> void:
 		_omitir = false
 		_presion = 0.
 		_duelo.reiniciar()
-	_sonido.actualizar(eventos,pausa,paso)
+	_sonido.actualizar([] if recuperando else eventos,pausa,paso)
 	for e in eventos:
 		if e.tipo == "duelo": _inicio = e.paso
 		if e.tipo in ["salto","aterrizaje","ataque_lider","brecha"]:

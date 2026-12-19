@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $motor = if ($env:GODOT4) { $env:GODOT4 } else { Join-Path $PSScriptRoot 'motor/Godot_v4.8-stable_win64_console.exe' }
-$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-B02-Windows-x64'
+$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-B03-Windows-x64'
 $exe = Join-Path $salida 'Zona Cero.exe'
 if (Get-Process -Name 'Zona Cero' -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) {
     throw 'Cierra la copia de Zona Cero que vas a reemplazar.'
@@ -21,16 +21,19 @@ New-Item -ItemType Directory -Path $prueba | Out-Null
 try {
     Copy-Item -LiteralPath $exe -Destination $prueba
     $log = Join-Path $prueba 'prueba.log'
-    $opciones = '--headless --fixed-fps 15 --log-file "' + $log + '" -- --prueba-minuto'
-    $proceso = Start-Process -FilePath "$prueba/Zona Cero.exe" -WorkingDirectory $prueba -ArgumentList $opciones -WindowStyle Hidden -PassThru
-    if (-not $proceso.WaitForExit(45000)) {
-        $proceso.Kill()
-        throw 'El ejecutable no terminó la partida de prueba'
-    }
-    $texto = Get-Content -Raw -LiteralPath $log
-    Write-Output $texto
-    if ($proceso.ExitCode -ne 0 -or $texto -notmatch 'Prueba B02 .* 0 fallos' -or $texto -match 'ERROR:') {
-        throw 'Falló la prueba del ejecutable aislado'
+    foreach ($modo in 'minuto','guardado') {
+        $opciones = '--headless --fixed-fps 15 --log-file "' + $log + '" -- --prueba-' + $modo
+        $proceso = Start-Process -FilePath "$prueba/Zona Cero.exe" -WorkingDirectory $prueba -ArgumentList $opciones -WindowStyle Hidden -PassThru
+        if (-not $proceso.WaitForExit(45000)) {
+            $proceso.Kill()
+            throw "El ejecutable no terminó la prueba de $modo"
+        }
+        $texto = Get-Content -Raw -LiteralPath $log
+        Write-Output $texto
+        $resultado = if ($modo -eq 'guardado') { 'Prueba B03 .* 0 fallos' } else { 'Prueba B02 .* 0 fallos' }
+        if ($proceso.ExitCode -ne 0 -or $texto -notmatch $resultado -or $texto -match 'ERROR:') {
+            throw "Falló la prueba de $modo del ejecutable aislado"
+        }
     }
 } finally {
     Remove-Item -LiteralPath "$prueba/Zona Cero.exe","$prueba/prueba.log" -ErrorAction SilentlyContinue

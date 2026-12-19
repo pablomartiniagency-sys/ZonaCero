@@ -24,6 +24,7 @@ func _foto(nombre: String) -> void:
 
 func _probar() -> void:
 	var menu = Inicio.instantiate()
+	menu.persistir = false
 	root.add_child(menu)
 	await RenderingServer.frame_post_draw
 	if fotos: _foto("Inicio")

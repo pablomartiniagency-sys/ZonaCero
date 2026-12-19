@@ -19,6 +19,7 @@ var _paso := 0
 var _saldo: int
 var _defensores: Array[Dictionary] = []
 var _mejorada := false
+var _compras: Array = []
 var _dano_util := 0
 var _vida: int:
 	get:
@@ -68,7 +69,11 @@ func invertir(opcion: String) -> bool:
 			_incorporar()
 			_anotar("recluta", 2, 0)
 		_: return false
+	_compras.append([_paso, opcion])
 	return true
+
+func compras() -> Array:
+	return _compras.duplicate(true)
 
 func reclutar() -> bool:
 	# La contratación inicial y la compra del refuerzo son acciones independientes.

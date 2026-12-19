@@ -5,6 +5,48 @@ var _atajo := false
 var _ensayo_derrota := false
 var _informe: Control
 var _reposo := false
+var _archivo: RefCounted
+var _siguiente := 0
+var _fin_guardado := false
+var _informe_guardado := false
+var _recuperando := false
+
+func vincular(archivo: RefCounted, carga: Dictionary) -> void:
+	if not reloj or _atajo or not _escenario: return
+	_archivo = archivo
+	$Inicio.text = "Guardar y salir"
+	$Inicio.add_theme_font_size_override("font_size",19)
+	$Inicio.tooltip_text = "Guardar y volver al inicio (Esc)"
+	if carga.is_empty(): return
+	reloj = carga.reloj
+	_reposo = carga.vista.reposo
+	_escenario.recuperar(carga.vista, carga.estado.paso)
+	_recuperando = true
+	$Marcador._monedas = -1
+	_vista.presentar(carga.estado, carga.gestos, reloj.pausado, carga.vista.final/60.)
+	$Fondo.material.set_shader_parameter("reloj", carga.estado.paso/60.)
+	_actualizar_interfaz(carga.estado,carga.gestos)
+	_recuperando = false
+	_siguiente = carga.estado.paso + 120
+	_fin_guardado = reloj.partida.terminada()
+	_informe_guardado = _informe.listo
+	if reloj.pausado: $Pausa.grab_focus()
+
+func guardar() -> bool:
+	if not _archivo or not reloj or reloj.partida.preparando(): return true
+	_siguiente = reloj.partida.paso_actual() + 120
+	var ok: bool = _archivo.guardar(reloj,_escenario.registrar(_reposo))
+	$Error.z_index = 9
+	$Error.text = "" if ok else _archivo.aviso
+	return ok
+
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_WM_CLOSE_REQUEST or que == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		guardar()
+
+func pausa() -> void:
+	super()
+	if reloj and reloj.pausado: guardar()
 
 func _ready() -> void:
 	if oleada == "duelo_pinar":
@@ -40,6 +82,9 @@ func cambiar() -> void:
 func reiniciar() -> void:
 	if _config.has("error"): return
 	if _informe:
+		_siguiente = 0
+		_fin_guardado = false
+		_informe_guardado = false
 		_informe.reiniciar()
 		_reposo = false
 		$Marcador.show()
@@ -77,6 +122,7 @@ func reclutar() -> void:
 func comprar(opcion: String) -> void:
 	if reloj.repeticion.is_empty() and reloj.partida.invertir(opcion):
 		_presentar(0.)
+		guardar()
 
 func comparar() -> void:
 	if not reloj or reloj.partida.en_marcha(): return
@@ -106,9 +152,11 @@ func _accion_final(opcion: String) -> void:
 			reloj.partida.descansar()
 			_reposo = true
 			_escenario.descansar(true)
+			guardar()
 		"Resumen":
 			_reposo = false
 			_escenario.descansar(false)
+			guardar()
 		"Revivir": _escenario.repetir_cierre()
 		"Inicio": volver.emit()
 		"Repetir": reiniciar()
@@ -132,13 +180,19 @@ func _input(e: InputEvent) -> void:
 	super(e)
 
 func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
-	if _escenario: _escenario.presentar(estado,eventos,reloj.pausado)
+	if _escenario: _escenario.presentar(estado,eventos,reloj.pausado,_recuperando)
+	if _archivo and not _recuperando and reloj.partida.en_marcha() and estado.paso >= _siguiente:
+		guardar()
 	if _informe and estado.has("parte"):
 		if not _informe.visible:
 			for boton in [$Carta,$Refuerzo,$Carabina,$Pausa,$Repetir,$Inicio,$Marcador]:
 				boton.hide()
 			$Puesto.actualizar(estado,eventos)
 		_informe.actualizar(estado.parte,_escenario._final,_atajo,_escenario._reducido,_reposo)
+		if _archivo and not _recuperando and (not _fin_guardado or (_informe.listo and not _informe_guardado)):
+			_fin_guardado = true
+			_informe_guardado = _informe.listo
+			guardar()
 		return
 	var espera := reloj.partida.preparando()
 	var fin := reloj.partida.terminada()

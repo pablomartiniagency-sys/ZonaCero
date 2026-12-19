@@ -208,7 +208,7 @@ func _parte() -> void:
 		var motivo := "Golpe final · brecha %02d" % (_ultimo+1) if _fase == "derrota" else "Puesto defendido"
 		draw_string(TEXTO,Vector2(1200,780),motivo,HORIZONTAL_ALIGNMENT_LEFT,360,26,ROJO if _fase == "derrota" else MENTA)
 		return
-	var texto := "%d en contacto" % _contactos if _contactos else "En marcha"
+	var texto := "%d en contacto" % _contactos if _contactos else "En pausa" if _fase == "pausa" else "En marcha"
 	if not _duelo.is_empty(): texto = "Ataque %d de 4" % (_duelo.indice+1) if _duelo.indice >= 0 else "Entrada del minijefe"
 	draw_string(TEXTO,Vector2(1200,826),texto,HORIZONTAL_ALIGNMENT_LEFT,-1,28,ROJO if _contactos else MENTA)
 	draw_string(TEXTO,Vector2(1200,862),_situacion,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MARFIL)
