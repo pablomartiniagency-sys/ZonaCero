@@ -1,0 +1,45 @@
+extends RefCounted
+## Traduce datos externos a una configuración de partida. Sin estado de combate.
+const VERSION := 1
+const RUTA := "res://datos/pinar.json"
+
+static func cargar(id: String) -> Dictionary:
+	var contenido := FileAccess.get_file_as_string(RUTA)
+	var json := JSON.new()
+	if json.parse(contenido) != OK:
+		return {"error": "Catálogo ilegible en %s, línea %s" % [RUTA, json.get_error_line()]}
+	return resolver(json.data, id)
+
+static func _enteros(ficha: Dictionary, campos: Array, minimo := 1) -> bool:
+	for campo in campos:
+		var valor = ficha.get(campo)
+		if typeof(valor) not in [TYPE_INT, TYPE_FLOAT]:
+			return false
+		if not is_finite(valor) or valor < minimo or valor > 1000000 or valor != int(valor):
+			return false
+		ficha[campo] = int(valor)
+	return true
+
+static func _ficha(tabla: Dictionary, id: Variant) -> Dictionary:
+	if id is String and not id.is_empty() and tabla.get(id) is Dictionary:
+		return tabla[id].duplicate(true)
+	return {}
+
+static func resolver(datos: Variant, id: String) -> Dictionary:
+	if not datos is Dictionary or datos.get("version") != VERSION:
+		return {"error": "Versión de catálogo incompatible"}
+	for tabla in ["unidades", "armas", "oleadas"]:
+		if not datos.get(tabla) is Dictionary:
+			return {"error": "Falta la tabla " + tabla}
+	var ola := _ficha(datos.oleadas, id)
+	if not _enteros(ola, ["cantidad", "distancia", "intervalo", "primer_paso"]) \
+			or not _enteros(ola, ["saldo", "variacion"], 0) or ola.variacion >= ola.distancia:
+		return {"error": "Oleada inexistente o inválida: " + id}
+	var aliado := _ficha(datos.unidades, ola.get("defensor"))
+	var enemigo := _ficha(datos.unidades, ola.get("enemigo"))
+	if not _enteros(aliado, ["vida"]) or not _enteros(enemigo, ["vida", "avance", "golpe", "intervalo", "monedas"]):
+		return {"error": "Unidades inválidas en " + id}
+	var arma := _ficha(datos.armas, aliado.get("arma"))
+	if not _enteros(arma, ["dano", "intervalo", "avance"]):
+		return {"error": "Arma inválida en " + id}
+	return {"version": VERSION, "id": id, "ola": ola, "aliado": aliado, "arma": arma, "enemigo": enemigo}

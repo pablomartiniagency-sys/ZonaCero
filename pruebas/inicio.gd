@@ -49,5 +49,30 @@ func _probar() -> void:
 	menu._input(tecla)
 	await create_timer(.85).timeout
 	comprobar(not menu.explorando and menu.transicion == 0., "Regreso al menú")
+	_pulsar(KEY_F2)
+	var ensayo = menu.ensayo
+	if ensayo == null:
+		push_error("No se abrió el ensayo con F2")
+		quit(1)
+		return
+	_pulsar(KEY_SPACE)
+	await process_frame
+	comprobar(ensayo.reloj.pausado and ensayo.reloj.partida.resumen().paso == 0, "Pausa por teclado")
+	_pulsar(KEY_SPACE)
+	await create_timer(.15).timeout
+	comprobar(ensayo.reloj.partida.resumen().paso > 0, "Reanudar por teclado")
+	_pulsar(KEY_R)
+	comprobar(ensayo.reloj.partida.resumen().paso == 0, "Repetir por teclado")
+	_pulsar(KEY_ESCAPE)
+	await process_frame
+	comprobar(menu.ensayo == null and menu.get_node("Ensayo").has_focus(), "Volver al menú con Esc")
 	print("Prueba de inicio · ", fallos, " fallos")
 	quit(0 if fallos == 0 else 1)
+
+func _pulsar(codigo: Key) -> void:
+	var evento := InputEventKey.new()
+	evento.keycode = codigo
+	evento.pressed = true
+	root.push_input(evento)
+	evento.pressed = false
+	root.push_input(evento)

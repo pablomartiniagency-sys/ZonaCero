@@ -20,11 +20,18 @@ mouse_filter = 2
 [node name="Rotulos" type="Node2D" parent="."]
 
 [node name="Visita" type="Button" parent="."]
-offset_left = 633.0
+offset_left = 780.0
 offset_top = 756.0
-offset_right = 967.0
+offset_right = 1114.0
 offset_bottom = 830.0
 text = "Explorar El Pinar"
+
+[node name="Ensayo" type="Button" parent="."]
+offset_left = 420.0
+offset_top = 764.0
+offset_right = 760.0
+offset_bottom = 822.0
+text = "F2    Ensayo de combate"
 
 [node name="Pantalla" type="Button" parent="."]
 offset_left = 1154.0

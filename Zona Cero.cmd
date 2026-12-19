@@ -12,6 +12,7 @@ if /i "%~1"=="--editor" (
     start "" "%motor%" --path juego --editor
     exit /b
 )
+if /i "%~1"=="--comprobar-dibujo" goto comprobar
 if /i "%~1"=="--comprobar" goto comprobar
 if not exist "juego\.godot\uid_cache.bin" (
     echo Preparando recursos de Zona Cero...
@@ -24,7 +25,15 @@ exit /b
 start "" /wait "%motor%" --headless --path juego --import
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/inicio.gd
-exit /b %errorlevel%
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/determinismo.gd
+if errorlevel 1 exit /b 1
+if /i not "%~1"=="--comprobar-dibujo" exit /b 0
+for %%F in (30 60 120) do (
+    start "" /wait "%motor%" --path juego --resolution 1280x720 --disable-vsync --fixed-fps %%F --script ../pruebas/ensayo.gd -- --fps=%%F
+    if errorlevel 1 exit /b 1
+)
+exit /b 0
 :fallo
 echo No se pudo importar el proyecto. Revisa la instalacion de Godot 4.8.
 pause

@@ -12,6 +12,7 @@ const TINTA := Color("0d1826")
 @onready var visita: Button = $Visita
 @onready var pantalla: Button = $Pantalla
 
+var ensayo: Node2D
 var explorando := false
 var transicion := 0.0
 var tiempo := 0.0
@@ -21,6 +22,8 @@ var destino := 0.5
 func _ready() -> void:
 	rotulos.draw.connect(_dibujar)
 	_preparar_boton(visita, true)
+	_preparar_boton($Ensayo)
+	$Ensayo.pressed.connect(abrir_ensayo)
 	_preparar_boton(pantalla)
 	_preparar_boton($Salir)
 	visita.pressed.connect(alternar_visita)
@@ -50,8 +53,28 @@ func _preparar_boton(b: Button, destacado := false) -> void:
 	b.add_theme_stylebox_override("pressed", _estilo(fondo.darkened(.14), AMBAR, 2))
 	b.add_theme_stylebox_override("focus", _estilo(Color.TRANSPARENT, MARFIL, 2))
 
+func abrir_ensayo() -> void:
+	if ensayo or explorando: return
+	ensayo = preload("res://ensayo/ensayo.tscn").instantiate()
+	for b in [ensayo.get_node("Pausa"), ensayo.get_node("Repetir"), ensayo.get_node("Inicio")]:
+		_preparar_boton(b, b.name == "Repetir")
+	for nodo in get_children():
+		nodo.hide()
+	ensayo.volver.connect(_volver, CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	add_child(ensayo)
+	ensayo.get_node("Pausa").grab_focus()
+
+func _volver() -> void:
+	ensayo.queue_free()
+	remove_child(ensayo)
+	ensayo = null
+	for nodo in get_children():
+		nodo.show()
+	$Ensayo.grab_focus()
+
 func alternar_visita() -> void:
 	explorando = not explorando
+	$Ensayo.visible = not explorando
 	visita.text = "Volver al inicio" if explorando else "Explorar El Pinar"
 	destino = .18 if explorando else .5
 
@@ -61,8 +84,14 @@ func _pantalla_completa() -> void:
 	pantalla.text = "Pantalla completa" if completa else "Volver a ventana"
 
 func _input(evento: InputEvent) -> void:
+	if ensayo:
+		if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_F11:
+			_pantalla_completa()
+		return
 	if evento is InputEventKey and evento.pressed and not evento.echo:
 		match evento.keycode:
+			KEY_F2:
+				abrir_ensayo()
 			KEY_F11:
 				_pantalla_completa()
 			KEY_ESCAPE:
@@ -78,6 +107,7 @@ func _input(evento: InputEvent) -> void:
 		destino = clampf((get_local_mouse_position().x - 120.) / 1360., 0., 1.)
 
 func _process(delta: float) -> void:
+	if ensayo: return
 	tiempo += delta
 	transicion = move_toward(transicion, 1. if explorando else 0., delta * 1.4)
 	centro = lerpf(centro, destino, 1. - exp(-delta * 3.8))
