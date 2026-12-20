@@ -275,9 +275,27 @@ func reproducir(opcion: String, segundo: int) -> void:
 		_presentar(0.)
 		$Pausa.grab_focus()
 
+func _probar_eras() -> void:
+	var estado:=reloj.partida.instantanea()
+	if not _reposo or estado.campana.reserva.is_empty() or has_node("Corredores"): return
+	var ensayo:=preload("res://partida/incursion.gd").new()
+	ensayo.incrustado=true
+	ensayo.elegido=1
+	ensayo.saldo=estado.parte.monedas
+	ensayo.process_mode=Node.PROCESS_MODE_ALWAYS
+	ensayo.salir.connect(func():
+		ensayo.queue_free()
+		_consultas.process_mode=Node.PROCESS_MODE_ALWAYS
+		process_mode=Node.PROCESS_MODE_INHERIT
+		_informe.get_node("Corredores").grab_focus())
+	process_mode=Node.PROCESS_MODE_DISABLED
+	_consultas.process_mode=Node.PROCESS_MODE_DISABLED
+	add_child(ensayo)
+
 func _accion_final(opcion: String) -> void:
 	if _consultando(): return
 	match opcion:
+		"Corredores": _probar_eras()
 		"Descubrir","Reclutar":
 			if not _reposo or not _informe.listo: return
 			if not reloj.partida.alistar("descubrir" if opcion=="Descubrir" else "exploradora"): return

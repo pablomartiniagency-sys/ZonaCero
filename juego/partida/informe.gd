@@ -27,7 +27,7 @@ func _ready() -> void:
 	z_index = 6
 	size = Vector2(1600,900)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for nombre in ["Principal","Repetir","Inicio","Revivir","Otra","Resumen","Base","Descubrir","Reclutar"]:
+	for nombre in ["Principal","Repetir","Inicio","Revivir","Otra","Resumen","Base","Descubrir","Reclutar","Corredores"]:
 		var b := Button.new()
 		b.name = nombre
 		b.hide()
@@ -252,6 +252,7 @@ func _process(delta:float) -> void:
 func _oferta():
 	$Descubrir.hide()
 	$Reclutar.hide()
+	$Corredores.hide()
 	if not campana.descubierta:
 		_boton("Descubrir","Descubrir   ·   1 componente",84,595,456)
 		$Descubrir.grab_focus()
@@ -262,6 +263,8 @@ func _oferta():
 		# La segunda pulsación permanece fuera del botón de compra con ratón y teclado.
 		var foco:=get_viewport().gui_get_focus_owner()
 		if foco: foco.release_focus()
+	else:
+		_boton("Corredores","Ensayar Las Eras",437,753,379)
 
 func _ficha():
 	draw_rect(Rect2(0,357,1600,543),TINTA)
@@ -311,7 +314,7 @@ func _ficha():
 		_texto("Asignada a la próxima defensa.",989,652,26,NUBE)
 	_texto("Prueba sin guardado   ·   Pulsa R para repetir el descubrimiento y la compra." if muestra else "Al repetir reinicias las tropas y las monedas. Conservas las clases, los componentes y los méritos.",62,739,25,NUBE,TEXTO,1472)
 	_texto("Los méritos se reservan para las mejoras del pelotón.",62,869,22,NUBE,TEXTO,730)
-	_texto("Fin de la versión de prueba   ·   Ronda 02 en desarrollo",805,869,22,VERDE,TEXTO,728,HORIZONTAL_ALIGNMENT_RIGHT)
+	_texto("Las Eras   ·   Ensayo sin guardado" if contratada else "Ronda 02   ·   Recluta para ensayar Las Eras",805,869,22,VERDE,TEXTO,728,HORIZONTAL_ALIGNMENT_RIGHT)
 
 func _reposo() -> void:
 	if not campana.is_empty():

@@ -131,7 +131,7 @@ func _registrar_caminante(id: int, tirador: int, dano: int, eliminado: bool) -> 
 	var reparto: Dictionary = _heridos[id]
 	reparto[tirador] = reparto.get(tirador,0) + dano
 	if not eliminado: return
-	if reparto.size() == 2:
+	if reparto.size() == 2 and reparto.has(1) and reparto.has(2):
 		_ejemplo = {"primero":reparto[1], "segundo":reparto[2], "remate":tirador}
 	_heridos.erase(id)
 var _vida: int:
@@ -255,7 +255,7 @@ func _entrada() -> void:
 
 func _disparar(tirador: Dictionary) -> void:
 	if tirador.vida <= 0 or _paso < tirador.siguiente or _enemigos.is_empty(): return
-	var arma: Dictionary = _datos.mejora if _mejorada else _datos.arma
+	var arma: Dictionary = tirador.get("arma",_datos.mejora if _mejorada else _datos.arma)
 	_disparos += 1
 	tirador.disparos += 1
 	_detalle[tirador.id-1]["lider" if _duelo else "horda"].disparos += 1
@@ -273,13 +273,23 @@ func _disparar(tirador: Dictionary) -> void:
 	if not _tramos.is_empty():
 		var blanco := _enemigos[0]
 		for z in _enemigos:
-			if z.distancia < blanco.distancia: blanco = z
+			if tirador.get("prioridad",false) and z.get("corredor",false)!=blanco.get("corredor",false):
+				if z.get("corredor",false): blanco=z
+			elif tirador.get("prioridad",false) and z.get("corredor",false):
+				# Reserva el disparo de precisión para un corredor entero.
+				if z.vida>blanco.vida or (z.vida==blanco.vida and z.distancia>blanco.distancia): blanco=z
+			elif z.distancia < blanco.distancia: blanco = z
+		if tirador.get("exploradora",false):
+			_balas.back().exploradora=true
+			if tirador.prioridad and blanco.get("corredor",false):
+				_balas.back().objetivo=blanco.id
 		_balas.back().tramo = blanco.tramo
 		_balas.back().alcance = blanco.distancia
 		if _duelo: _balas.back().lider = true
 	_anotar("tiro", _disparos, origen)
 	_eventos.back().tirador = tirador.id
 	_eventos.back().carabina = _mejorada
+	if _balas.back().has("objetivo"): _eventos.back().objetivo=_balas.back().objetivo
 
 func _resolver_balas() -> void:
 	# Orden estable de disparo. Una bala cruza al primer adversario en su tramo.
@@ -289,6 +299,7 @@ func _resolver_balas() -> void:
 		while bala.restantes > 0:
 			var victima: Dictionary = {}
 			for z in _enemigos:
+				if bala.has("objetivo") and z.id!=bala.objetivo: continue
 				var anterior: int = z.get("anterior", mini(z.origen, z.distancia + _datos.enemigo.avance))
 				if anterior < bala.distancia or z.distancia > hasta or z.id in bala.tocados: continue
 				if victima.is_empty() or z.distancia < victima.distancia: victima = z
@@ -308,6 +319,8 @@ func _resolver_balas() -> void:
 				_registrar_caminante(victima.id,bala.tirador,efectivo,victima.vida == 0)
 			_anotar("impacto", victima.id, victima.distancia)
 			_eventos.back().bala = bala.id
+			if bala.get("exploradora",false): _eventos.back().exploradora=true
+			if victima.get("corredor",false): _eventos.back().corredor=true
 			_eventos.back().carabina = bala.carabina
 			_eventos.back().lider = victima.has("lider")
 			if victima.has("tramo"): _eventos.back().tramo = victima.tramo
@@ -326,6 +339,7 @@ func _resolver_balas() -> void:
 				_saldo += _datos.enemigo.monedas
 				_anotar("baja", victima.id, victima.distancia)
 				_eventos.back().origen = victima.origen
+				if victima.get("corredor",false): _eventos.back().corredor=true
 				if victima.has("tramo"):
 					_eventos.back().tramo = victima.tramo
 					_eventos.back().golpe = victima.golpe
@@ -339,6 +353,7 @@ func _resolver_balas() -> void:
 	_balas = pendientes
 
 func _avanzar_caminante(z: Dictionary) -> void:
+	var ficha:Dictionary=z.get("tipo",_datos.enemigo)
 	var tramo: int = z.get("tramo", -1)
 	var destino := 0
 	var protegido := tramo >= 0 and _tramos[tramo] > 0
@@ -346,23 +361,26 @@ func _avanzar_caminante(z: Dictionary) -> void:
 		z.anterior = z.distancia
 		destino = _datos.muro.frente[tramo] if protegido else _datos.muro.contacto
 		if not protegido and _defensores[0].vida == 0: destino -= RETRASO_PUESTO
-	z.distancia = maxi(destino, z.distancia - _datos.enemigo.avance)
+	z.distancia = maxi(destino, z.distancia - ficha.avance)
 	if tramo >= 0:
 		z.objetivo = ("muro" if protegido else "defensor") if z.distancia == destino else ""
 	if z.distancia > destino or _paso < z.ataque: return
-	z.ataque = _paso + _datos.enemigo.intervalo
+	z.ataque = _paso + ficha.intervalo
 	if tramo >= 0: z.golpe = _paso
 	if protegido:
 		# No se transfiere el exceso de un golpe al defensor ni a sus vecinos.
-		_tramos[tramo] = maxi(0, _tramos[tramo] - _datos.enemigo.golpe)
+		_tramos[tramo] = maxi(0, _tramos[tramo] - ficha.golpe)
 		_anotar("golpe_muro", z.id, destino)
+		if z.get("corredor",false): _eventos.back().corredor=true
 		_eventos.back().tramo = tramo
 		if _tramos[tramo] == 0:
 			_anotar("brecha", z.id, destino)
 			_eventos.back().tramo = tramo
 		return
 	# El primer puesto cubre la línea. El relevo conserva su propia vida y cadencia.
-	_danar_puesto(_datos.enemigo.golpe, tramo, z.id, destino)
+	var indice:=_eventos.size()
+	_danar_puesto(ficha.golpe, tramo, z.id, destino)
+	if z.get("corredor",false) and indice<_eventos.size(): _eventos[indice].corredor=true
 
 func _danar_puesto(dano: int, tramo: int, id: int, destino: int) -> void:
 	for d in _defensores:

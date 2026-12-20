@@ -238,7 +238,31 @@ func soldier(_rifle:bool,talentos:Array=[]):
 	pieza("puño" if final else "guante",b.guante)
 	_evolucion()
 
-func zombie():
+func _chaleco():
+	# Chaqueta rasgada con reflectantes sobre los anclajes del tórax.
+	capa.draw_set_transform_matrix(base*p.bones.torax)
+	var perfil=PackedVector2Array([Vector2(154,69),Vector2(183,54),Vector2(205,58),Vector2(227,95),Vector2(236,161),Vector2(211,148),Vector2(196,166),Vector2(182,143),Vector2(168,155),Vector2(163,104),Vector2(154,69)])
+	capa.draw_colored_polygon(perfil,Color("9b2518")*color)
+	capa.draw_polyline(perfil,Color("3b181a")*color,5.)
+	for i in 6:
+		caja(174+3*i,78+12*i,21,10,Color("c73b19") if i%2==0 else Color("ad2916"))
+		caja(198+3*i,72+12*i,10,14,Color("72161a"))
+	for i in 2:
+		var y=101+i*17
+		caja(166+i*4,y,57,9,Color("ffb237"))
+		caja(166+i*4,y,56,4,Color("fff2ac"))
+	caja(174,65,6,56,Color("58201d"))
+
+func _mirada():
+	capa.draw_set_transform_matrix(base*p.bones.craneo)
+	caja(113,28,21,8,Color("a42013"))
+	caja(114,29,12,5,Color("ffed72"))
+	caja(114,15,51,8,Color("bf2115"))
+	caja(116,15,40,3,Color("ff7b32"))
+	caja(156,18,18,8,Color("9b1d17"))
+	caja(172,23,14,5,Color("d73d22"))
+
+func zombie(corredor:=false):
 	var dark=Color("292532")
 	var skin=Color("555038")
 	limb("zarm1",13,Color("0f2529"),skin)
@@ -254,10 +278,13 @@ func zombie():
 		part("zp"+id,"pie",true,c)
 	part("torax","",true)
 	part("camisa","",true)
+	if corredor: _chaleco()
 	part("craneo","",true)
 	part("mandibula","",true)
+	if corredor: _mirada()
 	limb("zarm0",16,Color("142831"),skin)
-	part("manga","",true)
-	part("torax","hombro",true)
+	var manga=Color(2.4,.56,.31) if corredor else Color.WHITE
+	part("manga","",true,manga)
+	part("torax","hombro",true,manga)
 	part("radio","",true)
 	part("garra","",true)

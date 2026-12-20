@@ -131,7 +131,7 @@ func soldado(t:float,tiro:float,impacto:float,muerte:float,rifle:bool,recarga:bo
 	joints.sarm=[hombro,codo,mano]
 	joints.sfar=[lejos,otro,apoyo]
 
-func caminante(t:float, id_z:int, z_stride:float, quieto:bool, golpe:float, carga:float, herida:float, muerte:float):
+func caminante(t:float, id_z:int, z_stride:float, quieto:bool, golpe:float, carga:float, herida:float, muerte:float, corredor:=false):
 	var gesto=sin(t*(2.4+.22*(id_z%4))+id_z)
 	var wave=sin(z_stride*PI)
 	var walk=0. if quieto else 1.
@@ -143,15 +143,19 @@ func caminante(t:float, id_z:int, z_stride:float, quieto:bool, golpe:float, carg
 	var down=smoothstep(.52,.87,muerte)
 	var bounce=sin(PI*smoothstep(.87,1.04,muerte))
 	var lower=(.18+.13*(id_z%4))*(.5+.5*wave)*(1.-death)
-	var avance=149.+13.*(id_z%4)
+	var carrera=walk*(1.-death) if corredor else 0.
+	var avance=149.+13.*(id_z%4)+(53. if corredor else 0.)
 	z_hip=Vector2(-43*arm_attack+22*load+13*wound,507+10*cos(z_stride*TAU)*walk+29*lower+11*arm_attack+4*sin(4*t))
+	z_hip.y+=carrera*(22.+13.*cos(z_stride*TAU))
 	z_hip=z_hip.lerp(Vector2(28,496),death).lerp(Vector2(avance*.72,633),collapse).lerp(Vector2(avance,654-13*bounce),down)
 	var lean=(.055*gesto+.045*((id_z%5)-2)+.11*wave*walk-.27*lower+.49*wound+.17*load-.26*arm_attack)*(1.-death)+.34*death+.48*collapse+1.21*down-.15*bounce
+	lean-=.52*carrera
 	var torso=rig(Vector2(193,163),z_hip,lean,1.64)
 	bones.torax=torso
 	bones.camisa=rig(Vector2(190,72),torso*Vector2(190,72),lean+.04*sin(t*7.)*(1.-down),1.64)
 	var neck=torso*Vector2(166,60)
 	var turn=lean-.1+.12*sin(t*4.7)*(1.-down)+.38*wound+.15*arm_attack+.19*lower+.10*down
+	turn+=.31*carrera
 	var head=rig(Vector2(160,59),neck,turn,1.66)
 	bones.craneo=head
 	var open= (.09+.09*sin(t*7.)+.39*load+.22*arm_attack+.3*wound)*(1.-down)
@@ -164,6 +168,12 @@ func caminante(t:float, id_z:int, z_stride:float, quieto:bool, golpe:float, carg
 		var lift=sin(PI*smoothstep(.5,1.,u))
 		var fx=(2.*u-.5-2.*smoothstep(.5,1.,u))*78.
 		var ankle=Vector2(fx,696-56*lift)
+		# Apoyo breve, talón hacia atrás y rodilla alta en la recuperación.
+		if corredor:
+			var apoyo=smoothstep(.0,.32,u)
+			var vuelo=smoothstep(.32,1.,u)
+			var talon=Vector2(-83+166*apoyo-166*vuelo+57*lift,696-126*sin(PI*vuelo))
+			ankle=ankle.lerp(talon,carrera)
 		var endpoint=Vector2(-45 if i else -7,713 if i else 700)
 		var heel=ankle.lerp(endpoint,collapse)
 		heel.y-=sin(collapse*PI)*(2 if i else 84)+sin(down*PI)*(0 if i else 27)+13*bounce
@@ -175,6 +185,7 @@ func caminante(t:float, id_z:int, z_stride:float, quieto:bool, golpe:float, carg
 		link("zf"+id,hi,knee,Vector2(190,171),Vector2(133,211),1.56)
 		link("zt"+id,knee,heel,Vector2(133,211),Vector2(116,281),1.57)
 		var tip=-.30-.26*lift+.15*wave*lift+1.23*collapse+.24*down
+		tip-=.82*carrera*lift
 		bones["zp"+id]=rig(Vector2(116,280),heel,tip,1.62)
 		joints["zleg"+id]=[hi,knee,heel]
 	for i in 2:
@@ -188,6 +199,7 @@ func caminante(t:float, id_z:int, z_stride:float, quieto:bool, golpe:float, carg
 		else:
 			hand=hand.lerp(start+Vector2(-162,-58.+27.*(id_z%4)),.63+.32*gesto)
 			hand=hand.lerp(start+Vector2(-98,121),arm_attack)
+		hand=hand.lerp(start+Vector2(-54+104*swing,47+58*swing),carrera)
 		hand+=Vector2(55,-34)*wound
 		if not near:
 			hand=hand.lerp(start+Vector2(-107,65),death)

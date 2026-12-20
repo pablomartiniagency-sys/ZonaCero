@@ -15,7 +15,7 @@ const TINTA := Color("0d1826")
 const Guardado := preload("res://datos/guardado.gd")
 var persistir := true
 var expedicion := false
-var volumen := preload("res://inicio/volumen.gd").new()
+var volumen: Control
 var archivo: Guardado
 var carga := {}
 var ensayo: Node2D
@@ -27,20 +27,26 @@ var centro := 0.5
 var destino := 0.5
 
 func _ready() -> void:
-	if "--animaciones" in OS.get_cmdline_user_args():
+	var opciones:=OS.get_cmdline_user_args()
+	if "--corredores" in opciones or "--animaciones" in opciones:
 		set_process(false)
 		set_process_input(false)
 		set_process_unhandled_input(false)
 		for hijo in get_children():
 			if hijo is CanvasItem and hijo != $Pinar: hijo.hide()
-		add_child(preload("res://inicio/peloton.gd").new())
+		if "--corredores" in opciones:
+			get_window().title="Zona Cero · C02 · Los corredores de Las Eras"
+			add_child(preload("res://partida/incursion.gd").new())
+		else:
+			add_child(preload("res://inicio/peloton.gd").new())
 		return
+	volumen = preload("res://inicio/volumen.gd").new()
 	add_child(volumen)
 	rotulos.draw.connect(_dibujar)
 	var argumentos := OS.get_cmdline_user_args()
 	if "--reclutas" in argumentos:
 		expedicion = true
-		get_window().title = "Zona Cero · C01 · Reclutamiento sin guardado"
+		get_window().title = "Zona Cero · C02 · Reclutamiento sin guardado"
 	elif "--prueba-expedicion" in argumentos:
 		expedicion = true
 		var recorrido := preload("res://pruebas/expedicion.gd").new()
@@ -71,7 +77,7 @@ func _ready() -> void:
 	elif persistir and "--prueba-minuto" not in argumentos:
 		expedicion = true
 		var aislada := "--pinar-aislado" in argumentos
-		if aislada: get_window().title = "Zona Cero · C01 · Prueba independiente"
+		if aislada: get_window().title = "Zona Cero · C02 · Prueba independiente"
 		var previa := "user://prueba-expedicion" if aislada else "user://expedicion"
 		var carpeta := previa+"-campana"
 		DirAccess.make_dir_recursive_absolute(carpeta)

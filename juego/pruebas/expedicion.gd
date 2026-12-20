@@ -11,7 +11,7 @@ func carpeta() -> String:
 func foto(nombre: String) -> void:
 	if not fotos: return
 	await RenderingServer.frame_post_draw
-	var ruta := "user://C01-%s-%d.png" % [nombre,get_window().size.x]
+	var ruta := "user://C02-%s-%d.png" % [nombre,get_window().size.x]
 	comprobar(get_viewport().get_texture().get_image().save_png(ruta) == OK, ruta)
 
 func avanzar(juego, paso: int) -> void:
@@ -139,7 +139,7 @@ func _probar_campana() -> void:
 		comprobar(sim.descansar(),"Acceso al descanso")
 		var s=sim.instantanea()
 		comprobar(s.campana.primera==(hito==0) and s.campana.meritos==2 and s.campana.componentes==int(hito!=2),"Premio único por liberación")
-		print("C01 hito ",hito," · saldo ",s.monedas," · reparaciones ",s.reparaciones)
+		print("C02 hito ",hito," · saldo ",s.monedas," · reparaciones ",s.reparaciones)
 		if hito==0:
 			var viejo=formato.registrar(reloj,vista)
 			viejo.version=2
@@ -171,6 +171,7 @@ func _segundo_clic(posicion:Vector2):
 		get_viewport().push_input(e,true)
 
 func probar(menu) -> void:
+	preload("res://pruebas/corredores.gd").probar(self)
 	_probar_campana()
 	_bifurcaciones()
 	_probar_base()
@@ -260,7 +261,7 @@ func probar(menu) -> void:
 		avanzar(prueba,2600)
 		comprobar(sim.terminada() and sim.instantanea().parte.premio==1,"Premio de derrota")
 		comprobar(sim.instantanea().campana.meritos==0 and sim.instantanea().campana.componentes==0,"Sin premio de liberación al perder")
-		print("C01 derrota ",JSON.stringify(sim.instantanea().parte))
+		print("C02 derrota ",JSON.stringify(sim.instantanea().parte))
 		prueba.set_process(true)
 		await _resumen(prueba)
 		await foto("Derrota")
@@ -305,7 +306,7 @@ func probar(menu) -> void:
 		avanzar(prueba,2880)
 		pulsar(prueba,"Pausa")
 		await foto("Salida")
-		print("C01 salida ",JSON.stringify(sim.instantanea()).sha256_text()," ",sim.resumen())
+		print("C02 salida ",JSON.stringify(sim.instantanea()).sha256_text()," ",sim.resumen())
 		await _salir(prueba)
 		if "--salida" in args:
 			_terminar()
@@ -314,7 +315,7 @@ func probar(menu) -> void:
 	var juego = menu.ensayo
 	var partida = juego.reloj.partida
 	var estado: Dictionary = partida.instantanea()
-	print("C01 recarga ",JSON.stringify(estado).sha256_text()," ",partida.resumen())
+	print("C02 recarga ",JSON.stringify(estado).sha256_text()," ",partida.resumen())
 	comprobar(juego.reloj.pausado and estado.paso==2880 and estado.veterania==1 and estado.mejorada and estado.talentos==["apoyo","pulso","mira","fusil","temple","salva"] and estado.defensores.size()==2,"Reapertura")
 	await foto("Continuar")
 	pulsar(juego,"Pausa")
@@ -358,7 +359,7 @@ func probar(menu) -> void:
 	juego.set_process(true)
 	await _resumen(juego)
 	var parte: Dictionary = partida.instantanea().parte
-	print("C01 victoria ",JSON.stringify(parte)," ",partida.compras())
+	print("C02 victoria ",JSON.stringify(parte)," ",partida.compras())
 	comprobar(parte.sellado and parte.bajas==180 and parte.premio==2 and parte.vivos>0,"Victoria sobre 180 y líder")
 	await foto("Victoria")
 	if parte.sellado:
@@ -398,6 +399,26 @@ func probar(menu) -> void:
 		comprobar(contratada.monedas==12 and contratada.campana.reserva.size()==1 and not juego.reloj.partida.alistar("exploradora"),"Reclutamiento único")
 		await get_tree().create_timer(.95).timeout
 		await foto("Reclutada")
+		pulsar(ficha,"Corredores")
+		var muestra=juego.get_node("Corredores")
+		muestra.set_process(false)
+		muestra._avanzar(189)
+		await foto("LasEras")
+		comprobar(muestra.elegido==1 and muestra.parejas[1].especial,"Acceso desde la reserva")
+		muestra.botones[0].pressed.emit()
+		var t=muestra.paso
+		muestra._process(2.)
+		muestra.botones[3].pressed.emit()
+		comprobar(muestra.elegido==0 and muestra.paso==t and muestra.pausa,"Cambio en el mismo segundo")
+		muestra.botones[7].pressed.emit()
+		comprobar(muestra.ahorro and not muestra.parejas[1].especial,"Comenzar tras tres reparaciones")
+		muestra._avanzar(255)
+		comprobar(muestra.parejas[1].especial and muestra.paso<muestra.Eras.PRIMERO,"Recuperar el coste")
+		await foto("Ahorro")
+		muestra.botones[2].pressed.emit()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		comprobar(not juego.has_node("Corredores") and juego.reloj.partida.instantanea()==contratada,"Volver sin alterar la campaña")
 		for i in 2:
 			await _salir(juego,"Informe/Inicio")
 			pulsar(menu,"Jugar")
@@ -420,5 +441,5 @@ func probar(menu) -> void:
 	_terminar()
 
 func _terminar() -> void:
-	print("Prueba C01 · ",errores," fallos · ",get_window().size)
+	print("Prueba C02 · ",errores," fallos · ",get_window().size)
 	get_tree().quit(0 if errores==0 else 1)
