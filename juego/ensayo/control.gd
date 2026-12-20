@@ -34,7 +34,7 @@ func pausa() -> void:
 
 func _process(delta: float) -> void:
 	if reloj.pausado or reloj.partida.preparando(): return
-	reloj.actualizar(delta)
+	reloj.presentar_tiempo(delta)
 	_presentar(delta)
 
 func _presentar(delta: float) -> void:

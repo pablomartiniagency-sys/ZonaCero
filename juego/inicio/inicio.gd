@@ -16,6 +16,7 @@ const Guardado := preload("res://datos/guardado.gd")
 var persistir := true
 var expedicion := false
 var volumen: Control
+var externa := false
 var archivo: Guardado
 var carga := {}
 var ensayo: Node2D
@@ -35,7 +36,7 @@ func _ready() -> void:
 		for hijo in get_children():
 			if hijo is CanvasItem and hijo != $Pinar: hijo.hide()
 		if "--corredores" in opciones:
-			get_window().title="Zona Cero · C03 · Los corredores de Las Eras"
+			get_window().title="Zona Cero · C06 · Los corredores de Las Eras"
 			add_child(preload("res://partida/incursion.gd").new())
 		else:
 			add_child(preload("res://inicio/peloton.gd").new())
@@ -44,12 +45,13 @@ func _ready() -> void:
 	add_child(volumen)
 	rotulos.draw.connect(_dibujar)
 	var argumentos := OS.get_cmdline_user_args()
+	externa = "--prueba-externa" in argumentos or OS.get_executable_path().get_file().to_lower().begins_with("jugar aldeas")
 	if "--region" in argumentos:
 		expedicion=true
-		get_window().title="Zona Cero · C03 · Aldeas sin guardado"
+		get_window().title="Zona Cero · C06 · Aldeas sin guardado"
 	elif "--reclutas" in argumentos:
 		expedicion = true
-		get_window().title = "Zona Cero · C03 · Reclutamiento sin guardado"
+		get_window().title = "Zona Cero · C06 · Reclutamiento sin guardado"
 	elif "--prueba-expedicion" in argumentos:
 		expedicion = true
 		var recorrido := preload("res://pruebas/expedicion.gd").new()
@@ -80,13 +82,14 @@ func _ready() -> void:
 	elif persistir and "--prueba-minuto" not in argumentos:
 		expedicion = true
 		var aislada := "--pinar-aislado" in argumentos
-		if aislada: get_window().title = "Zona Cero · C03 · Prueba independiente"
+		if aislada: get_window().title = "Zona Cero · C06 · Prueba independiente"
 		var previa := "user://prueba-expedicion" if aislada else "user://expedicion"
-		var carpeta := previa+"-campana"
+		if externa: get_window().title = "Zona Cero · Aldeas"
+		var carpeta := "user://prueba-externa-c06" if externa else previa+"-campana"
 		DirAccess.make_dir_recursive_absolute(carpeta)
 		archivo = Guardado.new(carpeta,true)
 		# La versión anterior queda intacta. Solo se importa si la campaña aún no existe.
-		if not FileAccess.file_exists(archivo.ruta) and not FileAccess.file_exists(archivo.ruta+".bak"):
+		if not externa and not FileAccess.file_exists(archivo.ruta) and not FileAccess.file_exists(archivo.ruta+".bak"):
 			var origen := Guardado.new(previa+"-niveles",true)
 			var partida := origen.cargar()
 			if origen.bloqueado:
@@ -157,15 +160,15 @@ func _leer_partida() -> void:
 func _portada() -> void:
 	if not expedicion: return
 	$Duelo.hide()
-	$Ensayo.visible=not explorando
+	$Ensayo.visible=not explorando and not externa
 	$Ensayo.text="Ver equipo"
 	$Ensayo.tooltip_text="Compara las mejoras sin gastar puntos."
 	$Ensayo.position=Vector2(943,756)
 	$Ensayo.size=Vector2(192,74)
-	$Horda.visible = not explorando
+	$Horda.visible = not explorando and not externa
 	$Horda.text = "Probar Centinela"
 	$Horda.tooltip_text = "Ensayo sin guardado. R repite la evolución del Voluntario."
-	$Jugar.position.x = 556
+	$Jugar.position.x = 614 if externa else 556
 	$Jugar.size.x = 372
 	$Jugar.text = "Continuar expedición" if not carga.is_empty() else "Jugar"
 
@@ -249,7 +252,7 @@ func alternar_visita() -> void:
 	explorando = not explorando
 	$Ensayo.visible = not explorando
 	$Duelo.visible = not explorando
-	$Horda.visible = not explorando
+	$Horda.visible = not explorando and not externa
 	$Jugar.visible = not explorando
 	_portada()
 	visita.text = "Volver al inicio" if explorando else "Explorar El Pinar"
@@ -354,6 +357,9 @@ func _dibujar_guardado() -> void:
 	const Region=preload("res://datos/region.gd")
 	var zona:int=estado.get("zona",0)
 	var pista := "El combate se abrirá en pausa"
+	if estado.estado=="preparacion":
+		titulo="Nuevo intento"
+		pista="Recluta al primer Voluntario"
 	if estado.has("parte"):
 		titulo = "Descanso" if carga.vista.reposo else "Victoria" if estado.parte.sellado else "Derrota"
 		pista = Region.CIERRES[zona] if estado.parte.sellado else "Ver resumen y reintentar"

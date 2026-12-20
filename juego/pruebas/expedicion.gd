@@ -11,7 +11,7 @@ func carpeta() -> String:
 func foto(nombre: String) -> void:
 	if not fotos: return
 	await RenderingServer.frame_post_draw
-	var ruta := "user://C03-%s-%d.png" % [nombre,get_window().size.x]
+	var ruta := "user://C06-%s-%d.png" % [nombre,get_window().size.x]
 	comprobar(get_viewport().get_texture().get_image().save_png(ruta) == OK, ruta)
 
 func avanzar(juego, paso: int) -> void:
@@ -118,6 +118,54 @@ func _bifurcaciones() -> void:
 			if rama[via+1]=="placas": comprobar(estado.max_vida==47,"Placas")
 			if rama[via+1]=="tungsteno": comprobar(estado.arma.perforacion==2,"Tungsteno")
 
+func _probar_regreso() -> void:
+	const R=preload("res://simulacion/reloj.gd")
+	var datos=preload("res://datos/catalogo.gd").cargar("expedicion_pinar")
+	var formato=preload("res://simulacion/continuidad.gd").new(datos)
+	var vista={"reposo":false,"reducido":false,"omitir":false,"final":0,"transicion":0,"presion":0}
+	var caida=R.new(datos,19026)
+	caida.partida.reclutar()
+	caida.actualizar(60.)
+	var legado=formato.registrar(caida,vista)
+	legado.version=4
+	for clave in ["progreso","preparando","recogido","rapido","freno"]: legado.erase(clave)
+	var antes=caida.partida.instantanea()
+	antes.campana=caida.partida.despliegue.estado()
+	legado.estado=JSON.stringify(antes).sha256_text()
+	for i in 2:
+		comprobar(formato.recuperar(legado).get("estado",{})==caida.partida.instantanea(),"Migrar derrota C03 sin acumular")
+	var datos_fin=caida.partida.progreso.siguiente(antes.parte)
+	for hz in [30,60,120]:
+		var r=R.new(datos,19027)
+		var sim=r.partida
+		comprobar(sim.progreso.cargar(datos_fin,0) and sim.reclutar(),"Recuperar hito")
+		for i in hz: r.presentar_tiempo(1./hz)
+		comprobar(r.freno>0 and sim.instantanea().puntos==2,"Frenar al ganar dos puntos")
+		var base=sim.paso_actual()
+		r.pausado=true
+		r.presentar_tiempo(.2)
+		comprobar(base==sim.paso_actual(),"Pausa durante la recuperación")
+		var registro=formato.registrar(r,vista)
+		var copia=formato.recuperar(registro)
+		comprobar(copia.reloj.freno==r.freno and copia.reloj.pausado and copia.estado==sim.instantanea(),"Guardar el freno")
+		registro.progreso.componentes=99
+		comprobar(formato.recuperar(registro).is_empty(),"Rechazar saldo imposible")
+		r.pausado=false
+		for i in hz: r.presentar_tiempo(1./hz)
+		comprobar(sim.paso_actual()==base+60,"Ventana de decisión a ×1")
+		var normal=R.new(datos,19027)
+		normal.partida.progreso.cargar(datos_fin,0)
+		normal.partida.reclutar()
+		normal.actualizar(sim.paso_actual()/60.)
+		comprobar(sim.instantanea()==normal.partida.instantanea(),"Mismos impactos y saldo a cualquier velocidad")
+		var limite=R.new(datos,19027)
+		limite.partida.progreso.cargar(datos_fin,0)
+		limite.partida.reclutar()
+		limite.partida.progreso.paso=120
+		for i in hz: limite.presentar_tiempo(1./hz)
+		comprobar(limite.partida.paso_actual()==170 and not limite.partida.recuperable(),"Detener ×12 en el paso de la caída")
+		print("C06 regreso ",hz," Hz · primer segundo ",base," pasos · límite ",limite.partida.paso_actual())
+
 func _probar_campana() -> void:
 	var datos=preload("res://datos/catalogo.gd").cargar("expedicion_pinar")
 	var formato=preload("res://simulacion/continuidad.gd").new(datos)
@@ -139,7 +187,7 @@ func _probar_campana() -> void:
 		comprobar(sim.descansar(),"Acceso al descanso")
 		var s=sim.instantanea()
 		comprobar(s.campana.primera==(hito==0) and s.campana.meritos==2 and s.campana.componentes==int(hito!=2),"Premio único por liberación")
-		print("C03 hito ",hito," · saldo ",s.monedas," · reparaciones ",s.reparaciones)
+		print("C06 hito ",hito," · saldo ",s.monedas," · reparaciones ",s.reparaciones)
 		if hito==0:
 			var viejo=formato.registrar(reloj,vista)
 			viejo.version=2
@@ -186,11 +234,16 @@ func _probar_campana() -> void:
 			for j in 2: comprobar(formato.recuperar(valle).get("estado",{})==sim.instantanea(),"Restaurar Valle Verde tras contratar en combate")
 			# Forzar un frente a 1 PV en una copia para verificar el cierre al perder.
 			while not sim._duelo and sim.en_marcha(): sim.avanzar()
+			sim.progreso.zona=2
+			sim.progreso.paso=9000
+			var inicio_duelo=sim.paso_actual()
+			reloj.presentar_tiempo(.2)
+			comprobar(sim.paso_actual()==inicio_duelo+12 and not sim.recuperable(),"Duelo sin acelerar")
 			for d in sim._defensores: d.vida=0
 			sim._defensores[0].vida=1
 			sim._tramos.fill(0)
 			while sim.en_marcha(): sim.avanzar()
-			comprobar(not sim.instantanea().parte.sellado and not sim.descansar() and not sim.siguiente() and sim.instantanea().campana.meritos==4,"Caer ante el jefe no sella ni premia")
+			comprobar(not sim.instantanea().parte.sellado and not sim.descansar() and not sim.siguiente() and sim.instantanea().campana.meritos==7 and sim.instantanea().campana.bonos==3,"Caer ante el jefe premia tres rondas sin sellar")
 
 func _segundo_clic(posicion:Vector2):
 	for presionado in [true,false]:
@@ -203,6 +256,7 @@ func _segundo_clic(posicion:Vector2):
 
 func probar(menu) -> void:
 	preload("res://pruebas/corredores.gd").probar(self)
+	_probar_regreso()
 	_probar_campana()
 	_bifurcaciones()
 	_probar_base()
@@ -210,71 +264,75 @@ func probar(menu) -> void:
 	await get_tree().process_frame
 	comprobar((menu.carga.is_empty()==("--segunda" not in args)) and AudioServer.is_bus_mute(0),"Perfil aislado y silencioso")
 	await foto("Portada")
-	menu._abrir(preload("res://partida/defensa.tscn"),"Carta",menu.get_node("Horda"),"expedicion_pinar")
-	var region=menu.ensayo
-	region.ensayo_region()
-	region.set_process(false)
-	pulsar(region,"Informe/Descubrir")
-	pulsar(region,"Informe/Avanzar")
-	avanzar(region,1350)
-	await foto("Rifle")
-	comprobar(region.get_node("Rifle").z_index>region.get_node("Marcador").z_index,"La carta está delante del marcador")
-	pulsar(region,"Rifle")
-	comprobar(region.reloj.partida.instantanea().defensores.size()==3 and not region.get_node("Rifle").visible and not region._archivo,"Contratar en la oleada sin tocar la campaña")
-	await _salir(region)
-	var copia: Dictionary = menu.carga.duplicate()
-	pulsar(menu,"Ensayo")
-	var probador=menu.get_node("Equipo")
-	pulsar(probador,"Pausa")
-	probador.t=1.5
-	for ruta in 3:
-		pulsar(probador,"Ruta"+str(ruta))
-		for etapa in 6:
-			pulsar(probador,"Paso"+str(etapa))
-			comprobar(probador.piezas==probador.RUTAS[ruta].slice(0,etapa),"Etapas del probador")
-			if fotos: await foto("Equipo%d%d" % [ruta,etapa])
-		pulsar(probador,"Anterior")
-		comprobar("centinela" not in probador.piezas,"Retroceder")
-		pulsar(probador,"Siguiente")
-		comprobar("centinela" in probador.piezas,"Avanzar")
-	pulsar(probador,"Cerrar")
-	await get_tree().process_frame
-	comprobar(menu.carga==copia and not menu.ensayo and not menu.probador,"El probador conserva la partida")
-	menu.probar_centinela(true)
-	var inicio=menu.ensayo
-	var arbol_inicial=inicio._consultas.arbol
-	var inicial=inicio.reloj.partida.instantanea()
-	comprobar(inicial.puntos==2 and inicial.nivel==2 and not inicio._archivo,"Primer nivel en ensayo")
-	pulsar(arbol_inicial,"fusil")
-	comprobar(arbol_inicial.camino==["apoyo","pulso","mira","fusil"],"Ruta completa")
-	for nodo in ["apoyo","pulso"]:
-		pulsar(arbol_inicial,nodo)
-		pulsar(arbol_inicial,"Aprender")
-	await foto("Deshacer")
-	for n in 2: pulsar(arbol_inicial,"Deshacer")
-	comprobar(inicio.reloj.partida.instantanea()==inicial and not inicio.reloj.partida.devolver(),"Devolución exacta sin duplicar")
-	pulsar(inicio,"Consultas/Cerrar")
-	await _salir(inicio)
-	pulsar(menu,"Horda")
-	var demo = menu.ensayo
-	comprobar(demo._consultando() and not demo._archivo and demo._consultas.arbol.elegido=="centinela","Ensayo independiente")
-	await foto("Ensayo")
-	pulsar(demo,"Consultas/Arbol/Voluntario")
-	await foto("Atributos")
-	pulsar(demo,"Consultas/Arbol/centinela")
-	pulsar(demo,"Consultas/Arbol/Aprender")
-	pulsar(demo,"Consultas/Cerrar")
-	avanzar(demo,4110)
-	comprobar("centinela" in demo.reloj.partida.instantanea().talentos,"Equipar en el ensayo")
-	await foto("PrimerPlano")
-	pulsar(demo,"Consultas/Acceso0")
-	await foto("Clase")
-	pulsar(demo,"Consultas/Cerrar")
-	demo.reiniciar()
-	comprobar(demo._consultando() and not demo._consultas.arbol.aceptar.disabled,"Repetir ensayo")
-	pulsar(demo,"Consultas/Cerrar")
-	await _salir(demo)
-	comprobar(menu.carga==copia,"Conservar partida al salir del ensayo")
+	if menu.externa:
+		comprobar(not menu.get_node("Ensayo").visible and not menu.get_node("Horda").visible,"Portada sin atajos")
+		await foto("Aldeas")
+	else:
+		menu._abrir(preload("res://partida/defensa.tscn"),"Carta",menu.get_node("Horda"),"expedicion_pinar")
+		var region=menu.ensayo
+		region.ensayo_region()
+		region.set_process(false)
+		pulsar(region,"Informe/Descubrir")
+		pulsar(region,"Informe/Avanzar")
+		avanzar(region,1350)
+		await foto("Rifle")
+		comprobar(region.get_node("Rifle").z_index>region.get_node("Marcador").z_index,"La carta está delante del marcador")
+		pulsar(region,"Rifle")
+		comprobar(region.reloj.partida.instantanea().defensores.size()==3 and not region.get_node("Rifle").visible and not region._archivo,"Contratar en la oleada sin tocar la campaña")
+		await _salir(region)
+		var copia: Dictionary = menu.carga.duplicate()
+		pulsar(menu,"Ensayo")
+		var probador=menu.get_node("Equipo")
+		pulsar(probador,"Pausa")
+		probador.t=1.5
+		for ruta in 3:
+			pulsar(probador,"Ruta"+str(ruta))
+			for etapa in 6:
+				pulsar(probador,"Paso"+str(etapa))
+				comprobar(probador.piezas==probador.RUTAS[ruta].slice(0,etapa),"Etapas del probador")
+				if fotos: await foto("Equipo%d%d" % [ruta,etapa])
+			pulsar(probador,"Anterior")
+			comprobar("centinela" not in probador.piezas,"Retroceder")
+			pulsar(probador,"Siguiente")
+			comprobar("centinela" in probador.piezas,"Avanzar")
+		pulsar(probador,"Cerrar")
+		await get_tree().process_frame
+		comprobar(menu.carga==copia and not menu.ensayo and not menu.probador,"El probador conserva la partida")
+		menu.probar_centinela(true)
+		var inicio=menu.ensayo
+		var arbol_inicial=inicio._consultas.arbol
+		var inicial=inicio.reloj.partida.instantanea()
+		comprobar(inicial.puntos==2 and inicial.nivel==2 and not inicio._archivo,"Primer nivel en ensayo")
+		pulsar(arbol_inicial,"fusil")
+		comprobar(arbol_inicial.camino==["apoyo","pulso","mira","fusil"],"Ruta completa")
+		for nodo in ["apoyo","pulso"]:
+			pulsar(arbol_inicial,nodo)
+			pulsar(arbol_inicial,"Aprender")
+		await foto("Deshacer")
+		for n in 2: pulsar(arbol_inicial,"Deshacer")
+		comprobar(inicio.reloj.partida.instantanea()==inicial and not inicio.reloj.partida.devolver(),"Devolución exacta sin duplicar")
+		pulsar(inicio,"Consultas/Cerrar")
+		await _salir(inicio)
+		pulsar(menu,"Horda")
+		var demo = menu.ensayo
+		comprobar(demo._consultando() and not demo._archivo and demo._consultas.arbol.elegido=="centinela","Ensayo independiente")
+		await foto("Ensayo")
+		pulsar(demo,"Consultas/Arbol/Voluntario")
+		await foto("Atributos")
+		pulsar(demo,"Consultas/Arbol/centinela")
+		pulsar(demo,"Consultas/Arbol/Aprender")
+		pulsar(demo,"Consultas/Cerrar")
+		avanzar(demo,4110)
+		comprobar("centinela" in demo.reloj.partida.instantanea().talentos,"Equipar en el ensayo")
+		await foto("PrimerPlano")
+		pulsar(demo,"Consultas/Acceso0")
+		await foto("Clase")
+		pulsar(demo,"Consultas/Cerrar")
+		demo.reiniciar()
+		comprobar(demo._consultando() and not demo._consultas.arbol.aceptar.disabled,"Repetir ensayo")
+		pulsar(demo,"Consultas/Cerrar")
+		await _salir(demo)
+		comprobar(menu.carga==copia,"Conservar partida al salir del ensayo")
 	if "--segunda" not in args:
 		pulsar(menu,"Jugar")
 		var prueba = menu.ensayo
@@ -303,8 +361,8 @@ func probar(menu) -> void:
 		pulsar(prueba,"Consultas/Cerrar")
 		avanzar(prueba,2600)
 		comprobar(sim.terminada() and sim.instantanea().parte.premio==1,"Premio de derrota")
-		comprobar(sim.instantanea().campana.meritos==0 and sim.instantanea().campana.componentes==0,"Sin premio de liberación al perder")
-		print("C03 derrota ",JSON.stringify(sim.instantanea().parte))
+		comprobar(sim.instantanea().campana.meritos==3 and sim.instantanea().campana.componentes==1,"Sin premio de liberación al perder")
+		print("C06 derrota ",JSON.stringify(sim.instantanea().parte))
 		prueba.set_process(true)
 		await _resumen(prueba)
 		await foto("Derrota")
@@ -329,7 +387,21 @@ func probar(menu) -> void:
 		sim=prueba.reloj.partida
 		comprobar(sim.instantanea().veterania==1 and sim.instantanea().max_vida==28 and sim.instantanea().talentos.is_empty(),"Ventaja entre intentos")
 		await foto("Reintento")
+		for i in 2:
+			await _salir(prueba)
+			pulsar(menu,"Jugar")
+			prueba=menu.ensayo
+			prueba.set_process(false)
+			sim=prueba.reloj.partida
+			comprobar(sim.preparando() and sim.progreso.derrotas==1 and sim.instantanea().campana.componentes==1,"Reanudar antes de reclutar sin duplicar la derrota")
 		pulsar(prueba,"Carta")
+		prueba.reloj.presentar_tiempo(.2)
+		prueba._presentar(0.)
+		comprobar(sim.paso_actual()==144,"Regreso ×12")
+		pulsar(prueba,"Regreso")
+		prueba.reloj.presentar_tiempo(.2)
+		comprobar(sim.paso_actual()==156,"Regreso manual ×1")
+		pulsar(prueba,"Regreso")
 		avanzar(prueba,550)
 		elegir(prueba,"apoyo")
 		elegir(prueba,"pulso")
@@ -349,7 +421,7 @@ func probar(menu) -> void:
 		avanzar(prueba,2880)
 		pulsar(prueba,"Pausa")
 		await foto("Salida")
-		print("C03 salida ",JSON.stringify(sim.instantanea()).sha256_text()," ",sim.resumen())
+		print("C06 salida ",JSON.stringify(sim.instantanea()).sha256_text()," ",sim.resumen())
 		await _salir(prueba)
 		if "--salida" in args:
 			_terminar()
@@ -358,7 +430,7 @@ func probar(menu) -> void:
 	var juego = menu.ensayo
 	var partida = juego.reloj.partida
 	var estado: Dictionary = partida.instantanea()
-	print("C03 recarga ",JSON.stringify(estado).sha256_text()," ",partida.resumen())
+	print("C06 recarga ",JSON.stringify(estado).sha256_text()," ",partida.resumen())
 	comprobar(juego.reloj.pausado and estado.paso==2880 and estado.veterania==1 and estado.mejorada and estado.talentos==["apoyo","pulso","mira","fusil","temple","salva"] and estado.defensores.size()==2,"Reapertura")
 	await foto("Continuar")
 	pulsar(juego,"Pausa")
@@ -402,7 +474,7 @@ func probar(menu) -> void:
 	juego.set_process(true)
 	await _resumen(juego)
 	var parte: Dictionary = partida.instantanea().parte
-	print("C03 victoria ",JSON.stringify(parte)," ",partida.compras())
+	print("C06 victoria ",JSON.stringify(parte)," ",partida.compras())
 	comprobar(parte.sellado and parte.bajas==180 and parte.premio==2 and parte.vivos>0,"Victoria sobre 180 y líder")
 	await foto("Victoria")
 	if parte.sellado:
@@ -417,6 +489,11 @@ func probar(menu) -> void:
 		pulsar(juego,"Informe/Principal")
 		await get_tree().create_timer(.8).timeout
 		await foto("Descanso")
+		pulsar(juego,"Informe/Visita")
+		comprobar(not juego.get_node("Visita/Recoger").visible and not juego.reloj.partida.recoger(),"Torre pendiente")
+		await foto("Cabana")
+		pulsar(juego,"Visita/Cerrar")
+		await get_tree().process_frame
 		for i in 2:
 			await _salir(juego,"Informe/Inicio")
 			pulsar(menu,"Jugar")
@@ -427,7 +504,7 @@ func probar(menu) -> void:
 		pulsar(ficha,"Descubrir")
 		_segundo_clic(sitio)
 		var descubierta=juego.reloj.partida.instantanea()
-		comprobar(descubierta.campana.descubierta and descubierta.campana.componentes==0 and descubierta.campana.reserva.is_empty() and descubierta.monedas==172,"Descubrir y doble clic sin reclutar")
+		comprobar(descubierta.campana.descubierta and descubierta.campana.componentes==1 and descubierta.campana.reserva.is_empty() and descubierta.monedas==172,"Descubrir y doble clic sin reclutar")
 		await get_tree().create_timer(.95).timeout
 		await foto("Descubierta")
 		await _salir(juego,"Informe/Inicio")
@@ -512,12 +589,24 @@ func probar(menu) -> void:
 			juego.set_process(true)
 			await _resumen(juego)
 			estado=partida.instantanea()
-			print("C03 zona ",zona+1," ",partida.resumen()," ",estado.campana)
-			comprobar(estado.parte.sellado and estado.vida>0 and estado.campana.meritos==2*(zona+1) and estado.campana.componentes==zona,"Sellar y premiar")
+			print("C06 zona ",zona+1," ",partida.resumen()," ",estado.campana)
+			comprobar(estado.parte.sellado and estado.vida>0 and estado.campana.meritos==3+2*(zona+1) and estado.campana.componentes==zona+1,"Sellar y premiar")
 			await foto("Victoria%d"%zona)
 			pulsar(juego,"Informe/Principal")
 			await get_tree().create_timer(.9).timeout
 			await foto("Descanso%d"%zona)
+			if zona==1:
+				pulsar(juego,"Informe/Visita")
+				await foto("Torre")
+				pulsar(juego,"Visita/Recoger")
+				estado=partida.instantanea()
+				comprobar(estado.campana.taller and not partida.recoger() and not partida.progreso.taller,"Recogida única para la siguiente expedición")
+				await foto("Recogida")
+				pulsar(juego,"Visita/Cerrar")
+				await get_tree().process_frame
+				for i in 2:
+					var cargada=menu.archivo.cargar()
+					comprobar(cargada.estado==estado and not cargada.reloj.partida.recoger(),"Recoger una vez incluso tras dos cargas")
 			await _salir(juego,"Informe/Inicio")
 			pulsar(menu,"Jugar")
 			juego=menu.ensayo
@@ -525,7 +614,20 @@ func probar(menu) -> void:
 		comprobar(not juego.reloj.partida.siguiente(),"Fin de Aldeas")
 		pulsar(juego,"Informe/Repetir")
 		var nuevo: Dictionary = juego.reloj.partida.instantanea()
-		comprobar(nuevo.campana.descubierta and nuevo.campana.reserva.is_empty() and nuevo.campana.meritos==6 and nuevo.campana.componentes==2,"Conservar clase sin la unidad")
+		comprobar(nuevo.campana.descubierta and nuevo.campana.reserva.is_empty() and nuevo.campana.meritos==9 and nuevo.campana.componentes==3,"Conservar clase sin la unidad")
+		comprobar(nuevo.proxima==63 and nuevo.campana.descuento,"Taller del Pinar activo")
+		await foto("Taller")
+		await _salir(juego)
+		pulsar(menu,"Jugar")
+		juego=menu.ensayo
+		juego.set_process(false)
+		comprobar(juego.reloj.partida.instantanea()==nuevo,"El taller permanece al volver a abrir")
+		pulsar(juego,"Carta")
+		avanzar(juego,550)
+		comprobar(juego.reloj.partida.instantanea().nivel>=2 and juego.reloj.partida.instantanea().proxima==126,"Segundo umbral con taller")
+		for i in 2:
+			var activa=menu.archivo.cargar()
+			comprobar(activa.reloj.partida.progreso.taller and activa.estado.proxima==126,"Mantener la pasiva en combate sin apilar")
 		comprobar(nuevo.veterania==7 and nuevo.puntos==0 and nuevo.max_vida==28 and nuevo.resistencia==17 and nuevo.monedas==30 and nuevo.talentos.is_empty() and nuevo.obras.size()==2 and not nuevo.mejorada,"Veteranía acumulada")
 	await _salir(juego)
 	var ruta: String = menu.archivo.ruta
@@ -534,5 +636,5 @@ func probar(menu) -> void:
 	_terminar()
 
 func _terminar() -> void:
-	print("Prueba C03 · ",errores," fallos · ",get_window().size)
+	print("Prueba C06 · ",errores," fallos · ",get_window().size)
 	get_tree().quit(0 if errores==0 else 1)

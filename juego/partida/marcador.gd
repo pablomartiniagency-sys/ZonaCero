@@ -23,6 +23,7 @@ var _proxima := 0
 var _nivel := 1
 var _xp := 0
 var _rango := 0
+var _taller := false
 var _ofrece_arma := false
 var _ofrece_refuerzo := false
 var _segundos := 0
@@ -62,6 +63,7 @@ func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, rep
 		_puntos = estado.puntos
 		_proxima = estado.proxima
 		_rango = estado.veterania
+		_taller = estado.campana.get("descuento",false)
 	_zona=estado.get("zona",0)
 	_ofrece_rifle=_zona>0 and estado.campana.descubierta and estado.campana.reserva.is_empty()
 	_aserradero = estado.get("aserradero",false)
@@ -196,6 +198,7 @@ func _saldo_y_cartas() -> void:
 	if _expedicion:
 		if _fase=="preparacion":
 			texto = "RECLUTA PARA EMPEZAR   ·   VETERANÍA %d" % _rango
+			if _taller: texto = "RECLUTA  ·  VETERANÍA %d  ·  TALLER −5 %% XP" % _rango
 		elif _evolucion and _fase in ["pausa","en_curso"]:
 			texto = "CENTINELA DISPONIBLE  ·  HABILIDADES  [H]"
 			tono = ORO

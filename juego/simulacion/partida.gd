@@ -34,6 +34,7 @@ const Despliegue := preload("res://simulacion/despliegue.gd")
 var despliegue := Despliegue.new()
 
 const Region := preload("res://datos/region.gd")
+var progreso:=preload("res://simulacion/progreso.gd").new()
 var zona := 0
 var previas := []
 var record_inicial := 0
@@ -90,6 +91,28 @@ func siguiente() -> bool:
 	if not despliegue.reserva.is_empty(): _exploradora()
 	return true
 
+func visitar() -> int:
+	return maxi(maxi(record_inicial,int(despliegue.inicial>0)),zona+int(_parte.get("sellado",false)))
+
+func recoger() -> bool:
+	if not _expedicion or visitar()<2 or not terminada() or progreso.taller or progreso.recogido: return false
+	progreso.recogido=true
+	return true
+
+func recuperable() -> bool:
+	return _expedicion and progreso.elegible(zona,_paso) and not _duelo and en_marcha()
+
+func oportunidad() -> int:
+	# La velocidad solo cambia la presentación. Las decisiones siguen siendo manuales.
+	var refuerzo:bool=voluntarios()<2 and _saldo>=_datos.aliado.refuerzo
+	var rifle:=zona>0 and despliegue.hito==Despliegue.Hito.EXPLORADORA and despliegue.reserva.is_empty() and _saldo>=Despliegue.COSTE
+	return _nivel()*4+int(refuerzo)+2*int(rifle)+32*_tramos.count(0)
+
+func _nivel() -> int:
+	var n:=0
+	while n<Talentos.METAS.size() and _experiencia+_dano_util>=progreso.umbral(Talentos.METAS[n]): n+=1
+	return n
+
 func _campana() -> Dictionary:
 	var c:=despliegue.estado()
 	var antes:=maxi(record_inicial,zona)
@@ -99,6 +122,15 @@ func _campana() -> Dictionary:
 		c.componentes=liberadas-int(c.descubierta)
 		c.meritos=liberadas*Despliegue.MERITOS
 		c.liberadas=liberadas
+	var fin:=progreso.siguiente(_parte)
+	if fin.derrotas:
+		c.componentes+=fin.componentes
+		c.meritos+=3*fin.derrotas
+		c.derrotas=fin.derrotas
+		c.bonos=fin.componentes
+		c.meta=[fin.zona,fin.paso]
+	if progreso.recogido or progreso.taller: c.taller=true
+	if progreso.taller: c.descuento=true
 	return c
 
 func alistar(id: String) -> bool:
@@ -137,7 +169,7 @@ func construir(id: String) -> bool:
 
 func _puntos() -> int:
 	var puntos := 1 if "academia" in base or (anterior and veterania_inicial>=3) else 0
-	puntos += Talentos.nivel(_experiencia+_dano_util)*Talentos.POR_NIVEL
+	puntos += _nivel()*Talentos.POR_NIVEL
 	return puntos-Talentos.gastados(_talentos)
 
 func _aprender(id: String) -> bool:
@@ -601,10 +633,10 @@ func instantanea() -> Dictionary:
 		salida.max_vida = _datos.aliado.vida
 		salida.arma = (_datos.mejora if _mejorada else _datos.arma).duplicate()
 		if "esquirlas" in _talentos: salida.arma.perforacion=salida.arma.get("perforacion",0)+1
-		var n := Talentos.nivel(_experiencia+_dano_util)
-		var umbral: int = Talentos.METAS[n-1] if n else 0
+		var n := _nivel()
+		var umbral: int = progreso.umbral(Talentos.METAS[n-1]) if n else 0
 		salida.nivel = n+1
-		salida.proxima = Talentos.METAS[n]-umbral if n<Talentos.METAS.size() else 0
+		salida.proxima = progreso.umbral(Talentos.METAS[n])-umbral if n<Talentos.METAS.size() else 0
 		salida.xp = _experiencia+_dano_util-umbral
 		salida.poder = Talentos.gastados(_talentos)
 		salida.reversible = _reversible()

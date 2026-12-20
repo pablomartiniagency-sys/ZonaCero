@@ -29,7 +29,7 @@ func _ready() -> void:
 	z_index = 6
 	size = Vector2(1600,900)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for nombre in ["Principal","Repetir","Inicio","Revivir","Otra","Resumen","Base","Descubrir","Reclutar","Corredores","Avanzar"]:
+	for nombre in ["Principal","Repetir","Inicio","Revivir","Otra","Resumen","Base","Descubrir","Reclutar","Corredores","Avanzar","Visita"]:
 		var b := Button.new()
 		b.name = nombre
 		b.hide()
@@ -101,7 +101,14 @@ func _boton_base() -> void:
 	var saldo := Base.saldo(parte.veterania+parte.premio,obras)
 	_boton("Base","Mejorar base   ·   %d" % saldo if saldo else "Ver base    H",62 if descanso else 815,753 if descanso else 774,355)
 
+func _visita() -> void:
+	if not campana.get("hito",0): return
+	var premio:bool=campana.get("liberadas",0)>=2 and not campana.has("taller")
+	_boton("Visita","Recoger mejora" if premio else "Visitar El Pinar",973,45,231)
+	$Visita.add_theme_color_override("font_color",ORO if premio else VERDE)
+
 func _acciones() -> void:
+	_visita()
 	if parte.has("premio"): _boton_base()
 	if descanso:
 		_boton("Resumen","Ver resumen",838,753,242)
@@ -143,10 +150,24 @@ func _draw() -> void:
 	_resultado()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if entrada > .9:
+		if not parte.sellado and campana.has("meta"): _regreso()
 		var rotulo: String = Region.CIERRES[zona].to_upper() if parte.sellado else Region.FOCOS[zona].to_upper()+(" ABIERTA" if zona==2 else " ABIERTO")
 		draw_rect(Rect2(939,626,441,61),Color("0c1926f5"))
 		draw_rect(Rect2(939,626,441,3),_tono)
 		_texto(rotulo,940,666,25,_tono,MONO,440,HORIZONTAL_ALIGNMENT_CENTER)
+
+func _regreso() -> void:
+	draw_rect(Rect2(824,186,706,384),Color("0c1926f2"))
+	draw_rect(Rect2(824,186,6,384),VERDE)
+	_texto("PARA EL SIGUIENTE INTENTO",862,237,24,VERDE,MONO)
+	_texto("+%d componente%s   ·   +3 méritos"%[zona+1,"s" if zona else ""],858,303,56,PAPEL,TITULO)
+	_texto("Total guardado    %d componente%s   /   %d méritos"%[campana.componentes,"" if campana.componentes==1 else "s",campana.meritos],862,345,26,NUBE)
+	draw_rect(Rect2(862,372,624,2),Color("365367"))
+	var segundos:=floori(parte.paso/60.)
+	_texto("Regreso ×12 hasta %s   %02d:%02d"%[Region.NOMBRES[zona],floori(segundos/60.),segundos%60],862,421,31,ORO)
+	_texto("Los duelos se juegan a velocidad normal.",862,461,26,NUBE)
+	_texto("Conservas tus obras y descubrimientos.",862,503,26,PAPEL)
+	_texto("Vuelves a reclutar y a elegir habilidades.",862,539,26,PAPEL)
 
 func _cine() -> void:
 	draw_rect(Rect2(0,0,1600,85),Color("08131e"))
@@ -214,7 +235,7 @@ func _resultado() -> void:
 			elif parte.caidos==1: pista = "Reserva 31 monedas para otro Voluntario."
 			elif not parte.mejorada: pista = "Sigue la ruta de Tiro hasta Carabina."
 			var sin_usar: int = parte.libres
-			if sin_usar>1: pista = "Quedaron %d puntos de habilidad sin usar." % sin_usar
+			if sin_usar>1: pista = "Perdiste %d puntos. Usa H al subir de nivel." % sin_usar
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		_texto(pista,812,746,29,PAPEL,TEXTO,720,HORIZONTAL_ALIGNMENT_CENTER)
 		return
@@ -245,6 +266,7 @@ func despliegue(datos:Dictionary, saldo:int) -> void:
 	monedas=saldo
 	reloj_ficha=0.
 	if descanso and listo: _oferta()
+	if listo: _visita()
 	queue_redraw()
 
 func _process(delta:float) -> void:

@@ -1,5 +1,5 @@
 extends RefCounted
-## Formato 1 para el duelo y 4 para expediciones. Se reconstruyen las decisiones de la ruta en un reloj aislado.
+## Formato 1 para el duelo y 5 para expediciones. Se reconstruyen las decisiones de la ruta en un reloj aislado.
 ## Ningún evento de esa reconstrucción llega a la economía, al audio o a la campaña.
 const Reloj := preload("res://simulacion/reloj.gd")
 const VERSION := 1
@@ -20,7 +20,7 @@ func _init(datos: Dictionary) -> void:
 
 func registrar(reloj: Reloj, vista: Dictionary) -> Dictionary:
 	var sim := reloj.partida
-	if sim.preparando() or not reloj.repeticion.is_empty(): return {}
+	if (sim.preparando() and not expedicion) or not reloj.repeticion.is_empty(): return {}
 	var datos := {
 		"version":VERSION, "ronda":config.id, "reglas":reglas,
 		"semilla":reloj.semilla_inicial, "paso":sim.paso_actual(),
@@ -29,7 +29,12 @@ func registrar(reloj: Reloj, vista: Dictionary) -> Dictionary:
 		"estado":JSON.stringify(sim.instantanea()).sha256_text()
 	}
 	if expedicion:
-		datos.version = 4
+		datos.version = 5
+		datos.preparando = sim.preparando()
+		datos.progreso = sim.progreso.inicio()
+		datos.recogido = sim.progreso.recogido
+		datos.rapido = reloj.rapido
+		datos.freno = reloj.freno
 		datos.previas = sim.previas.duplicate(true)
 		datos.record = sim.record_inicial
 		datos.hito = sim.despliegue.inicial
@@ -49,7 +54,7 @@ func _numero(n: Variant, maximo: int) -> bool:
 func recuperar(datos: Dictionary) -> Dictionary:
 	if not _entero(datos.get("version"), 100000): return {}
 	var antigua: bool = expedicion and datos.version==VERSION
-	var compatible: bool = int(datos.version) in [1,2,3,4] if expedicion else datos.version==VERSION
+	var compatible: bool = int(datos.version) in [1,2,3,4,5] if expedicion else datos.version==VERSION
 	if not compatible or datos.get("ronda") != config.id or datos.get("reglas") != reglas:
 		return {"incompatible":true}
 	if not _entero(datos.get("semilla"), 2147483647) or not _entero(datos.get("paso"), MAX_PASOS): return {}
@@ -76,20 +81,38 @@ func recuperar(datos: Dictionary) -> Dictionary:
 			if not _entero(datos.get("hito"),sim.Despliegue.Hito.EXPLORADORA): return {}
 			if not datos.get("alistamiento") is Array or datos.alistamiento.size()>2: return {}
 			sim.despliegue.iniciar(int(datos.hito))
-	if not sim.reclutar(): return {}
-	if expedicion and datos.version==4:
+	var nueva:bool=expedicion and datos.version==5
+	if nueva:
+		for clave in ["preparando","recogido","rapido"]:
+			if not datos.get(clave) is bool: return {}
+		if not _entero(datos.get("freno"),120): return {}
+		reloj.rapido=datos.rapido
+		reloj.freno=int(datos.freno)
+	if expedicion and datos.version>=4:
 		if not _entero(datos.get("record"),3) or not datos.get("previas") is Array or datos.previas.size()>2: return {}
 		if datos.record>0 and not datos.hito: return {}
 		sim.record_inicial=int(datos.record)
+		if nueva and not sim.progreso.cargar(datos.get("progreso"),sim.record_inicial): return {}
+	if nueva and datos.preparando:
+		if datos.paso or datos.fraccion or datos.descanso or datos.freno or not datos.previas.is_empty() or vista.final or vista.transicion: return {}
+	elif not sim.reclutar(): return {}
+	if expedicion and datos.version>=4:
 		for ronda in datos.previas:
 			if not ronda is Dictionary or not _ronda(reloj,ronda,4) or not sim.siguiente(): return {}
 			reloj.recuperar_fraccion(0.)
 			reloj.pausado=false
 	if not _ronda(reloj,datos,int(datos.version)): return {}
 	if sim.en_marcha() and (vista.final > 0 or vista.transicion > 0): return {}
+	if nueva and datos.recogido:
+		if sim.visitar()<2 or sim.progreso.taller or sim.preparando(): return {}
+		sim.progreso.recogido=true
 	var estado := sim.instantanea()
 	var original := estado.duplicate(true)
 	# Comprobar la firma sobre el estado de la versión de origen antes de migrar.
+	if expedicion and datos.version in [3,4] and sim.terminada() and not estado.parte.sellado:
+		for clave in ["derrotas","meta","bonos"]: original.campana.erase(clave)
+		original.campana.meritos-=3
+		original.campana.componentes-=sim.zona+1
 	if expedicion and datos.version<3:
 		original.erase("campana")
 		if original.get("parte",{}).get("sellado",false):

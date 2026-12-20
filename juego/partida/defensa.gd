@@ -2,6 +2,7 @@ extends "res://ensayo/control.gd"
 
 var _escenario: Node2D
 var _rifle := Button.new()
+var _regreso := Button.new()
 var _region := false
 var _atajo := false
 var _horda := false
@@ -67,7 +68,8 @@ func vincular(archivo: RefCounted, carga: Dictionary) -> void:
 	if reloj.pausado: $Pausa.grab_focus()
 
 func guardar() -> bool:
-	if not _archivo or not reloj or reloj.partida.preparando(): return true
+	if not _archivo or not reloj: return true
+	if reloj.partida.preparando() and reloj.partida.veterania_inicial==0 and not reloj.partida.despliegue.inicial: return true
 	_siguiente = reloj.partida.paso_actual() + 120
 	var ok: bool = _archivo.guardar(reloj,_escenario.registrar(_reposo))
 	$Error.z_index = 9
@@ -102,6 +104,20 @@ func _ready() -> void:
 	_rifle.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 	_rifle.pressed.connect(comprar.bind("exploradora"))
 	add_child(_rifle)
+	_regreso.name="Regreso"
+	_regreso.z_index=2
+	_regreso.position=Vector2(49,177)
+	_regreso.size=Vector2(344,54)
+	_regreso.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+	_regreso.add_theme_font_override("font",preload("res://fuentes/barlow-700.ttf"))
+	_regreso.add_theme_font_size_override("font_size",25)
+	_regreso.add_theme_color_override("font_color",Color("ffbf54"))
+	for clave in ["normal","focus","hover","pressed"]:
+		_regreso.add_theme_stylebox_override(clave,_rifle.get_theme_stylebox(clave))
+	_regreso.tooltip_text="V para cambiar de velocidad. El regreso frena al subir de nivel y en los duelos."
+	_regreso.pressed.connect(_velocidad)
+	_regreso.hide()
+	add_child(_regreso)
 	if oleada in ["duelo_pinar","expedicion_pinar"]:
 		$Fondo.material = $Fondo.material.duplicate()
 		_escenario = preload("res://vista/aserradero.gd").new()
@@ -160,6 +176,7 @@ func _aprender(id: String) -> void:
 
 func reiniciar() -> void:
 	if _consultando() or _config.has("error"): return
+	var legado := {}
 	var record := 0
 	var hito := 0
 	var rango := 0
@@ -168,7 +185,8 @@ func reiniciar() -> void:
 	if oleada=="expedicion_pinar" and reloj and not _muestra_reclutas:
 		var s: Dictionary = reloj.partida.instantanea()
 		hito = s.campana.hito
-		record=s.campana.get("liberadas",0)
+		record=reloj.partida.visitar()
+		legado=reloj.partida.progreso.siguiente(s.get("parte",{}))
 		edificios = s.obras
 		rango = s.veterania+s.get("parte",{}).get("premio",0)
 		semilla = reloj.semilla_inicial+(1 if s.has("parte") else 0)
@@ -189,8 +207,10 @@ func reiniciar() -> void:
 		reloj.partida.preparar_veterania(rango,edificios)
 		reloj.partida.despliegue.iniciar(hito)
 		reloj.partida.record_inicial=record
+		if not legado.is_empty(): reloj.partida.progreso.cargar(legado,record)
 		_vista.iniciar(semilla,reloj.partida.HZ,_config.ola.cantidad)
 		_presentar(0.)
+		if not legado.is_empty(): guardar()
 	else:
 		super()
 	$Carta.grab_focus()
@@ -242,7 +262,7 @@ func ensayo_region() -> void:
 	ensayo_reclutas()
 	_accion_final("Principal")
 	_presentar(0.)
-	if "--lenador" in OS.get_cmdline_user_args():
+	if "--lenador" in OS.get_cmdline_user_args() or "--obras" in OS.get_cmdline_user_args():
 		reloj.partida.alistar("descubrir")
 		reloj.partida.alistar("exploradora")
 		_avanzar_zona()
@@ -250,6 +270,9 @@ func ensayo_region() -> void:
 		reloj.partida.extraer_eventos()
 		_escenario.omitir()
 		_presentar(0.)
+		if "--obras" in OS.get_cmdline_user_args():
+			_visitar()
+			return
 		_accion_final("Principal")
 		_presentar(0.)
 		_avanzar_zona()
@@ -358,9 +381,43 @@ func _probar_eras() -> void:
 	_consultas.process_mode=Node.PROCESS_MODE_DISABLED
 	add_child(ensayo)
 
+func _velocidad() -> void:
+	if not _regreso.visible or _consultando(): return
+	reloj.rapido=not reloj.rapido
+	reloj.freno=0
+	_presentar(0.)
+	guardar()
+
+func _visitar() -> void:
+	if has_node("Visita") or not _informe.listo or not reloj.partida.visitar(): return
+	var visita:=preload("res://partida/visita.gd").new()
+	visita.completa=reloj.partida.visitar()>=2
+	visita.activa=reloj.partida.progreso.taller
+	visita.guardada=visita.activa or reloj.partida.progreso.recogido
+	visita.reducido=_escenario._reducido
+	visita.process_mode=Node.PROCESS_MODE_ALWAYS
+	visita.reclamar.connect(func():
+		if not reloj.partida.recoger(): return
+		if not guardar() and not _archivo.principal_escrito:
+			reloj.partida.progreso.recogido=false
+			visita.error=true
+		else:
+			visita.guardada=true
+			_presentar(0.)
+		visita.actualizar())
+	visita.cerrar.connect(func():
+		visita.queue_free()
+		_consultas.process_mode=Node.PROCESS_MODE_ALWAYS
+		process_mode=Node.PROCESS_MODE_INHERIT
+		_informe.get_node("Visita").grab_focus())
+	process_mode=Node.PROCESS_MODE_DISABLED
+	_consultas.process_mode=Node.PROCESS_MODE_DISABLED
+	add_child(visita)
+
 func _accion_final(opcion: String) -> void:
 	if _consultando(): return
 	match opcion:
+		"Visita": _visitar()
 		"Avanzar": _avanzar_zona()
 		"Corredores": _probar_eras()
 		"Descubrir","Reclutar":
@@ -396,6 +453,10 @@ func _zoom() -> void:
 	if reloj.pausado or reloj.partida.preparando(): _presentar(0.)
 
 func _input(e: InputEvent) -> void:
+	if _regreso.visible and e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_V:
+		_velocidad()
+		get_viewport().set_input_as_handled()
+		return
 	if _escenario and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_Z:
 		_zoom()
 		get_viewport().set_input_as_handled()
@@ -416,6 +477,9 @@ func _input(e: InputEvent) -> void:
 
 func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 	if _escenario: _escenario.presentar(estado,eventos,reloj.pausado,_recuperando)
+	_regreso.visible = reloj.partida.recuperable() or (reloj.partida.preparando() and reloj.partida.progreso.derrotas>0)
+	if _regreso.visible:
+		_regreso.text="Normal ×1   ·   Acelerar   V" if not reloj.rapido else "Decide ×1   ·   Mantener   V" if reloj.freno else "Regreso ×12   ·   Frenar   V"
 	_rifle.visible = estado.has("zona") and reloj.partida.en_marcha() and estado.campana.descubierta and estado.campana.reserva.is_empty()
 	if _rifle.visible:
 		var falta:int=reloj.partida.Despliegue.COSTE-estado.monedas
