@@ -21,6 +21,8 @@ var _defensores: Array[Dictionary] = []
 var _mejorada := false
 var _compras: Array = []
 var _dano_util := 0
+# Contadores por puesto y objetivo. Se reconstruyen con la ronda al cargar B03.
+var _detalle: Array = []
 var _vida: int:
 	get:
 		var total := 0
@@ -51,7 +53,12 @@ func _init(config: Dictionary, semilla: int) -> void:
 	else:
 		_incorporar()
 
+func estadisticas() -> Array:
+	return _detalle.duplicate(true)
+
 func _incorporar() -> void:
+	var fila := {"disparos":0, "impactos":0, "dano":0, "bajas":0}
+	_detalle.append({"horda":fila, "lider":fila.duplicate()})
 	_defensores.append({"id": _defensores.size()+1, "vida": _datos.aliado.vida,
 		"siguiente": _paso+1, "disparos": 0, "dano": 0})
 
@@ -128,6 +135,7 @@ func _disparar(tirador: Dictionary) -> void:
 	var arma: Dictionary = _datos.mejora if _mejorada else _datos.arma
 	_disparos += 1
 	tirador.disparos += 1
+	_detalle[tirador.id-1]["lider" if _duelo else "horda"].disparos += 1
 	tirador.siguiente = _paso + arma.intervalo
 	# El equipo se aplica al emitir el proyectil, nunca a los que ya están en vuelo.
 	var origen := 0 if tirador.id == 1 else -RETRASO_PUESTO
@@ -161,6 +169,10 @@ func _resolver_balas() -> void:
 			_dano_util += efectivo
 			_defensores[bala.tirador-1].dano += efectivo
 			victima.vida -= efectivo
+			var fila: Dictionary = _detalle[bala.tirador-1]["lider" if victima.has("lider") else "horda"]
+			fila.impactos += 1
+			fila.dano += efectivo
+			if victima.vida == 0: fila.bajas += 1
 			_anotar("impacto", victima.id, victima.distancia)
 			_eventos.back().bala = bala.id
 			_eventos.back().dano = efectivo

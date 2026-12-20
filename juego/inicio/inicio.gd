@@ -26,7 +26,11 @@ var destino := 0.5
 func _ready() -> void:
 	rotulos.draw.connect(_dibujar)
 	var argumentos := OS.get_cmdline_user_args()
-	if "--prueba-guardado" in argumentos:
+	if "--prueba-paneles" in argumentos:
+		var paneles := preload("res://pruebas/paneles.gd").new()
+		get_tree().root.add_child.call_deferred(paneles)
+		paneles.probar.call_deferred(self)
+	elif "--prueba-guardado" in argumentos:
 		var control := preload("res://pruebas/continuar.gd").new()
 		get_tree().root.add_child.call_deferred(control)
 		archivo = Guardado.new(control.carpeta())
@@ -48,7 +52,7 @@ func _ready() -> void:
 	pantalla.pressed.connect(_pantalla_completa)
 	$Salir.pressed.connect(get_tree().quit)
 	$Jugar.grab_focus()
-	if "--prueba-guardado" in argumentos: return
+	if "--prueba-guardado" in argumentos or "--prueba-paneles" in argumentos: return
 	if "--duelo" in OS.get_cmdline_user_args(): probar_duelo.call_deferred()
 	elif "--prueba-minuto" in OS.get_cmdline_user_args():
 		var prueba := preload("res://pruebas/minuto.gd").new()

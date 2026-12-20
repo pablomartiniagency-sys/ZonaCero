@@ -62,6 +62,11 @@ func probar(menu) -> void:
 		escena = menu.ensayo
 		for j in 6: await get_tree().process_frame
 		comprobar(escena.reloj.pausado and escena.reloj.partida.instantanea() == antes,"Restaurar combate en pausa")
+		var panel = escena.get_node("Consultas")
+		pulsar(panel,"Acceso2")
+		comprobar(panel._detalle[0].horda.dano == antes.dano and panel._detalle[0].horda.bajas == antes.bajas,"Recuperar detalle de la horda")
+		pulsar(panel,"Cerrar")
+		comprobar(escena.reloj.pausado and escena.reloj.partida.instantanea()==antes,"Mantener pausa al cargar y consultar")
 		if i == 0:
 			await foto("Continuar")
 			await _salir(escena)

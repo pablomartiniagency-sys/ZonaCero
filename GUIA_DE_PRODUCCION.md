@@ -131,8 +131,18 @@ Verificados el golpe simultáneo en el paso 522 con datos aislados, las cuatro e
 
 **Verificación.** Doble carga en trece situaciones, entre ellas los pasos 62 y 63 antes y después de cobrar la primera moneda, la última bala, el contraataque, ambos desenlaces, el resumen y el descanso. Se compararon los eventos futuros y el resultado con una partida continua. El cierre de ventana a 1280 × 720 y la apertura en otro proceso recuperaron el paso 3160, una bala y 99 monedas. Probados el ZIP a 800 × 450, la recuperación de un archivo truncado y el bloqueo ante archivos ilegibles o incompatibles. [Evidencia de B03](../ZonaCero-Godot2D/plan/b03.html).
 
+## Entrega B04 · 20 de diciembre de 2026
+
+**Consultar sin perder terreno.** En El Pinar y en Probar duelo, [los paneles](juego/partida/consultas.gd) comparten una pausa. Al abrir el primero se recuerda el estado previo del reloj. Se suspenden los soldados, los proyectiles, los golpes, la presentación, el sonido de combate y las compras. Cambiar de pestaña conserva esa pausa. Al cerrar vuelve el estado anterior, incluida la pausa de una carga o de Espacio. Desde el final se regresa al resumen o al descanso. El sellado conserva sus controles hasta que se presenta el resumen.
+
+**Alcance.** Clases muestra únicamente al Voluntario. Habilidades permite consultar el arma inicial y la mejora de perforación, su coste, daño y cadencia. El ejemplo animado usa los datos del catálogo, sin emitir balas en el frente, y se queda fijo con movimiento reducido. Las compras siguen en las cartas inferiores. Los árboles y los descubrimientos permanentes quedan para la progresión.
+
+**Daño opcional.** La simulación registra tiros, impactos, daño efectivo y eliminaciones por puesto y por objetivo. Las balas conservan el tirador incluso tras una baja. La cuota de daño usa el total del filtro elegido. Un disparo perforante puede impactar dos veces. Solo el impacto letal recibe la eliminación. En el recorrido de prueba con dos Voluntarios y Carabina, la victoria tuvo 858 de daño a la horda y 342 al líder. Los 153 disparos produjeron 194 impactos. Se conserva el resumen automático de B02. El detalle se reconstruye al cargar sin cambiar las reglas ni la huella de la partida de B03.
+
+**Verificación.** Probados el ejecutable a 1280 × 720 y el ZIP extraído a 800 × 450. Se comprobaron los atajos, la navegación con ratón, la preparación sin compras, la pausa manual, los cambios entre paneles, el aviso de ataque, los dos finales, el descanso y la limpieza del informe al repetir. La doble carga en trece situaciones conserva los contadores. Una partida aislada de B03 guardada en el paso 3160 se abrió en B04 con una bala en vuelo y el daño ya registrado. [Capturas y resultados](../ZonaCero-Godot2D/plan/b04.html).
+
 ## Siguiente trabajo
 
-B04 abordará la pausa al abrir Clases o Habilidades y la consulta opcional del daño. En B03 los premios comprobados son las monedas y el saldo de la ronda. Los componentes y méritos de la primera liberación llegarán en C01 y requerirán repetir las pruebas de doble carga. Los parámetros de los golpes y el tratamiento del daño por tramo son provisionales.
+B05 revisará la identidad visual de los combatientes, la caída del defensor, los disparos, la cámara, el sonido y el sellado en vista general y con zoom. Los componentes y méritos de la primera liberación llegarán en C01 y requerirán repetir las pruebas de doble carga. Los parámetros de los golpes y el tratamiento del daño por tramo son provisionales.
 
 Al retomar, consultar el [tablero](../ZonaCero-Godot2D/Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero desde la carpeta de planificación. Mantener una referencia de recuperación por entrega.

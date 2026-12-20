@@ -1,8 +1,25 @@
 # Zona Cero · Producción en Godot 2D
 
-**0.2.0-b03 · B03 · 19 de diciembre de 2026**
+**0.2.0-b04 · B04 · 20 de diciembre de 2026**
 
-Abre [Zona Cero.exe](exportaciones/Zona-Cero-B03-Windows-x64/Zona%20Cero.exe) y elige **Jugar**. El [ZIP para Windows x64](exportaciones/Zona-Cero-B03-Windows-x64.zip) incluye las licencias. Extrae su contenido antes de abrir el juego. Esta versión interna funciona sin el editor, aún no está firmada y guarda el progreso localmente.
+Abre [Zona Cero.exe](exportaciones/Zona-Cero-B04-Windows-x64/Zona%20Cero.exe) y elige **Jugar**. El [ZIP para Windows x64](exportaciones/Zona-Cero-B04-Windows-x64.zip) incluye las licencias. Extrae su contenido antes de abrir el juego. Esta versión interna funciona sin el editor, aún no está firmada y guarda el progreso localmente.
+
+## Consultar el pelotón en El Pinar
+
+En **Jugar**, **Continuar** o **Probar duelo**, pulsa los botones superiores o usa estos atajos.
+
+| Tecla | Consulta |
+| --- | --- |
+| C | Clases muestra la vida, el equipo y los puestos del Voluntario. |
+| H | Habilidades permite comparar Pistola y Carabina con un ejemplo de perforación. |
+| D o S | Estadísticas desglosa el daño por soldado. Elige Todo, Horda o Minijefe. |
+| Esc | Cierra la consulta y recupera el estado anterior. |
+
+Usa Tab o las flechas para recorrer los controles e Intro para confirmar. Puedes cambiar de pestaña sin mover la horda. El pie del panel indica si la batalla se reanudará al cerrar. Las compras están bloqueadas durante las consultas. Para pensar y comprar sin que corra el reloj, pulsa **Espacio** antes de abrirlas. Al cerrarlas, las cartas inferiores seguirán disponibles con el combate en pausa.
+
+El resumen de victoria o derrota aparece automáticamente. Pulsa **Ver estadísticas** para abrir el detalle desde el resultado o el descanso. Una bala de Carabina puede causar dos impactos. El daño suma la vida que quita cada impacto y la eliminación se atribuye al último disparo. **Todo** incluye al minijefe.
+
+[Capturas y pruebas de B04](../ZonaCero-Godot2D/plan/b04.html)
 
 ## Guardar y continuar
 
@@ -62,7 +79,9 @@ También se puede importar [juego/project.godot](juego/project.godot) directamen
 
 ## Generar y comprobar la versión de Windows
 
-Instala las plantillas oficiales de exportación de Godot 4.8 estable en el mismo motor. En modo portátil la plantilla de Windows x64 va en `motor/editor_data/export_templates/4.8.stable/`. Ejecuta `.\exportar.ps1` desde PowerShell con el juego de destino cerrado. El script importa los recursos, genera un ejecutable con el paquete integrado, copia el EXE a una carpeta temporal vacía, prueba allí los dos desenlaces y el guardado y prepara el ZIP con las licencias. La exportación utiliza [el perfil de Windows](juego/export_presets.cfg), incluido el catálogo JSON.
+Instala las plantillas oficiales de exportación de Godot 4.8 estable en el mismo motor. En modo portátil la plantilla de Windows x64 va en `motor/editor_data/export_templates/4.8.stable/`. Ejecuta `.\exportar.ps1` desde PowerShell con el juego de destino cerrado. El script importa los recursos, genera un ejecutable con el paquete integrado, copia el EXE a una carpeta temporal vacía, prueba allí los dos desenlaces, el guardado y los paneles y prepara el ZIP con las licencias. La exportación utiliza [el perfil de Windows](juego/export_presets.cfg), incluido el catálogo JSON.
+
+La opción `-- --prueba-paneles` usa datos de prueba sin acceder a la partida. Añade `--capturas` para guardar las vistas de B04. El lanzador incluye [el recorrido de los menús](juego/pruebas/paneles.gd) en `--comprobar`.
 
 La opción `-- --prueba-guardado` recorre la portada, la reanudación, el duelo, el sellado, el descanso y la recuperación en un perfil aislado. Usa `--capturas` para generar las imágenes de B03. El lanzador también ejecuta [las pruebas de doble carga](pruebas/guardado.gd) con `--comprobar`.
 
@@ -80,14 +99,14 @@ La opción `-- --prueba-minuto` reproduce la interacción con botones. Se puede 
 
 ## Recuperar un punto de control
 
-La etiqueta local `restauracion-b03` conserva la entrega actual. `restauracion-b02`, `restauracion-b01`, `restauracion-a06`, `restauracion-a05`, `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
+La etiqueta local `restauracion-b04` conserva la entrega actual. `restauracion-b03`, `restauracion-b02`, `restauracion-b01`, `restauracion-a06`, `restauracion-a05`, `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
 
 ```powershell
 $destino = Join-Path $env:TEMP ('ZonaCero-' + [guid]::NewGuid().ToString('N'))
 $env:GODOT4 = (Resolve-Path .\motor\Godot_v4.8-stable_win64.exe).Path
-git clone --branch restauracion-b03 . $destino
+git clone --branch restauracion-b04 . $destino
 & (Join-Path $destino 'Zona Cero.cmd') --comprobar
 & (Join-Path $destino 'Zona Cero.cmd')
 ```
 
-También se puede usar el archivo `respaldo/ZonaCero-B03.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.
+También se puede usar el archivo `respaldo/ZonaCero-B04.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.

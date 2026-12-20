@@ -37,6 +37,9 @@ func _input(e: InputEvent) -> void:
 	if (e is InputEventMouseButton and e.pressed) or (e is InputEventKey and e.pressed and not e.echo):
 		_omitir = true
 
+func suspender_sonido(valor: bool) -> void:
+	_sonido.actualizar([],valor,_ultimo)
+
 func registrar(reposo: bool) -> Dictionary:
 	return {"reposo":reposo, "reducido":_reducido, "omitir":_omitir, "final":_final,
 		"transicion":_transicion, "presion":_presion}

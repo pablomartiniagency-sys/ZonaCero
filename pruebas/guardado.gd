@@ -37,6 +37,7 @@ func _prueba(paso: int, compras: Array, descanso := false, ver_resumen := false)
 		if not carga.has("reloj"): return
 		copia = carga.reloj
 		verificar(copia.partida.instantanea() == antes and copia.fraccion() == r.fraccion(),"Estado y fracción exactos")
+		verificar(copia.partida.estadisticas() == sim.estadisticas(),"Estadísticas por objetivo tras cargar")
 		verificar(copia.partida.en_descanso() == descanso and carga.vista == vista,"Vista")
 		verificar(copia.pausado == sim.en_marcha(),"Pausa al abrir")
 		copia.actualizar(3600.)
@@ -52,6 +53,7 @@ func _prueba(paso: int, compras: Array, descanso := false, ver_resumen := false)
 			verificar(false,"Eventos distintos desde %d" % paso)
 			break
 	verificar(sim.terminada() and sim.instantanea() == copia.partida.instantanea(),"Fin de partida idéntico")
+	verificar(sim.estadisticas() == copia.partida.estadisticas(),"Daño final después de dos cargas")
 	print("Dos cargas · paso ",paso," · ",antes.balas.size()," balas · ",antes.monedas," monedas · ",antes.estado," · descanso ",descanso)
 
 func _primer_premio() -> void:

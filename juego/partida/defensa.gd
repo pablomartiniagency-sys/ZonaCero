@@ -10,6 +10,33 @@ var _siguiente := 0
 var _fin_guardado := false
 var _informe_guardado := false
 var _recuperando := false
+var _consultas: Control
+var _pausa_previa := false
+var _foco_previo: Control
+
+func _consultando() -> bool:
+	return _consultas != null and _consultas.pagina >= 0
+
+func _abrir_consulta(indice: int) -> void:
+	if not reloj or _consultando() or (_informe.visible and not _informe.listo): return
+	_pausa_previa = reloj.pausado
+	_foco_previo = get_viewport().gui_get_focus_owner()
+	reloj.pausado = true
+	# Solo Consultas procesa entradas mientras el resto del frente está detenido.
+	process_mode = Node.PROCESS_MODE_DISABLED
+	_escenario.suspender_sonido(true)
+	_consultas.reducido = _escenario._reducido
+	_consultas.mostrar(indice,reloj.partida.instantanea(),_config,reloj.partida.estadisticas(),_pausa_previa,_reposo)
+	guardar()
+
+func _cerrar_consulta() -> void:
+	if not _consultando(): return
+	_consultas.ocultar()
+	process_mode = Node.PROCESS_MODE_INHERIT
+	reloj.pausado = _pausa_previa
+	_escenario.suspender_sonido(_pausa_previa)
+	if is_instance_valid(_foco_previo) and _foco_previo.is_visible_in_tree():
+		_foco_previo.grab_focus()
 
 func vincular(archivo: RefCounted, carga: Dictionary) -> void:
 	if not reloj or _atajo or not _escenario: return
@@ -45,6 +72,7 @@ func _notification(que: int) -> void:
 		guardar()
 
 func pausa() -> void:
+	if _consultando(): return
 	super()
 	if reloj and reloj.pausado: guardar()
 
@@ -57,8 +85,13 @@ func _ready() -> void:
 		_informe = preload("res://partida/informe.gd").new()
 		add_child(_informe)
 		_informe.accion.connect(_accion_final)
+		_consultas = preload("res://partida/consultas.gd").new()
+		add_child(_consultas)
+		_consultas.abrir.connect(_abrir_consulta)
+		_consultas.cerrar.connect(_cerrar_consulta)
 	super()
 	if _config.has("error"):
+		if _consultas: _consultas.hide()
 		$Comparar.hide()
 		$Carabina.hide()
 		$Refuerzo.hide()
@@ -80,7 +113,7 @@ func cambiar() -> void:
 	reiniciar()
 
 func reiniciar() -> void:
-	if _config.has("error"): return
+	if _consultando() or _config.has("error"): return
 	if _informe:
 		_siguiente = 0
 		_fin_guardado = false
@@ -115,11 +148,13 @@ func _saltar_horda() -> void:
 	$Pausa.grab_focus()
 
 func reclutar() -> void:
+	if _consultando(): return
 	if reloj and reloj.partida.reclutar():
 		_presentar(0.)
 		$Pausa.grab_focus()
 
 func comprar(opcion: String) -> void:
+	if _consultando(): return
 	if reloj.repeticion.is_empty() and reloj.partida.invertir(opcion):
 		_presentar(0.)
 		guardar()
@@ -144,6 +179,7 @@ func reproducir(opcion: String, segundo: int) -> void:
 		$Pausa.grab_focus()
 
 func _accion_final(opcion: String) -> void:
+	if _consultando(): return
 	match opcion:
 		"Principal":
 			if not _informe.parte.sellado:
@@ -189,11 +225,13 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 				boton.hide()
 			$Puesto.actualizar(estado,eventos)
 		_informe.actualizar(estado.parte,_escenario._final,_atajo,_escenario._reducido,_reposo)
+		_consultas.situacion(true,_informe.listo)
 		if _archivo and not _recuperando and (not _fin_guardado or (_informe.listo and not _informe_guardado)):
 			_fin_guardado = true
 			_informe_guardado = _informe.listo
 			guardar()
 		return
+	if _consultas: _consultas.situacion(false,false)
 	var espera := reloj.partida.preparando()
 	var fin := reloj.partida.terminada()
 	# Dejar terminar el gesto de reclutamiento antes de cambiar la superficie de compra.
