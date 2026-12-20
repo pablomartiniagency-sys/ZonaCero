@@ -307,6 +307,10 @@ Por decisión del propietario, Zona Cero es público. El código, los recursos, 
 
 **Pruebas.** Consulta la [ficha de C](plan/c06.html) y [el recorrido reproducible](juego/pruebas/expedicion.gd). Se verificaron la velocidad a 30, 60 y 120 Hz, una derrota migrada, la doble carga antes de reclutar, el rechazo de un saldo imposible, la contratación de la Exploradora, los tres sellados y la pasiva sin duplicar, incluso tras volver al combate. Pruebas a 800 × 450 y 1280 × 720 con perfiles de prueba. El ejecutable llamado Jugar Aldeas.exe selecciona la ranura prueba-externa-c06 y oculta los ensayos de portada. El paquete completo mantiene los accesos de demostración. La ruta de referencia con una derrota termina en Piedralba con 38 PV, 662 monedas, tres componentes y nueve méritos. Es una ruta automatizada, sin medición humana de dificultad.
 
+## Publicación de C06 en GitHub · 20 de diciembre de 2026
+
+Por indicación del propietario, la [versión de prueba de Aldeas](https://github.com/pablomartiniagency-sys/ZonaCero/releases/tag/restauracion-c06) es pública. Incluye los resultados automatizados, las capturas y dos ZIP para Windows x64. La etiqueta `restauracion-c06` identifica el código probado. El kit de Godot sigue en la entrega C03.
+
 ## Siguiente trabajo
 
 D01 abre el ensayo de seis clases. Mantener el estilo del taller y comprobar las diferencias de arma, silueta, función y animación antes de incorporarlas a la campaña. D02 y D03 ampliarán las especializaciones y la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.

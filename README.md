@@ -4,7 +4,13 @@ Defensa automática incremental y roguelite en **Godot 4.8 2D**. El pelotón apu
 
 **C terminada · 0.3.0-c06.** La región de Aldeas se puede jugar desde el primer reclutamiento hasta el descanso de Piedralba. Incluye derrota y regreso ×12, reconstrucción de El Pinar y una mejora permanente. La siguiente tarea es **D01, diferenciar las seis clases**.
 
-[Descargar la versión anterior de Windows (C03)](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-c03/Zona-Cero-C03-Windows-x64.zip) · [Kit y vídeo de C03](https://github.com/pablomartiniagency-sys/ZonaCero/releases/tag/restauracion-c03) · [Plan 1.0](PLAN_1_0.md) · [Manual y controles](MANUAL.md)
+**Windows x64 · Versión de prueba C06**
+
+[Descargar Aldeas con partida independiente](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-c06/Zona-Cero-C06-Windows-x64-Prueba.zip) · [Descargar el paquete completo](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-c06/Zona-Cero-C06-Windows-x64.zip) · [Resultados de las pruebas y capturas](https://github.com/pablomartiniagency-sys/ZonaCero/releases/tag/restauracion-c06)
+
+Extrae el ZIP de prueba y abre **Jugar Aldeas.exe** sin cambiarle el nombre. El paquete completo abre la campaña habitual con **Zona Cero.exe**. Ambos empiezan en silencio.
+
+[Kit y vídeo de C03](https://github.com/pablomartiniagency-sys/ZonaCero/releases/tag/restauracion-c03) · [Plan 1.0](PLAN_1_0.md) · [Manual y controles](MANUAL.md)
 
 ![El Pinar tras la liberación de Las Eras](plan/c06-torre.png)
 
