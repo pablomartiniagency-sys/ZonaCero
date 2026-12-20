@@ -1,0 +1,198 @@
+# Zona Cero · Plan de producción 1.0
+
+Propuesta de trabajo del 19 de diciembre de 2026. Abre [el tablero local](Plan.html) para ver el avance. Este archivo es la fuente de las tareas. Los números corresponden a entregas internas propuestas y no fijan una fecha comercial.
+
+**Punto actual · C03 aprobada.** El siguiente paso es C04. El registro recoge tanto propuestas históricas como decisiones aplicadas. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
+
+## La partida que queremos entregar
+
+En Windows, en español, el jugador empieza con un Voluntario y termina defendiendo cuatro carriles contra La Reina. Apunta y dispara el pelotón. El jugador decide a quién reclutar, qué mejorar y cuándo invertir a largo plazo. Cada derrota se puede explicar y permite volver más fuerte. Al acabar una campaña de 3 a 6 horas se pueden visitar las doce zonas liberadas y sus 24 lugares reconstruidos. El final tiene valor aunque nunca haya una ampliación.
+
+**Motor de producción.** Zona Cero se desarrolla en Godot 2D en su [propio repositorio](README.md). La web se conserva como referencia de reglas, equilibrio, contenido y pruebas. Los experimentos se mantienen separados. Ningún prototipo se convierte por sí solo en una versión de campaña. Las mediciones corresponden a un único PC.
+
+**Primer objetivo visible.** Abrir un ejecutable, gastar 25 de las 30 monedas en el primer Voluntario, ver el primer disparo y elegir una habilidad al llegar a seis bajas. Después completar El Pinar, caer o sobrevivir al líder, elegir una obra de la base o ahorrar la Veteranía y volver a entrar. Esta experiencia decide si merece la pena producir las otras once zonas con el mismo diseño.
+
+## Cómo trabajaremos
+
+1. Abrir este plan y el registro del último cierre. Elegir la primera tarea disponible del hito activo. Mantener una entrega jugable prioritaria cada vez. Si colaboran varias conversaciones, cada una reserva un código y unos archivos distintos. La integración y el guardado tienen una sola persona responsable por cambio.
+2. Antes de programar, escribir el resultado que se verá y cómo se probará. Cada tarea tiene un área y un criterio. Dividir una tarea grande si requiere varias entregas, conservar su identificador en el historial y explicar el cambio de alcance.
+3. Pasar de Pendiente a En curso, luego a Revisión y a Cerrada. Bloqueada exige anotar la causa y la acción para resolverla. Si una prueba falla, reabrir la tarea y revisar lo que dependa de ella. El tablero señala las dependencias pendientes.
+4. Cerrar solo con el criterio cumplido, una comprobación repetible y evidencia fechada. En cambios visuales, abrir una versión que se pueda jugar, enseñar una captura o vídeo y recoger la valoración del jugador. Dejar una versión recuperable al completar cada hito. La aprobación del lanzamiento y las acciones externas corresponden al propietario.
+5. Terminar cada sesión con el código cerrado, el resultado, la prueba, un enlace para verlo, los bloqueos y el siguiente código. Al completar el hito, jugar de principio a fin su recorrido antes de abrir el siguiente. Los fallos que impidan avanzar, pierdan partidas o dupliquen premios impiden cerrarlo.
+6. Actualizar la fila aquí y ejecutar `node plan/generar.cjs` en la carpeta de Godot. Las referencias de cierre usan una fecha AAAA-MM-DD seguida de una ruta relativa a la evidencia. El generador comprueba códigos, dependencias, estados y evidencias. No editar Plan.html a mano.
+
+El avance cuenta entregas verificadas y tareas cerradas. Las tareas tienen tamaños distintos. El recuento no estima horas, coste ni porcentaje de tiempo consumido. Tras las dos primeras entregas podremos estimar el calendario con el tiempo realmente empleado, separando programación, arte y pruebas.
+
+## Decisiones que conviene probar pronto
+
+| Cuándo | Propuesta inicial | Cómo elegir |
+| --- | --- | --- |
+| Antes de A04 | Inversión común en armadura y tramos que se rompen por carril. Recuperar al descansar a los caídos de una ronda ganada, manteniendo el coste de perder la expedición. | Comparar dos partidas con un hueco visible y otra con recuperación parcial. Elegir la que invite a reforzar sin obligar a reparar manualmente. Registrar la decisión. |
+| B03 · 19 dic 2026 | El jugador elige empezar de cero en Godot. Guardado local versionado e independiente. | Continuar en el mismo paso y en pausa, con copia de seguridad. Comparar dos cargas con el combate ininterrumpido sin acceder al navegador. |
+| B06 · 20 dic 2026 | Las habilidades del campeón se eligen durante cada intento. Al terminar se invierte Veteranía en la base o se reserva. | El rombo orienta sin gastar. Probar rutas distintas, saldo al reintentar y doble carga. Revisar con la Exploradora el excedente de monedas al final de El Pinar. |
+| Antes de C02 | Empezar con caminantes. Introducir cada amenaza nueva cuando pueda conseguirse una respuesta. | Medir si una persona que priorizó tecnología puede recuperarse y entender por qué cayó. |
+| Antes de producir los mapas restantes | Un escenario, un líder y una pareja de personajes con calidad final como patrón de coste. | Evaluar legibilidad en plano general, manos y apoyos con zoom, y tiempo real necesario por zona. |
+| Antes de E01 | Windows y español como primera plataforma e idioma. Preparar materiales de Steam en paralelo al contenido. | Revisar público objetivo, idiomas, precio, coste y capacidad de soporte. Ninguna compra, alta o publicación está autorizada por este plan. |
+
+## Fuera del compromiso inicial
+
+Reservar para después de la 1.0, según la acogida, la integración de Steam Workshop, el editor de contenido y nuevas campañas. Probar primero identificadores estables y un paquete local de oleadas validado. El coche explosivo queda como candidato si la campaña y sus señales se entienden bien. Logros de Steam, guardado en la nube y la exportación avanzada del diario se valorarán antes de ampliar el alcance. No retrasar el final de campaña por estas propuestas.
+
+## Ruta de entregas
+
+### Técnica · Viabilidad en Godot
+
+Ver el duelo, ampliar el frente y reproducir dos desenlaces con cientos de unidades. Esta fase se contabiliza aparte.
+
+| Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| T01 | Cerrada | Animación | Duelo articulado | Revisar el agarre, los apoyos, la recarga, el zarpazo y la caída en las 828 poses del duelo. | — | 2026-12-19 plan/historial.html#T01 |
+| T02 | Cerrada | Combate | Batalla de 50 contra 300 | Ver 350 unidades, bajas, proyectiles y brechas. Reproducir defensa y asedio con desenlaces distintos. | T01 | 2026-12-19 plan/historial.html#T02 |
+| T03 | Cerrada | Rendimiento | Mantener 350 vivos a 1080p | Medir carga sostenida por separado de una ronda con bajas. Conservar datos del equipo y tiempos por fotograma. | T02 | 2026-12-19 plan/historial.html#T03 |
+| T04 | Cerrada | Rendimiento | Comprobar la resolución nativa | Repetir la carga a 2560 × 1440 y comprobar que el mínimo y el máximo de vivos son 350. | T02 | 2026-12-19 plan/historial.html#T04 |
+
+### 0.1 · El primer disparo
+
+Abrir el juego fuera del editor, contratar al primer Voluntario y notar la diferencia entre ahorrar y mejorar.
+
+| Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| A01 | Cerrada | Dirección | Crear el proyecto de producción | Proyecto Godot 2D independiente, repositorio propio, instrucciones de arranque y versión recuperable. Las tres pruebas y la web siguen abriendo. | T04 | 2026-12-19 plan/historial.html#A01 |
+| A02 | Cerrada | Motor | Separar simulación, datos y dibujo | Una misma semilla reproduce los mismos saldos, bajas y tiempos con dibujo a 30, 60 y 120 FPS. Datos versionados de unidad, arma y oleada. | A01 | 2026-12-19 plan/historial.html#A02 |
+| A03 | Cerrada | Interfaz | Reclutar al Voluntario | Se ven 75 monedas y una sola clase abajo. Un clic cobra 25 una vez, deja 50 y empieza el fuego automático desde una posición fija. | A02 | 2026-12-19 plan/historial.html#A03 |
+| A04 | Cerrada | Combate | Defender un carril | Registrar el criterio de bajas y protección. Caminantes con vida individual golpean hasta morir. Cada bala resuelve una vez incluso si cae su tirador. Se ve la brecha. | A03 | 2026-12-19 plan/historial.html#A04 |
+| A05 | Cerrada | Economía | Hacer que la primera compra importe | Poder comprar una mejora o un segundo Voluntario por 31. Comparar dos repeticiones con igual semilla y mostrar el cambio de resultado o daño. | A04 | 2026-12-19 plan/historial.html#A05 |
+| A06 | Cerrada | Entrega | Entregar el primer minuto jugable | Un ejecutable para Windows abre sin editor, permite jugar y reiniciar. Mostrar el minuto de juego y registrar si se entiende la compra sin explicación. | A05 | 2026-12-19 plan/historial.html#A06 |
+
+### 0.2 · El Pinar completo
+
+Terminar la primera ronda, sobrevivir o caer, entender el motivo y poder cerrar y volver al juego.
+
+| Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| B01 | Cerrada | Combate | Completar la oleada y el duelo | El aserradero origina la horda. La cámara abre el plano, espera a despejar la barricada y muestra la entrada, aviso y ataque del minijefe. | A06 | 2026-12-19 plan/historial.html#B01 |
+| B02 | Cerrada | Campaña | Resolver victoria y derrota | Sellar solo si se vence al líder y se sobrevive a su último golpe. Probar también el golpe simultáneo, el resumen, el descanso y la derrota sin sellado. | B01 | 2026-12-19 plan/historial.html#B02 |
+| B03 | Cerrada | Guardado | Volver al mismo combate | Registrar la decisión de importación. Guardar y cargar dos veces en combate, descanso y premio sin duplicar balas, monedas ni recompensas. Recuperar copia si el archivo falla. | B02 | 2026-12-19 plan/historial.html#B03 |
+| B04 | Cerrada | Interfaz | Pausar y consultar sin perder terreno | Clases y Habilidades detienen combate y compras. Al cerrarlas se mantiene el estado anterior. Hay resumen automático y detalle opcional del daño. | B03 | 2026-12-20 plan/historial.html#B04 |
+| B05 | Cerrada | Arte | Fijar el patrón visual de la campaña | Voluntario y caminante distinguibles, muerte articulada del defensor, disparos legibles, acceso y sellado del aserradero, audio y cámara revisados en general y con zoom. | B02 | 2026-12-20 plan/historial.html#B05 |
+| B06 | Cerrada | Entrega | Jugar El Pinar desde cero | Observar una victoria y una derrota en el ejecutable, una salida y una recarga. Anotar primera decisión, tiempo, causa de derrota y coste artístico de la zona. | B04 B05 | 2026-12-20 plan/historial.html#B06 |
+
+### 0.3 · Las tres aldeas
+
+Liberar El Pinar, Las Eras y Valle Verde, derrotar al Leñador y volver más fuerte tras una derrota.
+
+| Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| C01 | Cerrada | Economía | Separar descubrimiento y reclutamiento | La primera liberación da 1 componente y 2 méritos. Descubrir Exploradora cuesta 1 componente. Reclutarla cuesta 160 monedas. El doble clic no compra otra cosa. | B06 | 2026-12-20 plan/historial.html#C01 |
+| C02 | Cerrada | Diseño | Presentar la primera amenaza diferente | Definir en qué zona entra el segundo tipo. Probar el acceso económico a su respuesta y dos composiciones frente a la misma oleada. | C01 | 2026-12-20 plan/historial.html#C02 |
+| C03 | Cerrada | Campaña | Cerrar la primera región | Las Eras y Valle Verde tienen accesos, oleadas y líderes propios. El Leñador muestra tres fases. Se puede llegar al descanso de la siguiente región. | C02 | 2026-12-20 plan/c03.html |
+| C04 | Pendiente | Progresión | Perder, conservar y reintentar | Reiniciar la expedición según la guía. Mantener descubrimientos y avances permanentes. Verificar bonificación de derrota y recuperación ×12 sin duplicaciones ni saltos de avisos. | C03 | — |
+| C05 | Pendiente | Mundo | Ver la primera reconstrucción | Visitar el antes y el después de El Pinar, completar la obra al liberar Las Eras y recoger su pasiva una sola vez incluso tras cargar. | C03 | — |
+| C06 | Pendiente | Entrega | Probar una región con otra persona | Un jugador sin instrucciones descubre, recluta, pierde, vuelve y supera la región. Registrar dudas y resolver los bloqueos antes de ampliar. | C04 C05 | — |
+### 0.4 · El ejército y la base
+
+Probar seis clases, construir una defensa especializada y delegar compras sin perder el control de los componentes.
+
+| Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| D01 | Pendiente | Combate | Diferenciar las seis clases | Voluntario, Exploradora, Cazador, Soldado, Francotiradora y Comando tienen silueta, arma, animación y función propias. Probarlos en un escenario de ensayo. | C06 | — |
+| D02 | Pendiente | Economía | Trasladar Equipo y especializaciones | Cada clase tiene un núcleo, ramas de atributos, un aspecto definitivo propio y siete piezas con su combinación. Las armas se desbloquean por habilidades. Ráfaga, Perforante y Napalm conservan inversiones y aplican solo la rama activa. Comprobar proyectiles en vuelo. | D01 | — |
+| D03 | Pendiente | Progresión | Recuperar Veteranía y tecnología | Contrastar las 72 mejoras de Veteranía y 43 de tecnología con la referencia o documentar cambios aprobados. Integrar el árbol de obras. Méritos, doctrinas y niveles persisten una vez. | D01 | — |
+| D04 | Pendiente | Interfaz | Automatizar y ocultar lo desconocido | Reclutas y encargos gastan solo monedas. El sistema automático nunca elige habilidades ni obras. Probar pausas, saldo insuficiente, cambio de rama y ocultación en análisis, tienda y habilidades. | D02 D03 | — |
+| D05 | Pendiente | Motor | Simular el tiempo ausente | Comparar una misma semilla activa, acelerada y tras cerrar. Respetar pausa, descanso y modo tranquilo. Documentar diferencias y coste del cálculo prolongado. | D04 | — |
+| D06 | Pendiente | Arte | Evolucionar de Refugio a Mando | Cambiar la fortificación y la interfaz con el rango. Distinguir daño actual y nivel construido, incluso al cargar. Demostrar las seis clases en una defensa. | D05 | — |
+
+### 0.5 · La campaña de principio a fin
+
+Vencer a La Reina, recorrer las cuatro regiones y ver la reconstrucción completa.
+
+| Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| E01 | Pendiente | Publicación | Preparar la ruta comercial | Dejar inventario de activos y permisos, idiomas, plataforma, precio propuesto, necesidades de la cuenta y materiales de tienda. Verificar los requisitos vigentes antes de fijar fechas. | C06 | — |
+| E02 | Pendiente | Campaña | Pueblos y dos carriles | Piedralba, San Román y Puerto Viejo jugables. Introducir blindados y su respuesta en el orden probado. Vencer al Incendiario y comprobar los dos carriles. | D06 | — |
+| E03 | Pendiente | Campaña | Ciudades y tres carriles | Río Claro, Santa Lucía y Costa Norte jugables. Probar mutantes, oleadas especiales y tres fases del Alcaide con avisos legibles. | E02 | — |
+| E04 | Pendiente | Campaña | Metrópolis y cuatro carriles | Nueva Aurora, Ciudad Central y Último Bastión jugables. Los cuatro carriles intervienen en la superhorda y en las tres fases de La Reina. | E03 | — |
+| E05 | Pendiente | Mundo | Terminar la reconstrucción | Visitar 12 focos y 24 lugares, comprobar pasivas, rango y cierre de obras. El búnker se convierte en centro de mando tras la victoria. | E04 | — |
+| E06 | Pendiente | Entrega | Entregar la primera campaña completa | Desde partida limpia se pueden superar 12 zonas, 8 minijefes y 4 jefes regionales. Probar final, créditos, resumen y otra expedición sin duplicar premios. | E05 E01 | — |
+
+### 0.7 · Beta jugable
+
+Que otra persona pueda instalar, comprender y terminar el juego con buen rendimiento y sin perder su partida.
+
+| Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| F01 | Pendiente | Equilibrio | Medir la duración real | Comparar simulaciones y sesiones de jugadores nuevos. Objetivo de 3 a 6 horas. Registrar primera mejora, desbloqueos, derrotas y estrategias dominantes en normal y tranquilo. | E06 | — |
+| F02 | Pendiente | Interfaz | Cerrar accesibilidad y opciones | Probar volumen, silencio, vibración de cámara, movimiento reducido, escalado de texto, contraste, ventana y pantalla completa a 720p, 1080p y 1440p. | E06 | — |
+| F03 | Pendiente | Rendimiento | Verificar el peor frente | Medir 50 contra 300, última horda y efectos en el ejecutable. Probar el equipo de referencia y otro más modesto. Objetivo propuesto de P95 ≤ 16,67 ms a 1080p en referencia. Fijar mínimos y modos gráficos. | E06 | — |
+| F04 | Pendiente | Calidad | Proteger el progreso | Cargar versiones anteriores, simular cierre inesperado, copia dañada y tiempo ausente prolongado. Comprobar diario, estadísticas y saldos tras volver dos veces. | E06 | — |
+| F05 | Pendiente | Entrega | Completar la beta externa | Preparar una versión privada. Tras autorizar su distribución, recoger pruebas de principio a fin, cerrar fallos bloqueantes y documentar los menores pendientes. | F01 F02 F03 F04 | — |
+
+### 0.9 · Candidata de lanzamiento
+
+Instalar y actualizar desde un entorno de prueba de Steam con los materiales comerciales listos.
+
+| Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| G01 | Pendiente | Publicación | Preparar la ficha y los materiales | Descripción, capturas, tráiler de juego real, imágenes de tienda, créditos, soporte e idiomas revisados. Resolver derechos y condiciones comerciales con el propietario. | E01 E06 | — |
+| G02 | Pendiente | Publicación | Probar instalación desde Steam | Con autorización y acceso, configurar la aplicación y distribución privada. En otro PC instalar, arrancar, cerrar, actualizar y recuperar la partida sin editor. | G01 F05 | — |
+| G03 | Pendiente | Calidad | Ensayar actualización y recuperación | Congelar una candidata identificable, archivar versión y símbolos necesarios, probar actualizaciones y recuperación de versión y guardado. Cero bloqueos o pérdidas conocidos. | G02 | — |
+| G04 | Pendiente | Dirección | Revisar la salida | Comprobar ficha, versión, requisitos vigentes de publicación, revisiones y calendario. Documentar incidencias aceptadas y obtener decisión expresa de lanzamiento. | G03 | — |
+
+### 1.0 · Salida en Steam
+
+Un jugador puede conseguir el juego, acabarlo y recibir soporte.
+
+| Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| H01 | Pendiente | Publicación | Publicar la versión aprobada | Con autorización expresa, publicar la versión identificada. Verificar disponibilidad de la ficha y de la descarga pública. | G04 | — |
+| H02 | Pendiente | Soporte | Verificar la edición pública | Instalar desde la tienda, jugar la apertura y cargar una partida avanzada. Comprobar canal de soporte, registrar incidencias y preparar la primera revisión. | H01 | — |
+
+## Referencias para la migración
+
+| Trabajo | Referencia | Prueba de continuidad |
+| --- | --- | --- |
+| Simulación y economía | [Guía web](GUIA_DEL_JUEGO.md), engine.js, progression.js y balance.js | Comparar momentos de la primera partida y estrategias completas. Registrar desvíos deliberados al pasar de PV compartidos a individuales. |
+| Combate y animación | [Duelo](plan/historial.html#T01), [Legión](plan/historial.html#T02), proyecto/duelo y proyecto/legion | Mantener las dos escenas de ensayo. La fila de diez carriles de la prueba de carga es independiente de los cuatro carriles finales de campaña. |
+| Guardado e interfaz | game.js, journal.js, armory.js, command.js y market.js de la web | Probar las mismas secuencias de acciones y dos cargas. Las claves del navegador quedan aisladas. |
+| Escenarios | Galería web original, entrances.js, recovery.js y visits.js | Comparar entrada, horda, líder, sellado, derrota y visita en cada zona. |
+
+## Registro de cierres y decisiones
+
+- 2026-12-19 · T01 a T04. Comprobados el duelo, las dos variantes de Legión y la carga sostenida. En el PC de referencia se midieron 101,6 FPS medios a 1080p y 92,8 a 1440p con 350 vivos. Los cinco perfiles de tiro comparten modelo y falta la caída articulada del soldado.
+- 2026-12-19 · Propuesta de producción. Tomar Godot 2D como destino, comenzar por el primer minuto y conservar la web intacta. El alcance comercial y los cambios de diseño se validarán durante las entregas.
+- 2026-12-19 · [A01 cerrada](plan/historial.html#A01). Base de producción en Godot 4.8, revisión 11f295a y recuperación comprobada desde restauracion-a01. El juego web y las escenas de laboratorio siguen arrancando. Siguiente tarea disponible A02, separar simulación, datos y dibujo.
+- 2026-12-19 · [A02 cerrada](plan/historial.html#A02). Revisión d7cbbc6, catálogo versión 1 y simulación a 60 pasos por segundo. La semilla 19026 termina en el paso 706 con 9 bajas y 59 monedas a 30, 60 y 120 FPS. Recuperación comprobada desde restauracion-a02. Siguiente tarea disponible A03, reclutar al Voluntario.
+- 2026-12-19 · [A03 cerrada](plan/historial.html#A03). Revisión 13f351e. Jugar abre la carta del Voluntario con 75 monedas. La compra única deja 50 e inicia el fuego automático desde el puesto fijo. Comprobados el doble clic, los controles de teclado y la recuperación desde restauracion-a03. Siguiente tarea disponible A04, defender un carril.
+- 2026-12-19 · [A04 cerrada](plan/historial.html#A04). Revisión 84a6574. Una barricada común con tres tramos protege un carril. Patrulla resiste con 14, 8 y 2 puntos. Asedio abre dos brechas y provoca la derrota. Comprobados el último disparo y la recuperación desde restauracion-a04. Siguiente tarea disponible A05, comparar la primera mejora con un segundo Voluntario.
+- 2026-12-19 · [A05 cerrada](plan/historial.html#A05). Revisión 75c59bc. El comparador repite el mismo Asedio al comprar en los segundos 1, 15 y 24. Al inicio compensa la Carabina de 3 monedas. En el segundo 24 solo el refuerzo de 31 salva la defensa. Recuperación comprobada desde restauracion-a05. Siguiente tarea disponible A06, entregar el primer minuto jugable.
+- 2026-12-19 · [A06 cerrada](plan/historial.html#A06). Versión 0.1.1, revisión 3565870. El ejecutable de Windows x64 completa la defensa de 78 caminantes, la derrota y el reinicio sin editor. En la primera prueba solo se entendió el reclutamiento inicial. Tras destacar las cartas y los precios, el jugador confirmó que se entiende la segunda compra. Vídeo y recuperación comprobados desde el proyecto y restauracion-a06. Hito 0.1 completado. Siguiente tarea disponible B01, aserradero y duelo con el minijefe.
+- 2026-12-19 · [B01 cerrada](plan/historial.html#B01). Revisión bb43d39. El aserradero origina la horda. El Velocista entra tras despejar a los 78 caminantes y alterna cuatro ataques con aviso. El jugador confirma que la entrada impresiona y los ataques se entienden. Verificados el contraataque, los dos desenlaces, el ejecutable y la recuperación desde restauracion-b01. Siguiente tarea disponible B02, sellado, resumen y descanso.
+- 2026-12-19 · [B02 cerrada](plan/historial.html#B02). Revisión 79eebd5. El aserradero se sella al sobrevivir al último golpe. El resumen explica el desenlace y permite descansar tras la victoria. El jugador confirma que le gusta el sellado y entiende los dos resúmenes. Verificados el golpe simultáneo, la derrota sin sellado, la versión de Windows y la recuperación de la entrega restauracion-b02. Siguiente tarea disponible B03, guardar y reanudar el combate.
+- 2026-12-19 · [B03 cerrada](plan/historial.html#B03). Revisión d5c6ff5. El jugador elige empezar de cero en Godot. Reanudación en pausa, guardado local y copia de seguridad. Doble carga en trece situaciones, incluidos la primera moneda, la última bala, el golpe final, ambos resúmenes y el descanso. Cierre y reapertura de Windows en el paso 3160. Recuperación desde restauracion-b03 verificada. La valoración del jugador sobre los controles queda pendiente. Siguiente tarea disponible B04, pausa en Clases y Habilidades y detalle opcional del daño.
+- 2026-12-20 · B04 en curso. Clases, Habilidades y Estadísticas se podrán consultar sin avanzar el reloj ni gastar. Se contrastarán la pausa manual y la automática, el cambio de panel, los totales por soldado y objetivo, ambos finales y la carga desde B03.
+- 2026-12-20 · [Primera revisión de B04](plan/historial.html#B04). Revisión f2f6a0c. Clases, Habilidades y Estadísticas conservan la pausa anterior y bloquean las compras. El resumen mantiene el detalle opcional por soldado y objetivo. Verificados ambos finales, la carga de B03, Windows y la recuperación desde restauracion-b04. El jugador indica que cuesta interpretar el daño y las eliminaciones. Se reabre B04 para aclarar el reparto y el último golpe.
+- 2026-12-20 · [B04 cerrada con la revisión B04.1](plan/historial.html#B04). Revisión 5cb7c19. Tras la observación del jugador, el panel distingue los puntos de vida quitados de las eliminaciones y explica el último golpe con un caminante de la propia ronda. Comprobados el reparto 9 + 2, el filtro del líder, la doble carga, la limpieza al repetir y la recuperación desde restauracion-b04-1. Siguiente tarea disponible B05, fijar el patrón visual de campaña.
+- 2026-12-20 · B05 en curso. Adaptar el movimiento articulado al combate de El Pinar. Revisar fuego, caídas, acceso, sellado, cámara y sonido en plano general y con zoom. Comprobar la simulación y el ejecutable de Windows.
+- 2026-12-20 · [B05 cerrada](plan/historial.html#B05). Revisión 5a78f37. El jugador aprueba el movimiento de los combatientes, los disparos y las caídas como referencia de campaña. Probar horda abre el segundo 47 sin guardar. Z alterna los dos planos. Verificados los dos finales, el sonido, el acceso y el cierre del aserradero, el ejecutable y el ZIP de Windows, y la recuperación desde restauracion-b05. Siguiente tarea disponible B06, jugar El Pinar desde cero.
+- 2026-12-20 · B06 en curso. Abrir la portada con una partida aislada y recoger la primera decisión sin adelantar la estrategia. Reproducir ambos finales, salir y abrir de nuevo el ejecutable, contrastar tiempos, compras y saldos y estimar el trabajo artístico con sus límites.
+- 2026-12-20 · B06 reabierta. El jugador pide decisiones de gasto, habilidades por campeón, una horda más numerosa y progreso entre intentos. Revisar la primera zona y probar reintento, persistencia y premios sin duplicación antes de cerrar.
+- 2026-12-20 · [B06 en revisión](plan/historial.html#B06). El jugador valora la dificultad y el árbol del Voluntario en B06.1. En B06.2 elige las mejoras de la base tras la batalla. Verificados ambos finales, la recarga, el ahorro de Veteranía y la recuperación de la revisión 633364d. Queda valorar la orientación del árbol permanente.
+- 2026-12-20 · B06.3 en curso. Partir del Voluntario central, abrir tres ramas con bifurcaciones, mostrar los atributos y alcanzar un aspecto definitivo con varias combinaciones. Comprobar la vista previa, el frente, la recarga y el reinicio.
+- 2026-12-20 · [B06.3 en revisión](plan/historial.html#B06). Revisión 8a026e3. Tres bifurcaciones, nueve habilidades, consulta de atributos y aspecto Centinela tras cuatro elecciones. El ensayo no guarda. Comprobados el vídeo, el ZIP, dos recargas y la recuperación desde restauracion-b06-3. En 24 recorridos simulados hubo 16 victorias. Revisar la supervivencia de las rutas que abren con Chaleco y Placas.
+- 2026-12-20 · B06.4 en curso. Cada habilidad del Voluntario añade equipo visible al personaje. Verificar los cambios en el árbol, en combate, al continuar y al reiniciar. Conservar los atributos y reglas de B06.3.
+- 2026-12-20 · [B06.4 en revisión](plan/historial.html#B06). Revisión 395abf7. Nueve habilidades con equipo visible, comparación en Habilidades y tres recorridos de seis etapas en Ver equipo. Comprobados victoria, derrota, recarga, reinicio, ZIP de Windows y recuperación desde restauracion-b06-4. Esperando la valoración visual del jugador. Tras cerrar B06, el siguiente paso es C01, descubrir y reclutar a la Exploradora.
+- 2026-12-20 · B06 reabierta. Al jugador le gusta la evolución visible del Voluntario. La progresión por cuatro compras es demasiado superficial para la primera versión. Probar experiencia, reparto de puntos, rutas y efectos en el frente, sin perder el equipo acumulado.
+- 2026-12-20 · [B06.5.1 en revisión](plan/historial.html#B06). Revisión d9ac692. Seis subidas de dos puntos, 24 nodos y Centinela tras dos maestrías. En 96 recorridos simulados la hora de reclutar al segundo Voluntario cambió las victorias de 24/24 a 4/24 al prescindir de él. Corregida la devolución de Punta de acero. Comprobados ambos desenlaces, la carga en dos procesos del ZIP de Windows y la recuperación desde restauracion-b06-5. El Pinar sirve como modelo de prueba. Falta validar la progresión con el jugador antes de extenderla. C01 permanece pendiente.
+- 2026-12-20 · Prueba visual B06.6 en curso. El jugador valora la mejora de los niveles y las rutas y pide comparar tres combatientes, sus variantes y las piezas de equipo. Revisar siluetas y legibilidad en El Pinar antes de sustituir arte. Las clases futuras siguen fuera de la campaña.
+- 2026-12-20 · [B06.6 · Dirección visual aprobada](plan/historial.html#B06). Revisión b484a72. El jugador ha aprobado el estilo del Voluntario, la Exploradora y el Brechador. Taller independiente con 18 variantes, 15 accesorios y 96 montajes transparentes. Probado a 1280 × 720 y 800 × 450. Respaldo restauracion-b06-6. Pendiente contrastar las poses en movimiento con los diseños aprobados. Se mantiene la revisión de B06 y el reclutamiento de campaña sin cambios.
+- 2026-12-20 · B06.7 en curso. Animar respiración, puntería, armas, recarga, daño, caída y evolución. Contrastar el frente, el guardado y los dos finales. Volver a la ruta de la 1.0 al cerrar la prueba.
+- 2026-12-20 · [B06 cerrada](plan/historial.html#B06). El jugador aprobó los tres soldados en movimiento y pidió pasar a C01. Verificados ambos finales y continuidad en dos procesos del ZIP. Revisión 4452ddd, punto restauracion-b06-7.
+- 2026-12-20 · C01 en curso. Primera liberación, méritos, componente y decisión de descubrir y reclutar a la Exploradora. Revisar doble clic, carga y acceso económico.
+- 2026-12-20 · [C01 en revisión](plan/historial.html#C01). Revisión 40b5325, punto restauracion-c01. Premio del líder de 18 monedas. La ruta comprobada deja 172 antes de comprar o 157 con una reparación. Verificados doble clic, permanencia del descubrimiento, reserva de la unidad, migración y doble carga. Pendiente la valoración del jugador. La siguiente tarea es C02.
+- 2026-12-20 · C01 cerrada tras la aprobación del jugador. [Pruebas](plan/historial.html#C01) y respaldo restauracion-c01.
+- 2026-12-20 · C02 en curso. Comparar en la misma oleada el daño a la barricada y la llegada de los corredores, con y sin Exploradora. Comprobar el margen con tres reparaciones antes de presentar la primera amenaza.
+- 2026-12-20 · [C02 en revisión](plan/historial.html#C02). Revisión 3ec40d0 y punto restauracion-c02. Corredores en Las Eras a los 21,6 s. Los dos Voluntarios resisten en 24 semillas. La Exploradora evita todos los golpes de corredor con prioridad. Con 127 monedas se alcanza el precio antes del segundo 14,3. Probados ZIP, descanso y retorno sin gastar ni generar premios. Pendiente la valoración visual del jugador. C03 integrará la región completa.
+- 2026-12-20 · C02 cerrada con el visto bueno del jugador. [Comparación](plan/historial.html#C02) y respaldo restauracion-c02.
+- 2026-12-20 · C03 en curso. Encadenar las tres zonas en campaña, conservar decisiones y probar la carga en cada defensa, el sellado tras sobrevivir y la llegada al descanso de la segunda región.
+- 2026-12-20 · [C03 en revisión](plan/c03.html). Revisión 441ee1d y restauracion-c03 comprobada. Las tres defensas enlazadas, el granero, la mina, los líderes y el descanso de Piedralba funcionan en el ZIP de Windows. Doble carga sin duplicar recompensas y derrota sin sellado.
+- 2026-12-20 · [C03 cerrada](plan/c03.html). El jugador entiende las tres fases del Leñador y el cierre. Quedan por equilibrar la economía y la dificultad. Siguiente tarea propuesta C04, derrota, conservación del progreso y recuperación ×12.

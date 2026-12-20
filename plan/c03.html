@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zona Cero · C03 · Aldeas</title>
+<style>
+@font-face{font-family:jersey;src:url(../juego/fuentes/jersey-10-400.ttf)}
+body{background:#0b141f;color:#f7f2e6;font:17px/1.55 'Segoe UI',sans-serif;max-width:980px;margin:32px auto 70px;padding:0 5%}
+h1,h2{font:clamp(42px,6vw,72px)/1 jersey;margin:20px 0}h2{font-size:38px;margin:32px 0 12px}
+a,kbd{color:#ffbf58}header,nav,section{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+small{color:#85dfcc}video,img{width:100%;display:block;aspect-ratio:16/9}
+code{color:#bce9fa;overflow-wrap:anywhere}nav{justify-content:flex-start;margin:22px 0}nav a{border:1px solid #536474;padding:10px 16px;text-decoration:none}
+nav a:first-child{background:#ffbf58;color:#101926;font-weight:bold}nav a:hover,nav a:focus-visible{outline:2px solid #fff3da}
+figure{margin:0;flex:1 1 320px}figcaption{padding:14px;background:#172738;color:#e3eadf}strong{color:#8ce4c1}
+button{font:600 15px 'Segoe UI',sans-serif;color:#dfe8ee;background:#182b3c;border:1px solid #536474;cursor:pointer;padding:9px 14px}button[aria-pressed=true]{color:#102132;background:#ffbf58;border-color:#ffbf58}button:hover,button:focus-visible{outline:2px solid #fff3da}
+[role=group]{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+summary{cursor:pointer;color:#ffbf58;padding:16px 0}details{margin-top:24px;border-top:1px solid #375167}li{margin:8px 0}figcaption{font-size:16px}footer{margin-top:40px;padding-top:18px;border-top:1px solid #375167}p{max-width:85ch}</style>
+
+<body>
+<header><a href="../Plan.html">← Plan de producción</a><small>20 DIC 2026　/　C03 CERRADA</small></header>
+<h1>La última defensa de Aldeas</h1>
+<p>El pelotón cruza El Pinar, Las Eras y Valle Verde. Elige cuándo incorporar a la Exploradora y conserva las habilidades de los supervivientes hasta el descanso de Piedralba.</p>
+<nav><a href="https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-c03/Zona-Cero-C03-Windows-x64.zip">Descargar para Windows x64</a><a href="https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-c03/C03.mp4">Descargar el duelo · 32 s</a><a href="../README.md">Cómo jugar</a></nav>
+<img alt="Hacha doble en Valle Verde" src="c03-Duelo22.png">
+<p>El Leñador empieza con <strong>Tala</strong>, golpea dos veces con <strong>Astillas</strong> y acelera en <strong>Furia</strong>. Las marcas de su barra indican el cambio de fase. Para asegurar la mina hay que derrotarlo y sobrevivir.</p>
+<section><figure><img src="c03-Granero.png" alt="La Exploradora apunta a un corredor entre la horda del granero"><figcaption><strong>Las Eras</strong> · 198 infectados, 54 corredores y El Gigante. La Exploradora prioriza a los corredores.</figcaption></figure>
+<figure><img src="c03-Mina.png" alt="Oleada mixta en la salida de la mina de Valle Verde"><figcaption><strong>Valle Verde</strong> · 416 infectados, 100 de ellos corredores. Cada grupo reúne 28 caminantes y 10 corredores tras la avanzadilla.</figcaption></figure></section>
+<h2>Dos formas de probarlo</h2>
+<p>Extrae el ZIP. <strong>Probar region.cmd</strong> abre el descanso de El Pinar con 172 monedas. Elige si quieres descubrir a la Exploradora y cuándo gastar 160 monedas en su rifle y su incorporación. <strong>Probar jefe.cmd</strong> abre Valle Verde en pausa en el segundo 56. Pulsa Continuar. Ambas pruebas se ejecutan sin sonido ni guardado.</p>
+<p>Para la campaña con guardado, abre <strong>Zona Cero.exe</strong>. Desde el resumen elige Ver refuerzos y después Defender. Al viajar se recuperan los supervivientes y los tramos. Repetir inicia otra expedición en El Pinar.</p>
+<figure><img src="c03-Descanso2.png" alt="Descanso de Piedralba con los tres accesos sellados y los recursos acumulados"><figcaption>El descanso de Piedralba cierra la prueba. El combate de la siguiente región aún está pendiente.</figcaption></figure>
+<details><summary>Comprobaciones y recuperación</summary><ul>
+<li>Visto bueno del jugador a la lectura de las tres fases y el cierre. La dificultad y la economía siguen en pruebas.</li>
+<li>Las seis pruebas de Windows pasaron. Campaña a 800 × 450 y 1280 × 720, con reanudación del ZIP en otro proceso, doble carga de ataques y una derrota forzada sin sellado.</li>
+<li>En la ruta con Botiquín, 38 PV, 662 monedas, dos componentes y seis méritos al llegar a Piedralba. En el vídeo se parte sin Botiquín y quedan 35 PV.</li>
+<li>Revisión <code>441ee1d</code>, punto <code>restauracion-c03</code> y <a href="https://github.com/pablomartiniagency-sys/ZonaCero/releases/tag/restauracion-c03">entrega privada en GitHub</a>.</li></ul></details>
+<footer><a href="../Plan.html">Volver al tablero</a>　·　C04 abordará la derrota y la recuperación ×12.</footer></body></html>
