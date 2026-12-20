@@ -289,7 +289,11 @@ El jugador dio el visto bueno a la comparación de C02. El ensayo permanece aisl
 
 ## Traslado entre equipos · 20 de diciembre de 2026
 
-El repositorio privado contiene el juego, el taller, las pruebas y el tablero vigente. Mantener una sola rama de trabajo y usar una etiqueta para cada entrega recuperable. La guía web es una referencia de diseño. Su código y los prototipos quedan aparte. Los ejecutables y el motor de Windows se descargan desde [la entrega de C03](https://github.com/pablomartiniagency-sys/ZonaCero/releases/tag/restauracion-c03). Las partidas se quedan en cada equipo.
+El repositorio contiene el juego, el taller, las pruebas y el tablero vigente. Mantener una sola rama de trabajo y usar una etiqueta para cada entrega recuperable. La guía web es una referencia de diseño. Su código y los prototipos quedan aparte. Los ejecutables y el motor de Windows se descargan desde [la entrega de C03](https://github.com/pablomartiniagency-sys/ZonaCero/releases/tag/restauracion-c03). Las partidas se quedan en cada equipo.
+
+## Visibilidad en GitHub · 20 de diciembre de 2026
+
+Por decisión del propietario, Zona Cero es público. El código, los recursos, el historial y las descargas de C03 están disponibles sin iniciar sesión. Los permisos de escritura se mantienen. El desarrollo continúa en C04.
 
 ## Siguiente trabajo
 

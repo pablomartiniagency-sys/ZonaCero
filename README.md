@@ -10,7 +10,7 @@ Defensa automática incremental y roguelite en **Godot 4.8 2D**. El pelotón apu
 
 ## Continuar en otro PC con Windows
 
-1. Inicia sesión en GitHub con acceso a este repositorio privado. Clona el repositorio en GitHub Desktop o usa Git.
+1. El repositorio es público. Puedes clonarlo sin iniciar sesión. Para subir cambios necesitarás una cuenta con permiso de escritura. Usa GitHub Desktop o ejecuta este comando con Git.
 
    ```powershell
    git clone https://github.com/pablomartiniagency-sys/ZonaCero.git
