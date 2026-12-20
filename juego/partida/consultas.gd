@@ -261,7 +261,12 @@ func _clases() -> void:
 	aliado.vida = _s.get("max_vida",aliado.vida)
 	_texto("Voluntario",186,274,76,PAPEL,TITULO)
 	_derecha("CLASE INICIAL    /    RONDA 01",1410,259,23,VERDE,MONO,560)
-	_retrato(188,310,346)
+	if _s.has("talentos"):
+		_placa(188,310,346,346)
+		for j in 3: draw_arc(Vector2(361,478),100+j*24,0,TAU,72,BORDE,1.)
+		draw_line(Vector2(233,635),Vector2(490,635),BORDE,2.)
+		arbol.actor.mostrar(self,Vector2(343,637),.59,_s.talentos,0.)
+	else: _retrato(188,310,346)
 	_placa(550,310,860,346)
 	_texto("Defensa de primera línea",582,372,51,PAPEL,TITULO)
 	_texto("Dispara automáticamente y mantiene su posición.",582,415,29,NUBE)

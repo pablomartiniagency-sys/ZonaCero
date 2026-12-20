@@ -11,7 +11,7 @@ func carpeta() -> String:
 func foto(nombre: String) -> void:
 	if not fotos: return
 	await RenderingServer.frame_post_draw
-	var ruta := "user://B063-%s-%d.png" % [nombre,get_window().size.x]
+	var ruta := "user://B064-%s-%d.png" % [nombre,get_window().size.x]
 	comprobar(get_viewport().get_texture().get_image().save_png(ruta) == OK, ruta)
 
 func avanzar(juego, paso: int) -> void:
@@ -114,6 +114,23 @@ func probar(menu) -> void:
 	comprobar((menu.carga.is_empty()==("--segunda" not in args)) and AudioServer.is_bus_mute(0),"Perfil aislado y silencioso")
 	await foto("Portada")
 	var copia: Dictionary = menu.carga.duplicate()
+	pulsar(menu,"Ensayo")
+	var probador=menu.get_node("Equipo")
+	pulsar(probador,"Pausa")
+	probador.t=1.5
+	for ruta in 3:
+		pulsar(probador,"Ruta"+str(ruta))
+		for etapa in 6:
+			pulsar(probador,"Paso"+str(etapa))
+			comprobar(probador.piezas==probador.RUTAS[ruta].slice(0,etapa),"Etapas del probador")
+			if fotos: await foto("Equipo%d%d" % [ruta,etapa])
+		pulsar(probador,"Anterior")
+		comprobar("centinela" not in probador.piezas,"Retroceder")
+		pulsar(probador,"Siguiente")
+		comprobar("centinela" in probador.piezas,"Avanzar")
+	pulsar(probador,"Cerrar")
+	await get_tree().process_frame
+	comprobar(menu.carga==copia and not menu.ensayo and not menu.probador,"El probador conserva la partida")
 	pulsar(menu,"Horda")
 	var demo = menu.ensayo
 	comprobar(demo._consultando() and not demo._archivo and demo._consultas.arbol.elegido=="centinela","Ensayo independiente")
@@ -152,6 +169,7 @@ func probar(menu) -> void:
 		for id in ["ritmo","blindaje","bastion","placas","punta","letal","tungsteno"]:
 			pulsar(prueba,"Consultas/Arbol/"+id)
 			await foto(id.capitalize())
+			comprobar(id in prueba._consultas.arbol.vista and sim.instantanea().talentos.is_empty(),"Inspeccionar sin gastar")
 		pulsar(prueba,"Consultas/Arbol/fusil")
 		comprobar(prueba._consultas.arbol.aceptar.disabled,"Requisito de Carabina")
 		await foto("Bloqueo")
@@ -161,7 +179,7 @@ func probar(menu) -> void:
 		pulsar(prueba,"Consultas/Cerrar")
 		avanzar(prueba,2600)
 		comprobar(sim.terminada() and sim.instantanea().parte.premio==1,"Premio de derrota")
-		print("B06.3 derrota ",JSON.stringify(sim.instantanea().parte))
+		print("B06.4 derrota ",JSON.stringify(sim.instantanea().parte))
 		prueba.set_process(true)
 		await _resumen(prueba)
 		await foto("Derrota")
@@ -189,15 +207,19 @@ func probar(menu) -> void:
 		pulsar(prueba,"Carta")
 		avanzar(prueba,550)
 		elegir(prueba,"pulso")
+		comprobar(prueba._vista._estado.talentos==["pulso"],"Actualizar cuerpo en el frente")
+		await foto("Muneca")
 		comprobar(not sim.invertir("pulso") and not sim.invertir("fusil"),"Sin puntos")
 		avanzar(prueba,1360)
 		elegir(prueba,"fusil")
+		avanzar(prueba,1430)
+		await foto("Mira")
 		avanzar(prueba,1680)
 		pulsar(prueba,"Refuerzo")
 		avanzar(prueba,2880)
 		pulsar(prueba,"Pausa")
 		await foto("Salida")
-		print("B06.3 salida ",JSON.stringify(sim.instantanea()).sha256_text()," ",sim.resumen())
+		print("B06.4 salida ",JSON.stringify(sim.instantanea()).sha256_text()," ",sim.resumen())
 		await _salir(prueba)
 		if "--salida" in args:
 			_terminar()
@@ -206,7 +228,7 @@ func probar(menu) -> void:
 	var juego = menu.ensayo
 	var partida = juego.reloj.partida
 	var estado: Dictionary = partida.instantanea()
-	print("B06.3 recarga ",JSON.stringify(estado).sha256_text()," ",partida.resumen())
+	print("B06.4 recarga ",JSON.stringify(estado).sha256_text()," ",partida.resumen())
 	comprobar(juego.reloj.pausado and estado.paso==2880 and estado.veterania==1 and estado.mejorada and estado.talentos==["pulso","fusil"] and estado.defensores.size()==2,"Reapertura")
 	await foto("Continuar")
 	pulsar(juego,"Pausa")
@@ -245,7 +267,7 @@ func probar(menu) -> void:
 	juego.set_process(true)
 	await _resumen(juego)
 	var parte: Dictionary = partida.instantanea().parte
-	print("B06.3 victoria ",JSON.stringify(parte)," ",partida.compras())
+	print("B06.4 victoria ",JSON.stringify(parte)," ",partida.compras())
 	comprobar(parte.sellado and parte.bajas==180 and parte.premio==2 and parte.vivos>0,"Victoria sobre 180 y líder")
 	await foto("Victoria")
 	if parte.sellado:
@@ -275,5 +297,5 @@ func probar(menu) -> void:
 	_terminar()
 
 func _terminar() -> void:
-	print("Prueba B06.3 · ",errores," fallos · ",get_window().size)
+	print("Prueba B06.4 · ",errores," fallos · ",get_window().size)
 	get_tree().quit(0 if errores==0 else 1)

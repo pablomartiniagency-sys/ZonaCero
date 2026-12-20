@@ -191,6 +191,26 @@ El jugador probó Pulso firme y un segundo Voluntario. Perdió ante un caminante
 
 **Guardado.** Al iniciar por primera vez, expedicion-arbol y prueba-expedicion-arbol recuperan el perfil equivalente de B06.2 o, si no existe, el de B06.1. Solo se aceptan partidas que reproduzcan el estado original. El perfil anterior se conserva. Los demás campeones y el equilibrio de las combinaciones avanzadas a lo largo de toda la campaña quedan pendientes.
 
+## B06.4 · Equipo progresivo del Voluntario · 20 de diciembre de 2026
+
+**Decisión.** Cada habilidad se refleja al aprenderla en la ropa o en el arma de todos los Voluntarios. Las piezas se calculan a partir de las habilidades del intento. Se mantienen los requisitos, estadísticas, economía, tiempos y archivos de partida de B06.3. Al reintentar se vuelve al aspecto inicial. El árbol permanente de la base conserva su función.
+
+| Habilidad | Pieza visible |
+| --- | --- |
+| Pulso firme | Muñequera de tiro |
+| Carabina | Fusil con mira |
+| Ritmo de fuego | Brazal de cadencia |
+| Chaleco | Chaleco y cinturón |
+| Bastión | Mochila blindada con antena |
+| Placas | Hombrera y rodilleras |
+| Punta de acero | Cartuchera de muslo |
+| Alto calibre | Caja de munición |
+| Tungsteno | Cañón reforzado adaptado a la pistola o a la Carabina |
+
+**Centinela.** Tras cuatro habilidades se puede completar la armadura con casco, visor, capa y grebas. Las piezas siguen las articulaciones y el arma elegida, incluso durante la recarga y la caída. Una apariencia completa no concede ventajas de habilidades que no se hayan aprendido. La vista previa se dibuja sobre una copia de la lista de habilidades y no gasta puntos. Clases muestra el equipo real de cuerpo entero.
+
+**Comprobaciones.** El [probador](juego/inicio/probador.gd) muestra tres combinaciones de ejemplo con seis etapas cada una. Usa el dibujo del frente con una animación de exhibición y no está vinculado a la partida. Se verificaron los pasos adelante y atrás, el regreso a la portada y las nueve previsualizaciones. La prueba de Windows conserva las habilidades al cargar en el paso 2880, restaura Centinela y termina en victoria en el paso 5085 con 64 PV. Sin compras tras el reclutamiento se pierde en el paso 2234. Se comprobaron las resoluciones 1280 × 720 y 800 × 450. [Vídeo y capturas](../ZonaCero-Godot2D/plan/b064.html). El equipo de otras clases queda pendiente.
+
 ## Siguiente trabajo
 
 Queda contrastar en más partidas el saldo sobrante tras cubrir el segundo puesto y el beneficio de las primeras obras. C01 introducirá los componentes y méritos por primera liberación y la Exploradora. D02 y D03 deberán integrar los árboles con las especializaciones y la Veteranía de campaña sin duplicar beneficios. Repetir las pruebas de doble carga en cada cambio.

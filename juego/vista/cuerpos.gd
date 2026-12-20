@@ -34,7 +34,15 @@ func limb(id:String,r:float,cloth:Color,skin:Color):
 	patch(j[0],j[1],r-3,cloth)
 	patch(j[1],j[2],r*.7-3,skin)
 
-func soldier(rifle: bool, final := false):
+func mostrar(lienzo: CanvasItem, pie: Vector2, escala: float, talentos: Array, t: float, tiro := 3., recarga := false) -> void:
+	colocar(lienzo,pie,escala,Color.WHITE)
+	var rifle := "fusil" in talentos
+	p.soldado(t,tiro,0.,-1.,rifle,recarga,0.)
+	soldier(rifle,talentos)
+	lienzo.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func soldier(rifle: bool, talentos: Array = []):
+	var final := "centinela" in talentos
 	if final:
 		capa.draw_set_transform_matrix(base*p.bones.bufanda)
 		equipo.capa(capa,color)
@@ -44,14 +52,29 @@ func soldier(rifle: bool, final := false):
 		part("bota"+id)
 		part("muslo"+id)
 		part("espinilla"+id)
-		if final and id=="":
+		if final: equipo.pintar(capa,"greba"+id,color)
+		if id=="2" and "placas" in talentos:
+			capa.draw_set_transform_matrix(base*p.bones.muslo2)
+			equipo.pintar(capa,"rodilla",color)
+		if (final or "placas" in talentos) and id=="":
 			capa.draw_set_transform_matrix(base*p.bones.muslo)
 			equipo.pintar(capa,"muslo",color)
+		if id=="" and "punta" in talentos:
+			capa.draw_set_transform_matrix(base*p.bones.muslo)
+			equipo.pintar(capa,"punta",color)
 	part("cadera")
 	part("bolsa")
 	if not final: part("bufanda")
+	if "bastion" in talentos or "letal" in talentos:
+		capa.draw_set_transform_matrix(base*p.bones.bolsa)
+	if "bastion" in talentos: equipo.pintar(capa,"bastion",color)
+	if "letal" in talentos: equipo.pintar(capa,"letal",color)
 	part("cuerpo")
-	if final: equipo.pintar(capa,"cuerpo",color)
+	if final or "blindaje" in talentos:
+		equipo.pintar(capa,"cuerpo",color)
+	if "blindaje" in talentos:
+		capa.draw_set_transform_matrix(base*p.bones.cadera)
+		equipo.pintar(capa,"cinturon",color)
 	limb("sfar",16,Color("332814"),Color("391e15"))
 	part("lejos","brazo",false,DARK)
 	part("radio_s","antebrazo",false,DARK)
@@ -61,13 +84,17 @@ func soldier(rifle: bool, final := false):
 		capa.draw_set_transform_matrix(base*p.bones.pelo)
 		equipo.pintar(capa,"pelo",color)
 	part("arma","arma" if rifle else "pistola")
+	if rifle and "fusil" in talentos: equipo.pintar(capa,"mira",color)
+	if "tungsteno" in talentos: equipo.pintar(capa,"canal" if rifle else "tungsteno",color)
 	if rifle: part("cargador")
 	part("dedos","guante",false,DARK)
 	limb("sarm",19,Color("3e371a"),Color("783e23"))
 	part("brazo")
-	if final: equipo.pintar(capa,"brazo",color)
+	if final or "placas" in talentos: equipo.pintar(capa,"brazo",color)
+	if "ritmo" in talentos: equipo.pintar(capa,"ritmo",color)
 	part("antebrazo")
-	if final: equipo.pintar(capa,"antebrazo",color)
+	if "pulso" in talentos: equipo.pintar(capa,"pulso",color)
+	elif final: equipo.pintar(capa,"antebrazo",color)
 	part("guante")
 func zombie():
 	var dark=Color("292532")

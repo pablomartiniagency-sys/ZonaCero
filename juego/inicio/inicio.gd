@@ -19,6 +19,7 @@ var volumen := preload("res://inicio/volumen.gd").new()
 var archivo: Guardado
 var carga := {}
 var ensayo: Node2D
+var probador: Control
 var explorando := false
 var transicion := 0.0
 var tiempo := 0.0
@@ -59,7 +60,7 @@ func _ready() -> void:
 	elif persistir and "--prueba-minuto" not in argumentos:
 		expedicion = true
 		var aislada := "--pinar-aislado" in argumentos
-		if aislada: get_window().title = "Zona Cero · B06.3 · Prueba independiente"
+		if aislada: get_window().title = "Zona Cero · B06.4 · Prueba independiente"
 		var previa := "user://prueba-expedicion" if aislada else "user://expedicion"
 		var carpeta := previa+"-arbol"
 		DirAccess.make_dir_recursive_absolute(carpeta)
@@ -78,7 +79,7 @@ func _ready() -> void:
 	_preparar_boton($Horda)
 	$Horda.pressed.connect(probar_centinela if expedicion else probar_horda)
 	_preparar_boton($Ensayo)
-	$Ensayo.pressed.connect(abrir_asedio)
+	$Ensayo.pressed.connect(probar_equipo if expedicion else abrir_asedio)
 	_preparar_boton(pantalla)
 	_preparar_boton($Salir)
 	visita.pressed.connect(alternar_visita)
@@ -87,7 +88,8 @@ func _ready() -> void:
 	$Jugar.grab_focus()
 	_portada()
 	if "--prueba-expedicion" in argumentos or "--prueba-pinar" in argumentos or "--prueba-arte" in argumentos or "--prueba-guardado" in argumentos or "--prueba-paneles" in argumentos: return
-	if "--centinela" in argumentos: probar_centinela.call_deferred()
+	if "--equipo" in argumentos: probar_equipo.call_deferred()
+	elif "--centinela" in argumentos: probar_centinela.call_deferred()
 	elif "--duelo" in OS.get_cmdline_user_args(): probar_duelo.call_deferred()
 	elif "--prueba-minuto" in OS.get_cmdline_user_args():
 		var prueba := preload("res://pruebas/minuto.gd").new()
@@ -124,12 +126,17 @@ func _leer_partida() -> void:
 
 func _portada() -> void:
 	if not expedicion: return
-	for b in [$Ensayo,$Duelo]: b.hide()
+	$Duelo.hide()
+	$Ensayo.visible=not explorando
+	$Ensayo.text="Ver equipo"
+	$Ensayo.tooltip_text="Compara las mejoras sin gastar puntos."
+	$Ensayo.position=Vector2(943,756)
+	$Ensayo.size=Vector2(192,74)
 	$Horda.visible = not explorando
 	$Horda.text = "Probar Centinela"
 	$Horda.tooltip_text = "Ensayo sin guardado. R repite la evolución del Voluntario."
 	$Jugar.position.x = 556
-	$Jugar.size.x = 569
+	$Jugar.size.x = 372
 	$Jugar.text = "Continuar expedición" if not carga.is_empty() else "Jugar"
 
 func jugar() -> void:
@@ -143,6 +150,21 @@ func probar_duelo() -> void:
 	if ensayo or explorando: return
 	_abrir(preload("res://partida/defensa.tscn"), "Carta", $Duelo, "duelo_pinar")
 	ensayo.ensayo_duelo()
+
+func probar_equipo() -> void:
+	if not expedicion or ensayo or explorando or probador: return
+	probador=preload("res://inicio/probador.gd").new()
+	for b in [$Jugar,$Ensayo,$Horda,$Salir,pantalla,visita,volumen]: b.hide()
+	probador.cerrar.connect(_cerrar_equipo)
+	add_child(probador)
+
+func _cerrar_equipo() -> void:
+	probador.hide()
+	probador.queue_free()
+	probador=null
+	for b in [$Jugar,$Salir,pantalla,visita,volumen]: b.show()
+	_portada()
+	$Ensayo.grab_focus()
 
 func probar_centinela() -> void:
 	if ensayo or explorando: return
@@ -206,6 +228,7 @@ func _pantalla_completa() -> void:
 	pantalla.text = "Pantalla completa" if completa else "Volver a ventana"
 
 func _input(evento: InputEvent) -> void:
+	if probador: return
 	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode==KEY_F10:
 		volumen.alternar()
 		get_viewport().set_input_as_handled()

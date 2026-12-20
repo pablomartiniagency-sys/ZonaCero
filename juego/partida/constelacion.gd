@@ -11,6 +11,7 @@ var tiempo := 0.
 var raiz := Button.new()
 var reducido := false
 var _previa := false
+var vista := []
 
 func _ready() -> void:
 	super()
@@ -23,14 +24,13 @@ func _ready() -> void:
 	for sig in [raiz.mouse_entered,raiz.mouse_exited,raiz.focus_entered,raiz.focus_exited]: sig.connect(queue_redraw)
 	raiz.pressed.connect(_ver_atributos)
 	add_child(raiz)
-	descripcion.position = Vector2(1060,322)
-	descripcion.add_theme_font_size_override("font_size",24)
-	descripcion.size = Vector2(333,125)
+	for b in nodos: b.tooltip_text = Voluntario.NODOS[b.name][2]
 	aceptar.position = Vector2(1060,645)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 func _ver_atributos() -> void:
 	elegido="voluntario"
+	aceptar.tooltip_text=""
 	_previa=false
 	descripcion.hide()
 	aceptar.disabled=true
@@ -47,7 +47,7 @@ func _colocar(b: Button, i: int) -> void:
 	b.size = Vector2(170,108)
 
 func _process(delta: float) -> void:
-	if visible and _previa and not reducido:
+	if visible and elegido!="voluntario" and not reducido:
 		tiempo += delta
 		queue_redraw()
 
@@ -56,12 +56,14 @@ func actualizar(estado: Dictionary) -> void:
 	if cambio: elegido=Voluntario.recomendar(estado.talentos)
 	if elegido.is_empty(): elegido="centinela"
 	s=estado
+	vista=s.talentos.duplicate()
+	if elegido!="voluntario" and elegido not in vista: vista.append(elegido)
 	if elegido=="voluntario":
 		_ver_atributos()
 		return
 	_previa = elegido=="centinela"
-	descripcion.visible = not _previa
-	descripcion.text = Voluntario.NODOS[elegido][2]
+	descripcion.hide()
+	aceptar.tooltip_text = Voluntario.NODOS[elegido][2]
 	aceptar.disabled=true
 	if elegido in s.talentos: aceptar.text="Aspecto equipado" if _previa else "Aprendida"
 	elif s.estado!="en_curso": aceptar.text="Recluta para empezar"
@@ -166,31 +168,40 @@ func _ficha() -> void:
 		draw_line(Vector2(1100,527),Vector2(1354,527),Color("51677c"),2)
 		actor.colocar(self,Vector2(1213,529),.393,Color.WHITE)
 		actor.p.soldado(tiempo,3.,0.,-1.,s.mejorada,false,0.)
-		actor.soldier(s.mejorada,true)
+		actor.soldier(s.mejorada,vista)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		_texto("Equipo de este intento" if activo else "Vista previa",Vector2(1060,569),25,LUZ,333,Carta.TEXTO,true)
 		_texto("Aprende 4 habilidades · %d/4" % Voluntario.gastados(s.talentos) if bloqueado else "Para todo el pelotón · Sin coste",Vector2(1059,610),22,NUBE,335,Carta.TEXTO,true)
 		return
+	draw_rect(Rect2(1056,316,342,153),SOMBRA)
+	var nombre: String = actor.equipo.NOMBRES[elegido]
+	if not activo:
+		actor.mostrar(self,Vector2(1126,460),.272,s.talentos,tiempo)
+		_texto("→",Vector2(1207,399),33,ORO,40,Carta.TEXTO,true)
+		actor.mostrar(self,Vector2(1309,460),.272,vista,tiempo)
+	else:
+		actor.mostrar(self,Vector2(1212,460),.272,vista,tiempo)
+	_texto(nombre,Vector2(1060,493),23,LUZ,333,Carta.TEXTO,true)
 	var arma: Dictionary = s.arma
 	var delta: Array = Voluntario.EFECTOS.get(elegido,[3,0,1,0,0])
 	if activo: delta=[0,0,0,0,0]
-	var y := 484
+	var y := 524
 	if delta[0] or not delta[3] and not delta[4] and not delta[2]:
 		_atributo(y,"Daño por bala",_cambio(arma.dano,delta[0]))
-		y+=35
+		y+=30
 	if delta[1]:
 		_atributo(y,"Entre disparos",("%.2f → %.2f s" % [arma.intervalo/60.,(arma.intervalo-delta[1])/60.]).replace(".",","))
 	elif delta[2]:
 		_atributo(y,"Objetivos / bala",_cambio(1+arma.get("perforacion",0),delta[2]))
 	elif delta[3]: _atributo(y,"PV por soldado",_cambio(s.max_vida,delta[3]))
 	elif activo: _atributo(y,"PV por soldado",str(s.max_vida))
-	if delta[4]: _atributo(519,"PV por tramo",_cambio(s.resistencia,delta[4]))
+	if delta[4]: _atributo(554,"PV por tramo",_cambio(s.resistencia,delta[4]))
 	var pista := "Disponible" if s.puntos else "Sin puntos"
 	if activo: pista="Activa en este intento"
 	elif bloqueado: pista="Requiere "+Voluntario.NODOS[previo][0]
 	elif Voluntario.recomendar(s.talentos)==elegido: pista="Ruta recomendada"
-	_texto(pista,Vector2(1060,563),25,ORO,330)
-	_texto("Selecciona Centinela arriba" if Voluntario.disponible("centinela",s.talentos) else "Siguiente punto a las %d bajas" % s.proxima if s.proxima else "Todos los puntos obtenidos",Vector2(1060,605),22,NUBE,335)
+	_texto(pista,Vector2(1060,591),25,ORO,330)
+	_texto("Selecciona Centinela arriba" if Voluntario.disponible("centinela",s.talentos) else "Siguiente punto a las %d bajas" % s.proxima if s.proxima else "Todos los puntos obtenidos",Vector2(1060,622),22,NUBE,335)
 
 func _draw() -> void:
 	if s.is_empty(): return
