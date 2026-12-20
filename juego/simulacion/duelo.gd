@@ -40,7 +40,16 @@ func preparar(paso: int, destino: int) -> bool:
 	golpe = paso+proximo.aviso
 	return true
 
+# La siguiente carga no puede saltarse por un exceso de daño en una salva.
+func minimo() -> int:
+	if _ultimo: return 0
+	var proximo := ataques[mini(indice+1,ataques.size()-1)] as Dictionary
+	var umbral := int(proximo.umbral) if indice>=0 and indice+1<ataques.size() else 1
+	if indice<0: umbral=ataques[1].umbral
+	return maxi(1,floori(jefe.vida_max*umbral/100.))
+
 func impacta(paso: int) -> bool:
+	if indice>=0 and ataques[indice].get("doble",false) and paso==golpe+16: return true
 	if paso != golpe: return false
 	_ultimo = indice == ataques.size()-1
 	return true

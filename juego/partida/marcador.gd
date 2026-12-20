@@ -12,6 +12,9 @@ var _maximo := 0
 var _ultimo := -1
 var _modo := ""
 var _duelo := {}
+const Region=preload("res://datos/region.gd")
+var _zona:=0
+var _ofrece_rifle:=false
 var _aserradero := false
 var _expedicion := false
 var _evolucion := false
@@ -59,6 +62,8 @@ func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, rep
 		_puntos = estado.puntos
 		_proxima = estado.proxima
 		_rango = estado.veterania
+	_zona=estado.get("zona",0)
+	_ofrece_rifle=_zona>0 and estado.campana.descubierta and estado.campana.reserva.is_empty()
 	_aserradero = estado.get("aserradero",false)
 	_duelo = estado.get("duelo",{})
 	if not cambio and _duelo.is_empty() and _ofrece_arma == arma and _ofrece_refuerzo == refuerzo and _segundos == segundos and modo == _modo and _espera == espera and _repeticion == repeticion and _situacion == situacion and fase == _fase and estado.monedas == _monedas and estado.bajas == _bajas and _total == total and _tramos == estado.tramos and _ultimo == estado.ultimo_golpe and contactos == _contactos: return
@@ -95,10 +100,10 @@ func _draw() -> void:
 	for i in 48:
 		draw_rect(Rect2(0,i*4,1600,4),Color(.018,.04,.07,.98*pow(1.-i/48.,1.22)))
 	draw_rect(Rect2(48,31,5,64),ORO)
-	draw_string(MONO,Vector2(70,46),"01  /  ALDEAS",HORIZONTAL_ALIGNMENT_LEFT,-1,20,ORO)
-	draw_string(TITULO,Vector2(67,96),"El Pinar",HORIZONTAL_ALIGNMENT_LEFT,-1,60,MARFIL)
+	draw_string(MONO,Vector2(70,46),"0%d  /  ALDEAS"%(_zona+1),HORIZONTAL_ALIGNMENT_LEFT,-1,20,ORO)
+	draw_string(TITULO,Vector2(67,96),Region.NOMBRES[_zona],HORIZONTAL_ALIGNMENT_LEFT,-1,51 if _zona==2 else 60,MARFIL)
 	if _duracion:
-		draw_string(MONO,Vector2(312,46),"TIEMPO" if not _duelo.is_empty() else "TIEMPO  /  %d s" % _duracion,HORIZONTAL_ALIGNMENT_LEFT,-1,19,ORO)
+		draw_string(MONO,Vector2(312,46),"TIEMPO" if not _duelo.is_empty() else "OLEADA  /  %d s" % _duracion,HORIZONTAL_ALIGNMENT_LEFT,-1,19,ORO)
 		draw_string(TITULO,Vector2(310,96),"%02d:%02d" % [floori(_segundos/60.),_segundos%60],HORIZONTAL_ALIGNMENT_LEFT,-1,58,MARFIL)
 	if not _duelo.is_empty():
 		var jefe: Dictionary = _duelo.jefe
@@ -109,7 +114,11 @@ func _draw() -> void:
 		draw_rect(Rect2(510,71,453,20),Color("512433"))
 		draw_rect(Rect2(510,71,ancho,20),Color("e43930"))
 		draw_rect(Rect2(510,71,ancho,5),ROJO)
-		for i in range(1,10): draw_rect(Rect2(510+45.3*i,71,2,20),Color("1a0a1788"))
+		if _zona==2:
+			for umbral in [33,66]:
+				draw_rect(Rect2(508+4.53*umbral,66,5,30),MARFIL)
+		else:
+			for i in range(1,10): draw_rect(Rect2(510+45.3*i,71,2,20),Color("1a0a1788"))
 	else:
 		_oleada()
 	_saldo_y_cartas()
@@ -126,7 +135,7 @@ func _experiencia() -> void:
 
 func _oleada() -> void:
 	draw_string(MONO,Vector2(596,53),"BAJAS" if _duracion else "OLEADA  01",HORIZONTAL_ALIGNMENT_LEFT,-1,23,MARFIL)
-	draw_string(TITULO,Vector2(781,59),"%d / %d" % [_bajas,_total],HORIZONTAL_ALIGNMENT_RIGHT,118,39,MARFIL)
+	draw_string(TITULO,Vector2(712,59),"%d / %d" % [_bajas,_total],HORIZONTAL_ALIGNMENT_RIGHT,188,39,MARFIL)
 	draw_rect(Rect2(594,70,308,22),Color("0a1525"))
 	if _duracion:
 		draw_rect(Rect2(598,75,300,12),Color("506173"))
@@ -177,9 +186,9 @@ func _saldo_y_cartas() -> void:
 		if _ofrece_arma and (not _expedicion or not _puntos): _flecha(483,ORO)
 		if _ofrece_refuerzo and (not _expedicion or not _puntos): _flecha(1117,Color("89ceee"))
 	if not _duelo.is_empty():
-		if _fase == "despejado": texto = "EL VELOCISTA HA CAÍDO"
+		if _fase == "despejado": texto = _duelo.jefe.nombre.to_upper()+" HA CAÍDO"
 		if _fase == "en_curso" and (_duelo.jefe.vida == 0 or _tramos.has(0) or not (_ofrece_arma or _ofrece_refuerzo)):
-			texto = "DUELO  /  EL VELOCISTA" if not _tramos.has(0) else "BRECHA 02  /  PELOTÓN EXPUESTO"
+			texto = "DUELO  /  "+_duelo.jefe.nombre.to_upper() if not _tramos.has(0) else "BRECHA 02  /  PELOTÓN EXPUESTO"
 			tono = ORO
 			if _duelo.jefe.vida == 0:
 				texto = "¡CUIDADO CON EL ÚLTIMO GOLPE!"
@@ -223,6 +232,7 @@ func _proteccion() -> void:
 		draw_string(TITULO,Vector2(x,850),str(pv) if pv else "Brecha",HORIZONTAL_ALIGNMENT_CENTER,110,44 if pv else 33,tono)
 
 func _parte() -> void:
+	if _ofrece_rifle: return
 	if _duracion and _fase in ["preparacion","derrota","despejado"]:
 		var inicio := _fase == "preparacion"
 		var perdido := _fase == "derrota"
@@ -232,7 +242,7 @@ func _parte() -> void:
 		var consejo := "El pelotón dispara solo" if inicio else "Refuerza antes la línea" if perdido else _situacion
 		if _aserradero and inicio: detalle += " + minijefe"
 		if not _duelo.is_empty():
-			detalle = "El Velocista derrotado" if not perdido else _duelo.ataque
+			detalle = _duelo.jefe.nombre+" derrotado" if not perdido else _duelo.ataque
 			if perdido: consejo = "Refuerza antes del duelo"
 		draw_string(MONO,Vector2(1200,738),"OBJETIVO" if inicio else "RESULTADO",HORIZONTAL_ALIGNMENT_LEFT,-1,21,tono)
 		draw_string(TITULO,Vector2(1199,785),titulo,HORIZONTAL_ALIGNMENT_LEFT,-1,50,MARFIL)
@@ -248,6 +258,9 @@ func _parte() -> void:
 		draw_string(TEXTO,Vector2(1200,780),motivo,HORIZONTAL_ALIGNMENT_LEFT,360,26,ROJO if _fase == "derrota" else MENTA)
 		return
 	var texto := "%d en contacto" % _contactos if _contactos else "En pausa" if _fase == "pausa" else "En marcha"
-	if not _duelo.is_empty(): texto = "Ataque %d de 4" % (_duelo.indice+1) if _duelo.indice >= 0 else "Entrada del minijefe"
+	if not _duelo.is_empty(): texto = "Ataque %d de %d" % [_duelo.indice+1,[4,3,6][_zona]] if _duelo.indice >= 0 else "Entrada del líder"
+	if _zona==2 and not _duelo.is_empty() and _duelo.indice>=0:
+		var etapa:=floori(_duelo.indice/2.)
+		texto="Fase %d de 3   ·   "%(etapa+1)+Region.FASES[etapa]
 	draw_string(TEXTO,Vector2(1200,826),texto,HORIZONTAL_ALIGNMENT_LEFT,-1,28,ROJO if _contactos else MENTA)
 	draw_string(TEXTO,Vector2(1200,862),_situacion,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MARFIL)

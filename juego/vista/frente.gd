@@ -173,7 +173,11 @@ func _caminante(capa: Node2D, delante: bool, z: Dictionary, muerte: float) -> vo
 
 func _puesto(id: int) -> Vector2:
 	if _estado.get("eras",false):
-		return [Vector2(249,725),Vector2(94,669),Vector2(186,489)][id-1]
+		if _estado.defensores[id-1].has("exploradora"): return Vector2(186,489)
+		var previos:=0
+		for i in (id-1):
+			if not _estado.defensores[i].has("exploradora"): previos+=1
+		return Vector2(249,725) if previos==0 else Vector2(94,669)
 	return PIES if id == 1 else Vector2(102,656)
 
 func _tam(id: int) -> float:

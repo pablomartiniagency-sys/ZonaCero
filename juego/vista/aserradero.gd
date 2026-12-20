@@ -1,6 +1,9 @@
 extends Node2D
 ## La proyección de la escena deja fuera de la cámara los controles y el marcador.
 const ACCESOS := preload("res://arte/accesos.png")
+const GRANERO=preload("res://arte/aldeas.png")
+const TEJADO=[103,513,255,464,388,421,494,505,493,643,103,647]
+const ROCA=[7,947,53,816,124,778,179,677,270,656,435,645,650,586,846,532,976,569,1012,783,1008,957,829,963,526,947,135,963]
 const ORILLA := [8,212,130,114,293,76,351,85,516,19,705,72,845,82,1016,215,972,239,974,362,1017,469,870,473,740,464,262,464,30,473,44,297]
 const PUERTA := Vector2(1396,559)
 const Sello := preload("res://vista/sellado.gd")
@@ -129,6 +132,7 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 	frente.scale = scale
 	frente.position = position+Vector2(0,-76)*zoom
 	var fondo: ShaderMaterial = padre.get_node("Fondo").material
+	fondo.set_shader_parameter("zona",s.get("zona",0))
 	fondo.set_shader_parameter("amplitud",_presion)
 	fondo.set_shader_parameter("amenaza",_luz)
 	fondo.set_shader_parameter("regreso",paz)
@@ -156,6 +160,27 @@ func _process(delta: float) -> void:
 	if _estado.parte.sellado and not _reducido:
 		_sonido.secuencia(previo,_final)
 
+func _atalaya() -> void:
+	draw_set_transform(Vector2(0,-16))
+	# Puesto de tiro elevado detrás del primer parapeto.
+	for x in [108,249]:
+		draw_rect(Rect2(x,429,22,171),Color("1d1923"))
+		draw_rect(Rect2(x+4,433,13,158),Color("795036"))
+		draw_rect(Rect2(x+5,435,4,150),Color("c58546"))
+	for lado in [-1,1]:
+		var a:=Vector2(185+lado*72,563)
+		var b:=Vector2(185-lado*72,443)
+		draw_line(a,b,Color("221c25"),15.)
+		draw_line(a,b,Color("76523d"),9.)
+	draw_rect(Rect2(73,429,220,24),Color("1c1a26"))
+	for i in 2:
+		draw_rect(Rect2(76,432+i*9,214,7),Color("9b6039") if i==0 else Color("673922"))
+	draw_rect(Rect2(79,430,210,3),Color("ffba60"))
+	for i in 4:
+		draw_rect(Rect2(89+59*i,432,8,17),Color("3c3a44"))
+		draw_rect(Rect2(91+59*i,434,4,4),Color("ffc68b"))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
 func _draw() -> void:
 	if _estado.is_empty(): return
 	var t: float = (_estado.paso+_final)/60.
@@ -165,11 +190,31 @@ func _draw() -> void:
 	# La silueta excluye las otras fachadas y el margen del atlas.
 	var puntos := PackedVector2Array()
 	var uv := PackedVector2Array()
-	for i in range(0,ORILLA.size(),2):
-		var p := Vector2(ORILLA[i],ORILLA[i+1])
-		puntos.append(PUERTA+(p-Vector2(512,462))*.81)
-		uv.append(p/Vector2(ACCESOS.get_size()))
-	draw_polygon(puntos,PackedColorArray([Color("d8d0ce").lerp(Color("976569"),_luz)]),uv,ACCESOS)
+	var zona:int=_estado.get("zona",0)
+	if zona: _atalaya()
+	var borde:Array=[ORILLA,TEJADO,ROCA][zona]
+	var textura:=GRANERO if zona==1 else ACCESOS
+	var origen:Vector2=[Vector2(512,462),Vector2(320,642),Vector2(512,947)][zona]
+	var tam:Vector2=[Vector2(.81,.81),Vector2(2.15,1.6),Vector2(.81,.77)][zona]
+	for i in range(0,borde.size(),2):
+		var p := Vector2(borde[i],borde[i+1])
+		puntos.append(PUERTA+(p-origen)*tam)
+		uv.append(p/Vector2(textura.get_size()))
+	draw_polygon(puntos,PackedColorArray([Color("d8d0ce").lerp(Color("976569"),_luz)]),uv,textura)
+	if zona==1:
+		for i in 2:
+			var x:=1168+i*443
+			draw_rect(Rect2(x,359,25,204),Color("291b1c"))
+			draw_rect(Rect2(x+4,360,14,197),Color("80422b"))
+			draw_rect(Rect2(x+4,381,9,24),Color("ffbb57"))
+		draw_rect(Rect2(1150,360,503,34),Color("281819"))
+		draw_rect(Rect2(1157,364,489,10),Color("ab5f38"))
+		draw_rect(Rect2(1161,377,492,9),Color("6c3927"))
+		for i in 6: draw_rect(Rect2(1175+i*80,370,8,8),Color("151722"))
+	if zona==2:
+		for i in 2:
+			draw_line(Vector2(1343+i*111,552),Vector2(1146+i*259,653),Color("211d25"),13.)
+			draw_line(Vector2(1343+i*111,552),Vector2(1146+i*259,653),Color("958478"),4.)
 	for i in 2:
 		var sitio := PUERTA+Vector2(-239 if i==0 else 239,-126)
 		for j in 10: draw_circle(sitio,8+j*4,Color(1.,.4,.05,.058+.035*sin(t*4.)))

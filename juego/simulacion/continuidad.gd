@@ -1,5 +1,5 @@
 extends RefCounted
-## Formato 1 para el duelo y 3 para expediciones. Se reconstruye únicamente la ronda actual en un reloj aislado.
+## Formato 1 para el duelo y 4 para expediciones. Se reconstruyen las decisiones de la ruta en un reloj aislado.
 ## Ningún evento de esa reconstrucción llega a la economía, al audio o a la campaña.
 const Reloj := preload("res://simulacion/reloj.gd")
 const VERSION := 1
@@ -29,10 +29,12 @@ func registrar(reloj: Reloj, vista: Dictionary) -> Dictionary:
 		"estado":JSON.stringify(sim.instantanea()).sha256_text()
 	}
 	if expedicion:
-		datos.version = 3
+		datos.version = 4
+		datos.previas = sim.previas.duplicate(true)
+		datos.record = sim.record_inicial
 		datos.hito = sim.despliegue.inicial
 		datos.alistamiento = sim.despliegue.acciones.duplicate()
-		datos.veterania = sim.veterania
+		datos.veterania = sim.veterania_inicial
 		datos.base = sim.base
 		datos.obras = sim.obras
 		datos.anterior = sim.anterior
@@ -47,7 +49,7 @@ func _numero(n: Variant, maximo: int) -> bool:
 func recuperar(datos: Dictionary) -> Dictionary:
 	if not _entero(datos.get("version"), 100000): return {}
 	var antigua: bool = expedicion and datos.version==VERSION
-	var compatible: bool = int(datos.version) in [1,2,3] if expedicion else datos.version==VERSION
+	var compatible: bool = int(datos.version) in [1,2,3,4] if expedicion else datos.version==VERSION
 	if not compatible or datos.get("ronda") != config.id or datos.get("reglas") != reglas:
 		return {"incompatible":true}
 	if not _entero(datos.get("semilla"), 2147483647) or not _entero(datos.get("paso"), MAX_PASOS): return {}
@@ -70,26 +72,21 @@ func recuperar(datos: Dictionary) -> Dictionary:
 			if not datos.get("anterior") is bool or not sim.Base.validar(nivel,datos.get("base")): return {}
 			if datos.anterior and not datos.base.is_empty(): return {}
 			sim.preparar_veterania(nivel,datos.base,datos.anterior)
-		if datos.version==3:
+		if datos.version>=3:
 			if not _entero(datos.get("hito"),sim.Despliegue.Hito.EXPLORADORA): return {}
 			if not datos.get("alistamiento") is Array or datos.alistamiento.size()>2: return {}
 			sim.despliegue.iniciar(int(datos.hito))
 	if not sim.reclutar(): return {}
-	for compra in datos.compras:
-		if not compra is Array or compra.size() != 2 or not _entero(compra[0],int(datos.paso)): return {}
-		if compra[0] < sim.paso_actual() or not compra[1] is String: return {}
-		reloj.actualizar((compra[0]-sim.paso_actual())/60.)
-		if not sim.invertir(compra[1]): return {}
-	reloj.actualizar((datos.paso-sim.paso_actual())/60.)
-	if sim.paso_actual() != datos.paso or (datos.descanso and not sim.descansar()): return {}
+	if expedicion and datos.version==4:
+		if not _entero(datos.get("record"),3) or not datos.get("previas") is Array or datos.previas.size()>2: return {}
+		if datos.record>0 and not datos.hito: return {}
+		sim.record_inicial=int(datos.record)
+		for ronda in datos.previas:
+			if not ronda is Dictionary or not _ronda(reloj,ronda,4) or not sim.siguiente(): return {}
+			reloj.recuperar_fraccion(0.)
+			reloj.pausado=false
+	if not _ronda(reloj,datos,int(datos.version)): return {}
 	if sim.en_marcha() and (vista.final > 0 or vista.transicion > 0): return {}
-	if expedicion and not antigua:
-		if not datos.get("obras") is Array or datos.obras.size()>6 or datos.obras.slice(0,sim.base.size())!=sim.base: return {}
-		for id in datos.obras.slice(sim.base.size()):
-			if not id is String or not sim.construir(id): return {}
-		if datos.version==3:
-			for id in datos.alistamiento:
-				if not id is String or not sim.alistar(id): return {}
 	var estado := sim.instantanea()
 	var original := estado.duplicate(true)
 	# Comprobar la firma sobre el estado de la versión de origen antes de migrar.
@@ -106,3 +103,24 @@ func recuperar(datos: Dictionary) -> Dictionary:
 	# Solo se conservan los gestos recientes para dibujar el primer fotograma.
 	var gestos := sim.extraer_eventos().filter(func(e): return e.paso >= estado.paso - 120)
 	return {"reloj":reloj, "vista":vista, "gestos":gestos, "estado":estado}
+
+func _ronda(reloj: Reloj,datos: Dictionary,version: int) -> bool:
+	var sim:=reloj.partida
+	if not _entero(datos.get("paso"),MAX_PASOS) or not datos.get("descanso") is bool: return false
+	if not datos.get("compras") is Array or datos.compras.size()>32: return false
+	for compra in datos.compras:
+		if not compra is Array or compra.size() != 2 or not _entero(compra[0],int(datos.paso)): return false
+		if compra[0] < sim.paso_actual() or not compra[1] is String: return false
+		reloj.actualizar((compra[0]-sim.paso_actual())/60.)
+		if not sim.invertir(compra[1]): return false
+	reloj.actualizar((datos.paso-sim.paso_actual())/60.)
+	if sim.paso_actual() != datos.paso or (datos.descanso and not sim.descansar()): return false
+	if expedicion and version>=2:
+		if not datos.get("obras") is Array or datos.obras.size()>6 or datos.obras.slice(0,sim.obras.size())!=sim.obras: return false
+		for id in datos.obras.slice(sim.obras.size()):
+			if not id is String or not sim.construir(id): return false
+		if version>=3:
+			if not datos.get("alistamiento") is Array or datos.alistamiento.size()>2: return false
+			for id in datos.alistamiento:
+				if not id is String or not sim.alistar(id): return false
+	return true

@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $motor = if ($env:GODOT4) { $env:GODOT4 } else { Join-Path $PSScriptRoot 'motor/Godot_v4.8-stable_win64_console.exe' }
-$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-C02-Windows-x64'
+$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-C03-Windows-x64'
 $exe = Join-Path $salida 'Zona Cero.exe'
 if (Get-Process -Name 'Zona Cero' -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) {
     throw 'Cierra la copia de Zona Cero que vas a reemplazar.'
@@ -30,7 +30,7 @@ try {
         }
         $texto = Get-Content -Raw -LiteralPath $log
         Write-Output $texto
-        $codigo = @{minuto='B02'; guardado='B03'; paneles='B04'; arte='B05'; pinar='B06'; expedicion='C02'}[$modo]
+        $codigo = @{minuto='B02'; guardado='B03'; paneles='B04'; arte='B05'; pinar='B06'; expedicion='C03'}[$modo]
         $resultado = "Prueba $codigo .* 0 fallos"
         if ($proceso.ExitCode -ne 0 -or $texto -notmatch $resultado -or $texto -match 'ERROR:') {
             throw "Falló la prueba de $modo del ejecutable aislado"
@@ -54,5 +54,9 @@ $campana = Join-Path $salida 'Probar reclutamiento.cmd'
 Set-Content -LiteralPath $campana -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" --audio-driver Dummy -- --reclutas'
 $eras = Join-Path $salida 'Probar corredores.cmd'
 Set-Content -LiteralPath $eras -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" --audio-driver Dummy -- --corredores'
-Compress-Archive -LiteralPath $exe,$eras,$campana,$brigada,$lanzador,$aspecto,$equipo,$arbol,"$salida/licencias" -DestinationPath "$salida.zip" -Force
+$region = Join-Path $salida 'Probar region.cmd'
+Set-Content -LiteralPath $region -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" --audio-driver Dummy -- --region'
+$jefe = Join-Path $salida 'Probar jefe.cmd'
+Set-Content -LiteralPath $jefe -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" --audio-driver Dummy -- --region --lenador'
+Compress-Archive -LiteralPath $exe,$jefe,$region,$eras,$campana,$brigada,$lanzador,$aspecto,$equipo,$arbol,"$salida/licencias" -DestinationPath "$salida.zip" -Force
 Get-FileHash -LiteralPath $exe,"$salida.zip"

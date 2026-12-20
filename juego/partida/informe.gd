@@ -13,6 +13,8 @@ const NUBE := Color("bccddb")
 const TINTA := Color("0d1926")
 const FONDO := Color("172b3b")
 signal accion(opcion: String)
+const Region=preload("res://datos/region.gd")
+var zona:=0
 var parte := {}
 var tiempo := 0.
 var atajo := false
@@ -27,7 +29,7 @@ func _ready() -> void:
 	z_index = 6
 	size = Vector2(1600,900)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for nombre in ["Principal","Repetir","Inicio","Revivir","Otra","Resumen","Base","Descubrir","Reclutar","Corredores"]:
+	for nombre in ["Principal","Repetir","Inicio","Revivir","Otra","Resumen","Base","Descubrir","Reclutar","Corredores","Avanzar"]:
 		var b := Button.new()
 		b.name = nombre
 		b.hide()
@@ -36,7 +38,7 @@ func _ready() -> void:
 		b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		b.add_theme_font_override("font",TEXTO)
 		b.add_theme_font_size_override("font_size",27)
-		var destacado: bool = nombre in ["Principal","Resumen","Base","Descubrir","Reclutar"]
+		var destacado: bool = nombre in ["Principal","Resumen","Base","Descubrir","Reclutar","Avanzar"]
 		for k in ["normal","hover","focus","pressed"]:
 			var estilo := StyleBoxFlat.new()
 			estilo.bg_color = ORO if destacado else Color("192e40")
@@ -70,6 +72,7 @@ func reiniciar() -> void:
 func actualizar(datos: Dictionary, t: float, breve: bool, fijo: bool, reposo: bool) -> void:
 	if parte.is_empty():
 		parte = datos
+		zona=parte.get("zona",0)
 		_tono = VERDE if parte.sellado else ROJO
 		atajo = breve
 		show()
@@ -107,7 +110,7 @@ func _acciones() -> void:
 		$Resumen.grab_focus()
 		if not campana.is_empty(): _oferta()
 		return
-	_boton("Principal","Ver refuerzos" if parte.sellado and not campana.is_empty() else "Descansar" if parte.sellado else "Repetir derrota" if atajo else "Reintentar",62,774,245)
+	_boton("Principal","Ir a Piedralba" if parte.sellado and zona==2 else "Ver refuerzos" if parte.sellado and not campana.is_empty() else "Descansar" if parte.sellado else "Repetir derrota" if atajo else "Reintentar",62,774,245)
 	if parte.sellado: _boton("Repetir","R   Repetir",327,774,178)
 	_boton("Inicio","Esc   Salir" if muestra else "Esc   Inicio",525 if parte.sellado else 327,774,174)
 	if parte.sellado and not reducido:
@@ -140,7 +143,7 @@ func _draw() -> void:
 	_resultado()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if entrada > .9:
-		var rotulo := "ASERRADERO SELLADO" if parte.sellado else "ASERRADERO ABIERTO"
+		var rotulo: String = Region.CIERRES[zona].to_upper() if parte.sellado else Region.FOCOS[zona].to_upper()+(" ABIERTA" if zona==2 else " ABIERTO")
 		draw_rect(Rect2(939,626,441,61),Color("0c1926f5"))
 		draw_rect(Rect2(939,626,441,3),_tono)
 		_texto(rotulo,940,666,25,_tono,MONO,440,HORIZONTAL_ALIGNMENT_CENTER)
@@ -148,12 +151,12 @@ func _draw() -> void:
 func _cine() -> void:
 	draw_rect(Rect2(0,0,1600,85),Color("08131e"))
 	draw_rect(Rect2(0,734,1600,166),Color("08131e"))
-	_texto("01   /   EL PINAR",53,54,23,ORO,MONO)
+	_texto("0%d   /   %s"%[zona+1,Region.NOMBRES[zona].to_upper()],53,54,23,ORO,MONO)
 	_texto("ESPACIO   /   OMITIR",1150,54,21,NUBE,MONO,394,HORIZONTAL_ALIGNMENT_RIGHT)
 	if not parte.sellado:
 		_centro("El pelotón ha caído",829,68,ROJO,TITULO)
 		return
-	var textos := ["El Velocista ha caído","Bajando la persiana","Asegurando los cerrojos","Aserradero sellado"]
+	var textos := [Region.LIDERES[zona]+" ha caído","Bajando la persiana","Asegurando los cerrojos",Region.CIERRES[zona]]
 	var fase := 0 if tiempo < 78 else 1 if tiempo < Sello.CAIDA else 2 if tiempo < Sello.CIERRE else 3
 	_centro(textos[fase],812,61,VERDE if fase == 3 else PAPEL,TITULO)
 	for i in 3:
@@ -167,28 +170,28 @@ func _resultado() -> void:
 		draw_rect(Rect2(760+i*4,0,4,900),Color(.035,.07,.12,.58*(1.-i/30.)))
 	draw_rect(Rect2(0,0,9,900),_tono)
 	draw_rect(Rect2(62,48,38,5),_tono)
-	_texto("EL PINAR   /   RONDA 01",118,58,22,NUBE,MONO)
+	_texto("%s   /   RONDA 0%d"%[Region.NOMBRES[zona].to_upper(),zona+1],118,58,22,NUBE,MONO)
 	var segundos: int = floori(parte.paso/60.)
 	_texto("%02d:%02d" % [floori(segundos/60.),segundos%60],510,65,41,ORO,TITULO,189,HORIZONTAL_ALIGNMENT_RIGHT)
 	_texto("Victoria" if parte.sellado else "Derrota",57,160,119,_tono,TITULO)
 	var motivo := "El pelotón resistió el último golpe."
-	var detalle := "El Velocista cayó. El acceso está a salvo."
+	var detalle: String = Region.LIDERES[zona]+" cayó. El acceso está a salvo."
 	if not parte.sellado:
 		if parte.lider < 0:
 			motivo = "La horda cruzó la brecha %02d." % parte.tramo
-			detalle = "Quedaban %d caminantes para llegar al duelo." % (parte.total-parte.bajas)
+			detalle = "Quedaban %d infectados para llegar al duelo." % (parte.total-parte.bajas)
 		elif parte.lider == 0:
 			motivo = "El último zarpazo acabó con el pelotón." if parte.contraataque else "El pelotón cayó en el intercambio."
 			var falta := "Faltó 1 PV" if parte.faltaron == 1 else "Faltaron %d PV" % parte.faltaron
-			detalle = "El Velocista cayó. %s para sobrevivir." % falta
+			detalle = Region.LIDERES[zona]+" cayó. %s para sobrevivir." % falta
 		else:
-			motivo = "El Velocista remató al pelotón."
-			detalle = "%s  ·  Al minijefe le quedaban %d PV." % [parte.ataque,parte.lider]
+			motivo = Region.LIDERES[zona]+" remató al pelotón."
+			detalle = "%s  ·  Al líder le quedaban %d PV." % [parte.ataque,parte.lider]
 	_texto(motivo,62,216,34,PAPEL,TEXTO,637)
 	_texto(detalle,62,257,27,NUBE,TEXTO,637)
 	_texto("RESUMEN DE BATALLA",62,322,22,_tono,MONO)
 	draw_rect(Rect2(324,313,375,2),Color("345064"))
-	_dato(62,345,"Caminantes","%d / %d" % [parte.bajas,parte.total],PAPEL)
+	_dato(62,345,"Infectados" if zona else "Caminantes","%d / %d" % [parte.bajas,parte.total],PAPEL)
 	_dato(388,345,"Daño infligido",str(parte.dano),PAPEL)
 	_dato(62,461,"Supervivientes","%d / %d" % [parte.vivos,parte.vivos+parte.caidos],_tono)
 	_dato(388,461,"Saldo al vencer" if parte.sellado else "Monedas perdidas",str(parte.monedas if parte.sellado else parte.perdidas),ORO)
@@ -204,7 +207,7 @@ func _resultado() -> void:
 		_texto("Elige una obra en Mejorar base o guarda los puntos." if libres else "Base mejorada   ·   %d de 6 obras construidas" % obras.size(),86,718,27,PAPEL,TEXTO,590)
 		var pista := "Refuerza antes de la brecha."
 		if parte.sellado:
-			pista = "El Velocista   +%d monedas"%Despliegue.PREMIO_LIDER
+			pista = Region.LIDERES[zona]+"   +%d monedas"%Despliegue.PREMIO_LIDER
 			if campana.get("primera",false): pista += "    ·    +1 componente    ·    +%d méritos"%Despliegue.MERITOS
 		if not parte.sellado:
 			if parte.talentos.is_empty(): pista = "Al subir de nivel, abre Habilidades con H."
@@ -253,6 +256,8 @@ func _oferta():
 	$Descubrir.hide()
 	$Reclutar.hide()
 	$Corredores.hide()
+	if zona==2: return
+	_boton("Avanzar","Defender "+Region.NOMBRES[zona+1],437,753,379)
 	if not campana.descubierta:
 		_boton("Descubrir","Descubrir   ·   1 componente",84,595,456)
 		$Descubrir.grab_focus()
@@ -264,17 +269,18 @@ func _oferta():
 		var foco:=get_viewport().gui_get_focus_owner()
 		if foco: foco.release_focus()
 	else:
-		_boton("Corredores","Ensayar Las Eras",437,753,379)
+		if zona==0: _boton("Corredores","Ensayar Las Eras",596,45,366)
+		$Avanzar.grab_focus()
 
 func _ficha():
 	draw_rect(Rect2(0,357,1600,543),TINTA)
 	draw_rect(Rect2(0,357,1600,4),VERDE)
 	draw_rect(Rect2(54,48,500,62),Color("0b1826ef"))
 	Iconos.pintar(self,Iconos.MARCA,Vector2(92,78),3)
-	_texto("EL PINAR   /   DESCANSO",132,88,26,VERDE,MONO)
+	_texto(Region.NOMBRES[zona].to_upper()+"   /   DESCANSO",132,88,26,VERDE,MONO)
 	draw_rect(Rect2(65,399,1470,300),FONDO)
 	draw_rect(Rect2(65,399,6,300),VERDE if campana.descubierta else ORO)
-	_texto("PREPARACIÓN   /   RONDA 02",85,449,23,VERDE,MONO)
+	_texto("PREPARACIÓN   /   RONDA 0%d"%(zona+2),85,449,23,VERDE,MONO)
 	_texto("Exploradora" if campana.descubierta else "Nueva clase",82,525,81,PAPEL,TITULO)
 	var contratada:bool=not campana.reserva.is_empty()
 	if campana.descubierta:
@@ -310,13 +316,33 @@ func _ficha():
 		_texto("El descubrimiento es permanente.",989,614,28,PAPEL)
 		_texto("Reclutar después cuesta %d monedas."%Despliegue.COSTE,989,652,26,NUBE)
 	elif contratada:
-		_texto("Exploradora reclutada   ·   −%d"%Despliegue.COSTE,989,614,29,PAPEL)
-		_texto("Asignada a la próxima defensa.",989,652,26,NUBE)
+		_texto("Exploradora reclutada",989,614,29,PAPEL)
+		_texto("Prioriza a los corredores.",989,652,26,NUBE)
 	_texto("Prueba sin guardado   ·   Pulsa R para repetir el descubrimiento y la compra." if muestra else "Al repetir reinicias las tropas y las monedas. Conservas las clases, los componentes y los méritos.",62,739,25,NUBE,TEXTO,1472)
 	_texto("Los méritos se reservan para las mejoras del pelotón.",62,869,22,NUBE,TEXTO,730)
-	_texto("Las Eras   ·   Ensayo sin guardado" if contratada else "Ronda 02   ·   Recluta para ensayar Las Eras",805,869,22,VERDE,TEXTO,728,HORIZONTAL_ALIGNMENT_RIGHT)
+	_texto("Valle Verde   ·   El Leñador ataca en tres fases" if zona else "Las Eras   ·   Primeros corredores en el segundo 22",805,869,22,VERDE,TEXTO,728,HORIZONTAL_ALIGNMENT_RIGHT)
+
+func _piedralba() -> void:
+	draw_rect(Rect2(0,342,1600,558),TINTA)
+	draw_rect(Rect2(0,342,1600,4),VERDE)
+	_texto("REGIÓN 02    /    DESCANSO",66,403,24,ORO,MONO)
+	_texto("Piedralba",61,484,96,PAPEL,TITULO)
+	_texto("Aldeas liberada",969,425,65,VERDE,TITULO,549,HORIZONTAL_ALIGNMENT_RIGHT)
+	_texto("%d componentes    ·    %d méritos    ·    %d monedas"%[campana.componentes,campana.meritos,monedas],838,474,30,ORO,TEXTO,680,HORIZONTAL_ALIGNMENT_RIGHT)
+	for i in 3:
+		var x:=64+i*497
+		draw_rect(Rect2(x,513,476,146),FONDO)
+		draw_rect(Rect2(x,513,476,5),VERDE)
+		Iconos.pintar(self,Iconos.MARCA,Vector2(x+45,566),3)
+		_texto(Region.NOMBRES[i],x+80,584,58,PAPEL,TITULO)
+		_texto(Region.CIERRES[i]+"   ·   "+Region.LIDERES[i],x+24,636,26,NUBE,TEXTO,428)
+	_texto("Fin de la prueba de Aldeas. Puedes invertir la Veteranía en tu base o empezar otra expedición.",65,716,29,PAPEL)
+	_texto("Repetir vuelve a El Pinar con la base y los descubrimientos permanentes.",64,868,24,NUBE)
 
 func _reposo() -> void:
+	if zona==2:
+		_piedralba()
+		return
 	if not campana.is_empty():
 		_ficha()
 		return

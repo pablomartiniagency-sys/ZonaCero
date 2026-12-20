@@ -1,6 +1,8 @@
 extends "res://ensayo/control.gd"
 
 var _escenario: Node2D
+var _rifle := Button.new()
+var _region := false
 var _atajo := false
 var _horda := false
 var _centinela := false
@@ -82,6 +84,24 @@ func pausa() -> void:
 	if reloj and reloj.pausado: guardar()
 
 func _ready() -> void:
+	_rifle.name="Rifle"
+	_rifle.z_index=2
+	for clave in ["normal","disabled","focus","hover","pressed"]:
+		var fondo:=StyleBoxFlat.new()
+		fondo.bg_color=Color("172939") if clave in ["normal","disabled"] else Color("253e50")
+		fondo.border_color=Color("89ceee") if clave=="disabled" else Color("84e7bf") if clave=="normal" else Color("fff3db")
+		fondo.set_border_width_all(3)
+		_rifle.add_theme_stylebox_override(clave,fondo)
+	_rifle.add_theme_color_override("font_disabled_color",Color("bccddb"))
+	_rifle.hide()
+	_rifle.position=Vector2(1184,722)
+	_rifle.size=Vector2(375,156)
+	_rifle.add_theme_font_override("font",preload("res://fuentes/barlow-700.ttf"))
+	_rifle.add_theme_font_size_override("font_size",29)
+	_rifle.add_theme_color_override("font_color",Color("8af0c5"))
+	_rifle.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+	_rifle.pressed.connect(comprar.bind("exploradora"))
+	add_child(_rifle)
 	if oleada in ["duelo_pinar","expedicion_pinar"]:
 		$Fondo.material = $Fondo.material.duplicate()
 		_escenario = preload("res://vista/aserradero.gd").new()
@@ -140,6 +160,7 @@ func _aprender(id: String) -> void:
 
 func reiniciar() -> void:
 	if _consultando() or _config.has("error"): return
+	var record := 0
 	var hito := 0
 	var rango := 0
 	var edificios := []
@@ -147,6 +168,7 @@ func reiniciar() -> void:
 	if oleada=="expedicion_pinar" and reloj and not _muestra_reclutas:
 		var s: Dictionary = reloj.partida.instantanea()
 		hito = s.campana.hito
+		record=s.campana.get("liberadas",0)
 		edificios = s.obras
 		rango = s.veterania+s.get("parte",{}).get("premio",0)
 		semilla = reloj.semilla_inicial+(1 if s.has("parte") else 0)
@@ -166,6 +188,7 @@ func reiniciar() -> void:
 		reloj = Reloj.new(_config,semilla)
 		reloj.partida.preparar_veterania(rango,edificios)
 		reloj.partida.despliegue.iniciar(hito)
+		reloj.partida.record_inicial=record
 		_vista.iniciar(semilla,reloj.partida.HZ,_config.ola.cantidad)
 		_presentar(0.)
 	else:
@@ -174,6 +197,7 @@ func reiniciar() -> void:
 
 	if _atajo: _saltar_horda()
 	elif _horda: ensayo_horda()
+	elif _region: ensayo_region()
 	elif _muestra_reclutas: ensayo_reclutas()
 	elif _centinela: ensayo_centinela(_desde_inicio)
 
@@ -211,6 +235,48 @@ func ensayo_reclutas() -> void:
 	_escenario.detalle = false
 	_escenario.omitir()
 	_presentar(0.)
+
+func ensayo_region() -> void:
+	_region=true
+	$Inicio.text="Salir"
+	ensayo_reclutas()
+	_accion_final("Principal")
+	_presentar(0.)
+	if "--lenador" in OS.get_cmdline_user_args():
+		reloj.partida.alistar("descubrir")
+		reloj.partida.alistar("exploradora")
+		_avanzar_zona()
+		reloj.actualizar(120.)
+		reloj.partida.extraer_eventos()
+		_escenario.omitir()
+		_presentar(0.)
+		_accion_final("Principal")
+		_presentar(0.)
+		_avanzar_zona()
+		reloj.actualizar(56.)
+		$Marcador._monedas=-1
+		$Marcador._tiempo=0.
+		reloj.partida.extraer_eventos()
+		_presentar(0.)
+		pausa()
+
+func _avanzar_zona() -> void:
+	if not _reposo or not _informe.listo or not reloj.partida.siguiente(): return
+	reloj.recuperar_fraccion(0.)
+	reloj.pausado=false
+	_reposo=false
+	_fin_guardado=false
+	_informe_guardado=false
+	_informe.reiniciar()
+	$Marcador.show()
+	$Marcador._monedas=-1
+	$Inicio.show()
+	_consultas.zoom.text="Zoom   Z"
+	_escenario.detalle=false
+	_vista.iniciar(reloj.semilla_inicial,reloj.partida.HZ,reloj.partida.instantanea().total)
+	_presentar(0.)
+	guardar()
+	$Pausa.grab_focus()
 
 func ensayo_horda() -> void:
 	# La demostración se abre sin vincular un archivo. R vuelve al segundo 47.
@@ -295,6 +361,7 @@ func _probar_eras() -> void:
 func _accion_final(opcion: String) -> void:
 	if _consultando(): return
 	match opcion:
+		"Avanzar": _avanzar_zona()
 		"Corredores": _probar_eras()
 		"Descubrir","Reclutar":
 			if not _reposo or not _informe.listo: return
@@ -349,6 +416,11 @@ func _input(e: InputEvent) -> void:
 
 func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 	if _escenario: _escenario.presentar(estado,eventos,reloj.pausado,_recuperando)
+	_rifle.visible = estado.has("zona") and reloj.partida.en_marcha() and estado.campana.descubierta and estado.campana.reserva.is_empty()
+	if _rifle.visible:
+		var falta:int=reloj.partida.Despliegue.COSTE-estado.monedas
+		_rifle.disabled=falta>0
+		_rifle.text="Exploradora\nRifle contra corredores\n"+("Faltan %d monedas"%falta if falta>0 else "Reclutar  ·  160 monedas")
 	if _archivo and not _recuperando and reloj.partida.en_marcha() and estado.paso >= _siguiente:
 		guardar()
 	if _informe and estado.has("parte"):
@@ -372,7 +444,7 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 	var espera := reloj.partida.preparando()
 	var fin := reloj.partida.terminada()
 	# Dejar terminar el gesto de reclutamiento antes de cambiar la superficie de compra.
-	var opciones: bool = reloj.partida.en_marcha() and reloj.repeticion.is_empty() and estado.vida > 0 and (estado.paso >= 36 or reloj.pausado)
+	var opciones: bool = reloj.partida.en_marcha() and reloj.repeticion.is_empty() and estado.vida > 0 and (estado.has("zona") or estado.paso >= 36 or reloj.pausado)
 	$Comparar.visible = (espera or fin) and not _config.ola.has("fases")
 	$Carabina.visible = opciones
 	$Refuerzo.visible = opciones
@@ -385,7 +457,7 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 	$Puesto.set_process(not reloj.pausado)
 	$Puesto.actualizar(estado, eventos)
 	$Cambiar.visible = $Comparar.visible
-	$Marcador.actualizar(estado, _config.ola.cantidad, reloj.pausado, oleada, reloj.repeticion, reloj.segundo_compra,
+	$Marcador.actualizar(estado, estado.get("total",_config.ola.cantidad), reloj.pausado, oleada, reloj.repeticion, reloj.segundo_compra,
 		opciones and not $Carabina.disabled, opciones and not $Refuerzo.disabled)
 	$Pausa.visible = reloj.partida.en_marcha()
 	$Pausa.text = "Continuar" if reloj.pausado else "Pausa"

@@ -1,6 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D aldeas : source_color, filter_nearest, repeat_disable;
+uniform int zona = 0;
 uniform float vista = 0.0;
 uniform float reloj = 0.0;
 uniform float amplitud = 0.;
@@ -23,7 +24,18 @@ void fragment() {
 	// Reservar más cielo para el título y mantener las proporciones de la aldea.
 	float fila = 245. * t + 160. * max(0., t-.4);
 	vec2 sample_px = vec2(x * 1536., fila);
-	vec3 base = texture(aldeas, vec2(sample_px.x,clamp(sample_px.y,1.,340.))/vec2(1536.,1024.)).rgb;
+	if (zona == 1) {
+		sample_px.x = (1.-x)*1536.;
+		float trigo = smoothstep(188.,245.,fila);
+		sample_px.x += floor(3.0*trigo*sin(reloj*3.+x*22.+fila*.08));
+		sample_px.y = 347.+clamp(fila*.92,0.,315.);
+	} else if (zona == 2) {
+		float agua = smoothstep(267.,310.,fila);
+		sample_px.x += floor(agua*4.*sin(fila*2.+reloj*5.));
+		sample_px.y = 675.+clamp(fila,1.,344.);
+	} else { sample_px.y=clamp(sample_px.y,1.,340.); }
+	vec3 base = texture(aldeas,sample_px/vec2(1536.,1024.)).rgb;
+	if (zona==2) { base *= vec3(.72,1.04,1.15); }
 	vec3 sol = vec3(1.,.51,.19);
 	float cielo = 1.-smoothstep(0.,.61,y);
 	float distancia = length(vec2((x-.125)*1.78,y-.255));

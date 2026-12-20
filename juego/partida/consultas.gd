@@ -15,9 +15,10 @@ const NUBE := Color("baccda")
 const NEGRO := Color("0b1724")
 const AZUL := Color("182e40")
 const BORDE := Color("385265")
+const Region=preload("res://datos/region.gd")
 const PAGINAS := ["Clases","Habilidades","Estadísticas"]
 const TECLAS := {KEY_C:0, KEY_H:1, KEY_D:2, KEY_S:2}
-const FILTROS := ["Todo","Horda","Minijefe"]
+const FILTROS := ["Todo","Horda","Líder"]
 const ARMAS := ["Pistola","Carabina"]
 signal abrir(indice: int)
 signal cerrar
@@ -246,15 +247,16 @@ func _draw() -> void:
 	if _s.estado == "preparacion": estado = "Preparación"
 	elif _fin: estado = "Volver al descanso" if _reposo else "Volver al resumen"
 	var segundos := floori(_s.paso/60.)
-	_texto("EL PINAR   /   %02d:%02d" % [floori(segundos/60.),segundos%60],188,800,24,ORO,MONO)
-	Iconos.pintar(self,Iconos.MONEDA,Vector2(518,791),3)
-	_texto(str(_s.monedas),550,803,40,PAPEL,TITULO)
+	_texto("%s   /   %02d:%02d" % [Region.NOMBRES[_s.get("zona",0)].to_upper(),floori(segundos/60.),segundos%60],188,800,24,ORO,MONO)
+	Iconos.pintar(self,Iconos.MONEDA,Vector2(580,791),3)
+	_texto(str(_s.monedas),610,803,40,PAPEL,TITULO)
 	if not _fin and _s.estado != "preparacion":
 		for x in [810,821]: draw_rect(Rect2(x,779,6,22),VERDE)
 		_texto("PAUSA",844,799,22,VERDE,MONO)
 	_derecha(estado,1410,800,26,NUBE,TEXTO,462)
 
 func _clases() -> void:
+	var voluntarios:Array=_s.defensores.filter(func(d): return not d.has("exploradora"))
 	var aliado: Dictionary = _datos.aliado.duplicate()
 	aliado.vida = _s.get("max_vida",aliado.vida)
 	_texto("Voluntario",186,274,76,PAPEL,TITULO)
@@ -269,13 +271,13 @@ func _clases() -> void:
 	_texto("Defensa de primera línea",582,372,51,PAPEL,TITULO)
 	_texto("Dispara automáticamente y mantiene su posición.",582,415,29,NUBE)
 	var armamento := "Carabina" if _s.mejorada else "Pistola"
-	_texto("%d PV por soldado    ·    %s    ·    %d de 2 reclutados" % [aliado.vida,armamento,_s.defensores.size()],582,459,27,ORO)
+	_texto("%d PV por soldado    ·    %s    ·    %d de 2 reclutados" % [aliado.vida,armamento,voluntarios.size()],582,459,27,ORO)
 	for i in 2:
 		var y := 481+i*78
 		draw_rect(Rect2(582,y,794,67),NEGRO)
 		_texto("PUESTO  0%d" % (i+1),603,y+42,23,NUBE,MONO)
-		if _s.defensores.size() > i:
-			var pv: int = _s.defensores[i].vida
+		if voluntarios.size() > i:
+			var pv: int = voluntarios[i].vida
 			var tono := VERDE if pv else ROJO
 			draw_rect(Rect2(825,y+27,246,14),BORDE)
 			draw_rect(Rect2(825,y+27,246.*pv/aliado.vida,14),tono)
@@ -285,10 +287,10 @@ func _clases() -> void:
 			Iconos.pintar(self,Iconos.MONEDA,Vector2(1268,y+34),3)
 			_derecha(str(aliado.coste if i==0 else aliado.refuerzo),1351,y+47,42,ORO,TITULO,52)
 	var nota := "Usa la carta inferior para reclutar. El segundo Voluntario también dispara por su cuenta."
-	if _s.defensores.size() == 2: nota = "Los dos puestos comparten el arma. Cada soldado tiene su propia vida y cadencia de tiro."
+	if voluntarios.size() == 2: nota = "Los dos puestos comparten el arma. Cada soldado tiene su propia vida y cadencia de tiro."
 	if _fin: nota = "El puesto 01 recibió los golpes primero. El segundo soldado cubre el relevo si cae el primero."
 	if _s.get("campana",{}).get("descubierta",false):
-		nota = "Exploradora   ·   Rifle   ·   " + ("Reclutada para la ronda 02" if not _s.campana.reserva.is_empty() else "Disponible desde la ronda 02 por 160 monedas")
+		nota = "Exploradora   ·   Rifle   ·   " + ("Prioriza corredores   ·   24 de daño" if not _s.campana.reserva.is_empty() else "Disponible desde la ronda 02 por 160 monedas")
 	_texto(nota,188,714,27,NUBE,TEXTO,1222)
 
 func _habilidades() -> void:
@@ -370,13 +372,15 @@ func _estadisticas() -> void:
 		_texto("Aún no hay soldados en el frente",188,498,48,PAPEL,TITULO,1222,HORIZONTAL_ALIGNMENT_CENTER)
 		_texto("Recluta al Voluntario para iniciar la defensa.",188,545,29,NUBE,TEXTO,1222,HORIZONTAL_ALIGNMENT_CENTER)
 	for i in filas.size():
-		var y := 406+i*105
+		var y := 402+i*97
 		var fila: Dictionary = filas[i]
 		var vivo: bool = _s.defensores[i].vida > 0
 		var cuota: float = float(fila.dano)/total if total else 0.
 		_placa(188,y,1222,95,Color("132739"))
-		_retrato(200,y+10,75,vivo)
-		_texto("Voluntario 0%d" % (i+1),294,y+40,36,PAPEL,TITULO)
+		var rifle:bool=_s.defensores[i].has("exploradora")
+		if rifle: Iconos.pintar(self,Iconos.BALA,Vector2(236,y+48),4)
+		else: _retrato(200,y+10,75,vivo)
+		_texto("Exploradora" if rifle else "Voluntario 0%d" % (i+1),294,y+40,36,PAPEL,TITULO)
 		_texto("En posición" if vivo else "Caído",294,y+75,23,NUBE if vivo else ROJO)
 		_texto("%d PV" % fila.dano,535,y+42,30,VERDE)
 		var proporcion := ("%.1f %% del daño" % (cuota*100)).replace(".",",") if total else "Sin daño"
@@ -390,15 +394,17 @@ func _estadisticas() -> void:
 			var x := 1135+j*130
 			_texto(["Tiros","Impactos"][j],x,y+34,22,NUBE,TEXTO,130,HORIZONTAL_ALIGNMENT_CENTER)
 			_texto(str([fila.disparos,fila.impactos][j]),x,y+76,40,PAPEL,TITULO,130,HORIZONTAL_ALIGNMENT_CENTER)
+	if filas.size()==3: return
 	var titulo := "Cómo se cuenta"
 	var nota := "Si quedan 2 PV, el último tiro suma 2 de daño y 1 eliminación, aunque el arma haga más daño."
 	if filtro == 2:
-		titulo = "El Velocista"
-		if not _s.has("duelo"): nota = "El duelo aún no ha empezado. Aquí verás solo los disparos contra el minijefe."
-		elif not muertes: nota = "El minijefe aún tiene %d PV. La eliminación se asigna al quitarle el último punto de vida." % _s.duelo.jefe.vida
+		titulo = Region.LIDERES[_s.get("zona",0)]
+		if not _s.has("duelo"): nota = "El duelo aún no ha empezado. Aquí verás solo los disparos contra el líder."
+		elif not muertes: nota = "El líder aún tiene %d PV. La eliminación se asigna al quitarle el último punto de vida." % _s.duelo.jefe.vida
+		elif _s.has("zona"): nota="La eliminación se asigna al disparo que deja al líder sin vida."
 		elif filas.size() == 2:
 			nota = "El 01 quitó %d PV y el 02 quitó %d PV. El Voluntario 0%d dio el último golpe." % [filas[0].dano,filas[1].dano,1 if filas[0].bajas else 2]
-		else: nota = "El Voluntario 01 quitó los %d PV del minijefe y se llevó la eliminación." % total
+		else: nota = "El Voluntario 01 quitó los %d PV del líder y se llevó la eliminación." % total
 	elif not ejemplo.is_empty():
 		titulo = "Un caminante de esta batalla"
 		nota = "El 01 quitó %d PV y el 02 quitó %d PV. El 0%d dio el último golpe y se llevó la eliminación." % [ejemplo.primero,ejemplo.segundo,ejemplo.remate]

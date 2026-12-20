@@ -37,9 +37,10 @@ func configurar(config: Dictionary) -> void:
 	queue_redraw()
 
 func actualizar(estado: Dictionary) -> void:
-	var comprada: bool = estado.defensores.size() == 2 if refuerzo else estado.mejorada
+	var soldados:Array=estado.defensores.filter(func(d): return not d.has("exploradora"))
+	var comprada: bool = soldados.size() == 2 if refuerzo else estado.mejorada
 	var faltan: bool = estado.monedas < _coste
-	var vida: int = estado.defensores[1].vida if refuerzo and comprada else _vida
+	var vida: int = soldados[1].vida if refuerzo and comprada else _vida
 	if _expedicion:
 		if _final!=("centinela" in estado.talentos):
 			_final=not _final

@@ -1,4 +1,7 @@
 extends Node2D
+const JEFES:=preload("res://arte/jefes.png")
+const Region:=preload("res://datos/region.gd")
+var zona:=0
 const ATLAS := preload("res://arte/especiales.png")
 const TITULO := preload("res://fuentes/jersey-10-400.ttf")
 const MONO := preload("res://fuentes/ibm-plex-mono-600.ttf")
@@ -19,6 +22,7 @@ func reiniciar() -> void:
 	herida = -100
 
 func presentar(s: Dictionary, eventos: Array, saltar: bool, fijo: bool, fin: float) -> void:
+	zona=s.get("zona",0)
 	d = s.get("duelo",{})
 	paso = s.paso
 	final = fin
@@ -46,8 +50,8 @@ func _presentacion(edad: int) -> void:
 	for i in 3:
 		var p := Vector2(560+i*28,41-i*12)
 		draw_line(p,p+Vector2(-61,123),Color(ROJO,op),9.-i*2)
-	_rotulo("01   /   MINIJEFE",Vector2(0,53),26,Color(ORO,op),MONO)
-	_rotulo("EL VELOCISTA",Vector2(-3,151),112,Color(HUESO,op))
+	_rotulo(["01   /   MINIJEFE","02   /   MINIJEFE","03   /   JEFE REGIONAL"][zona],Vector2(0,53),26,Color(ORO,op),MONO)
+	_rotulo(d.jefe.nombre.to_upper(),Vector2(-3,151),102 if zona==2 else 112,Color(HUESO,op))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _impacto(p: Vector2, t: float, zarpazo: bool) -> void:
@@ -72,6 +76,15 @@ func _impacto(p: Vector2, t: float, zarpazo: bool) -> void:
 				draw_line(a,b,Color(HUESO,1.-f),5.)
 
 func _figura(p: Vector2, alto: float, giro: float, fase: int, tinta: Color) -> void:
+	if zona:
+		var lenador:=zona==2
+		var ancho:=313 if lenador else 362
+		var recorte:=Rect2(ancho*fase+2,0 if lenador else 725,ancho-4,310 if lenador else 360)
+		var h:=alto*(1.15 if lenador else 1.12)
+		draw_set_transform(p,giro,Vector2.ONE*h/recorte.size.y)
+		draw_texture_rect_region(JEFES if lenador else ATLAS,Rect2(-ancho*.5,-recorte.size.y,recorte.size.x,recorte.size.y),recorte,tinta)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	var ratio := alto/333.
 	var rect := Rect2(CORTES[fase],13,CORTES[fase+1]-CORTES[fase],345)
 	draw_set_transform(p,giro,Vector2.ONE*ratio)
@@ -85,7 +98,9 @@ func _draw() -> void:
 	var t: float = paso-d.golpe+final if d.indice >= 0 else -2000.
 	var vuelo := clampf(float(edad-d.salida)/(d.aterrizaje-d.salida),0.,1.)
 	var estocada := t >= -16 and t <= 10
-	var doble: bool = d.indice in [1,3]
+	var etapa:=maxi(0,floori(d.indice/2.))
+	var doble: bool = d.indice in [2,3] if zona==2 else zona==0 and d.indice in [1,3]
+	if zona==2 and doble and t>10. and t<=20.: estocada=true
 	var x: float = 304.+.91*z.distancia
 	var piso := lerpf(554.,613.,smoothstep(0,1,vuelo))
 	var pies := Vector2(x,piso)
@@ -94,7 +109,7 @@ func _draw() -> void:
 		objetivo = Vector2(304.+.91*(d.objetivo-125)-96,614.)
 	var aviso: bool = d.indice >= 0 and t < 0.
 	if aviso:
-		var tono := ROJO if d.ultimo or doble else ORO
+		var tono := ROJO if d.ultimo or doble or etapa==2 else ORO
 		var carga: float = 1.+t/d.aviso
 		draw_rect(Rect2(objetivo.x,objetivo.y-12,maxf(x-objetivo.x,5.),20),Color(tono,.28))
 		for i in 14:
@@ -104,6 +119,8 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO,69 if d.objetivo > 155 else 96,0,TAU,48,tono,9.)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		var rotulo: String = ("ÚLTIMO GOLPE  ·  " if d.ultimo else "")+d.ataque.to_upper()
+		if zona==2:
+			rotulo="FASE %d/3   ·   "%(etapa+1)+d.ataque.to_upper()+("   ×2" if doble else "")
 		var ancho := MONO.get_string_size(rotulo,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x+88
 		draw_set_transform_matrix(global_transform.affine_inverse())
 		var pos := Vector2((1600.-ancho)*.5,176)
@@ -145,6 +162,20 @@ func _draw() -> void:
 		giro = .042*sin(edad*.12)+.105*luz
 		alto += 5.*sin(edad*.15)
 		if edad >= d.aterrizaje and edad < d.aterrizaje+15: fase = 3
+	if zona==2 and not victoria and edad>=d.aterrizaje:
+		if etapa==2:
+			color.g*=.65
+			color.b*=.54
+			if not reducido:
+				for i in 36:
+					var v:=fposmod(paso*.022+i*.273,1.)
+					var brasa:=pies+Vector2(sin(i*47.)*156,-v*397)
+					draw_rect(Rect2(brasa,Vector2(6,14)),Color(ROJO,1.-v))
+		var corte:=t-16. if doble and t>=8. else t
+		if corte>=-9. and corte<=8. and not reducido:
+			var arco:=smoothstep(-9.,8.,corte)
+			for j in 4:
+				draw_arc(pies-Vector2(0,175),190.+j*6,PI*1.52-2.7*arco,PI*1.52,30,Color(ORO if j else HUESO,1.-arco*.85),6.)
 	if victoria or (z.vida == 0 and final > 0.):
 		var caida := smoothstep(11.,42.,final)
 		var golpe := sin(PI*smoothstep(42.,55.,final))
@@ -166,6 +197,7 @@ func _draw() -> void:
 	_figura(pies,alto,giro,fase,color)
 	_impacto(Vector2(1068,613),edad-d.aterrizaje,false)
 	_impacto(objetivo,t,doble)
+	if zona==2 and doble: _impacto(objetivo,t-16.,false)
 	if t >= 0. and t < 16. and not reducido:
 		var choque := objetivo-Vector2(0,106)
 		var intensidad := 1.-t/16.

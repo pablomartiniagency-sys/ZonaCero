@@ -35,7 +35,7 @@ func _ready() -> void:
 		for hijo in get_children():
 			if hijo is CanvasItem and hijo != $Pinar: hijo.hide()
 		if "--corredores" in opciones:
-			get_window().title="Zona Cero · C02 · Los corredores de Las Eras"
+			get_window().title="Zona Cero · C03 · Los corredores de Las Eras"
 			add_child(preload("res://partida/incursion.gd").new())
 		else:
 			add_child(preload("res://inicio/peloton.gd").new())
@@ -44,9 +44,12 @@ func _ready() -> void:
 	add_child(volumen)
 	rotulos.draw.connect(_dibujar)
 	var argumentos := OS.get_cmdline_user_args()
-	if "--reclutas" in argumentos:
+	if "--region" in argumentos:
+		expedicion=true
+		get_window().title="Zona Cero · C03 · Aldeas sin guardado"
+	elif "--reclutas" in argumentos:
 		expedicion = true
-		get_window().title = "Zona Cero · C02 · Reclutamiento sin guardado"
+		get_window().title = "Zona Cero · C03 · Reclutamiento sin guardado"
 	elif "--prueba-expedicion" in argumentos:
 		expedicion = true
 		var recorrido := preload("res://pruebas/expedicion.gd").new()
@@ -77,7 +80,7 @@ func _ready() -> void:
 	elif persistir and "--prueba-minuto" not in argumentos:
 		expedicion = true
 		var aislada := "--pinar-aislado" in argumentos
-		if aislada: get_window().title = "Zona Cero · C02 · Prueba independiente"
+		if aislada: get_window().title = "Zona Cero · C03 · Prueba independiente"
 		var previa := "user://prueba-expedicion" if aislada else "user://expedicion"
 		var carpeta := previa+"-campana"
 		DirAccess.make_dir_recursive_absolute(carpeta)
@@ -110,9 +113,10 @@ func _ready() -> void:
 	$Jugar.grab_focus()
 	_portada()
 	if "--prueba-expedicion" in argumentos or "--prueba-pinar" in argumentos or "--prueba-arte" in argumentos or "--prueba-guardado" in argumentos or "--prueba-paneles" in argumentos: return
-	if "--reclutas" in argumentos:
+	if "--reclutas" in argumentos or "--region" in argumentos:
 		_abrir(preload("res://partida/defensa.tscn"), "Carta", $Jugar, "expedicion_pinar")
-		ensayo.ensayo_reclutas()
+		if "--region" in argumentos: ensayo.ensayo_region()
+		else: ensayo.ensayo_reclutas()
 	elif "--arbol" in argumentos: probar_centinela.call_deferred(true)
 	elif "--equipo" in argumentos: probar_equipo.call_deferred()
 	elif "--centinela" in argumentos: probar_centinela.call_deferred()
@@ -226,7 +230,7 @@ func _abrir(escena: PackedScene, foco: String, origen: Button, oleada := "") -> 
 	ensayo.get_node(foco).grab_focus()
 
 func _volver(boton: Button) -> void:
-	if "--reclutas" in OS.get_cmdline_user_args():
+	if "--reclutas" in OS.get_cmdline_user_args() or "--region" in OS.get_cmdline_user_args():
 		get_tree().quit()
 		return
 	if archivo and boton == $Jugar:
@@ -347,15 +351,18 @@ func _dibujar_guardado() -> void:
 	var estado: Dictionary = carga.estado
 	var segundos := floori(estado.paso/60.)
 	var titulo: String = estado.fase
+	const Region=preload("res://datos/region.gd")
+	var zona:int=estado.get("zona",0)
 	var pista := "El combate se abrirá en pausa"
 	if estado.has("parte"):
 		titulo = "Descanso" if carga.vista.reposo else "Victoria" if estado.parte.sellado else "Derrota"
-		pista = "Aserradero sellado" if estado.parte.sellado else "Ver resumen y reintentar"
-		if estado.parte.sellado and carga.vista.final < 241: pista = "Sellando el aserradero"
+		pista = Region.CIERRES[zona] if estado.parte.sellado else "Ver resumen y reintentar"
+		if estado.parte.sellado and carga.vista.final < 241: pista = "Sellando el acceso"
+		if zona==2 and carga.vista.reposo: titulo="Piedralba"
 	var cabecera := "PARTIDA GUARDADA" if archivo.aviso.is_empty() else archivo.aviso.to_upper()
 	if expedicion and archivo.aviso.is_empty():
 		var rango: int = estado.veterania+estado.get("parte",{}).get("premio",0)
-		cabecera = "VOLUNTARIO  /  VETERANÍA %d" % rango
+		cabecera = "%s  /  VETERANÍA %d" % [Region.NOMBRES[zona].to_upper(),rango]
 	_texto(cabecera,MONO,20,Vector2(374,653),tono)
 	_texto(titulo,TITULO,52,Vector2(372,706),MARFIL)
 	rotulos.draw_string(BOTON,Vector2(782,655),pista,HORIZONTAL_ALIGNMENT_RIGHT,442,25,MARFIL)
