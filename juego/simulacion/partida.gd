@@ -53,30 +53,45 @@ func construir(id: String) -> bool:
 
 func _puntos() -> int:
 	var puntos := 1 if "academia" in base or (anterior and veterania>=3) else 0
-	for meta in Talentos.METAS:
-		if _bajas>=meta: puntos += 1
+	puntos += Talentos.nivel(_dano_util)*Talentos.POR_NIVEL
 	return puntos-Talentos.gastados(_talentos)
 
 func _aprender(id: String) -> bool:
 	if not Talentos.disponible(id,_talentos) or (id!="centinela" and _puntos()<=0): return false
 	_talentos.append(id)
-	if id=="centinela": return true
+	_aplicar(id,1)
+	return true
+
+# Solo se puede devolver el último nodo antes de reanudar la simulación.
+func _reversible() -> bool:
+	return en_marcha() and not _compras.is_empty() and _compras.back()[0]==_paso and not _talentos.is_empty() and _compras.back()[1]==_talentos.back()
+
+func devolver() -> bool:
+	if not _reversible(): return false
+	_compras.pop_back()
+	_aplicar(_talentos.pop_back(),-1)
+	return true
+
+func _aplicar(id: String, signo: int) -> void:
+	if id=="centinela" or id in Talentos.MAESTRIAS: return
 	if id=="fusil":
-		_mejorada = true
-		_anotar("mejora",1,0)
-		return true
-	var bonos: Array = Talentos.EFECTOS[id]
+		_mejorada = signo>0
+		if _mejorada: _anotar("mejora",1,0)
+		return
+	var bonos: Array = Talentos.EFECTOS[id].map(func(v): return v*signo)
 	for arma in [_datos.arma,_datos.mejora]:
 		arma.dano += bonos[0]
 		arma.intervalo -= bonos[1]
-		if bonos[2]: arma.perforacion = arma.get("perforacion",0)+bonos[2]
+		if bonos[2]:
+			arma.perforacion = arma.get("perforacion",0)+bonos[2]
+			# La pistola sin mejoras no tiene este campo en el estado original.
+			if arma.perforacion==0: arma.erase("perforacion")
 	_datos.aliado.vida += bonos[3]
 	for d in _defensores:
 		if d.vida>0: d.vida += bonos[3]
 	_datos.muro.resistencia += bonos[4]
 	for i in _tramos.size():
 		if _tramos[i]>0: _tramos[i]+=bonos[4]
-	return true
 
 func _reparar() -> bool:
 	if _reparaciones>=3 or _saldo<Talentos.REPARACION or not _tramos.any(func(pv): return pv>0 and pv<_datos.muro.resistencia): return false
@@ -234,6 +249,12 @@ func _disparar(tirador: Dictionary) -> void:
 	var origen := 0 if tirador.id == 1 else -RETRASO_PUESTO
 	_balas.append({"id": _disparos, "tirador": tirador.id, "carabina": _mejorada, "distancia": origen, "origen": origen, "dano": arma.dano,
 		"avance": arma.avance, "restantes": 1+arma.get("perforacion",0), "tocados": []})
+	if "socorro" in _talentos and 2*_tramos.min()<=_datos.muro.resistencia:
+		_balas.back().restantes += 1
+	if "salva" in _talentos and tirador.disparos%4==0: _balas.back().dano *= 2
+	if "esquirlas" in _talentos:
+		_balas.back().restantes += 1
+		_balas.back().fragmenta = true
 	if not _tramos.is_empty():
 		var blanco := _enemigos[0]
 		for z in _enemigos:
@@ -260,6 +281,7 @@ func _resolver_balas() -> void:
 			bala.tocados.append(victima.id)
 			bala.restantes -= 1
 			var efectivo := mini(victima.vida,bala.dano)
+			if bala.get("fragmenta",false): bala.dano += 4
 			_dano_util += efectivo
 			_defensores[bala.tirador-1].dano += efectivo
 			victima.vida -= efectivo
@@ -281,6 +303,11 @@ func _resolver_balas() -> void:
 				_anotar("abatido",victima.id,victima.distancia)
 			elif victima.vida == 0:
 				_bajas += 1
+				if "socorro" in _talentos and _bajas%10==0:
+					for d in _defensores:
+						if d.vida>0: d.vida=mini(d.vida+5,_datos.aliado.vida)
+					for i in _tramos.size():
+						if _tramos[i]>0: _tramos[i]=mini(_tramos[i]+3,_datos.muro.resistencia)
 				_saldo += _datos.enemigo.monedas
 				_anotar("baja", victima.id, victima.distancia)
 				_eventos.back().origen = victima.origen
@@ -416,6 +443,7 @@ func _cerrar_ronda() -> void:
 		_parte.veterania = veterania
 		_parte.premio = mini(2 if sellado else 1,Talentos.TOPE-veterania)
 		_parte.talentos = _talentos.duplicate()
+		_parte.libres = _puntos()
 	if sellado: _anotar("sellado",0,0)
 
 func descansar() -> bool:
@@ -441,11 +469,14 @@ func instantanea() -> Dictionary:
 		salida.reparaciones = _reparaciones
 		salida.max_vida = _datos.aliado.vida
 		salida.arma = (_datos.mejora if _mejorada else _datos.arma).duplicate()
-		salida.proxima = 0
-		for meta in Talentos.METAS:
-			if _bajas<meta:
-				salida.proxima = meta
-				break
+		if "esquirlas" in _talentos: salida.arma.perforacion=salida.arma.get("perforacion",0)+1
+		var n := Talentos.nivel(_dano_util)
+		var umbral: int = Talentos.METAS[n-1] if n else 0
+		salida.nivel = n+1
+		salida.proxima = Talentos.METAS[n]-umbral if n<Talentos.METAS.size() else 0
+		salida.xp = _dano_util-umbral
+		salida.poder = Talentos.gastados(_talentos)
+		salida.reversible = _reversible()
 	if _datos.has("lider"): salida.aserradero = true
 	if not _parte.is_empty(): salida.parte = _parte.duplicate(true)
 	if _datos.ola.has("fases"):

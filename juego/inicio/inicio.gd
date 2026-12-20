@@ -60,17 +60,12 @@ func _ready() -> void:
 	elif persistir and "--prueba-minuto" not in argumentos:
 		expedicion = true
 		var aislada := "--pinar-aislado" in argumentos
-		if aislada: get_window().title = "Zona Cero · B06.4 · Prueba independiente"
+		if aislada: get_window().title = "Zona Cero · B06.5.1 · Prueba independiente"
 		var previa := "user://prueba-expedicion" if aislada else "user://expedicion"
-		var carpeta := previa+"-arbol"
+		var carpeta := previa+"-niveles"
 		DirAccess.make_dir_recursive_absolute(carpeta)
 		archivo = Guardado.new(carpeta,true)
 		_leer_partida()
-		if carga.is_empty() and not archivo.bloqueado:
-			var base := previa+"-base"
-			var origen := Guardado.new(base if FileAccess.file_exists(base+"/partida.json") or FileAccess.file_exists(base+"/partida.json.bak") else previa,true)
-			var anterior := origen.cargar()
-			if not anterior.is_empty() and archivo.guardar(anterior.reloj,anterior.vista): _leer_partida()
 	_preparar_boton(visita)
 	_preparar_boton($Jugar, true)
 	$Jugar.pressed.connect(jugar)
@@ -88,7 +83,8 @@ func _ready() -> void:
 	$Jugar.grab_focus()
 	_portada()
 	if "--prueba-expedicion" in argumentos or "--prueba-pinar" in argumentos or "--prueba-arte" in argumentos or "--prueba-guardado" in argumentos or "--prueba-paneles" in argumentos: return
-	if "--equipo" in argumentos: probar_equipo.call_deferred()
+	if "--arbol" in argumentos: probar_centinela.call_deferred(true)
+	elif "--equipo" in argumentos: probar_equipo.call_deferred()
 	elif "--centinela" in argumentos: probar_centinela.call_deferred()
 	elif "--duelo" in OS.get_cmdline_user_args(): probar_duelo.call_deferred()
 	elif "--prueba-minuto" in OS.get_cmdline_user_args():
@@ -166,10 +162,10 @@ func _cerrar_equipo() -> void:
 	_portada()
 	$Ensayo.grab_focus()
 
-func probar_centinela() -> void:
+func probar_centinela(desde_inicio := false) -> void:
 	if ensayo or explorando: return
 	_abrir(preload("res://partida/defensa.tscn"), "Pausa", $Horda, "expedicion_pinar")
-	ensayo.ensayo_centinela()
+	ensayo.ensayo_centinela(desde_inicio)
 
 func probar_horda() -> void:
 	if ensayo or explorando: return
@@ -297,7 +293,7 @@ func _dibujar() -> void:
 		if expedicion and carga.is_empty() and not archivo.bloqueado:
 			rotulos.draw_rect(Rect2(344,636,912,92),Color("0d1826ed"))
 			_centrado("EL PINAR   /   PRIMERA EXPEDICIÓN",MONO,21,671,AMBAR)
-			_centrado("Elige habilidades durante la defensa. Mejora tu base al terminar.",BOTON,26,709,MARFIL)
+			_centrado("Gana experiencia en combate. Reparte dos puntos por nivel.",BOTON,26,709,MARFIL)
 	if transicion > .75:
 		rotulos.draw_rect(Rect2(490, 649, 620, 47), Color("0d1826d9"))
 		_centrado("Mueve el ratón o usa las flechas para recorrer la aldea", BOTON, 24, 682, MARFIL)

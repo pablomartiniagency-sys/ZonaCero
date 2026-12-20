@@ -17,6 +17,8 @@ var _expedicion := false
 var _evolucion := false
 var _puntos := 0
 var _proxima := 0
+var _nivel := 1
+var _xp := 0
 var _rango := 0
 var _ofrece_arma := false
 var _ofrece_refuerzo := false
@@ -50,7 +52,9 @@ func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, rep
 	var cambio: bool = _expedicion and (_puntos!=estado.puntos or _proxima!=estado.proxima or _rango!=estado.veterania)
 	if _expedicion:
 		var lista := preload("res://datos/voluntario.gd").disponible("centinela",estado.talentos)
-		cambio = cambio or lista!=_evolucion
+		cambio = cambio or lista!=_evolucion or _xp!=estado.xp or _nivel!=estado.nivel
+		_nivel=estado.nivel
+		_xp=estado.xp
 		_evolucion = lista
 		_puntos = estado.puntos
 		_proxima = estado.proxima
@@ -109,6 +113,16 @@ func _draw() -> void:
 	else:
 		_oleada()
 	_saldo_y_cartas()
+	if _expedicion and _duelo.is_empty(): _experiencia()
+
+func _experiencia() -> void:
+	draw_rect(Rect2(700,102,446,55),Color("0c1a2bee"))
+	draw_string(MONO,Vector2(717,130),"NV. %d" % _nivel,HORIZONTAL_ALIGNMENT_LEFT,84,21,ORO)
+	var rotulo := "%d / %d XP" % [_xp,_proxima] if _proxima else "NIVEL MÁXIMO"
+	draw_string(MONO,Vector2(802,130),rotulo,HORIZONTAL_ALIGNMENT_RIGHT,181,20,MARFIL)
+	draw_string(MONO,Vector2(993,130),"%d PT" % _puntos,HORIZONTAL_ALIGNMENT_RIGHT,132,21,ORO if _puntos else MENTA)
+	draw_rect(Rect2(717,140,408,6),Color("405679"))
+	draw_rect(Rect2(717,140,408.*_xp/_proxima if _proxima else 408.,6),ORO)
 
 func _oleada() -> void:
 	draw_string(MONO,Vector2(596,53),"BAJAS" if _duracion else "OLEADA  01",HORIZONTAL_ALIGNMENT_LEFT,-1,23,MARFIL)
@@ -177,10 +191,10 @@ func _saldo_y_cartas() -> void:
 			texto = "CENTINELA DISPONIBLE  ·  HABILIDADES  [H]"
 			tono = ORO
 		elif _puntos>0 and _duelo.get("jefe",{}).get("vida",1)>0:
-			texto = "ELIGE EN HABILIDADES  [H]   ·   %d PUNTO%s" % [_puntos,"S" if _puntos>1 else ""]
+			texto = "NIVEL %d  ·  HABILIDADES [H]  ·  %d PUNTO%s" % [_nivel,_puntos,"S" if _puntos>1 else ""]
 			tono = ORO
 		elif _proxima>0 and not _ofrece_refuerzo and not _tramos.has(0):
-			texto = "SIGUIENTE PUNTO  ·  %d / %d BAJAS" % [_bajas,_proxima]
+			texto = "DAÑO ÚTIL = XP   ·   2 PUNTOS POR NIVEL"
 	var ancho := MONO.get_string_size(texto,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x
 	for lado in [-1,1]:
 		var borde: float = 800.+lado*(ancho*.5+22.)

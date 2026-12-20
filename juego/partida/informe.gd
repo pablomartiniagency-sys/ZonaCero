@@ -85,7 +85,6 @@ func actualizar(datos: Dictionary, t: float, breve: bool, fijo: bool, reposo: bo
 
 const Base := preload("res://datos/base.gd")
 var obras := []
-var academia_inicial := false
 
 func actualizar_base(lista: Array) -> void:
 	if lista==obras: return
@@ -202,13 +201,10 @@ func _resultado() -> void:
 		_texto("Elige una obra en Mejorar base o guarda los puntos." if libres else "Base mejorada   ·   %d de 6 obras construidas" % obras.size(),86,718,27,PAPEL,TEXTO,590)
 		var pista := "Puedes probar otra ruta del árbol." if parte.sellado else "Refuerza antes de la brecha."
 		if not parte.sellado:
-			if parte.talentos.is_empty(): pista = "Abre Habilidades al llegar a 6 bajas."
+			if parte.talentos.is_empty(): pista = "Al subir de nivel, abre Habilidades con H."
 			elif parte.caidos==1: pista = "Reserva 31 monedas para otro Voluntario."
-			elif not parte.mejorada: pista = "Prueba Pulso firme y después Carabina."
-			var disponibles := int(academia_inicial)
-			for meta in preload("res://datos/voluntario.gd").METAS:
-				if parte.bajas>=meta: disponibles+=1
-			var sin_usar: int = disponibles-preload("res://datos/voluntario.gd").gastados(parte.talentos)
+			elif not parte.mejorada: pista = "Sigue la ruta de Tiro hasta Carabina."
+			var sin_usar: int = parte.libres
 			if sin_usar>1: pista = "Quedaron %d puntos de habilidad sin usar." % sin_usar
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		_texto(pista,812,746,29,PAPEL,TEXTO,720,HORIZONTAL_ALIGNMENT_CENTER)

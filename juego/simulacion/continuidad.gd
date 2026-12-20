@@ -7,7 +7,6 @@ const RONDA := "duelo_pinar"
 const MAX_PASOS := 60 * 300
 var config: Dictionary
 var reglas: String
-var reglas_previas: String
 var expedicion := false
 
 func _init(datos: Dictionary) -> void:
@@ -16,8 +15,7 @@ func _init(datos: Dictionary) -> void:
 	var balance := JSON.stringify(datos)
 	if expedicion:
 		const T := preload("res://datos/voluntario.gd")
-		reglas_previas = (balance+JSON.stringify([T.METAS,T.TOPE,T.REPARACION,T.ORDEN_ANTERIOR])).sha256_text()
-		balance += JSON.stringify([T.METAS,T.TOPE,T.REPARACION,T.ORDEN,T.EFECTOS,T.META_FINAL])
+		balance += JSON.stringify([T.METAS,T.POR_NIVEL,T.TOPE,T.REPARACION,T.ORDEN,T.EFECTOS,T.META_FINAL,T.ALTERNATIVA,T.MAESTRIAS])
 	reglas = balance.sha256_text()
 
 func registrar(reloj: Reloj, vista: Dictionary) -> Dictionary:
@@ -47,7 +45,7 @@ func _numero(n: Variant, maximo: int) -> bool:
 func recuperar(datos: Dictionary) -> Dictionary:
 	if not _entero(datos.get("version"), 100000): return {}
 	var antigua: bool = expedicion and datos.version==VERSION
-	if (datos.version != (2 if expedicion else VERSION) and not antigua) or datos.get("ronda") != config.id or (datos.get("reglas") != reglas and not (expedicion and datos.get("reglas")==reglas_previas)):
+	if (datos.version != (2 if expedicion else VERSION) and not antigua) or datos.get("ronda") != config.id or datos.get("reglas") != reglas:
 		return {"incompatible":true}
 	if not _entero(datos.get("semilla"), 2147483647) or not _entero(datos.get("paso"), MAX_PASOS): return {}
 	if not _numero(datos.get("fraccion"), 1) or not datos.get("descanso") is bool: return {}

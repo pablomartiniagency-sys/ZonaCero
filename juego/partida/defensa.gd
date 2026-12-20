@@ -4,6 +4,7 @@ var _escenario: Node2D
 var _atajo := false
 var _horda := false
 var _centinela := false
+var _desde_inicio := false
 var _ensayo_derrota := false
 var _informe: Control
 var _reposo := false
@@ -128,7 +129,9 @@ func _aprender(id: String) -> void:
 		_informe.actualizar_base(reloj.partida.obras)
 		_consultas.actualizar_arbol(reloj.partida.instantanea())
 		return
-	if not reloj.partida.invertir(id): return
+	if id=="devolver":
+		if not reloj.partida.devolver(): return
+	elif not reloj.partida.invertir(id): return
 	_presentar(0.)
 	_consultas.actualizar_arbol(reloj.partida.instantanea())
 	guardar()
@@ -166,14 +169,19 @@ func reiniciar() -> void:
 
 	if _atajo: _saltar_horda()
 	elif _horda: ensayo_horda()
-	elif _centinela: ensayo_centinela()
+	elif _centinela: ensayo_centinela(_desde_inicio)
 
-func ensayo_centinela() -> void:
+func ensayo_centinela(desde_inicio := false) -> void:
 	# La portada usa una instancia sin archivo. Se recorren las mismas reglas de campaña.
 	_centinela = true
+	_desde_inicio = desde_inicio
 	_consultas.arbol.s = {}
 	reloj.partida.reclutar()
-	for paso in [[550,"pulso"],[1360,"fusil"],[1680,"refuerzo"],[2300,"blindaje"],[3450,"bastion"]]:
+	for paso in [[550,"apoyo"],[550,"pulso"],[1360,"mira"],[1360,"fusil"],[1680,"refuerzo"],
+		[1950,"temple"],[1950,"salva"],[2800,"vigor"],[2800,"blindaje"],[3300,"sacos"],[3300,"bastion"],[4040,"guardia"],[4040,"socorro"]]:
+		if desde_inicio:
+			reloj.actualizar(8.6)
+			break
 		reloj.actualizar((paso[0]-reloj.partida.paso_actual())/60.)
 		reloj.partida.invertir(paso[1])
 		reloj.partida.extraer_eventos()
@@ -306,7 +314,6 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 				boton.hide()
 			$Puesto.actualizar(estado,eventos)
 		if estado.has("obras"):
-			_informe.academia_inicial = "academia" in estado.base or (reloj.partida.anterior and estado.veterania>=3)
 			_informe.actualizar_base(estado.obras)
 		_informe.actualizar(estado.parte,_escenario._final,_atajo,_escenario._reducido,_reposo)
 		_consultas.situacion(true,_informe.listo)

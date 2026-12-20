@@ -211,6 +211,26 @@ El jugador probó Pulso firme y un segundo Voluntario. Perdió ante un caminante
 
 **Comprobaciones.** El [probador](juego/inicio/probador.gd) muestra tres combinaciones de ejemplo con seis etapas cada una. Usa el dibujo del frente con una animación de exhibición y no está vinculado a la partida. Se verificaron los pasos adelante y atrás, el regreso a la portada y las nueve previsualizaciones. La prueba de Windows conserva las habilidades al cargar en el paso 2880, restaura Centinela y termina en victoria en el paso 5085 con 64 PV. Sin compras tras el reclutamiento se pierde en el paso 2234. Se comprobaron las resoluciones 1280 × 720 y 800 × 450. [Vídeo y capturas](../ZonaCero-Godot2D/plan/b064.html). El equipo de otras clases queda pendiente.
 
+## B06.5 · Niveles y maestrías del Voluntario · 20 de diciembre de 2026
+
+**Revisión abierta.** El jugador valora el equipo acumulado de B06.4. Cuatro habilidades cualesquiera resultan demasiado superficiales. El Pinar sirve como modelo para probar las reglas de las demás zonas. Esta prueba solo incluye El Pinar y al Voluntario. La validación para la versión 1.0 sigue pendiente.
+
+**Experiencia.** 1 XP por cada PV que el pelotón quita de verdad, también si el objetivo sigue vivo. Las balas compartidas y la perforación se contabilizan por daño efectivo. El nivel inicial es 1. Los umbrales de 66, 198, 374, 682, 1100 y 1584 XP acumulada dan dos puntos cada uno. La barra muestra lo ganado desde la última subida y conserva el excedente. El poder cuenta los puntos invertidos. La Academia añade un punto inicial.
+
+**Decisiones.** El núcleo abre tres constelaciones de ocho nodos. Cada rama combina cuatro atributos, tres piezas y una maestría. Dos caminos convergen antes de la maestría. Una ruta directa cuesta seis puntos. Se puede inspeccionar el recorrido y su coste sin gastar. Mientras la simulación siga en el mismo paso, Deshacer revierte la última habilidad y su registro. El efecto se consolida al avanzar el reloj. Se necesitan dos maestrías para activar Centinela gratis, lo que permite alcanzar el aspecto en el último empuje si se han concentrado los doce puntos en dos rutas. Quien invierte en una tercera rama conserva sus efectos. Las elecciones y su aspecto se reinician al comenzar otro intento. Las obras permanecen.
+
+- **Salva** duplica el daño de cada cuarto disparo de cada Voluntario.
+- **Auxilio** recupera 5 PV por soldado vivo y 3 por tramo en pie cada diez bajas. Si un tramo tiene el 50 % o menos de su resistencia, las balas nuevas atraviesan un enemigo adicional.
+- **Metralla** alcanza un enemigo más y suma 4 de daño tras cada impacto del proyectil.
+
+**Cómo repetirlo.** [Datos del Voluntario](juego/datos/voluntario.gd) contiene requisitos, umbrales y bonificaciones. La [simulación](juego/simulacion/partida.gd) aplica las acciones. La [vista](juego/partida/constelacion.gd) muestra los caminos. La experiencia usa el daño de la simulación sin depender de un enemigo, el tiempo o la frecuencia de dibujo. Al añadir zonas habrá que calibrar la curva con la vida total de la horda y decidir cómo conservar niveles al viajar. Al incorporar clases habrá que separar la experiencia por clase. El árbol de la base mantiene sus reglas.
+
+**Pruebas.** [Comparación](pruebas/rutas.gd) con semilla 19026, sin obras ni reparaciones, comprando en cuanto se alcanza el umbral y comprobando cada décima de segundo. Las 24 combinaciones ordenadas ganaron con refuerzo inmediato. Esperando 6 o 12 bajas adicionales ganaron 20 en cada grupo. Sin refuerzo ganaron 4. Son recorridos programados. Antes de ajustar Auxilio, perdían los ocho recorridos que empezaban por Resistencia. Se comprueban bifurcaciones, devolución, requisitos de Centinela, conservación al continuar, reinicio y ambos finales en [la prueba de expedición](juego/pruebas/expedicion.gd). El ZIP se probó en dos procesos, con el mismo estado en el paso 2880 y victoria en el 5067. Se probaron 800 × 450 y 1280 × 720.
+
+**Corrección B06.5.1.** Al devolver Punta de acero, la pistola recupera exactamente el estado inicial. Se comprueba la igualdad del estado tras devolver los dos primeros nodos de cada rama. La versión distribuida con el tablero incluye esa corrección.
+
+**Perfiles independientes.** Las partidas de B06.4 se reproducen con su ejecutable. B06.5 emplea expedicion-niveles y prueba-expedicion-niveles. No se trasladan compras, niveles ni obras entre versiones en esta revisión. [Capturas y ejecutable](../ZonaCero-Godot2D/plan/b065.html).
+
 ## Siguiente trabajo
 
 Queda contrastar en más partidas el saldo sobrante tras cubrir el segundo puesto y el beneficio de las primeras obras. C01 introducirá los componentes y méritos por primera liberación y la Exploradora. D02 y D03 deberán integrar los árboles con las especializaciones y la Veteranía de campaña sin duplicar beneficios. Repetir las pruebas de doble carga en cada cambio.
