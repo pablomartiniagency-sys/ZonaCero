@@ -1,32 +1,38 @@
 # Zona Cero · Producción en Godot 2D
 
-**0.2.0-b06.7 · B06 · 20 de diciembre de 2026**
+**0.3.0-c01 · C01 · 20 de diciembre de 2026**
 
-Abre [Zona Cero.exe](exportaciones/Zona-Cero-B06.7-Windows-x64/Zona%20Cero.exe) y elige **Jugar**. El [ZIP para Windows x64](exportaciones/Zona-Cero-B06.7-Windows-x64.zip) incluye las licencias. Extrae su contenido antes de abrir el juego. Esta versión interna funciona sin el editor, aún no está firmada y guarda el progreso localmente.
+Abre [Zona Cero.exe](exportaciones/Zona-Cero-C01-Windows-x64/Zona%20Cero.exe) y elige **Jugar**. El [ZIP para Windows x64](exportaciones/Zona-Cero-C01-Windows-x64.zip) incluye las licencias. Extrae su contenido antes de abrir el juego. Esta versión interna funciona sin el editor, aún no está firmada y guarda el progreso localmente.
+
+## Descubrir y reclutar a la Exploradora
+
+[Probar reclutamiento.cmd](exportaciones/Zona-Cero-C01-Windows-x64/Probar%20reclutamiento.cmd) reproduce una victoria de El Pinar en silencio y sin abrir ninguna partida. Pulsa **Ver refuerzos**, **Descubrir** y después **Reclutar**. En esta demostración **R** repite la victoria inicial y **Esc** sale. [Ver capturas y resultados](../ZonaCero-Godot2D/plan/c01.html).
+
+En la campaña, al sellar el aserradero ganas 18 monedas por El Velocista. La primera liberación da además un componente y dos méritos. Puedes guardar el componente o gastarlo para descubrir la clase de forma permanente. Reclutar una Exploradora cuesta 160 monedas. Se incorpora a la reserva de la ronda 02, aún en desarrollo. Al repetir El Pinar desde cero conservas la clase y los méritos y vuelves a contratar a las unidades. La Veteranía para las obras se mantiene separada de los méritos del pelotón.
 
 ## Comparar las animaciones de los tres soldados
 
-Abre [Ver animaciones.cmd](exportaciones/Zona-Cero-B06.7-Windows-x64/Ver%20animaciones.cmd). El pase dura 21 segundos, se repite en silencio y no abre la partida. Pulsa una escena o arrastra el indicador. **Espacio** pausa, **L** alterna entre velocidad normal y un cuarto, las flechas cambian de escena, **R** vuelve al inicio y **Esc** sale. [Vídeo y comprobaciones de B06.7](../ZonaCero-Godot2D/plan/b067.html).
+Abre [Ver animaciones.cmd](exportaciones/Zona-Cero-C01-Windows-x64/Ver%20animaciones.cmd). El pase dura 21 segundos, se repite en silencio y no abre la partida. Pulsa una escena o arrastra el indicador. **Espacio** pausa, **L** alterna entre velocidad normal y un cuarto, las flechas cambian de escena, **R** vuelve al inicio y **Esc** sale. [Vídeo y comprobaciones de B06.7](../ZonaCero-Godot2D/plan/b067.html).
 
-En El Pinar se juega con el Voluntario. La Exploradora y el Brechador aparecen solo en la demostración. La secuencia de equipo ilustra los cambios de silueta. En una partida mandan las habilidades elegidas y Centinela mantiene la pistola si no aprendiste Carabina.
+En El Pinar se juega con el Voluntario. El Brechador y las evoluciones Lince y Muralla aparecen solo en la demostración. La secuencia de equipo ilustra los cambios de silueta. En una partida mandan las habilidades elegidas y Centinela mantiene la pistola si no aprendiste Carabina.
 
 ## Probar la subida de nivel
 
-Abre [Probar arbol.cmd](exportaciones/Zona-Cero-B06.7-Windows-x64/Probar%20arbol.cmd) para entrar en la primera subida de nivel con dos puntos disponibles. La batalla está en pausa y el ensayo no guarda. Elige un destino para iluminar el camino, pulsa un nodo conectado al núcleo y usa **Aprender**. Puedes deshacer los gastos de esta pausa. **Esc** vuelve al combate, **H** abre el árbol y **R** desde el frente vuelve a la primera elección.
+Abre [Probar arbol.cmd](exportaciones/Zona-Cero-C01-Windows-x64/Probar%20arbol.cmd) para entrar en la primera subida de nivel con dos puntos disponibles. La batalla está en pausa y el ensayo no guarda. Elige un destino para iluminar el camino, pulsa un nodo conectado al núcleo y usa **Aprender**. Puedes deshacer los gastos de esta pausa. **Esc** vuelve al combate, **H** abre el árbol y **R** desde el frente vuelve a la primera elección.
 
 ## Ver el equipo del Voluntario
 
-Abre [Ver equipo.cmd](exportaciones/Zona-Cero-B06.7-Windows-x64/Ver%20equipo.cmd) o pulsa **Ver equipo** en la portada. Las flechas izquierda y derecha cambian de etapa. Las pestañas Tiro, Resistencia y Munición permiten comparar tres combinaciones en el mismo paso. Espacio congela o reanuda la animación y Esc regresa a la portada. Es un probador de aspecto sin compras ni guardado.
+Abre [Ver equipo.cmd](exportaciones/Zona-Cero-C01-Windows-x64/Ver%20equipo.cmd) o pulsa **Ver equipo** en la portada. Las flechas izquierda y derecha cambian de etapa. Las pestañas Tiro, Resistencia y Munición permiten comparar tres combinaciones en el mismo paso. Espacio congela o reanuda la animación y Esc regresa a la portada. Es un probador de aspecto sin compras ni guardado.
 
 En combate, **H** permite comparar las piezas que lleva el Voluntario con las que añadiría una habilidad. Elige **Aprender** para aplicarla. **C** muestra el equipo actual de cuerpo entero. Cada soldado comparte las mejoras de la clase. Tras dos maestrías, Centinela completa el conjunto y mantiene el arma elegida. [Vídeo y comparador de las tres rutas](../ZonaCero-Godot2D/plan/b064.html).
 
 ## Probar el aspecto definitivo
 
-[Probar Centinela.cmd](exportaciones/Zona-Cero-B06.7-Windows-x64/Probar%20Centinela.cmd) abre un ensayo con dos Voluntarios y dos maestrías aprendidas. También está en la portada. Pulsa **Equipar Centinela** y luego **Esc**. La batalla continúa con los dos soldados equipados. **Z** cambia el plano, **R** repite el ensayo y **Esc** desde el combate regresa a la portada. El ensayo no guarda recompensas ni compras. [Ver las rutas de B06.5](../ZonaCero-Godot2D/plan/b065.html).
+[Probar Centinela.cmd](exportaciones/Zona-Cero-C01-Windows-x64/Probar%20Centinela.cmd) abre un ensayo con dos Voluntarios y dos maestrías aprendidas. También está en la portada. Pulsa **Equipar Centinela** y luego **Esc**. La batalla continúa con los dos soldados equipados. **Z** cambia el plano, **R** repite el ensayo y **Esc** desde el combate regresa a la portada. El ensayo no guarda recompensas ni compras. [Ver las rutas de B06.5](../ZonaCero-Godot2D/plan/b065.html).
 
 ## Jugar El Pinar desde cero
 
-Abre [Prueba El Pinar.cmd](exportaciones/Zona-Cero-B06.7-Windows-x64/Prueba%20El%20Pinar.cmd) para jugar en una ranura independiente. Se crea vacía la primera vez. Si vuelves a abrir el acceso, **Continuar** recupera esa prueba. Para hacer otro intento usa **Reintentar** después de perder o **Repetir** tras la victoria. Con el editor puedes iniciar la misma prueba con `-- --pinar-aislado`. El guardado queda en `%APPDATA%/ZonaCero/Produccion/prueba-expedicion-niveles`. El ejecutable sin argumentos usa `expedicion-niveles`. Se reutilizan las ranuras de B06.5.1 si existen. La progresión por XP cambia los requisitos y las acciones guardadas. Se conserva el perfil de B06.4 para continuar con su ejecutable, sin importar la batalla ni las obras en esta prueba.
+Abre [Prueba El Pinar.cmd](exportaciones/Zona-Cero-C01-Windows-x64/Prueba%20El%20Pinar.cmd) para jugar en una ranura independiente. Si vuelves a abrir el acceso, **Continuar** recupera esa prueba. Para hacer otro intento usa **Reintentar** después de perder o **Repetir** tras la victoria. Con el editor puedes iniciar la misma prueba con `-- --pinar-aislado`. El guardado queda en `%APPDATA%/ZonaCero/Produccion/prueba-expedicion-campana`. El ejecutable sin argumentos usa `expedicion-campana`. Si la ranura nueva está vacía, se importa la correspondiente de B06.5.1 o B06.7 desde el sufijo `-niveles`. La partida anterior se conserva intacta. La progresión por XP cambia los requisitos y las acciones guardadas. Se conserva el perfil de B06.4 para continuar con su ejecutable, sin importar la batalla ni las obras en esta prueba.
 
 Recluta al primer Voluntario por 25 de las 30 monedas iniciales. El segundo cuesta 31. Reparar cuesta 15 y devuelve hasta 8 PV a cada tramo que siga en pie, tres veces como máximo. Los 180 caminantes salen en tres fases de 75 segundos en total. Para sellar el aserradero hay que sobrevivir también al último ataque de El Velocista.
 
@@ -87,7 +93,7 @@ Elige **Jugar** y recluta al Voluntario. Puedes pulsar **Guardar y salir** o **E
 
 Hay una ranura local por perfil. Se escribe al reclutar, comprar, pausar, perder el foco, resolver la batalla, entrar o salir del descanso y cerrar, además de cada 120 pasos de combate. Tras un cierre forzado se recupera el último punto escrito. **R** prepara otra defensa. La partida anterior se sustituye al reclutar de nuevo. Los ensayos y las pruebas automáticas están separados.
 
-El juego guarda en `%APPDATA%\ZonaCero\Produccion\expedicion-niveles\partida.json` y mantiene una copia `partida.json.bak`. Si falla el principal, la portada avisa de la recuperación y el siguiente guardado repara el archivo. Si ambas copias fallan o se detecta un formato incompatible, se bloquea la escritura. Conserva los archivos para su recuperación. Antes de probar otras versiones, copia ambos con el juego cerrado. El juego web, los puntos de restauración del código y el ZIP son independientes de la partida.
+El juego guarda en `%APPDATA%\ZonaCero\Produccion\expedicion-campana\partida.json` y mantiene una copia `partida.json.bak`. Si falla el principal, la portada avisa de la recuperación y el siguiente guardado repara el archivo. Si ambas copias fallan o se detecta un formato incompatible, se bloquea la escritura. Conserva los archivos para su recuperación. Antes de probar otras versiones, copia ambos con el juego cerrado. El juego web, los puntos de restauración del código y el ZIP son independientes de la partida.
 
 [Capturas y pruebas de B03](../ZonaCero-Godot2D/plan/b03.html)
 
@@ -134,7 +140,7 @@ Instala las plantillas oficiales de exportación de Godot 4.8 estable en el mism
 La opción `-- --prueba-expedicion` reproduce la derrota, el reintento, la salida, la recarga y la victoria en otra carpeta desechable. Para reproducir la verificación en dos procesos, abre PowerShell desde la raíz y ejecuta estos comandos. Con el controlador Dummy las pruebas no emiten sonido.
 
 ```powershell
-$exe = (Resolve-Path 'exportaciones/Zona-Cero-B06.7-Windows-x64/Zona Cero.exe').Path
+$exe = (Resolve-Path 'exportaciones/Zona-Cero-C01-Windows-x64/Zona Cero.exe').Path
 $serie = [guid]::NewGuid().ToString('N')
 foreach ($fase in 'salida','segunda') {
     $log = Join-Path $env:TEMP "pinar-$serie-$fase.log"
@@ -165,14 +171,14 @@ La opción `-- --prueba-minuto` reproduce la interacción con botones. Se puede 
 
 ## Recuperar un punto de control
 
-La etiqueta local `restauracion-b06-7` conserva la entrega actual. El taller está en `restauracion-b06-6` y la progresión por niveles en `restauracion-b06-5`. El equipo anterior sigue en `restauracion-b06-4`. El primer árbol está en `restauracion-b06-3`. `restauracion-b06` conserva la revisión B06.2. `restauracion-b05`, `restauracion-b04-1`, `restauracion-b04`, `restauracion-b03`, `restauracion-b02`, `restauracion-b01`, `restauracion-a06`, `restauracion-a05`, `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
+La etiqueta local `restauracion-c01` conserva la entrega actual. La entrega de animación se conserva en `restauracion-b06-7`. El taller está en `restauracion-b06-6` y la progresión por niveles en `restauracion-b06-5`. El equipo anterior sigue en `restauracion-b06-4`. El primer árbol está en `restauracion-b06-3`. `restauracion-b06` conserva la revisión B06.2. `restauracion-b05`, `restauracion-b04-1`, `restauracion-b04`, `restauracion-b03`, `restauracion-b02`, `restauracion-b01`, `restauracion-a06`, `restauracion-a05`, `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
 
 ```powershell
 $destino = Join-Path $env:TEMP ('ZonaCero-' + [guid]::NewGuid().ToString('N'))
 $env:GODOT4 = (Resolve-Path .\motor\Godot_v4.8-stable_win64.exe).Path
-git clone --branch restauracion-b06-7 . $destino
+git clone --branch restauracion-c01 . $destino
 & (Join-Path $destino 'Zona Cero.cmd') --comprobar
 & (Join-Path $destino 'Zona Cero.cmd')
 ```
 
-También se puede usar el archivo `respaldo/ZonaCero-B06.7.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.
+También se puede usar el archivo `respaldo/ZonaCero-C01.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.

@@ -255,8 +255,20 @@ El jugador probó Pulso firme y un segundo Voluntario. Perdió ante un caminante
 
 El jugador ha aprobado las animaciones de los tres personajes. Se cierra B06 y se pasa a C01.
 
+## 20 de diciembre de 2026 · C01 · Descubrir y reclutar
+
+**Decisión e implementación.** Se recupera el premio del líder de la referencia web, el 10 % de 180 caminantes. Sellar el aserradero suma 18 monedas en cada victoria. Antes del cambio, la ruta de control terminaba con 154 monedas, seis por debajo del coste de la Exploradora. Ahora llega a 172, o 157 con una reparación. Con el Almacén, los cinco extra pueden cambiar esa decisión. No se modifican el combate ni los precios de El Pinar.
+
+La primera liberación entrega un componente y dos méritos una vez. Los méritos quedan reservados para el pelotón, mientras la Veteranía de B06 permite seguir construyendo obras. El descanso mantiene el reloj detenido. **Descubrir** consume un componente y revela permanentemente el nombre y la figura de la Exploradora. **Reclutar** ocupa otro sitio, cuesta 160 monedas y añade una unidad a la reserva de la segunda ronda. Ni el primer clic ni un segundo clic sobre el mismo sitio reclutan. El resumen conserva el saldo al vencer y la ficha muestra el saldo actual. Repetir la expedición conserva el descubrimiento y los recursos permanentes. Las monedas y la unidad contratada corresponden al intento. En la demostración con --reclutas se repite la victoria entera para practicar sin guardado.
+
+**Continuidad.** El formato 3 guarda el hito de partida y las decisiones del descanso. Al reconstruir solo admite acciones válidas, con saldo suficiente y en orden. Se comprueba el estado completo. La primera apertura de cada ranura -campana puede importar el perfil -niveles, que queda sin modificar. Las versiones antiguas carecen de historial de zonas. Una victoria guardada se reconoce como primera liberación y en los demás casos se espera al próximo sellado. Un error de escritura del archivo principal revierte la operación. Si solo falla la copia se avisa y se conserva la compra del principal.
+
+**Pruebas.** [Evidencia de C01](../ZonaCero-Godot2D/plan/c01.html). Se verificaron los seis recorridos del ejecutable, victoria y derrota, saldo insuficiente, doble clic con el ratón, reinicio, reaperturas sucesivas antes y después de contratar y dos procesos del ZIP extraído a 1280 × 720. Recorrido adicional a 800 × 450. Se cargó una partida de prueba creada con el ejecutable B06.7 en el paso 2880 y se verificó la migración de una victoria de formato 2. El juego web queda independiente.
+
+**Límite.** La reserva queda guardada. La pose de tiro de la ficha es una previsualización. El segundo mapa y el gasto de méritos siguen pendientes de C03 y D03.
+
 ## Siguiente trabajo
 
-Queda contrastar en más partidas el saldo sobrante tras cubrir el segundo puesto y el beneficio de las primeras obras. C01 introducirá los componentes y méritos por primera liberación y la Exploradora. D02 y D03 deberán integrar los árboles con las especializaciones y la Veteranía de campaña sin duplicar beneficios. Repetir las pruebas de doble carga en cada cambio.
+C02 debe comparar dos composiciones contra la primera amenaza diferente y comprobar si conviene introducirla en Las Eras, incluso cuando las reparaciones aplazan el reclutamiento. D02 y D03 deberán integrar los árboles con las especializaciones y la Veteranía de campaña sin duplicar beneficios. Repetir las pruebas de doble carga en cada cambio.
 
 Al retomar, consultar el [tablero](../ZonaCero-Godot2D/Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero desde la carpeta de planificación. Mantener una referencia de recuperación por entrega.

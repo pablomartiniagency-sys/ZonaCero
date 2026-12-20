@@ -287,6 +287,8 @@ func _clases() -> void:
 	var nota := "Usa la carta inferior para reclutar. El segundo Voluntario también dispara por su cuenta."
 	if _s.defensores.size() == 2: nota = "Los dos puestos comparten el arma. Cada soldado tiene su propia vida y cadencia de tiro."
 	if _fin: nota = "El puesto 01 recibió los golpes primero. El segundo soldado cubre el relevo si cae el primero."
+	if _s.get("campana",{}).get("descubierta",false):
+		nota = "Exploradora   ·   Rifle   ·   " + ("Reclutada para la ronda 02" if not _s.campana.reserva.is_empty() else "Disponible desde la ronda 02 por 160 monedas")
 	_texto(nota,188,714,27,NUBE,TEXTO,1222)
 
 func _habilidades() -> void:

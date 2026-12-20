@@ -30,6 +30,21 @@ const Base := preload("res://datos/base.gd")
 var base := []
 var obras := []
 var anterior := false
+const Despliegue := preload("res://simulacion/despliegue.gd")
+var despliegue := Despliegue.new()
+
+func alistar(id: String) -> bool:
+	if not _expedicion or not _descanso or not _parte.get("sellado",false): return false
+	var precio := despliegue.precio(id)
+	if precio<0 or _saldo<precio: return false
+	_saldo-=precio
+	despliegue.confirmar(id)
+	return true
+
+func cancelar_alistamiento() -> void:
+	if despliegue.acciones.is_empty(): return
+	if despliegue.acciones.back()=="exploradora": _saldo+=Despliegue.COSTE
+	despliegue.deshacer()
 
 func preparar_veterania(nivel: int, edificios := [], legado := false) -> void:
 	if not _expedicion or not preparando(): return
@@ -428,6 +443,9 @@ func _cerrar_ronda() -> void:
 	for d in _defensores:
 		if d.vida > 0: vivos += 1
 	var duelo := _duelo.instantanea() if _duelo else {}
+	if _expedicion and sellado:
+		despliegue.liberar()
+		_saldo+=Despliegue.PREMIO_LIDER
 	var perdidas := 0 if sellado else _saldo
 	_saldo -= perdidas
 	_parte = {
@@ -461,6 +479,7 @@ func resumen() -> Dictionary:
 func instantanea() -> Dictionary:
 	var salida := resumen()
 	if _expedicion:
+		salida.campana = despliegue.estado()
 		salida.talentos = _talentos.duplicate()
 		salida.puntos = _puntos()
 		salida.veterania = veterania

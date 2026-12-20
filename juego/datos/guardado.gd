@@ -7,6 +7,7 @@ var formato := Continuidad.new(Catalogo.cargar(Continuidad.RONDA))
 var ruta: String
 var aviso := ""
 var bloqueado := false
+var principal_escrito := false
 var _anterior := ""
 var _copia := ""
 
@@ -57,6 +58,7 @@ func _sustituir(nombre: String, texto: String) -> bool:
 	return DirAccess.rename_absolute(temporal,nombre) == OK
 
 func guardar(reloj: RefCounted, vista: Dictionary) -> bool:
+	principal_escrito = false
 	if bloqueado: return false
 	var datos := formato.registrar(reloj,vista)
 	if datos.is_empty(): return true
@@ -69,6 +71,7 @@ func guardar(reloj: RefCounted, vista: Dictionary) -> bool:
 	if texto.length() > MAX_BYTES or (_anterior != texto and not _sustituir(ruta,texto)):
 		aviso = "Error al guardar. Comprueba el espacio disponible."
 		return false
+	principal_escrito = true
 	_anterior = texto
 	# La copia también contiene la última compra, incluso si se cierra sin avanzar otro paso.
 	if _copia != texto and not _sustituir(ruta+".bak",texto):

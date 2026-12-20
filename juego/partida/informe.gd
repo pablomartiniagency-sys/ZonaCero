@@ -16,6 +16,7 @@ signal accion(opcion: String)
 var parte := {}
 var tiempo := 0.
 var atajo := false
+var muestra := false
 var descanso := false
 var reducido := false
 var listo := false
@@ -26,7 +27,7 @@ func _ready() -> void:
 	z_index = 6
 	size = Vector2(1600,900)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for nombre in ["Principal","Repetir","Inicio","Revivir","Otra","Resumen","Base"]:
+	for nombre in ["Principal","Repetir","Inicio","Revivir","Otra","Resumen","Base","Descubrir","Reclutar"]:
 		var b := Button.new()
 		b.name = nombre
 		b.hide()
@@ -35,7 +36,7 @@ func _ready() -> void:
 		b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		b.add_theme_font_override("font",TEXTO)
 		b.add_theme_font_size_override("font_size",27)
-		var destacado: bool = nombre in ["Principal","Resumen","Base"]
+		var destacado: bool = nombre in ["Principal","Resumen","Base","Descubrir","Reclutar"]
 		for k in ["normal","hover","focus","pressed"]:
 			var estilo := StyleBoxFlat.new()
 			estilo.bg_color = ORO if destacado else Color("192e40")
@@ -61,6 +62,7 @@ func _boton(id: String, rotulo: String, x: int, y: int, ancho: int) -> void:
 func reiniciar() -> void:
 	for b in get_children(): b.hide()
 	parte = {}
+	campana = {}
 	listo = false
 	descanso = false
 	hide()
@@ -101,12 +103,13 @@ func _acciones() -> void:
 	if descanso:
 		_boton("Resumen","Ver resumen",838,753,242)
 		_boton("Repetir","R   Repetir",1100,753,212)
-		_boton("Inicio","Esc   Inicio",1332,753,202)
+		_boton("Inicio","Esc   Salir" if muestra else "Esc   Inicio",1332,753,202)
 		$Resumen.grab_focus()
+		if not campana.is_empty(): _oferta()
 		return
-	_boton("Principal","Descansar" if parte.sellado else "Repetir derrota" if atajo else "Reintentar",62,774,245)
+	_boton("Principal","Ver refuerzos" if parte.sellado and not campana.is_empty() else "Descansar" if parte.sellado else "Repetir derrota" if atajo else "Reintentar",62,774,245)
 	if parte.sellado: _boton("Repetir","R   Repetir",327,774,178)
-	_boton("Inicio","Esc   Inicio",525 if parte.sellado else 327,774,174)
+	_boton("Inicio","Esc   Salir" if muestra else "Esc   Inicio",525 if parte.sellado else 327,774,174)
 	if parte.sellado and not reducido:
 		_boton("Revivir","Ver sellado",882 if atajo else 1202 if parte.has("premio") else 1038,774,245)
 	if atajo:
@@ -188,7 +191,7 @@ func _resultado() -> void:
 	_dato(62,345,"Caminantes","%d / %d" % [parte.bajas,parte.total],PAPEL)
 	_dato(388,345,"Daño infligido",str(parte.dano),PAPEL)
 	_dato(62,461,"Supervivientes","%d / %d" % [parte.vivos,parte.vivos+parte.caidos],_tono)
-	_dato(388,461,"Monedas disponibles" if parte.sellado else "Monedas perdidas",str(parte.monedas if parte.sellado else parte.perdidas),ORO)
+	_dato(388,461,"Saldo al vencer" if parte.sellado else "Monedas perdidas",str(parte.monedas if parte.sellado else parte.perdidas),ORO)
 	var bajas := "%d baja" % parte.caidos if parte.caidos == 1 else "%d bajas" % parte.caidos
 	_texto("%s   ·   %d PV restantes   ·   %d disparos" % [bajas,parte.vida,parte.disparos],62,604,26,NUBE,TEXTO,637)
 	draw_rect(Rect2(62,635,637,107),Color("152d36") if parte.sellado else Color("38232b"))
@@ -199,7 +202,10 @@ func _resultado() -> void:
 		var titulo := "+%d VETERANÍA   /   %d SIN GASTAR" % [parte.premio,libres] if parte.premio else "VETERANÍA MÁXIMA   /   10"
 		_texto(titulo,86,673,23,ORO,MONO)
 		_texto("Elige una obra en Mejorar base o guarda los puntos." if libres else "Base mejorada   ·   %d de 6 obras construidas" % obras.size(),86,718,27,PAPEL,TEXTO,590)
-		var pista := "Puedes probar otra ruta del árbol." if parte.sellado else "Refuerza antes de la brecha."
+		var pista := "Refuerza antes de la brecha."
+		if parte.sellado:
+			pista = "El Velocista   +%d monedas"%Despliegue.PREMIO_LIDER
+			if campana.get("primera",false): pista += "    ·    +1 componente    ·    +%d méritos"%Despliegue.MERITOS
 		if not parte.sellado:
 			if parte.talentos.is_empty(): pista = "Al subir de nivel, abre Habilidades con H."
 			elif parte.caidos==1: pista = "Reserva 31 monedas para otro Voluntario."
@@ -224,7 +230,93 @@ func _dato(x: int,y: int,nombre: String,valor: String,tono: Color) -> void:
 	if nombre.begins_with("Monedas"): Iconos.pintar(self,Iconos.MONEDA,Vector2(x+268,y+66),3)
 	if nombre == "Supervivientes": Iconos.pintar(self,Iconos.CORAZON,Vector2(x+268,y+66),3)
 
+const Despliegue := preload("res://simulacion/despliegue.gd")
+var campana := {}
+var monedas := 0
+var actor := preload("res://vista/cuerpos.gd").new()
+var reloj_ficha := 0.
+
+func despliegue(datos:Dictionary, saldo:int) -> void:
+	if campana==datos and monedas==saldo: return
+	campana=datos
+	monedas=saldo
+	reloj_ficha=0.
+	if descanso and listo: _oferta()
+	queue_redraw()
+
+func _process(delta:float) -> void:
+	if visible and descanso and listo and not reducido and campana.get("descubierta",false):
+		reloj_ficha+=delta
+		queue_redraw()
+
+func _oferta():
+	$Descubrir.hide()
+	$Reclutar.hide()
+	if not campana.descubierta:
+		_boton("Descubrir","Descubrir   ·   1 componente",84,595,456)
+		$Descubrir.grab_focus()
+	elif campana.reserva.is_empty():
+		var falta := Despliegue.COSTE-monedas
+		_boton("Reclutar","Faltan %d monedas"%falta if falta>0 else "Reclutar   ·   %d monedas"%Despliegue.COSTE,988,595,510)
+		$Reclutar.disabled=falta>0
+		# La segunda pulsación permanece fuera del botón de compra con ratón y teclado.
+		var foco:=get_viewport().gui_get_focus_owner()
+		if foco: foco.release_focus()
+
+func _ficha():
+	draw_rect(Rect2(0,357,1600,543),TINTA)
+	draw_rect(Rect2(0,357,1600,4),VERDE)
+	draw_rect(Rect2(54,48,500,62),Color("0b1826ef"))
+	Iconos.pintar(self,Iconos.MARCA,Vector2(92,78),3)
+	_texto("EL PINAR   /   DESCANSO",132,88,26,VERDE,MONO)
+	draw_rect(Rect2(65,399,1470,300),FONDO)
+	draw_rect(Rect2(65,399,6,300),VERDE if campana.descubierta else ORO)
+	_texto("PREPARACIÓN   /   RONDA 02",85,449,23,VERDE,MONO)
+	_texto("Exploradora" if campana.descubierta else "Nueva clase",82,525,81,PAPEL,TITULO)
+	var contratada:bool=not campana.reserva.is_empty()
+	if campana.descubierta:
+		_texto("Rifle   ·   Apoyo a distancia",86,569,30,NUBE)
+		_texto("EN EL PELOTÓN" if contratada else "CLASE DESCUBIERTA",85,639,27,VERDE,MONO)
+		Iconos.pintar(self,Iconos.MARCA,Vector2(466,627),3)
+		var t:=0. if reducido else reloj_ficha
+		var tiro:=fmod(t+1.,3.2) if contratada and not reducido else 5.
+		for j in 3: draw_arc(Vector2(752,550),96+j*24,0.,TAU,64,Color("28495a"),2.)
+		draw_rect(Rect2(604,675,294,3),Color("4a716f"))
+		actor.colocar(self,Vector2(730,676),.554,Color.WHITE)
+		actor.p.soldado(t,tiro,5.,-1.,false,false,-.05,1,[],1.,t if not reducido else 10.)
+		actor.soldier(false)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		if tiro<.1:
+			var boca:Vector2=actor.base*actor.p.muzzle
+			draw_circle(boca,20,Color("ffb44664"))
+			draw_line(boca,boca+actor.p.barrel*33,PAPEL,6.)
+	else:
+		_texto("Gasta un componente para revelarla.",86,569,27,NUBE)
+		var centro:=Vector2(750,551)
+		for j in 3: draw_arc(centro,92+j*21,0.,TAU,64,Color("34505b"),3.)
+		for i in 12:
+			var dir:=Vector2.RIGHT.rotated(TAU*i/12)
+			draw_line(centro+dir*70,centro+dir*92,ORO,24)
+		draw_arc(centro,62,0.,TAU,32,ORO,27.)
+		_texto("?",650,584,98,PAPEL,TITULO,200,HORIZONTAL_ALIGNMENT_CENTER)
+	_texto("RECURSOS",989,446,22,NUBE,MONO)
+	Iconos.pintar(self,Iconos.MONEDA,Vector2(1007,492),3)
+	_texto("%d monedas"%monedas,1044,507,46,ORO,TITULO)
+	_texto("%d componente%s    ·    %d méritos"%[campana.componentes,"" if campana.componentes==1 else "s",campana.meritos],989,554,29,VERDE)
+	if not campana.descubierta:
+		_texto("El descubrimiento es permanente.",989,614,28,PAPEL)
+		_texto("Reclutar después cuesta %d monedas."%Despliegue.COSTE,989,652,26,NUBE)
+	elif contratada:
+		_texto("Exploradora reclutada   ·   −%d"%Despliegue.COSTE,989,614,29,PAPEL)
+		_texto("Asignada a la próxima defensa.",989,652,26,NUBE)
+	_texto("Prueba sin guardado   ·   Pulsa R para repetir el descubrimiento y la compra." if muestra else "Al repetir reinicias las tropas y las monedas. Conservas las clases, los componentes y los méritos.",62,739,25,NUBE,TEXTO,1472)
+	_texto("Los méritos se reservan para las mejoras del pelotón.",62,869,22,NUBE,TEXTO,730)
+	_texto("Fin de la versión de prueba   ·   Ronda 02 en desarrollo",805,869,22,VERDE,TEXTO,728,HORIZONTAL_ALIGNMENT_RIGHT)
+
 func _reposo() -> void:
+	if not campana.is_empty():
+		_ficha()
+		return
 	draw_rect(Rect2(0,687,1600,213),TINTA)
 	draw_rect(Rect2(0,687,1600,4),VERDE)
 	_texto("EL PINAR   /   RELOJ DETENIDO",62,741,22,VERDE,MONO)

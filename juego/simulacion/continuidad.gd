@@ -1,5 +1,5 @@
 extends RefCounted
-## Formato 1. Se reconstruye únicamente la ronda actual en un reloj aislado.
+## Formato 1 para el duelo y 3 para expediciones. Se reconstruye únicamente la ronda actual en un reloj aislado.
 ## Ningún evento de esa reconstrucción llega a la economía, al audio o a la campaña.
 const Reloj := preload("res://simulacion/reloj.gd")
 const VERSION := 1
@@ -29,7 +29,9 @@ func registrar(reloj: Reloj, vista: Dictionary) -> Dictionary:
 		"estado":JSON.stringify(sim.instantanea()).sha256_text()
 	}
 	if expedicion:
-		datos.version = 2
+		datos.version = 3
+		datos.hito = sim.despliegue.inicial
+		datos.alistamiento = sim.despliegue.acciones.duplicate()
 		datos.veterania = sim.veterania
 		datos.base = sim.base
 		datos.obras = sim.obras
@@ -45,7 +47,8 @@ func _numero(n: Variant, maximo: int) -> bool:
 func recuperar(datos: Dictionary) -> Dictionary:
 	if not _entero(datos.get("version"), 100000): return {}
 	var antigua: bool = expedicion and datos.version==VERSION
-	if (datos.version != (2 if expedicion else VERSION) and not antigua) or datos.get("ronda") != config.id or datos.get("reglas") != reglas:
+	var compatible: bool = int(datos.version) in [1,2,3] if expedicion else datos.version==VERSION
+	if not compatible or datos.get("ronda") != config.id or datos.get("reglas") != reglas:
 		return {"incompatible":true}
 	if not _entero(datos.get("semilla"), 2147483647) or not _entero(datos.get("paso"), MAX_PASOS): return {}
 	if not _numero(datos.get("fraccion"), 1) or not datos.get("descanso") is bool: return {}
@@ -67,6 +70,10 @@ func recuperar(datos: Dictionary) -> Dictionary:
 			if not datos.get("anterior") is bool or not sim.Base.validar(nivel,datos.get("base")): return {}
 			if datos.anterior and not datos.base.is_empty(): return {}
 			sim.preparar_veterania(nivel,datos.base,datos.anterior)
+		if datos.version==3:
+			if not _entero(datos.get("hito"),sim.Despliegue.Hito.EXPLORADORA): return {}
+			if not datos.get("alistamiento") is Array or datos.alistamiento.size()>2: return {}
+			sim.despliegue.iniciar(int(datos.hito))
 	if not sim.reclutar(): return {}
 	for compra in datos.compras:
 		if not compra is Array or compra.size() != 2 or not _entero(compra[0],int(datos.paso)): return {}
@@ -80,8 +87,17 @@ func recuperar(datos: Dictionary) -> Dictionary:
 		if not datos.get("obras") is Array or datos.obras.size()>6 or datos.obras.slice(0,sim.base.size())!=sim.base: return {}
 		for id in datos.obras.slice(sim.base.size()):
 			if not id is String or not sim.construir(id): return {}
+		if datos.version==3:
+			for id in datos.alistamiento:
+				if not id is String or not sim.alistar(id): return {}
 	var estado := sim.instantanea()
-	var original := estado.duplicate()
+	var original := estado.duplicate(true)
+	# Comprobar la firma sobre el estado de la versión de origen antes de migrar.
+	if expedicion and datos.version<3:
+		original.erase("campana")
+		if original.get("parte",{}).get("sellado",false):
+			original.monedas-=sim.Despliegue.PREMIO_LIDER
+			original.parte.monedas-=sim.Despliegue.PREMIO_LIDER
 	if antigua:
 		original.erase("base")
 		original.erase("obras")

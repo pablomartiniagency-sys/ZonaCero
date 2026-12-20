@@ -38,7 +38,10 @@ func _ready() -> void:
 	add_child(volumen)
 	rotulos.draw.connect(_dibujar)
 	var argumentos := OS.get_cmdline_user_args()
-	if "--prueba-expedicion" in argumentos:
+	if "--reclutas" in argumentos:
+		expedicion = true
+		get_window().title = "Zona Cero · C01 · Reclutamiento sin guardado"
+	elif "--prueba-expedicion" in argumentos:
 		expedicion = true
 		var recorrido := preload("res://pruebas/expedicion.gd").new()
 		get_tree().root.add_child.call_deferred(recorrido)
@@ -68,12 +71,22 @@ func _ready() -> void:
 	elif persistir and "--prueba-minuto" not in argumentos:
 		expedicion = true
 		var aislada := "--pinar-aislado" in argumentos
-		if aislada: get_window().title = "Zona Cero · B06.7 · Prueba independiente"
+		if aislada: get_window().title = "Zona Cero · C01 · Prueba independiente"
 		var previa := "user://prueba-expedicion" if aislada else "user://expedicion"
-		var carpeta := previa+"-niveles"
+		var carpeta := previa+"-campana"
 		DirAccess.make_dir_recursive_absolute(carpeta)
 		archivo = Guardado.new(carpeta,true)
-		_leer_partida()
+		# La versión anterior queda intacta. Solo se importa si la campaña aún no existe.
+		if not FileAccess.file_exists(archivo.ruta) and not FileAccess.file_exists(archivo.ruta+".bak"):
+			var origen := Guardado.new(previa+"-niveles",true)
+			var partida := origen.cargar()
+			if origen.bloqueado:
+				archivo.bloqueado = true
+				archivo.aviso = origen.aviso
+			elif not partida.is_empty() and not archivo.guardar(partida.reloj,partida.vista):
+				archivo.bloqueado = not archivo.principal_escrito
+		if not archivo.bloqueado: _leer_partida()
+		else: $Jugar.disabled=true
 	_preparar_boton(visita)
 	_preparar_boton($Jugar, true)
 	$Jugar.pressed.connect(jugar)
@@ -91,7 +104,10 @@ func _ready() -> void:
 	$Jugar.grab_focus()
 	_portada()
 	if "--prueba-expedicion" in argumentos or "--prueba-pinar" in argumentos or "--prueba-arte" in argumentos or "--prueba-guardado" in argumentos or "--prueba-paneles" in argumentos: return
-	if "--arbol" in argumentos: probar_centinela.call_deferred(true)
+	if "--reclutas" in argumentos:
+		_abrir(preload("res://partida/defensa.tscn"), "Carta", $Jugar, "expedicion_pinar")
+		ensayo.ensayo_reclutas()
+	elif "--arbol" in argumentos: probar_centinela.call_deferred(true)
 	elif "--equipo" in argumentos: probar_equipo.call_deferred()
 	elif "--centinela" in argumentos: probar_centinela.call_deferred()
 	elif "--duelo" in OS.get_cmdline_user_args(): probar_duelo.call_deferred()
@@ -204,6 +220,9 @@ func _abrir(escena: PackedScene, foco: String, origen: Button, oleada := "") -> 
 	ensayo.get_node(foco).grab_focus()
 
 func _volver(boton: Button) -> void:
+	if "--reclutas" in OS.get_cmdline_user_args():
+		get_tree().quit()
+		return
 	if archivo and boton == $Jugar:
 		if not ensayo.guardar() and not archivo.bloqueado: return
 		_leer_partida()

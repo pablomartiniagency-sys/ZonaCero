@@ -4,6 +4,7 @@ var _escenario: Node2D
 var _atajo := false
 var _horda := false
 var _centinela := false
+var _muestra_reclutas := false
 var _desde_inicio := false
 var _ensayo_derrota := false
 var _informe: Control
@@ -122,7 +123,7 @@ func _aprender(id: String) -> void:
 	if not _consultando() or _consultas.pagina!=1: return
 	if reloj.partida.terminada():
 		if not reloj.partida.construir(id): return
-		if not guardar():
+		if not guardar() and not _archivo.principal_escrito:
 			reloj.partida.obras.pop_back()
 			_cerrar_consulta()
 			return
@@ -139,11 +140,13 @@ func _aprender(id: String) -> void:
 
 func reiniciar() -> void:
 	if _consultando() or _config.has("error"): return
+	var hito := 0
 	var rango := 0
 	var edificios := []
 	var semilla := SEMILLA
-	if oleada=="expedicion_pinar" and reloj:
+	if oleada=="expedicion_pinar" and reloj and not _muestra_reclutas:
 		var s: Dictionary = reloj.partida.instantanea()
+		hito = s.campana.hito
 		edificios = s.obras
 		rango = s.veterania+s.get("parte",{}).get("premio",0)
 		semilla = reloj.semilla_inicial+(1 if s.has("parte") else 0)
@@ -162,6 +165,7 @@ func reiniciar() -> void:
 	if oleada=="expedicion_pinar":
 		reloj = Reloj.new(_config,semilla)
 		reloj.partida.preparar_veterania(rango,edificios)
+		reloj.partida.despliegue.iniciar(hito)
 		_vista.iniciar(semilla,reloj.partida.HZ,_config.ola.cantidad)
 		_presentar(0.)
 	else:
@@ -170,6 +174,7 @@ func reiniciar() -> void:
 
 	if _atajo: _saltar_horda()
 	elif _horda: ensayo_horda()
+	elif _muestra_reclutas: ensayo_reclutas()
 	elif _centinela: ensayo_centinela(_desde_inicio)
 
 func ensayo_centinela(desde_inicio := false) -> void:
@@ -193,6 +198,19 @@ func ensayo_centinela(desde_inicio := false) -> void:
 	_presentar(0.)
 	_recuperando = false
 	_abrir_consulta(1)
+
+func ensayo_reclutas() -> void:
+	# La muestra usa una victoria reproducible, sin leer ni escribir la campaña.
+	_muestra_reclutas = true
+	_informe.muestra = true
+	ensayo_centinela()
+	_cerrar_consulta()
+	reloj.partida.invertir("centinela")
+	reloj.actualizar(55.)
+	reloj.partida.extraer_eventos()
+	_escenario.detalle = false
+	_escenario.omitir()
+	_presentar(0.)
 
 func ensayo_horda() -> void:
 	# La demostración se abre sin vincular un archivo. R vuelve al segundo 47.
@@ -260,6 +278,12 @@ func reproducir(opcion: String, segundo: int) -> void:
 func _accion_final(opcion: String) -> void:
 	if _consultando(): return
 	match opcion:
+		"Descubrir","Reclutar":
+			if not _reposo or not _informe.listo: return
+			if not reloj.partida.alistar("descubrir" if opcion=="Descubrir" else "exploradora"): return
+			if not guardar() and not _archivo.principal_escrito:
+				reloj.partida.cancelar_alistamiento()
+			_presentar(0.)
 		"Base": _abrir_consulta(1)
 		"Principal":
 			if not _informe.parte.sellado:
@@ -316,6 +340,7 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 			$Puesto.actualizar(estado,eventos)
 		if estado.has("obras"):
 			_informe.actualizar_base(estado.obras)
+			_informe.despliegue(estado.campana,estado.monedas)
 		_informe.actualizar(estado.parte,_escenario._final,_atajo,_escenario._reducido,_reposo)
 		_consultas.situacion(true,_informe.listo)
 		if _archivo and not _recuperando and (not _fin_guardado or (_informe.listo and not _informe_guardado)):
