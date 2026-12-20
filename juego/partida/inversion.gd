@@ -4,6 +4,9 @@ const Carta := preload("res://partida/carta.gd")
 const AZUL := Color("89ceee")
 @export var refuerzo := false
 var _coste := 0
+var _expedicion := false
+var _usos := -1
+var _saldo := -1
 var _adquirida := false
 var _dano := 0
 var _vida := 0
@@ -21,17 +24,30 @@ func _ready() -> void:
 
 func configurar(config: Dictionary) -> void:
 	_coste = config.aliado.refuerzo if refuerzo else config.mejora.coste
+	_expedicion = config.id=="expedicion_pinar"
+	if _expedicion and not refuerzo: _coste = preload("res://datos/voluntario.gd").REPARACION
+	_saldo = -1
 	_dano = config.mejora.dano
 	_anterior = config.arma.dano
 	_vida = config.aliado.vida
 	accessibility_name = ("Reclutar segundo Voluntario" if refuerzo else "Equipar Carabina")+" por %d monedas" % _coste
+	if _expedicion and not refuerzo: accessibility_name = "Reparar los tramos en pie por %d monedas" % _coste
 	queue_redraw()
 
 func actualizar(estado: Dictionary) -> void:
 	var comprada: bool = estado.defensores.size() == 2 if refuerzo else estado.mejorada
 	var faltan: bool = estado.monedas < _coste
 	var vida: int = estado.defensores[1].vida if refuerzo and comprada else _vida
-	if _adquirida == comprada and _faltan == faltan and _vida == vida: return
+	if _expedicion:
+		if refuerzo and not comprada: vida=estado.max_vida
+		if not refuerzo:
+			comprada = estado.reparaciones>=3
+			faltan = faltan or not estado.tramos.any(func(pv): return pv>0 and pv<estado.resistencia)
+			_usos = estado.reparaciones
+		if _saldo!=estado.monedas or not refuerzo:
+			_saldo=estado.monedas
+			queue_redraw()
+	if _adquirida == comprada and disabled==(comprada or faltan) and _faltan == faltan and _vida == vida: return
 	_adquirida = comprada
 	_faltan = faltan
 	_vida = vida
@@ -44,6 +60,21 @@ func _draw() -> void:
 	var activo := not disabled and (is_hovered() or has_focus())
 	draw_rect(Rect2(Vector2.ZERO,size),Color("253e50") if activo else Color("172939"))
 	draw_rect(Rect2(Vector2.ZERO,size),Carta.MARFIL if activo else tono,false,3)
+	if _expedicion and not refuerzo:
+		draw_rect(Rect2(14,14,75,75),Color("493329"))
+		for i in 3:
+			draw_rect(Rect2(24,28+17*i,56,13),Color("ba824c"))
+			draw_rect(Rect2(24,28+17*i,56,3),Color("f7c471"))
+		draw_rect(Rect2(45,34,11,34),Carta.MENTA)
+		draw_rect(Rect2(34,45,34,11),Carta.MENTA)
+		draw_string(Carta.TITULO,Vector2(103,46),"Reparar",HORIZONTAL_ALIGNMENT_LEFT,-1,38,Carta.MARFIL)
+		draw_string(Carta.TEXTO,Vector2(103,79),"+8 por tramo en pie",HORIZONTAL_ALIGNMENT_LEFT,-1,22,tono)
+		draw_rect(Rect2(13,101,311,46),Color("516070") if disabled else tono)
+		var rotulo := "Usos agotados" if _adquirida else "Faltan %d" % (_coste-_saldo) if _saldo<_coste else "Sin daños" if disabled else "Reparar  ·  %d/3" % (3-_usos)
+		draw_string(Carta.TEXTO,Vector2(27,133),rotulo,HORIZONTAL_ALIGNMENT_LEFT,-1,24,Carta.MARFIL if disabled else Carta.TINTA)
+		Iconos.pintar(self,Iconos.MONEDA,Vector2(231,124),3)
+		draw_string(Carta.TITULO,Vector2(259,138),str(_coste),HORIZONTAL_ALIGNMENT_LEFT,-1,44,Carta.MARFIL if disabled else Carta.TINTA)
+		return
 	if refuerzo:
 		draw_texture_rect_region(Carta.RETRATOS,Rect2(14,14,75,75),Rect2(2,2,508,508))
 	else:
@@ -59,6 +90,6 @@ func _draw() -> void:
 		Iconos.pintar(self,Iconos.MARCA,Vector2(58,125),2)
 		draw_string(Carta.TEXTO,Vector2(82,133),"En posición" if refuerzo else "Equipada",HORIZONTAL_ALIGNMENT_LEFT,-1,26,Carta.MENTA)
 	else:
-		draw_string(Carta.TEXTO,Vector2(32,133),"Sin fondos" if _faltan else "Reclutar +1" if refuerzo else "Comprar arma",HORIZONTAL_ALIGNMENT_LEFT,-1,26,Carta.TINTA)
+		draw_string(Carta.TEXTO,Vector2(32,133),"Faltan %d" % (_coste-_saldo) if _expedicion and _faltan else "Sin fondos" if _faltan else "Reclutar +1" if refuerzo else "Comprar arma",HORIZONTAL_ALIGNMENT_LEFT,-1,26,Carta.MARFIL if _faltan else Carta.TINTA)
 		Iconos.pintar(self,Iconos.MONEDA,Vector2(231,124),3)
 		draw_string(Carta.TITULO,Vector2(259,138),str(_coste),HORIZONTAL_ALIGNMENT_LEFT,-1,44,Carta.TINTA)

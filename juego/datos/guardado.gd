@@ -10,7 +10,8 @@ var bloqueado := false
 var _anterior := ""
 var _copia := ""
 
-func _init(carpeta := "user://") -> void:
+func _init(carpeta := "user://", expedicion := false) -> void:
+	if expedicion: formato = Continuidad.new(Catalogo.cargar("expedicion_pinar"))
 	ruta = carpeta.path_join("partida.json")
 
 func _leer(nombre: String) -> String:

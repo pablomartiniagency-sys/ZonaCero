@@ -37,6 +37,8 @@ static func _calendario(ola: Dictionary) -> bool:
 			return false
 		if not fase.get("nombre") is String or fase.nombre.strip_edges().is_empty():
 			return false
+		if fase.has("grupo") or fase.has("separacion"):
+			if not _enteros(fase,["grupo","separacion"]) or fase.separacion>fase.intervalo or fase.grupo>fase.cantidad: return false
 		fase.inicio = paso
 		ola.cantidad += fase.cantidad
 		paso += fase.cantidad * fase.intervalo

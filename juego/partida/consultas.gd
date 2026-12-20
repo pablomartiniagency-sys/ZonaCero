@@ -1,5 +1,5 @@
 extends Control
-## Consulta de solo lectura. El controlador de la defensa conserva la pausa previa.
+## Consulta del pelotón y elección de habilidades. El controlador de la defensa conserva la pausa previa.
 const Iconos := preload("res://partida/iconos.gd")
 const Carta := preload("res://partida/carta.gd")
 const TITULO := Carta.TITULO
@@ -22,6 +22,8 @@ const ARMAS := ["Pistola","Carabina"]
 signal abrir(indice: int)
 signal cerrar
 signal acercar
+signal aprender(id: String)
+var arbol := preload("res://partida/arbol.gd").new()
 var zoom: Button
 var pagina := -1
 var filtro := 0
@@ -64,7 +66,21 @@ func _ready() -> void:
 	zoom.tooltip_text = "Alternar plano general y detalle del frente (Z)"
 	_volver = _boton("Cerrar","Cerrar    Esc",1182,108,228,64,cerrar.emit)
 	_detalle_final = _boton("Detalle","Ver estadísticas    D",1222,48,316,62,abrir.emit.bind(2))
+	add_child(arbol)
+	arbol.aprender.connect(aprender.emit)
 	_mostrar()
+
+func indicar(s: Dictionary) -> void:
+	var rotulo := "Habilidades   H" if s.puntos==0 else "Habilidades +%d" % s.puntos
+	if _accesos[1].text!=rotulo:
+		_accesos[1].text=rotulo
+		_estilo(_accesos[1],s.puntos>0)
+
+func actualizar_arbol(s: Dictionary) -> void:
+	_s=s
+	indicar(s)
+	arbol.actualizar(s)
+	queue_redraw()
 
 func _boton(id: String, rotulo: String, x: int, y: int, w: int, h: int, accion: Callable, tam := 28) -> Button:
 	var b := Button.new()
@@ -151,8 +167,10 @@ func _mostrar() -> void:
 		_filtros[i].visible = pagina == 2
 		if abierto: _estilo(_tabs[i],pagina == i)
 		if pagina == 2: _estilo(_filtros[i],filtro == i)
+	arbol.visible = pagina==1 and _s.has("talentos")
+	if arbol.visible: arbol.actualizar(_s)
 	for i in 2:
-		_armas[i].visible = pagina == 1
+		_armas[i].visible = pagina == 1 and not arbol.visible
 		if pagina == 1: _estilo(_armas[i],arma == i)
 	queue_redraw()
 
@@ -168,7 +186,7 @@ func _input(e: InputEvent) -> void:
 	elif e.keycode == KEY_ESCAPE: cerrar.emit()
 	elif e.keycode in [KEY_LEFT,KEY_RIGHT,KEY_TAB,KEY_UP,KEY_DOWN]:
 		var grupo: Array = _tabs.duplicate()
-		if pagina == 1: grupo.append_array(_armas)
+		if pagina == 1: grupo.append_array(arbol.controles() if arbol.visible else _armas)
 		if pagina == 2: grupo.append_array(_filtros)
 		grupo.append(_volver)
 		var sentido := -1 if e.shift_pressed or e.keycode in [KEY_LEFT,KEY_UP] else 1
@@ -201,7 +219,8 @@ func _draw() -> void:
 	draw_rect(Rect2(188,195,1222,2),BORDE)
 	match pagina:
 		0: _clases()
-		1: _habilidades()
+		1:
+			if not arbol.visible: _habilidades()
 		2: _estadisticas()
 	draw_rect(Rect2(188,746,1222,2),BORDE)
 	var estado := "Seguirá en pausa" if _previa else "Al cerrar se reanuda el combate"
@@ -217,7 +236,8 @@ func _draw() -> void:
 	_derecha(estado,1410,800,26,NUBE,TEXTO,462)
 
 func _clases() -> void:
-	var aliado: Dictionary = _datos.aliado
+	var aliado: Dictionary = _datos.aliado.duplicate()
+	aliado.vida = _s.get("max_vida",aliado.vida)
 	_texto("Voluntario",186,274,76,PAPEL,TITULO)
 	_derecha("CLASE INICIAL    /    RONDA 01",1410,259,23,VERDE,MONO,560)
 	_retrato(188,310,346)

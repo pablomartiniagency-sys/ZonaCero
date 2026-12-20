@@ -179,6 +179,19 @@ func _resultado() -> void:
 	_texto("%s   ·   %d PV restantes   ·   %d disparos" % [bajas,parte.vida,parte.disparos],62,604,26,NUBE,TEXTO,637)
 	draw_rect(Rect2(62,635,637,107),Color("152d36") if parte.sellado else Color("38232b"))
 	draw_rect(Rect2(62,635,5,107),_tono)
+	if parte.has("premio"):
+		var nivel: int = parte.veterania+parte.premio
+		var titulo := "+%d VETERANÍA   /   NIVEL %d" % [parte.premio,nivel] if parte.premio else "VETERANÍA MÁXIMA   /   10"
+		_texto(titulo,86,673,23,ORO,MONO)
+		_texto("Próximo intento    +%d PV por soldado" % nivel+("   ·   +1 punto inicial" if nivel>=3 else ""),86,718,27,PAPEL,TEXTO,590)
+		var pista := "Puedes probar otra ruta del árbol." if parte.sellado else "Refuerza antes de la brecha."
+		if not parte.sellado:
+			if parte.talentos.is_empty(): pista = "Abre Habilidades al llegar a 6 bajas."
+			elif parte.caidos==1: pista = "Reserva 31 monedas para otro Voluntario."
+			elif not parte.mejorada: pista = "Prueba Pulso firme y después Carabina."
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		_texto(pista,812,746,29,PAPEL,TEXTO,720,HORIZONTAL_ALIGNMENT_CENTER)
+		return
 	_texto("PUESTO ASEGURADO" if parte.sellado else "PARA EL SIGUIENTE INTENTO",86,673,21,_tono,MONO)
 	var consejo := "Puedes descansar sin que avance el reloj."
 	if not parte.sellado:

@@ -79,7 +79,7 @@ func pausa() -> void:
 	if reloj and reloj.pausado: guardar()
 
 func _ready() -> void:
-	if oleada == "duelo_pinar":
+	if oleada in ["duelo_pinar","expedicion_pinar"]:
 		$Fondo.material = $Fondo.material.duplicate()
 		_escenario = preload("res://vista/aserradero.gd").new()
 		add_child(_escenario)
@@ -90,6 +90,7 @@ func _ready() -> void:
 		_consultas = preload("res://partida/consultas.gd").new()
 		add_child(_consultas)
 		_consultas.acercar.connect(_zoom)
+		_consultas.aprender.connect(_aprender)
 		_consultas.abrir.connect(_abrir_consulta)
 		_consultas.cerrar.connect(_cerrar_consulta)
 	super()
@@ -115,8 +116,21 @@ func cambiar() -> void:
 	_config = datos
 	reiniciar()
 
+func _aprender(id: String) -> void:
+	if not _consultando() or _consultas.pagina!=1: return
+	if not reloj.partida.invertir(id): return
+	_presentar(0.)
+	_consultas.actualizar_arbol(reloj.partida.instantanea())
+	guardar()
+
 func reiniciar() -> void:
 	if _consultando() or _config.has("error"): return
+	var rango := 0
+	var semilla := SEMILLA
+	if oleada=="expedicion_pinar" and reloj:
+		var s: Dictionary = reloj.partida.instantanea()
+		rango = s.veterania+s.get("parte",{}).get("premio",0)
+		semilla = reloj.semilla_inicial+(1 if s.has("parte") else 0)
 	if _informe:
 		_siguiente = 0
 		_fin_guardado = false
@@ -129,7 +143,13 @@ func reiniciar() -> void:
 	$Carabina.configurar(_config)
 	$Refuerzo.configurar(_config)
 	$Carta.configurar(_config)
-	super()
+	if oleada=="expedicion_pinar":
+		reloj = Reloj.new(_config,semilla)
+		reloj.partida.preparar_veterania(rango)
+		_vista.iniciar(semilla,reloj.partida.HZ,_config.ola.cantidad)
+		_presentar(0.)
+	else:
+		super()
 	$Carta.grab_focus()
 
 	if _atajo: _saltar_horda()
@@ -169,10 +189,12 @@ func reclutar() -> void:
 	if _consultando(): return
 	if reloj and reloj.partida.reclutar():
 		_presentar(0.)
+		if oleada=="expedicion_pinar": guardar()
 		$Pausa.grab_focus()
 
 func comprar(opcion: String) -> void:
 	if _consultando(): return
+	if oleada=="expedicion_pinar" and opcion=="carabina": opcion="reparar"
 	if reloj.repeticion.is_empty() and reloj.partida.invertir(opcion):
 		_presentar(0.)
 		guardar()
@@ -259,7 +281,9 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 			_informe_guardado = _informe.listo
 			guardar()
 		return
-	if _consultas: _consultas.situacion(false,false)
+	if _consultas:
+		_consultas.situacion(false,false)
+		if estado.has("puntos"): _consultas.indicar(estado)
 	var espera := reloj.partida.preparando()
 	var fin := reloj.partida.terminada()
 	# Dejar terminar el gesto de reclutamiento antes de cambiar la superficie de compra.
@@ -269,7 +293,7 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 	$Refuerzo.visible = opciones
 	$Carta.visible = not opciones
 	$Carta.equipo(estado,_config)
-	$Carta.actualizar(espera, _config.aliado.vida if espera else estado.vida, estado.monedas)
+	$Carta.actualizar(espera, estado.get("max_vida",_config.aliado.vida) if espera else estado.vida, estado.monedas)
 	if opciones:
 		$Carabina.actualizar(estado)
 		$Refuerzo.actualizar(estado)

@@ -9,7 +9,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless": return
 	for i in 12:
 		var voz := AudioStreamPlayer.new()
-		voz.volume_db = -10.
+		voz.volume_db = -16.
 		add_child(voz)
 		canales.append(voz)
 	clips.pistola = _disparo(false)
@@ -33,13 +33,13 @@ func _ready() -> void:
 	clips.nota2 = _crear(.91,493.88,0.,.015)
 	clips.nota3 = _crear(1.26,659.26,0.,.015)
 
-# Ataque seco, cuerpo grave, reflexión corta y tintineo del casquillo.
+# Ataque amortiguado y cola corta. El casquillo se representa solo en pantalla.
 func _disparo(rifle: bool) -> AudioStreamWAV:
 	var clip := AudioStreamWAV.new()
 	clip.format = AudioStreamWAV.FORMAT_16_BITS
 	clip.mix_rate = 44100
 	var datos := PackedByteArray()
-	var n := int(.65*clip.mix_rate)
+	var n := int(.28*clip.mix_rate)
 	datos.resize(n*2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 623 if rifle else 187
@@ -51,11 +51,9 @@ func _disparo(rifle: bool) -> AudioStreamWAV:
 		var frecuencia := 83. if rifle else 142.
 		var golpe := sin(TAU*(frecuencia*t+.74*(1.-exp(-149.*t))))
 		var cuerpo := (.48*golpe+1.6*grave)*exp(-t*(23. if rifle else 35.))
-		var ataque := ruido*.72*exp(-t*143.)
-		var eco := grave*.31*exp(-absf(t-.096)*13.)
-		var v := maxf(0.,t-.49)
-		var metal := .09*(sin(19350.*v)+.47*sin(27130.*v))*exp(-v*33.)
-		var muestra := tanh(cuerpo+ataque+eco+metal)*smoothstep(0.,.001,t)*(1.-smoothstep(.59,.65,t))
+		var ataque := ruido*.29*exp(-t*124.)
+		var eco := grave*.14*exp(-absf(t-.08)*21.)
+		var muestra := tanh(cuerpo+ataque+eco)*smoothstep(0.,.005,t)*(1.-smoothstep(.20,.28,t))
 		datos.encode_s16(i*2,roundi(muestra*31100.))
 	clip.data = datos
 	return clip
@@ -95,7 +93,7 @@ func actualizar(eventos: Array, pausa: bool, paso: int) -> void:
 			var nombre: String = e.tipo
 			var voz := canales[efecto]
 			if nombre=="tiro": nombre = "carabina" if e.carabina else "pistola"
-			voz.volume_db = -12. if e.tipo=="tiro" else -15. if nombre in ["brecha","caida"] else -21.
+			voz.volume_db = -20. if e.tipo=="tiro" else -18. if nombre in ["brecha","caida"] else -24.
 			voz.pitch_scale = .96+.02*((e.id+e.paso)%5)
 			voz.stream = clips[nombre]
 			voz.play()

@@ -1,0 +1,166 @@
+extends "res://pruebas/continuar.gd"
+## Prueba de campaña con reglas de expedición. Guarda en una carpeta propia.
+func carpeta() -> String:
+	var id := "%d-%d" % [OS.get_process_id(),Time.get_ticks_usec()]
+	for arg in args:
+		if arg.begins_with("--serie="): id = arg.sha256_text().left(16)
+	var ruta := "user://prueba-exp-"+id
+	DirAccess.make_dir_recursive_absolute(ruta)
+	return ruta
+
+func foto(nombre: String) -> void:
+	if not fotos: return
+	await RenderingServer.frame_post_draw
+	var ruta := "user://B061-%s-%d.png" % [nombre,get_window().size.x]
+	comprobar(get_viewport().get_texture().get_image().save_png(ruta) == OK, ruta)
+
+func avanzar(juego, paso: int) -> void:
+	_avanzar(juego,paso)
+	juego.set_process(false)
+
+func elegir(juego,id: String) -> void:
+	var sim = juego.reloj.partida
+	var antes: Dictionary = sim.instantanea()
+	pulsar(juego,"Consultas/Acceso1")
+	var arbol = juego.get_node("Consultas/Arbol")
+	pulsar(arbol,id)
+	comprobar(juego.reloj.pausado and sim.instantanea()==antes,"Inspeccionar en pausa")
+	pulsar(arbol,"Aprender")
+	comprobar(sim.instantanea().puntos==antes.puntos-1 and sim.resumen().monedas==antes.monedas,"Aprender "+id)
+	comprobar(arbol.aceptar.disabled,"Evitar doble gasto")
+	pulsar(juego,"Consultas/Cerrar")
+	comprobar(not juego.reloj.pausado,"Reanudar tras elegir")
+
+func _otras_rutas() -> void:
+	var datos = preload("res://datos/catalogo.gd").cargar("expedicion_pinar")
+	var ruta := ["blindaje","bastion","punta","letal"]
+	for defensa in [false,true]:
+		var reloj = preload("res://simulacion/reloj.gd").new(datos,19026)
+		var sim = reloj.partida
+		sim.reclutar()
+		var reparaciones := 0
+		for i in 1200:
+			if not sim.en_marcha(): break
+			reloj.actualizar(.1)
+			sim.extraer_eventos()
+			if defensa:
+				if not ruta.is_empty() and sim.invertir(ruta.front()): ruta.pop_front()
+				sim.invertir("refuerzo")
+			elif sim.resumen().monedas>=15:
+				var antes: Dictionary = sim.instantanea()
+				if sim.invertir("reparar"):
+					reparaciones += 1
+					var despues: Dictionary = sim.instantanea()
+					comprobar(despues.monedas==antes.monedas-15 and antes.tramos!=despues.tramos,"Reparación con coste")
+					for j in antes.tramos.size():
+						var pv: int = antes.tramos[j]
+						comprobar(despues.tramos[j]==(mini(pv+8,antes.resistencia) if pv>0 else 0),"Conservar las brechas")
+		if defensa:
+			comprobar(ruta.is_empty() and sim.instantanea().parte.sellado and not sim.instantanea().mejorada,"Victoria con pistolas")
+		else:
+			comprobar(reparaciones>0 and reparaciones<=3,"Usos de reparación")
+
+func probar(menu) -> void:
+	_otras_rutas()
+	await get_tree().process_frame
+	comprobar((menu.carga.is_empty()==("--segunda" not in args)) and AudioServer.is_bus_mute(0),"Perfil aislado y silencioso")
+	await foto("Portada")
+	if "--segunda" not in args:
+		pulsar(menu,"Jugar")
+		var prueba = menu.ensayo
+		prueba.set_process(false)
+		var sim = prueba.reloj.partida
+		comprobar(sim.resumen().monedas==30 and sim.preparando(),"Iniciar")
+		await foto("Reclutar")
+		pulsar(prueba,"Carta")
+		avanzar(prueba,60)
+		comprobar(sim.resumen().monedas==5 and prueba.get_node("Refuerzo").disabled,"Sin refuerzo inmediato")
+		comprobar(not sim.invertir("carabina") and not sim.invertir("fusil") and not sim.invertir("pulso"),"Sin compra directa")
+		avanzar(prueba,540)
+		await foto("Punto")
+		pulsar(prueba,"Consultas/Acceso1")
+		await foto("Arbol")
+		pulsar(prueba,"Consultas/Arbol/fusil")
+		comprobar(prueba._consultas.arbol.aceptar.disabled,"Requisito de Carabina")
+		await foto("Bloqueo")
+		pulsar(prueba,"Consultas/Cerrar")
+		avanzar(prueba,2600)
+		comprobar(sim.terminada() and sim.instantanea().parte.premio==1,"Premio de derrota")
+		print("B06.1 derrota ",JSON.stringify(sim.instantanea().parte))
+		prueba.set_process(true)
+		await _resumen(prueba)
+		await foto("Derrota")
+		await _salir(prueba,"Informe/Inicio")
+		for i in 2:
+			pulsar(menu,"Jugar")
+			prueba = menu.ensayo
+			comprobar(prueba.reloj.partida.instantanea().parte.premio==1,"Mismo premio al cargar")
+			if i==0: await _salir(prueba,"Informe/Inicio")
+		pulsar(prueba,"Informe/Principal")
+		prueba.set_process(false)
+		sim=prueba.reloj.partida
+		comprobar(sim.instantanea().veterania==1 and sim.instantanea().max_vida==26 and sim.instantanea().talentos.is_empty(),"Ventaja entre intentos")
+		await foto("Reintento")
+		pulsar(prueba,"Carta")
+		avanzar(prueba,550)
+		elegir(prueba,"pulso")
+		comprobar(not sim.invertir("pulso") and not sim.invertir("fusil"),"Sin puntos")
+		avanzar(prueba,1360)
+		elegir(prueba,"fusil")
+		avanzar(prueba,1680)
+		pulsar(prueba,"Refuerzo")
+		avanzar(prueba,2880)
+		pulsar(prueba,"Pausa")
+		await foto("Salida")
+		print("B06.1 salida ",JSON.stringify(sim.instantanea()).sha256_text()," ",sim.resumen())
+		await _salir(prueba)
+		if "--salida" in args:
+			_terminar()
+			return
+	pulsar(menu,"Jugar")
+	var juego = menu.ensayo
+	var partida = juego.reloj.partida
+	var estado: Dictionary = partida.instantanea()
+	print("B06.1 recarga ",JSON.stringify(estado).sha256_text()," ",partida.resumen())
+	comprobar(juego.reloj.pausado and estado.paso==2880 and estado.veterania==1 and estado.mejorada and estado.talentos==["pulso","fusil"] and estado.defensores.size()==2,"Reapertura")
+	await foto("Continuar")
+	pulsar(juego,"Pausa")
+	avanzar(juego,2930)
+	elegir(juego,"blindaje")
+	avanzar(juego,3090)
+	await foto("Horda")
+	avanzar(juego,3850)
+	elegir(juego,"bastion")
+	pulsar(juego,"Consultas/Acceso1")
+	await foto("Ramas")
+	pulsar(juego,"Consultas/Cerrar")
+	avanzar(juego,4750)
+	await foto("Duelo")
+	avanzar(juego,7200)
+	juego.set_process(true)
+	await _resumen(juego)
+	var parte: Dictionary = partida.instantanea().parte
+	print("B06.1 victoria ",JSON.stringify(parte)," ",partida.compras())
+	comprobar(parte.sellado and parte.bajas==180 and parte.premio==2 and parte.vivos>0,"Victoria sobre 180 y líder")
+	await foto("Victoria")
+	if parte.sellado:
+		pulsar(juego,"Informe/Principal")
+		await get_tree().create_timer(.8).timeout
+		await foto("Descanso")
+		for i in 2:
+			await _salir(juego,"Informe/Inicio")
+			pulsar(menu,"Jugar")
+			juego=menu.ensayo
+			comprobar(juego.reloj.partida.en_descanso() and juego.reloj.partida.instantanea().parte==parte,"Premio único")
+		pulsar(juego,"Informe/Repetir")
+		var nuevo: Dictionary = juego.reloj.partida.instantanea()
+		comprobar(nuevo.veterania==3 and nuevo.puntos==1 and nuevo.max_vida==28 and not nuevo.mejorada,"Veteranía acumulada")
+	await _salir(juego)
+	var ruta: String = menu.archivo.ruta
+	for nombre in [ruta,ruta+".bak"]: DirAccess.remove_absolute(nombre)
+	DirAccess.remove_absolute(ruta.get_base_dir())
+	_terminar()
+
+func _terminar() -> void:
+	print("Prueba B06.1 · ",errores," fallos · ",get_window().size)
+	get_tree().quit(0 if errores==0 else 1)

@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $motor = if ($env:GODOT4) { $env:GODOT4 } else { Join-Path $PSScriptRoot 'motor/Godot_v4.8-stable_win64_console.exe' }
-$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-B05-Windows-x64'
+$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-B06.1-Windows-x64'
 $exe = Join-Path $salida 'Zona Cero.exe'
 if (Get-Process -Name 'Zona Cero' -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) {
     throw 'Cierra la copia de Zona Cero que vas a reemplazar.'
@@ -21,8 +21,8 @@ New-Item -ItemType Directory -Path $prueba | Out-Null
 try {
     Copy-Item -LiteralPath $exe -Destination $prueba
     $log = Join-Path $prueba 'prueba.log'
-    foreach ($modo in 'minuto','guardado','paneles','arte') {
-        $opciones = '--headless --fixed-fps 15 --log-file "' + $log + '" -- --prueba-' + $modo
+    foreach ($modo in 'minuto','guardado','paneles','arte','pinar','expedicion') {
+        $opciones = '--headless --audio-driver Dummy --fixed-fps 15 --log-file "' + $log + '" -- --prueba-' + $modo
         $proceso = Start-Process -FilePath "$prueba/Zona Cero.exe" -WorkingDirectory $prueba -ArgumentList $opciones -WindowStyle Hidden -PassThru
         if (-not $proceso.WaitForExit(45000)) {
             $proceso.Kill()
@@ -30,7 +30,7 @@ try {
         }
         $texto = Get-Content -Raw -LiteralPath $log
         Write-Output $texto
-        $codigo = @{minuto='B02'; guardado='B03'; paneles='B04'; arte='B05'}[$modo]
+        $codigo = @{minuto='B02'; guardado='B03'; paneles='B04'; arte='B05'; pinar='B06'; expedicion='B06.1'}[$modo]
         $resultado = "Prueba $codigo .* 0 fallos"
         if ($proceso.ExitCode -ne 0 -or $texto -notmatch $resultado -or $texto -match 'ERROR:') {
             throw "Falló la prueba de $modo del ejecutable aislado"
@@ -40,5 +40,7 @@ try {
     Remove-Item -LiteralPath "$prueba/Zona Cero.exe","$prueba/prueba.log" -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $prueba -ErrorAction SilentlyContinue
 }
-Compress-Archive -LiteralPath $exe,"$salida/licencias" -DestinationPath "$salida.zip" -Force
+$lanzador = Join-Path $salida 'Prueba El Pinar.cmd'
+Set-Content -LiteralPath $lanzador -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" -- --pinar-aislado'
+Compress-Archive -LiteralPath $exe,$lanzador,"$salida/licencias" -DestinationPath "$salida.zip" -Force
 Get-FileHash -LiteralPath $exe,"$salida.zip"

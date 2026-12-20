@@ -20,6 +20,59 @@ var _saldo: int
 var _defensores: Array[Dictionary] = []
 var _mejorada := false
 var _compras: Array = []
+const Talentos := preload("res://datos/voluntario.gd")
+var veterania := 0
+var _talentos: Array = []
+var _expedicion := false
+var _reparaciones := 0
+
+func preparar_veterania(nivel: int) -> void:
+	if not _expedicion or not preparando(): return
+	_datos.aliado.vida += nivel-veterania
+	veterania = nivel
+
+func _puntos() -> int:
+	var puntos := 1 if veterania>=3 else 0
+	for meta in Talentos.METAS:
+		if _bajas>=meta: puntos += 1
+	return puntos-_talentos.size()
+
+func _aprender(id: String) -> bool:
+	if not Talentos.disponible(id,_talentos) or _puntos()<=0: return false
+	_talentos.append(id)
+	match id:
+		"pulso":
+			_datos.arma.intervalo -= 9
+			_datos.mejora.intervalo -= 9
+		"fusil":
+			_mejorada = true
+			_anotar("mejora",1,0)
+		"blindaje":
+			_datos.aliado.vida += 10
+			for d in _defensores:
+				if d.vida>0: d.vida += 10
+		"bastion":
+			_datos.muro.resistencia += 12
+			_datos.arma.intervalo -= 9
+			_datos.mejora.intervalo -= 9
+			for i in _tramos.size():
+				if _tramos[i]>0: _tramos[i]+=12
+		"punta":
+			for arma in [_datos.arma,_datos.mejora]:
+				arma.perforacion = arma.get("perforacion",0)+1
+		"letal":
+			_datos.arma.dano += 5
+			_datos.mejora.dano += 5
+	return true
+
+func _reparar() -> bool:
+	if _reparaciones>=3 or _saldo<Talentos.REPARACION or not _tramos.any(func(pv): return pv>0 and pv<_datos.muro.resistencia): return false
+	_saldo -= Talentos.REPARACION
+	_reparaciones += 1
+	for i in _tramos.size():
+		if _tramos[i]>0: _tramos[i] = mini(_datos.muro.resistencia,_tramos[i]+8)
+	return true
+
 var _dano_util := 0
 # Contadores por puesto y objetivo. Se reconstruyen con la ronda al cargar B03.
 var _detalle: Array = []
@@ -57,6 +110,7 @@ var _eventos: Array[Dictionary] = []
 
 func _init(config: Dictionary, semilla: int) -> void:
 	_datos = config.duplicate(true)
+	_expedicion = config.get("id","")=="expedicion_pinar"
 	_azar.seed = semilla
 	_saldo = _datos.ola.saldo
 	_proxima_entrada = _datos.ola.primer_paso
@@ -81,6 +135,7 @@ func invertir(opcion: String) -> bool:
 	if not en_marcha() or _vida <= 0 or not _datos.has("mejora"): return false
 	match opcion:
 		"carabina":
+			if _expedicion: return false
 			if _mejorada or _saldo < _datos.mejora.coste: return false
 			_saldo -= _datos.mejora.coste
 			_mejorada = true
@@ -90,7 +145,10 @@ func invertir(opcion: String) -> bool:
 			_saldo -= _datos.aliado.refuerzo
 			_incorporar()
 			_anotar("recluta", 2, 0)
-		_: return false
+		"reparar":
+			if not _expedicion or not _reparar(): return false
+		_:
+			if not _expedicion or not _aprender(opcion): return false
 	_compras.append([_paso, opcion])
 	return true
 
@@ -129,7 +187,14 @@ func _entrada() -> void:
 	if ola.has("fases"):
 		if _fase+1 < ola.fases.size() and _paso >= ola.fases[_fase+1].inicio:
 			_fase += 1
-		_proxima_entrada += ola.fases[_fase].intervalo
+		var fase: Dictionary = ola.fases[_fase]
+		_proxima_entrada += fase.intervalo
+		if fase.has("grupo"):
+			var anterior := 0
+			for i in _fase: anterior+=ola.fases[i].cantidad
+			var n: int = _salidos+1-anterior
+			var bloque: int = floori(float(n)/fase.grupo)
+			_proxima_entrada = fase.inicio+bloque*fase.grupo*fase.intervalo+(n%fase.grupo)*fase.separacion
 	else:
 		_proxima_entrada += ola.intervalo
 	var lugar: int = ola.distancia + _azar.randi_range(-ola.variacion, ola.variacion)
@@ -334,6 +399,10 @@ func _cerrar_ronda() -> void:
 		"lider":_duelo.jefe.vida if _duelo else -1, "contraataque":duelo.get("ultimo",false),
 		"precio_arma":_datos.mejora.coste, "precio_refuerzo":_datos.aliado.refuerzo
 	}
+	if _expedicion:
+		_parte.veterania = veterania
+		_parte.premio = mini(2 if sellado else 1,Talentos.TOPE-veterania)
+		_parte.talentos = _talentos.duplicate()
 	if sellado: _anotar("sellado",0,0)
 
 func descansar() -> bool:
@@ -350,6 +419,18 @@ func resumen() -> Dictionary:
 
 func instantanea() -> Dictionary:
 	var salida := resumen()
+	if _expedicion:
+		salida.talentos = _talentos.duplicate()
+		salida.puntos = _puntos()
+		salida.veterania = veterania
+		salida.reparaciones = _reparaciones
+		salida.max_vida = _datos.aliado.vida
+		salida.arma = (_datos.mejora if _mejorada else _datos.arma).duplicate()
+		salida.proxima = 0
+		for meta in Talentos.METAS:
+			if _bajas<meta:
+				salida.proxima = meta
+				break
 	if _datos.has("lider"): salida.aserradero = true
 	if not _parte.is_empty(): salida.parte = _parte.duplicate(true)
 	if _datos.ola.has("fases"):

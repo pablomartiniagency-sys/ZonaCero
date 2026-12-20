@@ -14,6 +14,8 @@ const TINTA := Color("0d1826")
 
 const Guardado := preload("res://datos/guardado.gd")
 var persistir := true
+var expedicion := false
+var volumen := preload("res://inicio/volumen.gd").new()
 var archivo: Guardado
 var carga := {}
 var ensayo: Node2D
@@ -24,9 +26,23 @@ var centro := 0.5
 var destino := 0.5
 
 func _ready() -> void:
+	add_child(volumen)
 	rotulos.draw.connect(_dibujar)
 	var argumentos := OS.get_cmdline_user_args()
-	if "--prueba-arte" in argumentos:
+	if "--prueba-expedicion" in argumentos:
+		expedicion = true
+		var recorrido := preload("res://pruebas/expedicion.gd").new()
+		get_tree().root.add_child.call_deferred(recorrido)
+		archivo = Guardado.new(recorrido.carpeta(),true)
+		_leer_partida()
+		recorrido.probar.call_deferred(self)
+	elif "--prueba-pinar" in argumentos:
+		var recorrido := preload("res://pruebas/pinar.gd").new()
+		get_tree().root.add_child.call_deferred(recorrido)
+		archivo = Guardado.new(recorrido.carpeta())
+		_leer_partida()
+		recorrido.probar.call_deferred(self)
+	elif "--prueba-arte" in argumentos:
 		var arte := preload("res://pruebas/arte.gd").new()
 		get_tree().root.add_child.call_deferred(arte)
 		arte.probar.call_deferred(self)
@@ -41,7 +57,12 @@ func _ready() -> void:
 		_leer_partida()
 		control.probar.call_deferred(self)
 	elif persistir and "--prueba-minuto" not in argumentos:
-		archivo = Guardado.new()
+		expedicion = true
+		var aislada := "--pinar-aislado" in argumentos
+		if aislada: get_window().title = "Zona Cero · B06.1 · Prueba independiente"
+		var carpeta := "user://prueba-expedicion" if aislada else "user://expedicion"
+		DirAccess.make_dir_recursive_absolute(carpeta)
+		archivo = Guardado.new(carpeta,true)
 		_leer_partida()
 	_preparar_boton(visita)
 	_preparar_boton($Jugar, true)
@@ -58,7 +79,8 @@ func _ready() -> void:
 	pantalla.pressed.connect(_pantalla_completa)
 	$Salir.pressed.connect(get_tree().quit)
 	$Jugar.grab_focus()
-	if "--prueba-arte" in argumentos or "--prueba-guardado" in argumentos or "--prueba-paneles" in argumentos: return
+	_portada()
+	if "--prueba-expedicion" in argumentos or "--prueba-pinar" in argumentos or "--prueba-arte" in argumentos or "--prueba-guardado" in argumentos or "--prueba-paneles" in argumentos: return
 	if "--duelo" in OS.get_cmdline_user_args(): probar_duelo.call_deferred()
 	elif "--prueba-minuto" in OS.get_cmdline_user_args():
 		var prueba := preload("res://pruebas/minuto.gd").new()
@@ -93,9 +115,16 @@ func _leer_partida() -> void:
 	$Jugar.text = "Continuar" if not carga.is_empty() else "Jugar"
 	$Jugar.disabled = archivo.bloqueado
 
+func _portada() -> void:
+	if not expedicion: return
+	for b in [$Ensayo,$Horda,$Duelo]: b.hide()
+	$Jugar.position.x = 556
+	$Jugar.size.x = 569
+	$Jugar.text = "Continuar expedición" if not carga.is_empty() else "Jugar"
+
 func jugar() -> void:
 	if ensayo or explorando or $Jugar.disabled: return
-	_abrir(preload("res://partida/defensa.tscn"), "Carta", $Jugar, "duelo_pinar")
+	_abrir(preload("res://partida/defensa.tscn"), "Carta", $Jugar, "expedicion_pinar" if expedicion else "duelo_pinar")
 	if archivo:
 		ensayo.vincular(archivo,carga)
 		carga = {}
@@ -129,6 +158,8 @@ func _abrir(escena: PackedScene, foco: String, origen: Button, oleada := "") -> 
 		nodo.hide()
 	ensayo.volver.connect(_volver.bind(origen), CONNECT_DEFERRED)
 	add_child(ensayo)
+	volumen.position.y = 111
+	volumen.visible = oleada in ["duelo_pinar","expedicion_pinar"]
 	ensayo.get_node(foco).grab_focus()
 
 func _volver(boton: Button) -> void:
@@ -140,6 +171,8 @@ func _volver(boton: Button) -> void:
 	ensayo = null
 	for nodo in get_children():
 		nodo.show()
+	_portada()
+	volumen.position.y = 32
 	boton.grab_focus()
 
 func alternar_visita() -> void:
@@ -148,6 +181,7 @@ func alternar_visita() -> void:
 	$Duelo.visible = not explorando
 	$Horda.visible = not explorando
 	$Jugar.visible = not explorando
+	_portada()
 	visita.text = "Volver al inicio" if explorando else "Explorar El Pinar"
 	destino = .18 if explorando else .5
 
@@ -157,6 +191,10 @@ func _pantalla_completa() -> void:
 	pantalla.text = "Pantalla completa" if completa else "Volver a ventana"
 
 func _input(evento: InputEvent) -> void:
+	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode==KEY_F10:
+		volumen.alternar()
+		get_viewport().set_input_as_handled()
+		return
 	if ensayo:
 		if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_F11:
 			_pantalla_completa()
@@ -164,7 +202,7 @@ func _input(evento: InputEvent) -> void:
 	if evento is InputEventKey and evento.pressed and not evento.echo:
 		match evento.keycode:
 			KEY_F2:
-				abrir_ensayo()
+				if not expedicion: abrir_ensayo()
 			KEY_F11:
 				_pantalla_completa()
 			KEY_ESCAPE:
@@ -180,7 +218,10 @@ func _input(evento: InputEvent) -> void:
 		destino = clampf((get_local_mouse_position().x - 120.) / 1360., 0., 1.)
 
 func _process(delta: float) -> void:
-	if ensayo: return
+	if ensayo:
+		if ensayo.has_node("Consultas"):
+			volumen.visible = not ensayo._consultando() and not ensayo._informe.visible
+		return
 	tiempo += delta
 	transicion = move_toward(transicion, 1. if explorando else 0., delta * 1.4)
 	centro = lerpf(centro, destino, 1. - exp(-delta * 3.8))
@@ -213,7 +254,12 @@ func _dibujar() -> void:
 		_centrado("U N   M U N D O   S I N   Z O M B I S", MONO, 20, 346, Color(MARFIL, opacidad))
 		for x in [480, 1050]:
 			rotulos.draw_rect(Rect2(x, 337, 70, 3), Color(AMBAR, opacidad))
-	if not explorando and archivo: _dibujar_guardado()
+	if not explorando and archivo:
+		_dibujar_guardado()
+		if expedicion and carga.is_empty() and not archivo.bloqueado:
+			rotulos.draw_rect(Rect2(344,636,912,92),Color("0d1826ed"))
+			_centrado("EL PINAR   /   PRIMERA EXPEDICIÓN",MONO,21,671,AMBAR)
+			_centrado("Elige habilidades durante la defensa. Conserva Veteranía al terminar.",BOTON,26,709,MARFIL)
 	if transicion > .75:
 		rotulos.draw_rect(Rect2(490, 649, 620, 47), Color("0d1826d9"))
 		_centrado("Mueve el ratón o usa las flechas para recorrer la aldea", BOTON, 24, 682, MARFIL)
@@ -240,6 +286,9 @@ func _dibujar_guardado() -> void:
 		pista = "Aserradero sellado" if estado.parte.sellado else "Ver resumen y reintentar"
 		if estado.parte.sellado and carga.vista.final < 241: pista = "Sellando el aserradero"
 	var cabecera := "PARTIDA GUARDADA" if archivo.aviso.is_empty() else archivo.aviso.to_upper()
+	if expedicion and archivo.aviso.is_empty():
+		var rango: int = estado.veterania+estado.get("parte",{}).get("premio",0)
+		cabecera = "VOLUNTARIO  /  VETERANÍA %d" % rango
 	_texto(cabecera,MONO,20,Vector2(374,653),tono)
 	_texto(titulo,TITULO,52,Vector2(372,706),MARFIL)
 	rotulos.draw_string(BOTON,Vector2(782,655),pista,HORIZONTAL_ALIGNMENT_RIGHT,442,25,MARFIL)

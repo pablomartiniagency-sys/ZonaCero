@@ -13,6 +13,10 @@ var _ultimo := -1
 var _modo := ""
 var _duelo := {}
 var _aserradero := false
+var _expedicion := false
+var _puntos := 0
+var _proxima := 0
+var _rango := 0
 var _ofrece_arma := false
 var _ofrece_refuerzo := false
 var _segundos := 0
@@ -41,9 +45,15 @@ func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, rep
 	var espera := maxi(0,segundo-floori(estado.paso/60.)) if repeticion in ["carabina","refuerzo"] else 0
 	var segundos := floori(float(estado.paso)/HZ) if estado.has("fase") else 0
 	var modo: String = estado.get("fase", "Asedio" if oleada == "asedio_pinar" else "Patrulla")
+	_expedicion = estado.has("puntos")
+	var cambio: bool = _expedicion and (_puntos!=estado.puntos or _proxima!=estado.proxima or _rango!=estado.veterania)
+	if _expedicion:
+		_puntos = estado.puntos
+		_proxima = estado.proxima
+		_rango = estado.veterania
 	_aserradero = estado.get("aserradero",false)
 	_duelo = estado.get("duelo",{})
-	if _duelo.is_empty() and _ofrece_arma == arma and _ofrece_refuerzo == refuerzo and _segundos == segundos and modo == _modo and _espera == espera and _repeticion == repeticion and _situacion == situacion and fase == _fase and estado.monedas == _monedas and estado.bajas == _bajas and _total == total and _tramos == estado.tramos and _ultimo == estado.ultimo_golpe and contactos == _contactos: return
+	if not cambio and _duelo.is_empty() and _ofrece_arma == arma and _ofrece_refuerzo == refuerzo and _segundos == segundos and modo == _modo and _espera == espera and _repeticion == repeticion and _situacion == situacion and fase == _fase and estado.monedas == _monedas and estado.bajas == _bajas and _total == total and _tramos == estado.tramos and _ultimo == estado.ultimo_golpe and contactos == _contactos: return
 	_ofrece_arma = arma
 	_ofrece_refuerzo = refuerzo
 	_espera = espera
@@ -144,10 +154,10 @@ func _saldo_y_cartas() -> void:
 		tono = ORO
 		texto = "PULSA UNA CARTA PARA COMPRAR"
 		if not _ofrece_arma: texto = "PUEDES RECLUTAR OTRO VOLUNTARIO"
-		if not _ofrece_refuerzo: texto = "PUEDES COMPRAR LA CARABINA"
+		if not _ofrece_refuerzo: texto = "PUEDES REPARAR LA BARRICADA" if _expedicion else "PUEDES COMPRAR LA CARABINA"
 		if _fase == "pausa": texto = "PAUSA  ·  " + texto
-		if _ofrece_arma: _flecha(483,ORO)
-		if _ofrece_refuerzo: _flecha(1117,Color("89ceee"))
+		if _ofrece_arma and (not _expedicion or not _puntos): _flecha(483,ORO)
+		if _ofrece_refuerzo and (not _expedicion or not _puntos): _flecha(1117,Color("89ceee"))
 	if not _duelo.is_empty():
 		if _fase == "despejado": texto = "EL VELOCISTA HA CAÍDO"
 		if _fase == "en_curso" and (_duelo.jefe.vida == 0 or _tramos.has(0) or not (_ofrece_arma or _ofrece_refuerzo)):
@@ -156,6 +166,14 @@ func _saldo_y_cartas() -> void:
 			if _duelo.jefe.vida == 0:
 				texto = "¡CUIDADO CON EL ÚLTIMO GOLPE!"
 				tono = ROJO
+	if _expedicion:
+		if _fase=="preparacion":
+			texto = "RECLUTA PARA EMPEZAR   ·   VETERANÍA %d" % _rango
+		elif _puntos>0 and _duelo.get("jefe",{}).get("vida",1)>0:
+			texto = "HABILIDADES  [H]   ·   %d PUNTO%s" % [_puntos,"S" if _puntos>1 else ""]
+			tono = ORO
+		elif _proxima>0 and not _ofrece_refuerzo and not _tramos.has(0):
+			texto = "SIGUIENTE PUNTO  ·  %d / %d BAJAS" % [_bajas,_proxima]
 	var ancho := MONO.get_string_size(texto,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x
 	for lado in [-1,1]:
 		var borde: float = 800.+lado*(ancho*.5+22.)

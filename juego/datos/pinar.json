@@ -23,6 +23,17 @@
     }
   },
   "oleadas": {
+    "expedicion_pinar": {"base":"asalto","lider":"velocista"},
+    "asalto": {
+      "defensor":"voluntario","enemigo":"caminante","saldo":30,"reclutar":true,
+      "barricada":"sacos","rutas":[1,0,2,1,2,1,0,1],
+      "distancia":1200,"variacion":84,"primer_paso":1,"duracion":4500,
+      "fases":[
+        {"nombre":"Avanzadilla","cantidad":24,"intervalo":60},
+        {"nombre":"La horda","cantidad":42,"intervalo":32},
+        {"nombre":"Último empuje","cantidad":114,"intervalo":15,"grupo":38,"separacion":5}
+      ]
+    },
     "duelo_pinar": {"base": "minuto_pinar", "lider": "velocista"},
     "minuto_pinar": {
       "defensor": "voluntario", "enemigo": "caminante", "saldo": 75, "reclutar": true,

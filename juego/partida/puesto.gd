@@ -20,6 +20,7 @@ func actualizar(estado: Dictionary, eventos: Array) -> void:
 	if not _fin or _reloj < estado.paso: _reloj = estado.paso
 	for e in eventos:
 		if e.tipo == "golpe_muro": _golpes[e.tramo] = e.paso
+	_maximo = estado.resistencia
 	if _vida != estado.tramos or estado.paso == 0:
 		_vida = estado.tramos
 		queue_redraw()

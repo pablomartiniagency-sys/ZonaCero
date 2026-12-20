@@ -7,21 +7,29 @@ const RONDA := "duelo_pinar"
 const MAX_PASOS := 60 * 300
 var config: Dictionary
 var reglas: String
+var expedicion := false
 
 func _init(datos: Dictionary) -> void:
 	config = datos
-	reglas = JSON.stringify(datos).sha256_text()
+	expedicion = config.get("id","")=="expedicion_pinar"
+	var balance := JSON.stringify(datos)
+	if expedicion:
+		const T := preload("res://datos/voluntario.gd")
+		balance += JSON.stringify([T.METAS,T.TOPE,T.REPARACION,T.ORDEN])
+	reglas = balance.sha256_text()
 
 func registrar(reloj: Reloj, vista: Dictionary) -> Dictionary:
 	var sim := reloj.partida
 	if sim.preparando() or not reloj.repeticion.is_empty(): return {}
-	return {
-		"version":VERSION, "ronda":RONDA, "reglas":reglas,
+	var datos := {
+		"version":VERSION, "ronda":config.id, "reglas":reglas,
 		"semilla":reloj.semilla_inicial, "paso":sim.paso_actual(),
 		"fraccion":reloj.fraccion(), "compras":sim.compras(),
 		"descanso":sim.en_descanso(), "vista":vista,
 		"estado":JSON.stringify(sim.instantanea()).sha256_text()
 	}
+	if expedicion: datos.veterania = sim.veterania
+	return datos
 
 func _entero(n: Variant, maximo: int) -> bool:
 	return _numero(n, maximo) and n == int(n)
@@ -31,11 +39,11 @@ func _numero(n: Variant, maximo: int) -> bool:
 
 func recuperar(datos: Dictionary) -> Dictionary:
 	if not _entero(datos.get("version"), 100000): return {}
-	if datos.version != VERSION or datos.get("ronda") != RONDA or datos.get("reglas") != reglas:
+	if datos.version != VERSION or datos.get("ronda") != config.id or datos.get("reglas") != reglas:
 		return {"incompatible":true}
 	if not _entero(datos.get("semilla"), 2147483647) or not _entero(datos.get("paso"), MAX_PASOS): return {}
 	if not _numero(datos.get("fraccion"), 1) or not datos.get("descanso") is bool: return {}
-	if not datos.get("compras") is Array or datos.compras.size() > 2: return {}
+	if not datos.get("compras") is Array or datos.compras.size() > (32 if expedicion else 2): return {}
 	if not datos.get("vista") is Dictionary or not datos.get("estado") is String: return {}
 	var vista: Dictionary = datos.vista
 	for clave in ["reposo","reducido","omitir"]:
@@ -44,6 +52,9 @@ func recuperar(datos: Dictionary) -> Dictionary:
 	if vista.reposo and not datos.descanso: return {}
 	var reloj := Reloj.new(config, int(datos.semilla))
 	var sim := reloj.partida
+	if expedicion:
+		if not _entero(datos.get("veterania"),sim.Talentos.TOPE): return {}
+		sim.preparar_veterania(int(datos.veterania))
 	if not sim.reclutar(): return {}
 	for compra in datos.compras:
 		if not compra is Array or compra.size() != 2 or not _entero(compra[0],int(datos.paso)): return {}
