@@ -1,9 +1,9 @@
 extends Node2D
 ## Proyección del estado en el escenario. No conoce el reloj ni las reglas.
-const Iconos := preload("res://partida/iconos.gd")
-const HUMANO := preload("res://arte/supervivientes.png")
-const CAMINANTE := preload("res://arte/zombis.png")
-const CAIDA := preload("res://arte/caidas.png")
+var _cuerpo := preload("res://vista/cuerpos.gd").new()
+var _armas := {}
+var _chispas: Array[Dictionary] = []
+var reducido := false
 const PIES := Vector2(214, 724)
 const BOCA := Vector2(304, 515)
 const SUELO := 722.
@@ -51,6 +51,8 @@ func iniciar(semilla: int, hz: int, total: int) -> void:
 	_hz = hz
 	_total = total
 	_tiros.clear()
+	_armas.clear()
+	_chispas.clear()
 	_heridas.clear()
 	_derribos.clear()
 	_impactos.clear()
@@ -65,15 +67,21 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 	_pausa = pausa
 	for e in eventos:
 		match e.tipo:
-			"tiro": _tiros[e.tirador] = e.paso
+			"tiro": _tiros[e.tirador] = e.duplicate()
 			"contacto": _heridas[e.defensor] = e.paso
 			"caida": _derribos[e.id] = e.paso
-			"impacto": _impactos[e.id] = e.paso
+			"impacto":
+				_impactos[e.id] = e.paso
+				_chispas.append(e)
 			"baja": _caidas.append(e)
 	if estado.estado in ["despejado", "derrota"]:
 		_fin += delta
 	while not _caidas.is_empty() and _edad(_caidas[0].paso) > 1.8:
 		_impactos.erase(_caidas.pop_front().id)
+	while not _chispas.is_empty() and _edad(_chispas[0].paso) > .32:
+		_chispas.pop_front()
+	for d in estado.defensores:
+		_preparar_arma(d)
 	queue_redraw()
 	_figuras.queue_redraw()
 	if not panel_ensayo: _cruce.queue_redraw()
@@ -106,47 +114,48 @@ func _draw() -> void:
 		elif _derribos.has(d.id) and _edad(_derribos[d.id]) < 1.6: _sombra(_puesto(d.id)-Vector2(50,0),110.)
 	for z in _estado.enemigos:
 		if not z.has("lider"): _sombra(_pie(z), 80.)
+	for z in _caidas:
+		if _edad(z.paso)<1.36: _sombra(_pie(z)+Vector2(74,0)*smoothstep(.15,.83,_edad(z.paso)),104.)
+
 
 func _personajes() -> void:
 	if _estado.is_empty(): return
-	for cadaver in _caidas:
-		var edad := _edad(cadaver.paso)
-		var fase := 0 if edad < .09 else 1 if edad < .19 else 2 if edad < .32 else 3
-		var lugar := _pie(cadaver) + Vector2(85. * smoothstep(0., .45, edad), 0.)
-		var origen := Vector2(-[198,165,127,98][fase], -245) * .81
-		var tinta := Color(.78,.74,.77, 1. - smoothstep(.8, 1.8, edad))
-		_figuras.draw_texture_rect_region(CAIDA, Rect2(lugar + origen, Vector2(384,251)*.81), Rect2(fase*384,0,384,251), tinta)
 	_caminantes(_figuras,false)
-	_figuras.draw_set_transform_matrix(Transform2D.IDENTITY)
 	for i in range(_estado.defensores.size()-1,-1,-1): _voluntario(_estado.defensores[i])
+	_figuras.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _infiltrados() -> void:
 	if not panel_ensayo and not _estado.is_empty(): _caminantes(_cruce,true)
 
 func _caminantes(capa: Node2D, delante: bool) -> void:
+	for z in _caidas: _caminante(capa,delante,z,_edad(z.paso))
 	for z in _estado.enemigos:
-		if z.has("lider"): continue
-		var cruzo: bool = z.has("tramo") and z.distancia < _estado.frente[z.tramo] - 25
-		if delante != cruzo: continue
-		var paso := int((z.origen - z.distancia) / 25.) % 4
-		var garra := 0.
-		if z.has("tramo"):
-			var edad := _edad(z.golpe)
-			var prepara := maxf(0.,1.-float(z.ataque-_estado.paso)/10.) if not z.objetivo.is_empty() and edad > .5 and _fin == 0. else 0.
-			garra = (1.-smoothstep(.06,.4,edad)) - .32*prepara
-			if not z.objetivo.is_empty(): paso = 0 if garra > .1 else 2
-		var ancho: int = [311,259,306,250][paso]
-		var origen := Rect2([4,321,635,962][paso],6,ancho,299)
-		var golpe := maxf(0., 1. - _edad(_impactos.get(z.id, -100)) / .21)
-		var alto: float = 216. + z.id % 3 * 5.
-		if z.has("tramo"): alto = 184.+z.tramo*12.+(z.id%3)*5.
-		var fondo := smoothstep(980,1200,z.distancia) if _estado.get("aserradero",false) else 0.
-		alto *= 1.-.33*fondo
-		var w := alto * ancho / 299.
-		var barrera: bool = z.get("objetivo","") == "muro"
-		capa.draw_set_transform(_pie(z), .16 * golpe-(.43 if barrera else .24)*garra)
-		var color := Color(.94,.99,1.05).darkened(fondo*.58) + Color(1.,.51,.21,0)*golpe
-		capa.draw_texture_rect_region(CAMINANTE, Rect2(-w*[.60,.66,.53,.63][paso],-alto,w,alto), origen, color)
+		if not z.has("lider"): _caminante(capa,delante,z,-1.)
+	capa.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func _altura(z: Dictionary) -> float:
+	var alto: float = 184.+z.get("tramo",2)*12.+(z.id%3)*5.
+	if _estado.get("aserradero",false): alto *= 1.-.33*smoothstep(980,1200,z.distancia)
+	return alto
+
+func _caminante(capa: Node2D, delante: bool, z: Dictionary, muerte: float) -> void:
+	var cruzo: bool = z.has("tramo") and z.distancia < _estado.frente[z.tramo] - 25
+	if delante != cruzo: return
+	var escala := _altura(z)/467.
+	var golpe := _edad(z.get("golpe",-1000))
+	var quieto: bool = not z.get("objetivo","").is_empty()
+	var carga := 0.
+	if quieto and muerte<0. and golpe>.5 and _fin==0.:
+		carga = smoothstep(0.,1.,1.-float(z.ataque-_estado.paso)/16.)
+	var herida := _edad(_impactos.get(z.id,-100))
+	var fondo := smoothstep(980,1200,z.distancia) if _estado.get("aserradero",false) else 0.
+	var color := Color(.94,.99,1.05).darkened(fondo*.58+.035*(z.id%4)) + Color(1.,.51,.21,0)*(1.-smoothstep(0,.15,herida))
+	color = color.lerp(Color("908493"),smoothstep(.22,.96,muerte)*.62)
+	color.a = 1.-smoothstep(1.13,1.8,muerte)
+	_cuerpo.colocar(capa,_pie(z),escala,color)
+	var avance: float = (z.origen-z.distancia)*ESCALA/(78.*escala)+z.id*.713
+	_cuerpo.p.caminante(_estado.paso/60.+z.id*2.7+_fin,z.id,avance,quieto,golpe,carga,herida,muerte)
+	_cuerpo.zombie()
 
 func _puesto(id: int) -> Vector2:
 	return PIES if id == 1 else Vector2(102,656)
@@ -154,58 +163,104 @@ func _puesto(id: int) -> Vector2:
 func _tam(id: int) -> float:
 	return 1. if id == 1 else .91
 
-func _boca(id: int, mejorada: bool) -> Vector2:
-	return _puesto(id) + (BOCA-PIES+Vector2(43,-3) if mejorada else BOCA-PIES)*_tam(id)
+
+func _blanco(b: Dictionary) -> Vector2:
+	if b.get("lider",false) and _estado.has("duelo"):
+		var d: Dictionary = _estado.duelo
+		var salto := clampf(float(d.edad-d.salida)/(d.aterrizaje-d.salida),0.,1.)
+		return Vector2(BOCA.x+b.distancia*ESCALA,462.-508.*salto*(1.-salto))
+	return _pie(b)-Vector2(10,_altura(b)*.69)
+
+func _preparar_arma(d: Dictionary) -> void:
+	var id: int = d.id
+	var tiro: Dictionary = _tiros.get(id,{})
+	var edad := _edad(tiro.get("paso",-100))
+	var muerte := _edad(_derribos[id]) if _derribos.has(id) else -1.
+	var rifle: bool = _estado.mejorada and (edad>.12 or tiro.get("carabina",true))
+	var recarga: bool = d.disparos>0 and d.disparos%6==0 and muerte<0.
+	var blanco := Vector2(1100,558)
+	var cerca := INF
+	for z in _estado.enemigos:
+		if z.distancia<cerca:
+			cerca=z.distancia
+			blanco=_blanco(z)
+	var boca := _puesto(id)+Vector2(117 if rifle else 112,-192 if rifle else -207)*_tam(id)
+	var angulo := clampf((blanco-boca).angle(),-.36,.36)
+	if cerca==INF: angulo=.36*smoothstep(.12,.48,edad)
+	var t: float = _estado.paso/60.+id*1.6+_fin
+	var herida := _edad(_heridas.get(id,-100))
+	_cuerpo.colocar(_figuras,_puesto(id),.526*_tam(id),Color.WHITE)
+	_cuerpo.p.soldado(t,edad,herida,muerte,rifle,recarga,angulo)
+	_armas[id]={"boca":_cuerpo.base*_cuerpo.p.muzzle,"rayo":_cuerpo.p.barrel,"tiempo":t,
+		"tiro":edad,"golpe":herida,"muerte":muerte,"rifle":rifle,"cambio":recarga,"angulo":angulo}
+	if not tiro.is_empty() and not tiro.has("salida"):
+		_cuerpo.p.soldado(t-edad,0.,maxf(0.,herida-edad),-1.,tiro.carabina,false,angulo)
+		tiro.salida=_cuerpo.base*_cuerpo.p.muzzle
+		tiro.casquillo=_cuerpo.base*_cuerpo.p.shell
 
 func _voluntario(d: Dictionary) -> void:
 	var id: int = d.id
-	if d.vida <= 0:
-		if _derribos.has(id): _derribo(_edad(_derribos[id]),id)
-		_figuras.draw_set_transform_matrix(Transform2D.IDENTITY)
-		return
-	var lugar := _puesto(id)
-	var tam := _tam(id)
-	var tinte := Color.WHITE if id == 1 else Color(.76,.92,1.12)
-	_figuras.draw_set_transform(lugar,0.,Vector2.ONE*tam)
-	_figuras.draw_texture_rect_region(HUMANO,Rect2(-112,-121,216,122),Rect2(36,262,415,234),tinte)
-	var retroceso := maxf(0.,1.-_edad(_tiros.get(id,-100))/.16)
-	var herida := 1.-smoothstep(.0,.32,_edad(_heridas.get(id,-100)))
-	_figuras.draw_set_transform(lugar+Vector2(-4.*retroceso,-120)*tam,-.048*retroceso-.18*herida,Vector2.ONE*tam)
-	_figuras.draw_texture_rect_region(HUMANO,Rect2(-112,-134,216,135),Rect2(36,6,415,260),tinte+Color(.8,.33,.06,0)*retroceso+Color(.65,-.4,-.4,0)*herida)
-	if _estado.mejorada: Iconos.fusil(_figuras,Vector2(34,-96),1.18)
-	_figuras.draw_set_transform_matrix(Transform2D.IDENTITY)
-
-func _derribo(edad: float, id: int) -> void:
-	if edad >= 1.6: return
-	var t := smoothstep(.04,.64,edad)
-	var giro := -1.28*t
-	# El talón se levanta al caer. La cadera enlaza ambas partes del atlas.
-	var pies := _puesto(id)+Vector2((52 if id == 1 else 155)*t,-48*t-26*sin(t*PI))
-	var cadera := pies+Vector2(0,-120).rotated(giro)
-	var color := Color.WHITE.lerp(Color("988995"),t)
-	color.a = 1.-smoothstep(1.,1.6,edad)
-	_figuras.draw_set_transform(pies,giro)
-	_figuras.draw_texture_rect_region(HUMANO,Rect2(-112,-121,216,122),Rect2(36,262,415,234),color)
-	_figuras.draw_set_transform(cadera,-1.67*smoothstep(0.,.58,edad))
-	_figuras.draw_texture_rect_region(HUMANO,Rect2(-112,-134,216,135),Rect2(36,6,415,260),color)
+	var a: Dictionary = _armas[id]
+	if d.vida <= 0 and (a.muerte<0. or a.muerte>1.6): return
+	var color := Color.WHITE if id == 1 else Color(.77,.91,1.12)
+	color += Color(.8,.33,.06,0)*(1.-smoothstep(0,.12,a.tiro))+Color(.65,-.4,-.4,0)*(1.-smoothstep(0,.28,a.golpe))
+	color.a = 1.-smoothstep(1.,1.6,a.muerte)
+	_cuerpo.colocar(_figuras,_puesto(id),.526*_tam(id),color)
+	_cuerpo.p.soldado(a.tiempo,a.tiro,a.golpe,a.muerte,a.rifle,a.cambio,a.angulo)
+	_cuerpo.soldier(a.rifle)
 
 func _rotulo(txt: String, pos: Vector2, fuente: Font, tam: int, color: Color) -> void:
 	$Panel.draw_string(fuente, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, color)
 
 func _destello(id: int) -> void:
-	var flash := maxf(0., 1. - _edad(_tiros[id]) / .1)
+	var a: Dictionary = _armas[id]
+	var flash := maxf(0., 1. - a.tiro / .106)
+	if reducido: flash *= .55
 	if flash > 0.:
-		var punto := _boca(id,_estado.mejorada) - Vector2(8,5)*flash
+		var punto: Vector2 = a.boca
 		for i in 8:
 			$Panel.draw_circle(punto, (78 - 8*i)*flash, Color(1,.52,.08,.096))
-		$Panel.draw_set_transform(punto, 0., Vector2.ONE*flash)
+		$Panel.draw_set_transform(punto, a.rayo.angle(), Vector2.ONE*flash)
 		var destello := PackedVector2Array([Vector2.ZERO,Vector2(12,-5),Vector2(9,-20),
 			Vector2(25,-8),Vector2(52,-14),Vector2(41,-4),Vector2(86,0),
 			Vector2(37,5),Vector2(48,13),Vector2(24,7),Vector2(13,18),Vector2(14,4)])
-		$Panel.draw_colored_polygon(destello, Color("ffbf4d"))
-		$Panel.draw_set_transform(punto, 0., Vector2.ONE*flash*.68)
+		$Panel.draw_colored_polygon(destello, Color("7adeff") if a.rifle else Color("ffbf4d"))
+		$Panel.draw_set_transform(punto, a.rayo.angle(), Vector2.ONE*flash*.68)
 		$Panel.draw_colored_polygon(destello, Color("fffcd5"))
 		$Panel.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+	if reducido or a.tiro>=.68: return
+	var t: float = a.tiro
+	var origen: Vector2 = _tiros[id].casquillo
+	var pos := origen+Vector2(-t*156.,minf(_puesto(id).y-origen.y,-210*t+950*t*t))
+	$Panel.draw_set_transform(pos,t*24.)
+	$Panel.draw_rect(Rect2(-5,-2,10,5),Color("984222"))
+	$Panel.draw_rect(Rect2(-4,-2,8,3),Color("ffde83"))
+	$Panel.draw_set_transform_matrix(Transform2D.IDENTITY)
+	for i in 5:
+		var humo: Vector2 = _tiros[id].salida+Vector2(7+i*4+32*t,-(37+i*12)*t)
+		$Panel.draw_circle(humo,4.+17.*t,Color(.85,.89,.92,.16*(1.-t/.68)))
+
+func _impacto(e: Dictionary) -> void:
+	var centro := _blanco(e)
+	var t := _edad(e.paso)/.32
+	var color := Color("9ef8ff") if e.carabina else Color("ffcd74")
+	for i in (3 if reducido else 11):
+		var dir := Vector2.from_angle(e.id+i*2.39)
+		var pos := centro+dir*(5.+i*8.)*sqrt(t)+Vector2(22*t,52*t*t)
+		$Panel.draw_line(pos-dir*13.*(1.-t),pos,Color(color if i%3 else Color("ee4935"),1.-t),3+i%3)
+	if reducido or t>.33: return
+	for i in 4:
+		var r := Vector2.from_angle(.32+i*PI*.5)
+		$Panel.draw_line(centro,centro+r*(28.-80.*t),Color("fff7d6"),5.)
+
+func _polvo(pie: Vector2, edad: float) -> void:
+	if reducido or edad<0. or edad>.46: return
+	var u := edad/.46
+	for i in 15:
+		var pos := pie+Vector2((i*57%229-114)*sqrt(u),-(i*47%44)*sin(PI*u))
+		$Panel.draw_rect(Rect2(pos,Vector2(14+i%10,6+i%7)),Color(.85,.59,.34,.44*(1.-u)))
 
 func _panel() -> void:
 	if _estado.is_empty(): return
@@ -213,26 +268,33 @@ func _panel() -> void:
 		var punta := Vector2(LINEA + ESCALA*bala.distancia, BOCA.y + 42.*minf(1., bala.distancia/850.))
 		var cola := punta - Vector2(82, 4)
 		if bala.has("tramo"):
-			var altura: float = 509.+bala.tramo*24.
-			if bala.has("lider"):
-				var d: Dictionary = _estado.duelo
-				var salto := clampf(float(d.edad-d.salida)/(d.aterrizaje-d.salida),0.,1.)
-				altura = 462.-460.*salto*(1.-salto)
-			var origen := _boca(bala.tirador,bala.get("carabina",false))
-			var objetivo := Vector2(BOCA.x+bala.alcance*ESCALA,altura)
-			punta = origen.lerp(objetivo,minf(1.,float(bala.distancia-bala.origen)/maxi(1,bala.alcance-bala.origen)))
-			if bala.distancia > bala.alcance: punta.x += (bala.distancia-bala.alcance)*ESCALA
-			cola = punta-(punta-origen).limit_length(72.)
-		$Panel.draw_line(cola, punta, Color("ff8d3060"), 7.)
-		$Panel.draw_line(cola, punta, Color("94f2ff") if bala.get("carabina",false) else Color("ffdc87"), 2.)
+			var tiro: Dictionary = _tiros.get(bala.tirador,{})
+			var origen: Vector2 = tiro.get("salida",_armas[bala.tirador].boca)
+			var objetivo := Vector2(BOCA.x+bala.alcance*ESCALA,509.+bala.tramo*24.)
+			var cerca := INF
+			for z in _estado.enemigos:
+				if z.id in bala.tocados or z.distancia < bala.distancia or z.distancia>=cerca: continue
+				cerca = z.distancia
+				objetivo = _blanco(z)
+			var alcance: float = bala.alcance if cerca==INF else cerca
+			punta = origen.lerp(objetivo,minf(1.,float(bala.distancia-bala.origen)/maxf(1,alcance-bala.origen)))
+			if bala.distancia > alcance: punta.x += (bala.distancia-alcance)*ESCALA
+			cola = punta-(punta-origen).limit_length(86.)
+		var tono := Color("94f2ff") if bala.get("carabina",false) else Color("ffdc87")
+		$Panel.draw_line(cola,punta,Color(tono,.26),8.)
+		$Panel.draw_line(cola,punta,tono,2.5)
+		$Panel.draw_line(punta.lerp(cola,.21),punta,Color("ffffed"),4.)
 	for id in _tiros: _destello(id)
+	for e in _chispas: _impacto(e)
+	for e in _caidas: _polvo(_pie(e)+Vector2(83,0),_edad(e.paso)-.79)
+	for id in _derribos: _polvo(_puesto(id)-Vector2(49,0),_edad(_derribos[id])-.78)
 	if not panel_ensayo:
 		var rojo := 1.-smoothstep(0.,.36,_edad(maxi(_heridas.get(1,-100),_heridas.get(2,-100))))
-		if rojo > 0.: $Panel.draw_rect(Rect2(-200,-120,2300,1060),Color(.9,.06,.02,.15*rojo))
+		if rojo > 0. and not reducido: $Panel.draw_rect(Rect2(-200,-120,2300,1060),Color(.9,.06,.02,.15*rojo))
 		for z in _estado.enemigos:
 			if z.has("lider"): continue
 			if not _impactos.has(z.id) and z.objetivo.is_empty(): continue
-			var pos := _pie(z)-Vector2(28,212.+z.tramo*12.)
+			var pos := _pie(z)-Vector2(28,_altura(z)+18.)
 			$Panel.draw_rect(Rect2(pos,Vector2(56,9)),Color("180e17"))
 			$Panel.draw_rect(Rect2(pos+Vector2(2,2),Vector2(52.*z.vida/z.vida_max,5)),Color("fd7159"))
 		return

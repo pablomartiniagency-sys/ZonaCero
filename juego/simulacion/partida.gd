@@ -165,6 +165,7 @@ func _disparar(tirador: Dictionary) -> void:
 		if _duelo: _balas.back().lider = true
 	_anotar("tiro", _disparos, origen)
 	_eventos.back().tirador = tirador.id
+	_eventos.back().carabina = _mejorada
 
 func _resolver_balas() -> void:
 	# Orden estable de disparo. Una bala cruza al primer adversario en su tramo.
@@ -192,6 +193,9 @@ func _resolver_balas() -> void:
 				_registrar_caminante(victima.id,bala.tirador,efectivo,victima.vida == 0)
 			_anotar("impacto", victima.id, victima.distancia)
 			_eventos.back().bala = bala.id
+			_eventos.back().carabina = bala.carabina
+			_eventos.back().lider = victima.has("lider")
+			if victima.has("tramo"): _eventos.back().tramo = victima.tramo
 			_eventos.back().dano = efectivo
 			_eventos.back().restantes = bala.restantes
 			if victima.vida == 0 and victima.has("lider"):
@@ -201,7 +205,11 @@ func _resolver_balas() -> void:
 				_bajas += 1
 				_saldo += _datos.enemigo.monedas
 				_anotar("baja", victima.id, victima.distancia)
-				if victima.has("tramo"): _eventos.back().tramo = victima.tramo
+				_eventos.back().origen = victima.origen
+				if victima.has("tramo"):
+					_eventos.back().tramo = victima.tramo
+					_eventos.back().golpe = victima.golpe
+					_eventos.back().objetivo = victima.objetivo
 				_enemigos.erase(victima)
 		if bala.restantes == 0: continue
 		if hasta < _datos.ola.distancia + _datos.ola.variacion:

@@ -2,6 +2,7 @@ extends "res://ensayo/control.gd"
 
 var _escenario: Node2D
 var _atajo := false
+var _horda := false
 var _ensayo_derrota := false
 var _informe: Control
 var _reposo := false
@@ -88,6 +89,7 @@ func _ready() -> void:
 		_informe.accion.connect(_accion_final)
 		_consultas = preload("res://partida/consultas.gd").new()
 		add_child(_consultas)
+		_consultas.acercar.connect(_zoom)
 		_consultas.abrir.connect(_abrir_consulta)
 		_consultas.cerrar.connect(_cerrar_consulta)
 	super()
@@ -131,6 +133,21 @@ func reiniciar() -> void:
 	$Carta.grab_focus()
 
 	if _atajo: _saltar_horda()
+	elif _horda: ensayo_horda()
+
+func ensayo_horda() -> void:
+	# La demostración se abre sin vincular un archivo. R vuelve al segundo 47.
+	_horda = true
+	reloj.partida.reclutar()
+	reloj.actualizar(45.)
+	reloj.partida.extraer_eventos()
+	reloj.actualizar(2.)
+	_escenario.detalle = true
+	_consultas.zoom.text = "General   Z"
+	_recuperando = true
+	_presentar(0.)
+	_recuperando = false
+	$Pausa.grab_focus()
 
 func ensayo_duelo() -> void:
 	if not reloj: return
@@ -201,7 +218,17 @@ func _accion_final(opcion: String) -> void:
 			_ensayo_derrota = not _ensayo_derrota
 			reiniciar()
 
+func _zoom() -> void:
+	if not reloj or _consultando() or reloj.partida.terminada(): return
+	_escenario.detalle = not _escenario.detalle
+	_consultas.zoom.text = "General   Z" if _escenario.detalle else "Zoom   Z"
+	if reloj.pausado or reloj.partida.preparando(): _presentar(0.)
+
 func _input(e: InputEvent) -> void:
+	if _escenario and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_Z:
+		_zoom()
+		get_viewport().set_input_as_handled()
+		return
 	if _informe and _informe.visible and not _informe.listo:
 		var tecla: bool = e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_SPACE,KEY_ENTER]
 		if tecla or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):

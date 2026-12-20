@@ -20,6 +20,8 @@ var _omitir := false
 var _reducido := false
 var _final := 0.
 var _pausa := false
+var detalle := false
+var _acercamiento := 0.
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -79,6 +81,9 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 	var objetivo := smoothstep(1.,9.,s.enemigos.size())
 	if edad >= 0: objetivo = 1.
 	_presion = lerpf(_presion,objetivo,1.-exp(-maxi(0,paso-_ultimo)/35.))
+	var destino_zoom := 1. if detalle else 0.
+	if pausa or paso==0 or _reducido: _acercamiento = destino_zoom
+	else: _acercamiento = move_toward(_acercamiento,destino_zoom,maxi(0,paso-_ultimo)/18.)
 	_ultimo = paso
 	_luz = .34*_presion if edad < 0 else .34+.66*smoothstep(0,30,edad)
 	var victoria: bool = s.has("parte") and s.parte.sellado
@@ -92,9 +97,19 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 	var temblor := Vector2.ZERO if _reducido else Vector2(sin(t*1.41),cos(t*1.73))*_fuerza*9.*exp(-t*.15)
 	var ancla := Vector2(250,612)
 	var foco := Vector2.ZERO
-	if s.has("parte") and not _reducido:
-		var acercar := smoothstep(Sello.INICIO,95,_final) if victoria else smoothstep(31,80,_final)
-		var abrir := smoothstep(Sello.FIN,241,_final) if victoria else 1.
+	var nivel := smoothstep(0.,1.,_acercamiento)
+	# Dejar libre la entrada del líder. En el duelo deben caber ambos extremos de la carga.
+	var cerca := 1.67
+	if edad>=0 and not _reducido:
+		nivel *= 1.-smoothstep(0.,12.,edad)+smoothstep(96.,128.,edad)
+		cerca = 1.18
+	if _reducido and edad>=0: nivel=0.
+	if victoria: nivel *= 1.-smoothstep(0.,40.,_final)
+	zoom = lerpf(zoom,cerca,nivel)
+	ancla = ancla.lerp(Vector2(15,622),nivel)
+	if victoria and not _reducido:
+		var acercar := smoothstep(Sello.INICIO,95,_final)
+		var abrir := smoothstep(Sello.FIN,241,_final)
 		var destino := Vector2(801,677).lerp(Vector2(1164,590),abrir)
 		var tam := lerpf(1.43,.97,abrir)
 		var descanso := smoothstep(0.,1.,_transicion)
@@ -102,14 +117,14 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 		tam = lerpf(tam,.86,descanso)
 		zoom = lerpf(zoom,tam,acercar)
 		foco = (destino-PUERTA*zoom-ancla*(1.-zoom))*acercar
-		if victoria:
-			var golpe := maxf(0.,_final-Sello.CAIDA)
-			temblor.y += 8.*sin(golpe*.83)*exp(-golpe*.21)
+		var golpe := maxf(0.,_final-Sello.CAIDA)
+		temblor.y += 8.*sin(golpe*.83)*exp(-golpe*.21)
 	position = ancla*(1.-zoom)+temblor+foco
 	scale = Vector2.ONE*zoom
 	var padre := get_parent()
 	padre.get_node("Puesto").transform = transform
 	var frente := padre.get_node("Frente") as Node2D
+	frente.reducido = _reducido
 	frente.scale = scale
 	frente.position = position+Vector2(0,-76)*zoom
 	var fondo: ShaderMaterial = padre.get_node("Fondo").material

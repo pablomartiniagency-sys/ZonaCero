@@ -26,7 +26,11 @@ var destino := 0.5
 func _ready() -> void:
 	rotulos.draw.connect(_dibujar)
 	var argumentos := OS.get_cmdline_user_args()
-	if "--prueba-paneles" in argumentos:
+	if "--prueba-arte" in argumentos:
+		var arte := preload("res://pruebas/arte.gd").new()
+		get_tree().root.add_child.call_deferred(arte)
+		arte.probar.call_deferred(self)
+	elif "--prueba-paneles" in argumentos:
 		var paneles := preload("res://pruebas/paneles.gd").new()
 		get_tree().root.add_child.call_deferred(paneles)
 		paneles.probar.call_deferred(self)
@@ -44,6 +48,8 @@ func _ready() -> void:
 	$Jugar.pressed.connect(jugar)
 	_preparar_boton($Duelo)
 	$Duelo.pressed.connect(probar_duelo)
+	_preparar_boton($Horda)
+	$Horda.pressed.connect(probar_horda)
 	_preparar_boton($Ensayo)
 	$Ensayo.pressed.connect(abrir_asedio)
 	_preparar_boton(pantalla)
@@ -52,7 +58,7 @@ func _ready() -> void:
 	pantalla.pressed.connect(_pantalla_completa)
 	$Salir.pressed.connect(get_tree().quit)
 	$Jugar.grab_focus()
-	if "--prueba-guardado" in argumentos or "--prueba-paneles" in argumentos: return
+	if "--prueba-arte" in argumentos or "--prueba-guardado" in argumentos or "--prueba-paneles" in argumentos: return
 	if "--duelo" in OS.get_cmdline_user_args(): probar_duelo.call_deferred()
 	elif "--prueba-minuto" in OS.get_cmdline_user_args():
 		var prueba := preload("res://pruebas/minuto.gd").new()
@@ -99,6 +105,11 @@ func probar_duelo() -> void:
 	_abrir(preload("res://partida/defensa.tscn"), "Carta", $Duelo, "duelo_pinar")
 	ensayo.ensayo_duelo()
 
+func probar_horda() -> void:
+	if ensayo or explorando: return
+	_abrir(preload("res://partida/defensa.tscn"), "Pausa", $Horda, "duelo_pinar")
+	ensayo.ensayo_horda()
+
 func abrir_asedio() -> void:
 	_abrir(preload("res://partida/defensa.tscn"), "Carta", $Ensayo)
 
@@ -135,6 +146,7 @@ func alternar_visita() -> void:
 	explorando = not explorando
 	$Ensayo.visible = not explorando
 	$Duelo.visible = not explorando
+	$Horda.visible = not explorando
 	$Jugar.visible = not explorando
 	visita.text = "Volver al inicio" if explorando else "Explorar El Pinar"
 	destino = .18 if explorando else .5

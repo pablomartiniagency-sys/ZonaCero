@@ -40,6 +40,14 @@ offset_right = 942.0
 offset_bottom = 830.0
 text = "Probar duelo"
 
+[node name="Horda" type="Button" parent="."]
+offset_left = 1274.0
+offset_top = 656.0
+offset_right = 1546.0
+offset_bottom = 730.0
+tooltip_text = "Último empuje con zoom. Esta prueba no guarda la partida."
+text = "Probar horda"
+
 [node name="Ensayo" type="Button" parent="."]
 offset_left = 956.0
 offset_top = 764.0

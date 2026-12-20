@@ -105,12 +105,14 @@ func _draw() -> void:
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		var rotulo: String = ("ÚLTIMO GOLPE  ·  " if d.ultimo else "")+d.ataque.to_upper()
 		var ancho := MONO.get_string_size(rotulo,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x+88
-		var pos := Vector2((1600.-ancho)*.5,145)
+		draw_set_transform_matrix(global_transform.affine_inverse())
+		var pos := Vector2((1600.-ancho)*.5,176)
 		draw_rect(Rect2(pos,Vector2(ancho,62)),Color("210f1bee"))
 		draw_rect(Rect2(pos,Vector2(ancho,62)),tono,false,2)
 		draw_rect(Rect2(pos+Vector2(0,55),Vector2(ancho*carga,7)),tono)
 		_rotulo("!",pos+Vector2(17,45),53,tono)
 		_rotulo(rotulo,pos+Vector2(52,37),25,HUESO,MONO)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
 	var giro := 0.
 	var alto := lerpf(159.,326.,smoothstep(0.,1.,vuelo))
 	var fase := 1
@@ -144,11 +146,13 @@ func _draw() -> void:
 		alto += 5.*sin(edad*.15)
 		if edad >= d.aterrizaje and edad < d.aterrizaje+15: fase = 3
 	if victoria or (z.vida == 0 and final > 0.):
-		var caida := smoothstep(7.,46.,final)
-		fase = 1
-		giro = 1.54*caida
-		pies.x += 115.*caida
-		pies.y -= 64.*caida
+		var caida := smoothstep(11.,42.,final)
+		var golpe := sin(PI*smoothstep(42.,55.,final))
+		var impulso := sin(PI*smoothstep(0.,32.,final))
+		fase = 3 if final < 11. else 1
+		giro = .26*impulso+1.54*caida-.09*golpe
+		pies.x += 35.*impulso+115.*caida+11.*smoothstep(42.,55.,final)
+		pies.y -= 64.*caida+27.*impulso+15.*golpe
 		color.a *= 1.-smoothstep(78.,117.,final)
 	draw_set_transform(Vector2(pies.x,piso),0.,Vector2(1.,.13))
 	for j in 6: draw_circle(Vector2.ZERO,(154-j*14)*alto/326.,Color(.018,.012,.04,.3*color.a))

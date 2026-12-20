@@ -21,6 +21,8 @@ const FILTROS := ["Todo","Horda","Minijefe"]
 const ARMAS := ["Pistola","Carabina"]
 signal abrir(indice: int)
 signal cerrar
+signal acercar
+var zoom: Button
 var pagina := -1
 var filtro := 0
 var ejemplo := {}
@@ -58,6 +60,8 @@ func _ready() -> void:
 		_filtros.append(_boton("Filtro"+str(i),FILTROS[i],916+168*i,219,156,56,_filtrar.bind(i),25))
 	for i in 2:
 		_armas.append(_boton("Arma"+str(i),ARMAS[i],912+250*i,219,238,56,_seleccionar.bind(i),25))
+	zoom = _boton("Zoom","Zoom   Z",542,111,146,50,acercar.emit,23)
+	zoom.tooltip_text = "Alternar plano general y detalle del frente (Z)"
 	_volver = _boton("Cerrar","Cerrar    Esc",1182,108,228,64,cerrar.emit)
 	_detalle_final = _boton("Detalle","Ver estadísticas    D",1222,48,316,62,abrir.emit.bind(2))
 	_mostrar()
@@ -138,6 +142,7 @@ func _filtrar(i: int) -> void:
 func _mostrar() -> void:
 	var abierto := pagina >= 0
 	mouse_filter = Control.MOUSE_FILTER_STOP if abierto else Control.MOUSE_FILTER_IGNORE
+	zoom.visible = not abierto and not _fin
 	_volver.visible = abierto
 	_detalle_final.visible = not abierto and _fin and _listo
 	for i in 3:
