@@ -59,14 +59,15 @@ func _ready() -> void:
 	elif persistir and "--prueba-minuto" not in argumentos:
 		expedicion = true
 		var aislada := "--pinar-aislado" in argumentos
-		if aislada: get_window().title = "Zona Cero · B06.2 · Prueba independiente"
+		if aislada: get_window().title = "Zona Cero · B06.3 · Prueba independiente"
 		var previa := "user://prueba-expedicion" if aislada else "user://expedicion"
-		var carpeta := previa+"-base"
+		var carpeta := previa+"-arbol"
 		DirAccess.make_dir_recursive_absolute(carpeta)
 		archivo = Guardado.new(carpeta,true)
 		_leer_partida()
 		if carga.is_empty() and not archivo.bloqueado:
-			var origen := Guardado.new(previa,true)
+			var base := previa+"-base"
+			var origen := Guardado.new(base if FileAccess.file_exists(base+"/partida.json") or FileAccess.file_exists(base+"/partida.json.bak") else previa,true)
 			var anterior := origen.cargar()
 			if not anterior.is_empty() and archivo.guardar(anterior.reloj,anterior.vista): _leer_partida()
 	_preparar_boton(visita)
@@ -75,7 +76,7 @@ func _ready() -> void:
 	_preparar_boton($Duelo)
 	$Duelo.pressed.connect(probar_duelo)
 	_preparar_boton($Horda)
-	$Horda.pressed.connect(probar_horda)
+	$Horda.pressed.connect(probar_centinela if expedicion else probar_horda)
 	_preparar_boton($Ensayo)
 	$Ensayo.pressed.connect(abrir_asedio)
 	_preparar_boton(pantalla)
@@ -86,7 +87,8 @@ func _ready() -> void:
 	$Jugar.grab_focus()
 	_portada()
 	if "--prueba-expedicion" in argumentos or "--prueba-pinar" in argumentos or "--prueba-arte" in argumentos or "--prueba-guardado" in argumentos or "--prueba-paneles" in argumentos: return
-	if "--duelo" in OS.get_cmdline_user_args(): probar_duelo.call_deferred()
+	if "--centinela" in argumentos: probar_centinela.call_deferred()
+	elif "--duelo" in OS.get_cmdline_user_args(): probar_duelo.call_deferred()
 	elif "--prueba-minuto" in OS.get_cmdline_user_args():
 		var prueba := preload("res://pruebas/minuto.gd").new()
 		get_tree().root.add_child.call_deferred(prueba)
@@ -122,7 +124,10 @@ func _leer_partida() -> void:
 
 func _portada() -> void:
 	if not expedicion: return
-	for b in [$Ensayo,$Horda,$Duelo]: b.hide()
+	for b in [$Ensayo,$Duelo]: b.hide()
+	$Horda.visible = not explorando
+	$Horda.text = "Probar Centinela"
+	$Horda.tooltip_text = "Ensayo sin guardado. R repite la evolución del Voluntario."
 	$Jugar.position.x = 556
 	$Jugar.size.x = 569
 	$Jugar.text = "Continuar expedición" if not carga.is_empty() else "Jugar"
@@ -138,6 +143,11 @@ func probar_duelo() -> void:
 	if ensayo or explorando: return
 	_abrir(preload("res://partida/defensa.tscn"), "Carta", $Duelo, "duelo_pinar")
 	ensayo.ensayo_duelo()
+
+func probar_centinela() -> void:
+	if ensayo or explorando: return
+	_abrir(preload("res://partida/defensa.tscn"), "Pausa", $Horda, "expedicion_pinar")
+	ensayo.ensayo_centinela()
 
 func probar_horda() -> void:
 	if ensayo or explorando: return

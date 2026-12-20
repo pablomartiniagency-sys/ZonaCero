@@ -2,13 +2,14 @@ extends RefCounted
 ## Una sola capa por plano de profundidad. Se reutilizan perfiles y articulaciones.
 var atlas=preload("res://vista/partes.gd").new()
 var p=preload("res://vista/poses.gd").new()
-var capa: Node2D
+var equipo := preload("res://vista/centinela.gd").new()
+var capa: CanvasItem
 var base: Transform2D
 var color: Color
 const INK=Color("090a10")
 const DARK=Color(.74,.76,.87)
 
-func colocar(lienzo: Node2D, pie: Vector2, escala: float, tinta: Color):
+func colocar(lienzo: CanvasItem, pie: Vector2, escala: float, tinta: Color):
 	capa=lienzo
 	base=Transform2D(0.,Vector2.ONE*escala,0.,pie)
 	base.origin-=base.basis_xform(Vector2(0,734))
@@ -33,28 +34,40 @@ func limb(id:String,r:float,cloth:Color,skin:Color):
 	patch(j[0],j[1],r-3,cloth)
 	patch(j[1],j[2],r*.7-3,skin)
 
-func soldier(rifle: bool):
+func soldier(rifle: bool, final := false):
+	if final:
+		capa.draw_set_transform_matrix(base*p.bones.bufanda)
+		equipo.capa(capa,color)
 	patch(p.s_hip,p.pins.neck,34,Color("282317"))
 	for id in ["2",""]:
 		limb("sleg"+id,21,Color("283145"),Color("273147"))
 		part("bota"+id)
 		part("muslo"+id)
 		part("espinilla"+id)
+		if final and id=="":
+			capa.draw_set_transform_matrix(base*p.bones.muslo)
+			equipo.pintar(capa,"muslo",color)
 	part("cadera")
 	part("bolsa")
-	part("bufanda")
+	if not final: part("bufanda")
 	part("cuerpo")
+	if final: equipo.pintar(capa,"cuerpo",color)
 	limb("sfar",16,Color("332814"),Color("391e15"))
 	part("lejos","brazo",false,DARK)
 	part("radio_s","antebrazo",false,DARK)
 	part("pelo")
 	part("cuello")
+	if final:
+		capa.draw_set_transform_matrix(base*p.bones.pelo)
+		equipo.pintar(capa,"pelo",color)
 	part("arma","arma" if rifle else "pistola")
 	if rifle: part("cargador")
 	part("dedos","guante",false,DARK)
 	limb("sarm",19,Color("3e371a"),Color("783e23"))
 	part("brazo")
+	if final: equipo.pintar(capa,"brazo",color)
 	part("antebrazo")
+	if final: equipo.pintar(capa,"antebrazo",color)
 	part("guante")
 func zombie():
 	var dark=Color("292532")

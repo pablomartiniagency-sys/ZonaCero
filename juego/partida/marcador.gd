@@ -14,6 +14,7 @@ var _modo := ""
 var _duelo := {}
 var _aserradero := false
 var _expedicion := false
+var _evolucion := false
 var _puntos := 0
 var _proxima := 0
 var _rango := 0
@@ -48,6 +49,9 @@ func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, rep
 	_expedicion = estado.has("puntos")
 	var cambio: bool = _expedicion and (_puntos!=estado.puntos or _proxima!=estado.proxima or _rango!=estado.veterania)
 	if _expedicion:
+		var lista := preload("res://datos/voluntario.gd").disponible("centinela",estado.talentos)
+		cambio = cambio or lista!=_evolucion
+		_evolucion = lista
 		_puntos = estado.puntos
 		_proxima = estado.proxima
 		_rango = estado.veterania
@@ -169,6 +173,9 @@ func _saldo_y_cartas() -> void:
 	if _expedicion:
 		if _fase=="preparacion":
 			texto = "RECLUTA PARA EMPEZAR   ·   VETERANÍA %d" % _rango
+		elif _evolucion and _fase in ["pausa","en_curso"]:
+			texto = "CENTINELA DISPONIBLE  ·  HABILIDADES  [H]"
+			tono = ORO
 		elif _puntos>0 and _duelo.get("jefe",{}).get("vida",1)>0:
 			texto = "ELIGE EN HABILIDADES  [H]   ·   %d PUNTO%s" % [_puntos,"S" if _puntos>1 else ""]
 			tono = ORO

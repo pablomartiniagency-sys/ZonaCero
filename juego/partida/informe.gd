@@ -208,7 +208,7 @@ func _resultado() -> void:
 			var disponibles := int(academia_inicial)
 			for meta in preload("res://datos/voluntario.gd").METAS:
 				if parte.bajas>=meta: disponibles+=1
-			var sin_usar: int = disponibles-parte.talentos.size()
+			var sin_usar: int = disponibles-preload("res://datos/voluntario.gd").gastados(parte.talentos)
 			if sin_usar>1: pista = "Quedaron %d puntos de habilidad sin usar." % sin_usar
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		_texto(pista,812,746,29,PAPEL,TEXTO,720,HORIZONTAL_ALIGNMENT_CENTER)

@@ -207,7 +207,7 @@ func _voluntario(d: Dictionary) -> void:
 	color.a = 1.-smoothstep(1.,1.6,a.muerte)
 	_cuerpo.colocar(_figuras,_puesto(id),.526*_tam(id),color)
 	_cuerpo.p.soldado(a.tiempo,a.tiro,a.golpe,a.muerte,a.rifle,a.cambio,a.angulo)
-	_cuerpo.soldier(a.rifle)
+	_cuerpo.soldier(a.rifle,"centinela" in _estado.get("talentos",[]))
 
 func _rotulo(txt: String, pos: Vector2, fuente: Font, tam: int, color: Color) -> void:
 	$Panel.draw_string(fuente, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, color)

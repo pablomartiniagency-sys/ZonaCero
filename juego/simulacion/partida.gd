@@ -55,34 +55,27 @@ func _puntos() -> int:
 	var puntos := 1 if "academia" in base or (anterior and veterania>=3) else 0
 	for meta in Talentos.METAS:
 		if _bajas>=meta: puntos += 1
-	return puntos-_talentos.size()
+	return puntos-Talentos.gastados(_talentos)
 
 func _aprender(id: String) -> bool:
-	if not Talentos.disponible(id,_talentos) or _puntos()<=0: return false
+	if not Talentos.disponible(id,_talentos) or (id!="centinela" and _puntos()<=0): return false
 	_talentos.append(id)
-	match id:
-		"pulso":
-			_datos.arma.intervalo -= 9
-			_datos.mejora.intervalo -= 9
-		"fusil":
-			_mejorada = true
-			_anotar("mejora",1,0)
-		"blindaje":
-			_datos.aliado.vida += 10
-			for d in _defensores:
-				if d.vida>0: d.vida += 10
-		"bastion":
-			_datos.muro.resistencia += 12
-			_datos.arma.intervalo -= 9
-			_datos.mejora.intervalo -= 9
-			for i in _tramos.size():
-				if _tramos[i]>0: _tramos[i]+=12
-		"punta":
-			for arma in [_datos.arma,_datos.mejora]:
-				arma.perforacion = arma.get("perforacion",0)+1
-		"letal":
-			_datos.arma.dano += 5
-			_datos.mejora.dano += 5
+	if id=="centinela": return true
+	if id=="fusil":
+		_mejorada = true
+		_anotar("mejora",1,0)
+		return true
+	var bonos: Array = Talentos.EFECTOS[id]
+	for arma in [_datos.arma,_datos.mejora]:
+		arma.dano += bonos[0]
+		arma.intervalo -= bonos[1]
+		if bonos[2]: arma.perforacion = arma.get("perforacion",0)+bonos[2]
+	_datos.aliado.vida += bonos[3]
+	for d in _defensores:
+		if d.vida>0: d.vida += bonos[3]
+	_datos.muro.resistencia += bonos[4]
+	for i in _tramos.size():
+		if _tramos[i]>0: _tramos[i]+=bonos[4]
 	return true
 
 func _reparar() -> bool:

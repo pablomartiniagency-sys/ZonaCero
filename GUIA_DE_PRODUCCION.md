@@ -179,6 +179,18 @@ El jugador probó Pulso firme y un segundo Voluntario. Perdió ante un caminante
 
 **Comprobaciones.** Dos cargas de derrota tras comprar Botiquín. Victoria con dos supervivientes y 64 PV en el paso 5085 tras recuperar el mismo estado en el paso 2880. Compra de Empalizada, reserva de un punto y doble carga del descanso. Se verifican seis obras juntas, coste, dependencias, límite, reparación y rechazo de una base inválida.
 
+## B06.3 · El Voluntario y Centinela · 20 de diciembre de 2026
+
+**Decisión.** El jugador quiere un núcleo, varias bifurcaciones que mejoren los atributos y una última rama que cambie el aspecto del personaje. El [árbol del Voluntario](juego/partida/constelacion.gd) es el primer caso. La base sigue siendo una inversión permanente e independiente.
+
+**Rutas.** El retrato central resume el equipo, daño, intervalo, objetivos por proyectil, vida máxima y resistencia de los tramos. Hay tres entradas y seis opciones avanzadas. Pulso firme abre Carabina y Ritmo de fuego (+1 daño, 0,10 s menos entre disparos). Chaleco abre Bastión y Placas (+14 PV y +2 daño). Punta de acero abre Alto calibre y Tungsteno (+1 objetivo y +2 daño). Los bonos de arma se suman al disparar. Los requisitos y efectos están en [voluntario.gd](juego/datos/voluntario.gd).
+
+**Aspecto definitivo.** Se ha elegido un requisito de cuatro habilidades y una activación gratuita para que sea alcanzable en El Pinar con cualquier rama. El nodo superior anticipa el resultado. El casco, la capa, las placas y la hombrera acompañan las articulaciones de cada Voluntario en la [representación de combate](juego/vista/cuerpos.gd). Se actualizan el nodo central, la carta de refuerzo y los retratos. El aspecto se mantiene durante la ronda y se reinicia junto con las habilidades. Conserva el arma y los atributos. La quinta elección de la Academia sigue libre.
+
+**Pruebas.** Probar Centinela abre un ensayo sin guardado en el paso 3474 con dos puestos ocupados y cuatro elecciones. Se verificaron los tres requisitos nuevos, sus atributos, el bloqueo y la activación única del aspecto, su recuperación al continuar y el reinicio. La victoria de referencia mantiene 180 bajas, 64 PV y el paso 5085. Se comprobaron la salida y la recarga desde el ZIP en procesos independientes a 1280 × 720 y la interfaz a 800 × 450. [Vídeo y capturas](../ZonaCero-Godot2D/plan/b063.html).
+
+**Guardado.** Al iniciar por primera vez, expedicion-arbol y prueba-expedicion-arbol recuperan el perfil equivalente de B06.2 o, si no existe, el de B06.1. Solo se aceptan partidas que reproduzcan el estado original. El perfil anterior se conserva. Los demás campeones y el equilibrio de las combinaciones avanzadas a lo largo de toda la campaña quedan pendientes.
+
 ## Siguiente trabajo
 
 Queda contrastar en más partidas el saldo sobrante tras cubrir el segundo puesto y el beneficio de las primeras obras. C01 introducirá los componentes y méritos por primera liberación y la Exploradora. D02 y D03 deberán integrar los árboles con las especializaciones y la Veteranía de campaña sin duplicar beneficios. Repetir las pruebas de doble carga en cada cambio.

@@ -23,7 +23,7 @@ signal abrir(indice: int)
 signal cerrar
 signal acercar
 signal aprender(id: String)
-var arbol := preload("res://partida/arbol.gd").new()
+var arbol := preload("res://partida/constelacion.gd").new()
 var base := preload("res://partida/arbol.gd").new(true)
 var zoom: Button
 var pagina := -1
@@ -75,9 +75,11 @@ func _ready() -> void:
 
 func indicar(s: Dictionary) -> void:
 	var rotulo := "Habilidades   H" if s.puntos==0 else "Habilidades +%d" % s.puntos
+	var evolucion := preload("res://datos/voluntario.gd").disponible("centinela",s.talentos)
+	if evolucion: rotulo = "Centinela   H"
 	if _accesos[1].text!=rotulo:
 		_accesos[1].text=rotulo
-		_estilo(_accesos[1],s.puntos>0)
+		_estilo(_accesos[1],s.puntos>0 or evolucion)
 
 func actualizar_arbol(s: Dictionary) -> void:
 	_s=s
@@ -122,7 +124,9 @@ func _estilo(b: Button, elegido: bool) -> void:
 func situacion(fin: bool, listo: bool) -> void:
 	if _fin == fin and _listo == listo: return
 	_fin = fin
-	if not fin: base.s = {}
+	if not fin:
+		base.s = {}
+		arbol.s = {}
 	_listo = listo
 	_mostrar()
 
@@ -149,7 +153,7 @@ func _elegir(i: int) -> void:
 	_tabs[i].grab_focus()
 
 func _process(delta: float) -> void:
-	if pagina != 1 or reducido: return
+	if pagina != 1 or reducido or arbol.visible or base.visible: return
 	_tiro = fmod(_tiro+delta,2.4)
 	queue_redraw()
 
@@ -179,7 +183,9 @@ func _mostrar() -> void:
 	base.visible = pagina==1 and final_base
 	if base.visible: base.actualizar(_s)
 	arbol.visible = pagina==1 and _s.has("talentos") and not final_base
-	if arbol.visible: arbol.actualizar(_s)
+	if arbol.visible:
+		arbol.reducido = reducido
+		arbol.actualizar(_s)
 	for i in 2:
 		_armas[i].visible = pagina == 1 and not arbol.visible and not base.visible
 		if pagina == 1: _estilo(_armas[i],arma == i)
@@ -218,7 +224,11 @@ func _placa(x: int,y: int,w: int,h: int,tono := AZUL) -> void:
 	draw_rect(Rect2(x,y,w,h),BORDE,false,2)
 
 func _retrato(x: int, y: int, lado: int, vivo := true) -> void:
-	draw_texture_rect_region(Carta.RETRATOS,Rect2(x,y,lado,lado),Rect2(2,2,508,508),Color.WHITE if vivo else Color("8c7d7a"))
+	var tinta := Color.WHITE if vivo else Color("8c7d7a")
+	if "centinela" in _s.get("talentos",[]):
+		draw_rect(Rect2(x,y,lado,lado),AZUL)
+		draw_texture_rect(arbol.actor.equipo.texturas.pelo,Rect2(x,y+lado*.06,lado,lado*.88),false,tinta)
+	else: draw_texture_rect_region(Carta.RETRATOS,Rect2(x,y,lado,lado),Rect2(2,2,508,508),tinta)
 	draw_rect(Rect2(x,y,lado,lado),Color("ffdfad99"),false,2)
 
 func _draw() -> void:

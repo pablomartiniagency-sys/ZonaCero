@@ -99,14 +99,15 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 	var foco := Vector2.ZERO
 	var nivel := smoothstep(0.,1.,_acercamiento)
 	# Dejar libre la entrada del líder. En el duelo deben caber ambos extremos de la carga.
-	var cerca := 1.67
+	var centinela: bool = "centinela" in _estado.get("talentos",[])
+	var cerca := 1.50 if centinela else 1.67
 	if edad>=0 and not _reducido:
 		nivel *= 1.-smoothstep(0.,12.,edad)+smoothstep(96.,128.,edad)
 		cerca = 1.18
 	if _reducido and edad>=0: nivel=0.
 	if victoria: nivel *= 1.-smoothstep(0.,40.,_final)
 	zoom = lerpf(zoom,cerca,nivel)
-	ancla = ancla.lerp(Vector2(15,622),nivel)
+	ancla = ancla.lerp(Vector2(-36 if centinela and edad<0 else 15,622),nivel)
 	if victoria and not _reducido:
 		var acercar := smoothstep(Sello.INICIO,95,_final)
 		var abrir := smoothstep(Sello.FIN,241,_final)

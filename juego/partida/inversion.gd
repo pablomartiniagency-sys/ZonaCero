@@ -6,6 +6,8 @@ const AZUL := Color("89ceee")
 var _coste := 0
 var _expedicion := false
 var _usos := -1
+var _final := false
+var _equipo := preload("res://vista/centinela.gd").new()
 var _cura := 8
 var _saldo := -1
 var _adquirida := false
@@ -40,6 +42,9 @@ func actualizar(estado: Dictionary) -> void:
 	var faltan: bool = estado.monedas < _coste
 	var vida: int = estado.defensores[1].vida if refuerzo and comprada else _vida
 	if _expedicion:
+		if _final!=("centinela" in estado.talentos):
+			_final=not _final
+			queue_redraw()
 		if refuerzo and not comprada: vida=estado.max_vida
 		if not refuerzo:
 			comprada = estado.reparaciones>=3
@@ -78,7 +83,8 @@ func _draw() -> void:
 		draw_string(Carta.TITULO,Vector2(259,138),str(_coste),HORIZONTAL_ALIGNMENT_LEFT,-1,44,Carta.MARFIL if disabled else Carta.TINTA)
 		return
 	if refuerzo:
-		draw_texture_rect_region(Carta.RETRATOS,Rect2(14,14,75,75),Rect2(2,2,508,508))
+		if _final: draw_texture_rect(_equipo.texturas.pelo,Rect2(14,18,75,66),false)
+		else: draw_texture_rect_region(Carta.RETRATOS,Rect2(14,14,75,75),Rect2(2,2,508,508))
 	else:
 		draw_rect(Rect2(14,14,75,75),Color("463126"))
 		draw_set_transform(Vector2(51,54),-.56)

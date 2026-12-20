@@ -31,8 +31,7 @@ func _ready() -> void:
 		var b := Button.new()
 		b.name = T.ORDEN[i]
 		b.accessibility_name = T.NODOS[b.name][0]
-		b.position = POS[i]-Vector2(105,44)
-		b.size = Vector2(210,123)
+		_colocar(b,i)
 		b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		b.pressed.connect(_elegir.bind(i))
 		for k in ["normal","hover","pressed","focus"]: b.add_theme_stylebox_override(k,StyleBoxEmpty.new())
@@ -65,6 +64,10 @@ func _ready() -> void:
 	aceptar.pressed.connect(func(): aprender.emit(elegido))
 	aceptar.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	add_child(aceptar)
+
+func _colocar(b: Button, i: int) -> void:
+	b.position = POS[i]-Vector2(105,44)
+	b.size = Vector2(210,123)
 
 func controles() -> Array:
 	var botones: Array = []

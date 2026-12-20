@@ -3,6 +3,7 @@ extends "res://ensayo/control.gd"
 var _escenario: Node2D
 var _atajo := false
 var _horda := false
+var _centinela := false
 var _ensayo_derrota := false
 var _informe: Control
 var _reposo := false
@@ -165,6 +166,24 @@ func reiniciar() -> void:
 
 	if _atajo: _saltar_horda()
 	elif _horda: ensayo_horda()
+	elif _centinela: ensayo_centinela()
+
+func ensayo_centinela() -> void:
+	# La portada usa una instancia sin archivo. Se recorren las mismas reglas de campaña.
+	_centinela = true
+	_consultas.arbol.s = {}
+	reloj.partida.reclutar()
+	for paso in [[550,"pulso"],[1360,"fusil"],[1680,"refuerzo"],[2300,"blindaje"],[3450,"bastion"]]:
+		reloj.actualizar((paso[0]-reloj.partida.paso_actual())/60.)
+		reloj.partida.invertir(paso[1])
+		reloj.partida.extraer_eventos()
+	reloj.actualizar(.4)
+	_escenario.detalle = true
+	_consultas.zoom.text = "General   Z"
+	_recuperando = true
+	_presentar(0.)
+	_recuperando = false
+	_abrir_consulta(1)
 
 func ensayo_horda() -> void:
 	# La demostración se abre sin vincular un archivo. R vuelve al segundo 47.

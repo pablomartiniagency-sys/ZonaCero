@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $motor = if ($env:GODOT4) { $env:GODOT4 } else { Join-Path $PSScriptRoot 'motor/Godot_v4.8-stable_win64_console.exe' }
-$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-B06.2-Windows-x64'
+$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-B06.3-Windows-x64'
 $exe = Join-Path $salida 'Zona Cero.exe'
 if (Get-Process -Name 'Zona Cero' -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) {
     throw 'Cierra la copia de Zona Cero que vas a reemplazar.'
@@ -30,7 +30,7 @@ try {
         }
         $texto = Get-Content -Raw -LiteralPath $log
         Write-Output $texto
-        $codigo = @{minuto='B02'; guardado='B03'; paneles='B04'; arte='B05'; pinar='B06'; expedicion='B06.2'}[$modo]
+        $codigo = @{minuto='B02'; guardado='B03'; paneles='B04'; arte='B05'; pinar='B06'; expedicion='B06.3'}[$modo]
         $resultado = "Prueba $codigo .* 0 fallos"
         if ($proceso.ExitCode -ne 0 -or $texto -notmatch $resultado -or $texto -match 'ERROR:') {
             throw "Falló la prueba de $modo del ejecutable aislado"
@@ -42,5 +42,7 @@ try {
 }
 $lanzador = Join-Path $salida 'Prueba El Pinar.cmd'
 Set-Content -LiteralPath $lanzador -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" -- --pinar-aislado'
-Compress-Archive -LiteralPath $exe,$lanzador,"$salida/licencias" -DestinationPath "$salida.zip" -Force
+$aspecto = Join-Path $salida 'Probar Centinela.cmd'
+Set-Content -LiteralPath $aspecto -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" -- --pinar-aislado --centinela'
+Compress-Archive -LiteralPath $exe,$lanzador,$aspecto,"$salida/licencias" -DestinationPath "$salida.zip" -Force
 Get-FileHash -LiteralPath $exe,"$salida.zip"
