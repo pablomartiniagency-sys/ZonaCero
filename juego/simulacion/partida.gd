@@ -26,13 +26,33 @@ var _talentos: Array = []
 var _expedicion := false
 var _reparaciones := 0
 
-func preparar_veterania(nivel: int) -> void:
+const Base := preload("res://datos/base.gd")
+var base := []
+var obras := []
+var anterior := false
+
+func preparar_veterania(nivel: int, edificios := [], legado := false) -> void:
 	if not _expedicion or not preparando(): return
-	_datos.aliado.vida += nivel-veterania
 	veterania = nivel
+	anterior = legado
+	base = edificios.duplicate()
+	obras = base.duplicate()
+	if anterior: _datos.aliado.vida += nivel
+	if "estacas" in base:
+		_datos.muro.resistencia += 3
+		_tramos.fill(_datos.muro.resistencia)
+	if "botiquin" in base: _datos.aliado.vida += 3
+	if "enfermeria" in base: _datos.aliado.vida += 5
+	if "almacen" in base: _saldo += 5
+
+func construir(id: String) -> bool:
+	if not _expedicion or _parte.is_empty() or not Base.disponible(id,obras): return false
+	if Base.saldo(veterania+_parte.premio,obras)<Base.NODOS[id][3]: return false
+	obras.append(id)
+	return true
 
 func _puntos() -> int:
-	var puntos := 1 if veterania>=3 else 0
+	var puntos := 1 if "academia" in base or (anterior and veterania>=3) else 0
 	for meta in Talentos.METAS:
 		if _bajas>=meta: puntos += 1
 	return puntos-_talentos.size()
@@ -70,7 +90,7 @@ func _reparar() -> bool:
 	_saldo -= Talentos.REPARACION
 	_reparaciones += 1
 	for i in _tramos.size():
-		if _tramos[i]>0: _tramos[i] = mini(_datos.muro.resistencia,_tramos[i]+8)
+		if _tramos[i]>0: _tramos[i] = mini(_datos.muro.resistencia,_tramos[i]+(12 if "taller" in base else 8))
 	return true
 
 var _dano_util := 0
@@ -423,6 +443,8 @@ func instantanea() -> Dictionary:
 		salida.talentos = _talentos.duplicate()
 		salida.puntos = _puntos()
 		salida.veterania = veterania
+		salida.base = base.duplicate()
+		salida.obras = obras.duplicate()
 		salida.reparaciones = _reparaciones
 		salida.max_vida = _datos.aliado.vida
 		salida.arma = (_datos.mejora if _mejorada else _datos.arma).duplicate()

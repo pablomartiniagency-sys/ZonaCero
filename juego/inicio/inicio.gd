@@ -59,11 +59,16 @@ func _ready() -> void:
 	elif persistir and "--prueba-minuto" not in argumentos:
 		expedicion = true
 		var aislada := "--pinar-aislado" in argumentos
-		if aislada: get_window().title = "Zona Cero · B06.1 · Prueba independiente"
-		var carpeta := "user://prueba-expedicion" if aislada else "user://expedicion"
+		if aislada: get_window().title = "Zona Cero · B06.2 · Prueba independiente"
+		var previa := "user://prueba-expedicion" if aislada else "user://expedicion"
+		var carpeta := previa+"-base"
 		DirAccess.make_dir_recursive_absolute(carpeta)
 		archivo = Guardado.new(carpeta,true)
 		_leer_partida()
+		if carga.is_empty() and not archivo.bloqueado:
+			var origen := Guardado.new(previa,true)
+			var anterior := origen.cargar()
+			if not anterior.is_empty() and archivo.guardar(anterior.reloj,anterior.vista): _leer_partida()
 	_preparar_boton(visita)
 	_preparar_boton($Jugar, true)
 	$Jugar.pressed.connect(jugar)
@@ -259,7 +264,7 @@ func _dibujar() -> void:
 		if expedicion and carga.is_empty() and not archivo.bloqueado:
 			rotulos.draw_rect(Rect2(344,636,912,92),Color("0d1826ed"))
 			_centrado("EL PINAR   /   PRIMERA EXPEDICIÓN",MONO,21,671,AMBAR)
-			_centrado("Elige habilidades durante la defensa. Conserva Veteranía al terminar.",BOTON,26,709,MARFIL)
+			_centrado("Elige habilidades durante la defensa. Mejora tu base al terminar.",BOTON,26,709,MARFIL)
 	if transicion > .75:
 		rotulos.draw_rect(Rect2(490, 649, 620, 47), Color("0d1826d9"))
 		_centrado("Mueve el ratón o usa las flechas para recorrer la aldea", BOTON, 24, 682, MARFIL)

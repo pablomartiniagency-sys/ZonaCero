@@ -118,6 +118,15 @@ func cambiar() -> void:
 
 func _aprender(id: String) -> void:
 	if not _consultando() or _consultas.pagina!=1: return
+	if reloj.partida.terminada():
+		if not reloj.partida.construir(id): return
+		if not guardar():
+			reloj.partida.obras.pop_back()
+			_cerrar_consulta()
+			return
+		_informe.actualizar_base(reloj.partida.obras)
+		_consultas.actualizar_arbol(reloj.partida.instantanea())
+		return
 	if not reloj.partida.invertir(id): return
 	_presentar(0.)
 	_consultas.actualizar_arbol(reloj.partida.instantanea())
@@ -126,9 +135,11 @@ func _aprender(id: String) -> void:
 func reiniciar() -> void:
 	if _consultando() or _config.has("error"): return
 	var rango := 0
+	var edificios := []
 	var semilla := SEMILLA
 	if oleada=="expedicion_pinar" and reloj:
 		var s: Dictionary = reloj.partida.instantanea()
+		edificios = s.obras
 		rango = s.veterania+s.get("parte",{}).get("premio",0)
 		semilla = reloj.semilla_inicial+(1 if s.has("parte") else 0)
 	if _informe:
@@ -145,7 +156,7 @@ func reiniciar() -> void:
 	$Carta.configurar(_config)
 	if oleada=="expedicion_pinar":
 		reloj = Reloj.new(_config,semilla)
-		reloj.partida.preparar_veterania(rango)
+		reloj.partida.preparar_veterania(rango,edificios)
 		_vista.iniciar(semilla,reloj.partida.HZ,_config.ola.cantidad)
 		_presentar(0.)
 	else:
@@ -221,6 +232,7 @@ func reproducir(opcion: String, segundo: int) -> void:
 func _accion_final(opcion: String) -> void:
 	if _consultando(): return
 	match opcion:
+		"Base": _abrir_consulta(1)
 		"Principal":
 			if not _informe.parte.sellado:
 				reiniciar()
@@ -274,6 +286,9 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 			for boton in [$Carta,$Refuerzo,$Carabina,$Pausa,$Repetir,$Inicio,$Marcador]:
 				boton.hide()
 			$Puesto.actualizar(estado,eventos)
+		if estado.has("obras"):
+			_informe.academia_inicial = "academia" in estado.base or (reloj.partida.anterior and estado.veterania>=3)
+			_informe.actualizar_base(estado.obras)
 		_informe.actualizar(estado.parte,_escenario._final,_atajo,_escenario._reducido,_reposo)
 		_consultas.situacion(true,_informe.listo)
 		if _archivo and not _recuperando and (not _fin_guardado or (_informe.listo and not _informe_guardado)):

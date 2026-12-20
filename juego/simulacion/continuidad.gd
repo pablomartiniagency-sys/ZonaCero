@@ -28,7 +28,12 @@ func registrar(reloj: Reloj, vista: Dictionary) -> Dictionary:
 		"descanso":sim.en_descanso(), "vista":vista,
 		"estado":JSON.stringify(sim.instantanea()).sha256_text()
 	}
-	if expedicion: datos.veterania = sim.veterania
+	if expedicion:
+		datos.version = 2
+		datos.veterania = sim.veterania
+		datos.base = sim.base
+		datos.obras = sim.obras
+		datos.anterior = sim.anterior
 	return datos
 
 func _entero(n: Variant, maximo: int) -> bool:
@@ -39,7 +44,8 @@ func _numero(n: Variant, maximo: int) -> bool:
 
 func recuperar(datos: Dictionary) -> Dictionary:
 	if not _entero(datos.get("version"), 100000): return {}
-	if datos.version != VERSION or datos.get("ronda") != config.id or datos.get("reglas") != reglas:
+	var antigua: bool = expedicion and datos.version==VERSION
+	if (datos.version != (2 if expedicion else VERSION) and not antigua) or datos.get("ronda") != config.id or datos.get("reglas") != reglas:
 		return {"incompatible":true}
 	if not _entero(datos.get("semilla"), 2147483647) or not _entero(datos.get("paso"), MAX_PASOS): return {}
 	if not _numero(datos.get("fraccion"), 1) or not datos.get("descanso") is bool: return {}
@@ -54,7 +60,13 @@ func recuperar(datos: Dictionary) -> Dictionary:
 	var sim := reloj.partida
 	if expedicion:
 		if not _entero(datos.get("veterania"),sim.Talentos.TOPE): return {}
-		sim.preparar_veterania(int(datos.veterania))
+		var nivel := int(datos.veterania)
+		if antigua:
+			sim.preparar_veterania(nivel,[],nivel>0)
+		else:
+			if not datos.get("anterior") is bool or not sim.Base.validar(nivel,datos.get("base")): return {}
+			if datos.anterior and not datos.base.is_empty(): return {}
+			sim.preparar_veterania(nivel,datos.base,datos.anterior)
 	if not sim.reclutar(): return {}
 	for compra in datos.compras:
 		if not compra is Array or compra.size() != 2 or not _entero(compra[0],int(datos.paso)): return {}
@@ -64,8 +76,16 @@ func recuperar(datos: Dictionary) -> Dictionary:
 	reloj.actualizar((datos.paso-sim.paso_actual())/60.)
 	if sim.paso_actual() != datos.paso or (datos.descanso and not sim.descansar()): return {}
 	if sim.en_marcha() and (vista.final > 0 or vista.transicion > 0): return {}
+	if expedicion and not antigua:
+		if not datos.get("obras") is Array or datos.obras.size()>6 or datos.obras.slice(0,sim.base.size())!=sim.base: return {}
+		for id in datos.obras.slice(sim.base.size()):
+			if not id is String or not sim.construir(id): return {}
 	var estado := sim.instantanea()
-	if JSON.stringify(estado).sha256_text() != datos.estado: return {}
+	var original := estado.duplicate()
+	if antigua:
+		original.erase("base")
+		original.erase("obras")
+	if JSON.stringify(original).sha256_text() != datos.estado: return {}
 	reloj.recuperar_fraccion(datos.fraccion)
 	# Solo se conservan los gestos recientes para dibujar el primer fotograma.
 	var gestos := sim.extraer_eventos().filter(func(e): return e.paso >= estado.paso - 120)

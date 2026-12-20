@@ -6,6 +6,7 @@ const AZUL := Color("89ceee")
 var _coste := 0
 var _expedicion := false
 var _usos := -1
+var _cura := 8
 var _saldo := -1
 var _adquirida := false
 var _dano := 0
@@ -44,6 +45,7 @@ func actualizar(estado: Dictionary) -> void:
 			comprada = estado.reparaciones>=3
 			faltan = faltan or not estado.tramos.any(func(pv): return pv>0 and pv<estado.resistencia)
 			_usos = estado.reparaciones
+			_cura = 12 if "taller" in estado.base else 8
 		if _saldo!=estado.monedas or not refuerzo:
 			_saldo=estado.monedas
 			queue_redraw()
@@ -68,7 +70,7 @@ func _draw() -> void:
 		draw_rect(Rect2(45,34,11,34),Carta.MENTA)
 		draw_rect(Rect2(34,45,34,11),Carta.MENTA)
 		draw_string(Carta.TITULO,Vector2(103,46),"Reparar",HORIZONTAL_ALIGNMENT_LEFT,-1,38,Carta.MARFIL)
-		draw_string(Carta.TEXTO,Vector2(103,79),"+8 por tramo en pie",HORIZONTAL_ALIGNMENT_LEFT,-1,22,tono)
+		draw_string(Carta.TEXTO,Vector2(103,79),"+%d por tramo en pie" % _cura,HORIZONTAL_ALIGNMENT_LEFT,-1,22,tono)
 		draw_rect(Rect2(13,101,311,46),Color("516070") if disabled else tono)
 		var rotulo := "Usos agotados" if _adquirida else "Faltan %d" % (_coste-_saldo) if _saldo<_coste else "Sin daños" if disabled else "Reparar  ·  %d/3" % (3-_usos)
 		draw_string(Carta.TEXTO,Vector2(27,133),rotulo,HORIZONTAL_ALIGNMENT_LEFT,-1,24,Carta.MARFIL if disabled else Carta.TINTA)

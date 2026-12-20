@@ -170,7 +170,7 @@ func _saldo_y_cartas() -> void:
 		if _fase=="preparacion":
 			texto = "RECLUTA PARA EMPEZAR   ·   VETERANÍA %d" % _rango
 		elif _puntos>0 and _duelo.get("jefe",{}).get("vida",1)>0:
-			texto = "HABILIDADES  [H]   ·   %d PUNTO%s" % [_puntos,"S" if _puntos>1 else ""]
+			texto = "ELIGE EN HABILIDADES  [H]   ·   %d PUNTO%s" % [_puntos,"S" if _puntos>1 else ""]
 			tono = ORO
 		elif _proxima>0 and not _ofrece_refuerzo and not _tramos.has(0):
 			texto = "SIGUIENTE PUNTO  ·  %d / %d BAJAS" % [_bajas,_proxima]

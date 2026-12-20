@@ -24,6 +24,7 @@ signal cerrar
 signal acercar
 signal aprender(id: String)
 var arbol := preload("res://partida/arbol.gd").new()
+var base := preload("res://partida/arbol.gd").new(true)
 var zoom: Button
 var pagina := -1
 var filtro := 0
@@ -66,6 +67,8 @@ func _ready() -> void:
 	zoom.tooltip_text = "Alternar plano general y detalle del frente (Z)"
 	_volver = _boton("Cerrar","Cerrar    Esc",1182,108,228,64,cerrar.emit)
 	_detalle_final = _boton("Detalle","Ver estadísticas    D",1222,48,316,62,abrir.emit.bind(2))
+	add_child(base)
+	base.aprender.connect(aprender.emit)
 	add_child(arbol)
 	arbol.aprender.connect(aprender.emit)
 	_mostrar()
@@ -78,8 +81,11 @@ func indicar(s: Dictionary) -> void:
 
 func actualizar_arbol(s: Dictionary) -> void:
 	_s=s
-	indicar(s)
-	arbol.actualizar(s)
+	if _fin:
+		base.actualizar(s)
+	else:
+		indicar(s)
+		arbol.actualizar(s)
 	queue_redraw()
 
 func _boton(id: String, rotulo: String, x: int, y: int, w: int, h: int, accion: Callable, tam := 28) -> Button:
@@ -116,6 +122,7 @@ func _estilo(b: Button, elegido: bool) -> void:
 func situacion(fin: bool, listo: bool) -> void:
 	if _fin == fin and _listo == listo: return
 	_fin = fin
+	if not fin: base.s = {}
 	_listo = listo
 	_mostrar()
 
@@ -167,10 +174,14 @@ func _mostrar() -> void:
 		_filtros[i].visible = pagina == 2
 		if abierto: _estilo(_tabs[i],pagina == i)
 		if pagina == 2: _estilo(_filtros[i],filtro == i)
-	arbol.visible = pagina==1 and _s.has("talentos")
+	var final_base := _fin and _s.has("obras")
+	_tabs[1].text = "Base    H" if final_base else "Habilidades    H"
+	base.visible = pagina==1 and final_base
+	if base.visible: base.actualizar(_s)
+	arbol.visible = pagina==1 and _s.has("talentos") and not final_base
 	if arbol.visible: arbol.actualizar(_s)
 	for i in 2:
-		_armas[i].visible = pagina == 1 and not arbol.visible
+		_armas[i].visible = pagina == 1 and not arbol.visible and not base.visible
 		if pagina == 1: _estilo(_armas[i],arma == i)
 	queue_redraw()
 
@@ -186,7 +197,7 @@ func _input(e: InputEvent) -> void:
 	elif e.keycode == KEY_ESCAPE: cerrar.emit()
 	elif e.keycode in [KEY_LEFT,KEY_RIGHT,KEY_TAB,KEY_UP,KEY_DOWN]:
 		var grupo: Array = _tabs.duplicate()
-		if pagina == 1: grupo.append_array(arbol.controles() if arbol.visible else _armas)
+		if pagina == 1: grupo.append_array(base.controles() if base.visible else arbol.controles() if arbol.visible else _armas)
 		if pagina == 2: grupo.append_array(_filtros)
 		grupo.append(_volver)
 		var sentido := -1 if e.shift_pressed or e.keycode in [KEY_LEFT,KEY_UP] else 1
@@ -220,7 +231,7 @@ func _draw() -> void:
 	match pagina:
 		0: _clases()
 		1:
-			if not arbol.visible: _habilidades()
+			if not arbol.visible and not base.visible: _habilidades()
 		2: _estadisticas()
 	draw_rect(Rect2(188,746,1222,2),BORDE)
 	var estado := "Seguirá en pausa" if _previa else "Al cerrar se reanuda el combate"

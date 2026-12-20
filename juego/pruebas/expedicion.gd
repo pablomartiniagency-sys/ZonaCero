@@ -11,7 +11,7 @@ func carpeta() -> String:
 func foto(nombre: String) -> void:
 	if not fotos: return
 	await RenderingServer.frame_post_draw
-	var ruta := "user://B061-%s-%d.png" % [nombre,get_window().size.x]
+	var ruta := "user://B062-%s-%d.png" % [nombre,get_window().size.x]
 	comprobar(get_viewport().get_texture().get_image().save_png(ruta) == OK, ruta)
 
 func avanzar(juego, paso: int) -> void:
@@ -60,7 +60,33 @@ func _otras_rutas() -> void:
 		else:
 			comprobar(reparaciones>0 and reparaciones<=3,"Usos de reparación")
 
+func _probar_base() -> void:
+	var datos = preload("res://datos/catalogo.gd").cargar("expedicion_pinar")
+	var formato = preload("res://simulacion/continuidad.gd").new(datos)
+	var reloj = preload("res://simulacion/reloj.gd").new(datos,19026)
+	var sim = reloj.partida
+	var lista = sim.Base.ORDEN
+	comprobar(sim.Base.validar(10,lista) and not sim.Base.validar(9,lista) and not sim.Base.validar(10,["academia"]) and not sim.Base.validar(10,["almacen","almacen"]),"Validar base")
+	sim.preparar_veterania(10,lista)
+	sim.reclutar()
+	var s = sim.instantanea()
+	comprobar(s.max_vida==33 and s.monedas==10 and s.puntos==1 and s.tramos==[17,17,17],"Seis obras")
+	for i in 500:
+		reloj.actualizar(.1)
+		s = sim.instantanea()
+		if sim.invertir("reparar"):
+			for j in 3:
+				var pv: int = s.tramos[j]
+				comprobar(sim.instantanea().tramos[j]==(mini(17,pv+12) if pv>0 else 0),"Taller")
+			break
+	var vista := {"reposo":false,"reducido":false,"omitir":false,"final":0,"transicion":0,"presion":0}
+	var registro = formato.registrar(reloj,vista)
+	comprobar(sim.instantanea().reparaciones==1 and formato.recuperar(registro).estado==sim.instantanea(),"Restaurar base")
+	registro.base=["academia"]
+	comprobar(formato.recuperar(registro).is_empty(),"Descartar datos inválidos")
+
 func probar(menu) -> void:
+	_probar_base()
 	_otras_rutas()
 	await get_tree().process_frame
 	comprobar((menu.carga.is_empty()==("--segunda" not in args)) and AudioServer.is_bus_mute(0),"Perfil aislado y silencioso")
@@ -86,20 +112,30 @@ func probar(menu) -> void:
 		pulsar(prueba,"Consultas/Cerrar")
 		avanzar(prueba,2600)
 		comprobar(sim.terminada() and sim.instantanea().parte.premio==1,"Premio de derrota")
-		print("B06.1 derrota ",JSON.stringify(sim.instantanea().parte))
+		print("B06.2 derrota ",JSON.stringify(sim.instantanea().parte))
 		prueba.set_process(true)
 		await _resumen(prueba)
 		await foto("Derrota")
+		pulsar(prueba,"Informe/Base")
+		var base = prueba.get_node("Consultas/Base")
+		await foto("Base")
+		pulsar(base,"enfermeria")
+		comprobar(base.aceptar.disabled,"Requiere botiquín")
+		pulsar(base,"botiquin")
+		pulsar(base,"Aprender")
+		comprobar(base.aceptar.disabled and sim.obras==["botiquin"] and not sim.construir("estacas"),"Respetar coste de la base")
+		await foto("Obra")
+		pulsar(prueba,"Consultas/Cerrar")
 		await _salir(prueba,"Informe/Inicio")
 		for i in 2:
 			pulsar(menu,"Jugar")
 			prueba = menu.ensayo
-			comprobar(prueba.reloj.partida.instantanea().parte.premio==1,"Mismo premio al cargar")
+			comprobar(prueba.reloj.partida.instantanea().parte.premio==1 and prueba.reloj.partida.obras==["botiquin"],"Mismo premio al cargar")
 			if i==0: await _salir(prueba,"Informe/Inicio")
 		pulsar(prueba,"Informe/Principal")
 		prueba.set_process(false)
 		sim=prueba.reloj.partida
-		comprobar(sim.instantanea().veterania==1 and sim.instantanea().max_vida==26 and sim.instantanea().talentos.is_empty(),"Ventaja entre intentos")
+		comprobar(sim.instantanea().veterania==1 and sim.instantanea().max_vida==28 and sim.instantanea().talentos.is_empty(),"Ventaja entre intentos")
 		await foto("Reintento")
 		pulsar(prueba,"Carta")
 		avanzar(prueba,550)
@@ -112,7 +148,7 @@ func probar(menu) -> void:
 		avanzar(prueba,2880)
 		pulsar(prueba,"Pausa")
 		await foto("Salida")
-		print("B06.1 salida ",JSON.stringify(sim.instantanea()).sha256_text()," ",sim.resumen())
+		print("B06.2 salida ",JSON.stringify(sim.instantanea()).sha256_text()," ",sim.resumen())
 		await _salir(prueba)
 		if "--salida" in args:
 			_terminar()
@@ -121,7 +157,7 @@ func probar(menu) -> void:
 	var juego = menu.ensayo
 	var partida = juego.reloj.partida
 	var estado: Dictionary = partida.instantanea()
-	print("B06.1 recarga ",JSON.stringify(estado).sha256_text()," ",partida.resumen())
+	print("B06.2 recarga ",JSON.stringify(estado).sha256_text()," ",partida.resumen())
 	comprobar(juego.reloj.pausado and estado.paso==2880 and estado.veterania==1 and estado.mejorada and estado.talentos==["pulso","fusil"] and estado.defensores.size()==2,"Reapertura")
 	await foto("Continuar")
 	pulsar(juego,"Pausa")
@@ -140,10 +176,18 @@ func probar(menu) -> void:
 	juego.set_process(true)
 	await _resumen(juego)
 	var parte: Dictionary = partida.instantanea().parte
-	print("B06.1 victoria ",JSON.stringify(parte)," ",partida.compras())
+	print("B06.2 victoria ",JSON.stringify(parte)," ",partida.compras())
 	comprobar(parte.sellado and parte.bajas==180 and parte.premio==2 and parte.vivos>0,"Victoria sobre 180 y líder")
 	await foto("Victoria")
 	if parte.sellado:
+		pulsar(juego,"Informe/Base")
+		var taller = juego.get_node("Consultas/Base")
+		pulsar(taller,"estacas")
+		pulsar(taller,"Aprender")
+		pulsar(taller,"taller")
+		comprobar(taller.aceptar.disabled and partida.obras==["botiquin","estacas"],"Reservar un punto")
+		await foto("Reserva")
+		pulsar(juego,"Consultas/Cerrar")
 		pulsar(juego,"Informe/Principal")
 		await get_tree().create_timer(.8).timeout
 		await foto("Descanso")
@@ -154,7 +198,7 @@ func probar(menu) -> void:
 			comprobar(juego.reloj.partida.en_descanso() and juego.reloj.partida.instantanea().parte==parte,"Premio único")
 		pulsar(juego,"Informe/Repetir")
 		var nuevo: Dictionary = juego.reloj.partida.instantanea()
-		comprobar(nuevo.veterania==3 and nuevo.puntos==1 and nuevo.max_vida==28 and not nuevo.mejorada,"Veteranía acumulada")
+		comprobar(nuevo.veterania==3 and nuevo.puntos==0 and nuevo.max_vida==28 and nuevo.resistencia==17 and nuevo.monedas==30 and nuevo.obras.size()==2 and not nuevo.mejorada,"Veteranía acumulada")
 	await _salir(juego)
 	var ruta: String = menu.archivo.ruta
 	for nombre in [ruta,ruta+".bak"]: DirAccess.remove_absolute(nombre)
@@ -162,5 +206,5 @@ func probar(menu) -> void:
 	_terminar()
 
 func _terminar() -> void:
-	print("Prueba B06.1 · ",errores," fallos · ",get_window().size)
+	print("Prueba B06.2 · ",errores," fallos · ",get_window().size)
 	get_tree().quit(0 if errores==0 else 1)

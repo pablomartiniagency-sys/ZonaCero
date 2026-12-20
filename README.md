@@ -1,18 +1,26 @@
 # Zona Cero · Producción en Godot 2D
 
-**0.2.0-b06.1 · B06 · 20 de diciembre de 2026**
+**0.2.0-b06.2 · B06 · 20 de diciembre de 2026**
 
-Abre [Zona Cero.exe](exportaciones/Zona-Cero-B06.1-Windows-x64/Zona%20Cero.exe) y elige **Jugar**. El [ZIP para Windows x64](exportaciones/Zona-Cero-B06.1-Windows-x64.zip) incluye las licencias. Extrae su contenido antes de abrir el juego. Esta versión interna funciona sin el editor, aún no está firmada y guarda el progreso localmente.
+Abre [Zona Cero.exe](exportaciones/Zona-Cero-B06.2-Windows-x64/Zona%20Cero.exe) y elige **Jugar**. El [ZIP para Windows x64](exportaciones/Zona-Cero-B06.2-Windows-x64.zip) incluye las licencias. Extrae su contenido antes de abrir el juego. Esta versión interna funciona sin el editor, aún no está firmada y guarda el progreso localmente.
 
 ## Jugar El Pinar desde cero
 
-Abre [Prueba El Pinar.cmd](exportaciones/Zona-Cero-B06.1-Windows-x64/Prueba%20El%20Pinar.cmd) para jugar en una ranura independiente. Se crea vacía la primera vez. Si vuelves a abrir el acceso, **Continuar** recupera esa prueba. Para hacer otro intento usa **Reintentar** después de perder o **Repetir** tras la victoria. Con el editor puedes iniciar la misma prueba con `-- --pinar-aislado`. El guardado queda en `%APPDATA%/ZonaCero/Produccion/prueba-expedicion`. El ejecutable sin argumentos usa `expedicion`. Ambas ranuras empiezan de cero con las nuevas reglas. Las partidas anteriores se pueden retomar con su versión original.
+Abre [Prueba El Pinar.cmd](exportaciones/Zona-Cero-B06.2-Windows-x64/Prueba%20El%20Pinar.cmd) para jugar en una ranura independiente. Se crea vacía la primera vez. Si vuelves a abrir el acceso, **Continuar** recupera esa prueba. Para hacer otro intento usa **Reintentar** después de perder o **Repetir** tras la victoria. Con el editor puedes iniciar la misma prueba con `-- --pinar-aislado`. El guardado queda en `%APPDATA%/ZonaCero/Produccion/prueba-expedicion-base`. El ejecutable sin argumentos usa `expedicion-base`. Si la ranura nueva está vacía y hay una partida de B06.1 en el mismo perfil, la copia al primer inicio. Se conservan los originales. Las partidas de la primera B06 y anteriores se retoman con sus ejecutables respectivos.
 
 Recluta al primer Voluntario por 25 de las 30 monedas iniciales. El segundo cuesta 31. Reparar cuesta 15 y devuelve hasta 8 PV a cada tramo que siga en pie, tres veces como máximo. Los 180 caminantes salen en tres fases de 75 segundos en total. Para sellar el aserradero hay que sobrevivir también al último ataque de El Velocista.
 
 Las bajas 6, 18, 34 y 98 dan un punto cada una. Pulsa **H**, selecciona un nodo y pulsa **Aprender**. Sigue el rombo dorado o prueba otra ruta. **Tiro** abre la Carabina tras Pulso firme. **Resistencia** ofrece Chaleco y Bastión. **Munición** mejora la perforación y el daño incluso con pistola. Los dos Voluntarios comparten las mejoras.
 
-Al perder ganas un nivel de Veteranía y al vencer ganas dos, hasta un máximo de diez. Cada nivel suma un PV por Voluntario. Desde nivel tres empiezas con un punto adicional. Al repetir cambian la semilla y las decisiones disponibles desde el inicio según tu rango. Las habilidades y las monedas se reinician. Reiniciar antes del desenlace no otorga premios.
+Al terminar, pulsa **Mejorar base** o **H** en el resumen. Una derrota da un punto de Veteranía y una victoria da dos, hasta diez acumulados entre obras y ahorros. El rombo sugiere una compra según el desenlace. Inspecciona la mejora y confirma con **Construir** o guarda los puntos. Cierra con **Esc** y reintenta. Las obras se aplican desde el siguiente intento. Las habilidades del Voluntario y las monedas se reinician. Reiniciar antes del desenlace conserva la base sin dar premios.
+
+| Rama | Primera obra · 1 punto | Obra avanzada |
+| --- | --- | --- |
+| Fortificación | Empalizada añade 3 PV a cada tramo. | Taller cuesta 2 y permite reparar 12 PV en lugar de 8. |
+| Sanidad | Botiquín añade 3 PV a cada Voluntario. | Enfermería cuesta 2 y suma otros 5 PV por soldado. |
+| Suministros | Almacén añade 5 monedas iniciales. | Academia cuesta 3 y da un punto de habilidad inicial. |
+
+Los puntos del Voluntario y los de la base se gastan por separado. Las obras son permanentes en este perfil. Se puede invertir en varias ramas. Cada obra avanzada exige la anterior de su rama.
 
 Cada sesión empieza en silencio. Para activar o silenciar el sonido, pulsa **F10** o el botón de la esquina superior derecha. La barra controla solo el juego. La primera activación usa el 25 %. Al cambiar a otra ventana, el juego deja de sonar.
 
@@ -49,7 +57,7 @@ Elige **Jugar** y recluta al Voluntario. Puedes pulsar **Guardar y salir** o **E
 
 Hay una ranura local por perfil. Se escribe al reclutar, comprar, pausar, perder el foco, resolver la batalla, entrar o salir del descanso y cerrar, además de cada 120 pasos de combate. Tras un cierre forzado se recupera el último punto escrito. **R** prepara otra defensa. La partida anterior se sustituye al reclutar de nuevo. Los ensayos y las pruebas automáticas están separados.
 
-El juego guarda en `%APPDATA%\ZonaCero\Produccion\expedicion\partida.json` y mantiene una copia `partida.json.bak`. Si falla el principal, la portada avisa de la recuperación y el siguiente guardado repara el archivo. Si ambas copias fallan o se detecta un formato incompatible, se bloquea la escritura. Conserva los archivos para su recuperación. Antes de probar otras versiones, copia ambos con el juego cerrado. El juego web, los puntos de restauración del código y el ZIP son independientes de la partida.
+El juego guarda en `%APPDATA%\ZonaCero\Produccion\expedicion-base\partida.json` y mantiene una copia `partida.json.bak`. Si falla el principal, la portada avisa de la recuperación y el siguiente guardado repara el archivo. Si ambas copias fallan o se detecta un formato incompatible, se bloquea la escritura. Conserva los archivos para su recuperación. Antes de probar otras versiones, copia ambos con el juego cerrado. El juego web, los puntos de restauración del código y el ZIP son independientes de la partida.
 
 [Capturas y pruebas de B03](../ZonaCero-Godot2D/plan/b03.html)
 
@@ -96,14 +104,14 @@ Instala las plantillas oficiales de exportación de Godot 4.8 estable en el mism
 La opción `-- --prueba-expedicion` reproduce la derrota, el reintento, la salida, la recarga y la victoria en otra carpeta desechable. Para reproducir la verificación en dos procesos, abre PowerShell desde la raíz y ejecuta estos comandos. Con el controlador Dummy las pruebas no emiten sonido.
 
 ```powershell
-$exe = (Resolve-Path 'exportaciones/Zona-Cero-B06.1-Windows-x64/Zona Cero.exe').Path
+$exe = (Resolve-Path 'exportaciones/Zona-Cero-B06.2-Windows-x64/Zona Cero.exe').Path
 $serie = [guid]::NewGuid().ToString('N')
 foreach ($fase in 'salida','segunda') {
     $log = Join-Path $env:TEMP "pinar-$serie-$fase.log"
     $argumentos = "--audio-driver Dummy --resolution 1280x720 --disable-vsync --fixed-fps 30 --log-file `"$log`" -- --prueba-expedicion --serie=$serie --$fase --capturas"
     $p = Start-Process -FilePath $exe -WindowStyle Hidden -ArgumentList $argumentos -Wait -PassThru
     Get-Content $log
-    if ($p.ExitCode -or !(Select-String -Quiet -Path $log -Pattern 'Prueba B06\.1 .* 0 fallos')) { throw $fase }
+    if ($p.ExitCode -or !(Select-String -Quiet -Path $log -Pattern 'Prueba B06\.2 .* 0 fallos')) { throw $fase }
 }
 ```
 
