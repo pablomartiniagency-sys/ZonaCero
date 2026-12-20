@@ -231,6 +231,20 @@ El jugador probó Pulso firme y un segundo Voluntario. Perdió ante un caminante
 
 **Perfiles independientes.** Las partidas de B06.4 se reproducen con su ejecutable. B06.5 emplea expedicion-niveles y prueba-expedicion-niveles. No se trasladan compras, niveles ni obras entre versiones en esta revisión. [Capturas y ejecutable](../ZonaCero-Godot2D/plan/b065.html).
 
+## B06.6 · Dirección visual aprobada para los soldados · 20 de diciembre de 2026
+
+**Decisión del jugador.** Le gustan los tres diseños y quiere seguir con este estilo. Adoptar las [láminas del taller](taller/atlas/) para el arte de los soldados. Mantener el pixel art de contorno oscuro, luces cálidas, siluetas distintas y equipamiento reconocible en vista lateral. La calidad de referencia se evalúa en el tamaño del combate y también con el personaje ampliado.
+
+| Personaje | Identidad visual | Conjunto definitivo propuesto |
+| --- | --- | --- |
+| Voluntario | Pañuelo rojo, pelo castaño, vaqueros y acero azulado | Centinela con casco marfil, visor cian y capa roja |
+| Exploradora | Coleta, pañuelo turquesa, rifle fino y verdes | Lince con capucha, monocular y capa de hojas |
+| Brechador | Complexión ancha, barba blanca, escopeta y protecciones industriales | Muralla con visera ámbar, escudo y placas amarillas |
+
+**Material de referencia.** El [taller independiente de Godot](taller/README.md) permite comparar seis conjuntos por personaje, alternar cinco accesorios sobre cada uniforme inicial y revisar los tres a la vez en el fondo de El Pinar. [Regiones y anclajes](taller/atlas.gd) y [galería de Windows](../ZonaCero-Godot2D/plan/b066.html). Verificados el paquete extraído a 800 × 450 y la aplicación a 1280 × 720, con 15 vistas en cada tamaño. Hay 18 figuras y 15 piezas independientes. Los 96 montajes exportados son distintos y conservan la transparencia.
+
+**Alcance.** Se valida la dirección visual. Las figuras son poses estáticas. Quedan por preparar las articulaciones, probar la posición de las manos y el cañón en cada disparo, recarga y caída, y comprobar legibilidad con una horda. Comparar las animaciones con estas láminas antes de sustituir al Voluntario en producción. La Exploradora y el Brechador permanecen fuera del reclutamiento. Los nombres de las evoluciones nuevas y sus reglas de clase siguen siendo propuestas. El taller no carga la partida ni altera el juego web.
+
 ## Siguiente trabajo
 
 Queda contrastar en más partidas el saldo sobrante tras cubrir el segundo puesto y el beneficio de las primeras obras. C01 introducirá los componentes y méritos por primera liberación y la Exploradora. D02 y D03 deberán integrar los árboles con las especializaciones y la Veteranía de campaña sin duplicar beneficios. Repetir las pruebas de doble carga en cada cambio.
