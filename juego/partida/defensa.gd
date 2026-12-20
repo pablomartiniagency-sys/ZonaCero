@@ -26,6 +26,7 @@ func _abrir_consulta(indice: int) -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED
 	_escenario.suspender_sonido(true)
 	_consultas.reducido = _escenario._reducido
+	_consultas.ejemplo = reloj.partida.ejemplo_compartido()
 	_consultas.mostrar(indice,reloj.partida.instantanea(),_config,reloj.partida.estadisticas(),_pausa_previa,_reposo)
 	guardar()
 

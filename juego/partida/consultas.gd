@@ -23,6 +23,7 @@ signal abrir(indice: int)
 signal cerrar
 var pagina := -1
 var filtro := 0
+var ejemplo := {}
 var arma := 0
 var reducido := false
 var _tiro := 0.
@@ -290,7 +291,7 @@ func _habilidades() -> void:
 	_texto(nota,188,714,27,NUBE,TEXTO,1222)
 
 func _estadisticas() -> void:
-	_texto("Daño por soldado",186,274,73,PAPEL,TITULO)
+	_texto("Aporte por soldado",186,274,73,PAPEL,TITULO)
 	var filas := []
 	var total := 0
 	var tiros := 0
@@ -306,37 +307,50 @@ func _estadisticas() -> void:
 		tiros += fila.disparos
 		impactos += fila.impactos
 		muertes += fila.bajas
-	_placa(188,306,1222,105)
-	for i in 4:
-		var x := 216+i*304
-		if i>0: draw_rect(Rect2(x-30,326,2,66),BORDE)
-		_texto(["DAÑO EFECTIVO","DISPAROS","IMPACTOS","ELIMINACIONES"][i],x,341,22,NUBE,MONO)
-		_texto(str([total,tiros,impactos,muertes][i]),x,393,54,ORO if i==0 else PAPEL,TITULO)
+	_placa(188,298,600,94,Color("153336"))
+	_placa(804,298,606,94,Color("342c23"))
+	_texto("Daño total",208,338,38,VERDE,TITULO)
+	_derecha("%d PV" % total,763,338,37,VERDE,TITULO,234)
+	_texto("Suma la vida que quita cada soldado.",208,377,25,PAPEL)
+	_texto("Eliminaciones",825,338,38,ORO,TITULO)
+	_derecha(str(muertes),1386,338,37,ORO,TITULO,192)
+	_texto("Se las lleva quien da el último golpe.",825,377,25,PAPEL)
 	if filas.is_empty():
-		_texto("Aún no hay soldados en el frente",188,534,48,PAPEL,TITULO,1222,HORIZONTAL_ALIGNMENT_CENTER)
-		_texto("Recluta al Voluntario para iniciar la defensa.",188,581,29,NUBE,TEXTO,1222,HORIZONTAL_ALIGNMENT_CENTER)
+		_texto("Aún no hay soldados en el frente",188,498,48,PAPEL,TITULO,1222,HORIZONTAL_ALIGNMENT_CENTER)
+		_texto("Recluta al Voluntario para iniciar la defensa.",188,545,29,NUBE,TEXTO,1222,HORIZONTAL_ALIGNMENT_CENTER)
 	for i in filas.size():
-		var y := 432+i*120
+		var y := 406+i*105
 		var fila: Dictionary = filas[i]
-		var tono := VERDE if i==0 else CIELO
 		var vivo: bool = _s.defensores[i].vida > 0
 		var cuota: float = float(fila.dano)/total if total else 0.
-		_placa(188,y,1222,108,Color("132739"))
-		_retrato(201,y+12,84,vivo)
-		_texto("Voluntario 0%d" % (i+1),307,y+45,39,PAPEL,TITULO)
-		_texto("En posición" if vivo else "Caído",307,y+82,24,tono if vivo else ROJO)
-		_texto("%d de daño" % fila.dano,565,y+46,30,tono)
-		_derecha(("%.1f %%" % (cuota*100)).replace(".",",") if total else "—",946,y+46,26,PAPEL,MONO,163)
-		draw_rect(Rect2(565,y+65,381,16),BORDE)
-		draw_rect(Rect2(565,y+65,381*cuota,16),tono)
-		for j in 3:
-			var x := 972+j*141
-			_texto(["Tiros","Impactos","Eliminados"][j],x,y+39,23,NUBE,TEXTO,141,HORIZONTAL_ALIGNMENT_CENTER)
-			_texto(str([fila.disparos,fila.impactos,fila.bajas][j]),x,y+85,44,PAPEL,TITULO,141,HORIZONTAL_ALIGNMENT_CENTER)
-	var nota := "Solo cuenta la vida que quita cada impacto. Una bala de Carabina puede impactar dos veces."
-	if filas.size()==1 and not _s.mejorada and filtro==0:
-		nota = "La Pistola alcanza a un enemigo por bala. Con la Carabina puedes alcanzar a dos."
+		_placa(188,y,1222,95,Color("132739"))
+		_retrato(200,y+10,75,vivo)
+		_texto("Voluntario 0%d" % (i+1),294,y+40,36,PAPEL,TITULO)
+		_texto("En posición" if vivo else "Caído",294,y+75,23,NUBE if vivo else ROJO)
+		_texto("%d PV" % fila.dano,535,y+42,30,VERDE)
+		var proporcion := ("%.1f %% del daño" % (cuota*100)).replace(".",",") if total else "Sin daño"
+		_derecha(proporcion,895,y+42,24,PAPEL,TEXTO,230)
+		draw_rect(Rect2(535,y+59,360,14),BORDE)
+		draw_rect(Rect2(535,y+59,360*cuota,14),VERDE)
+		_texto("Eliminaciones",918,y+34,22,ORO,TEXTO,215,HORIZONTAL_ALIGNMENT_CENTER)
+		var cuenta := "%d de %d" % [fila.bajas,muertes] if muertes else "0"
+		_texto(cuenta,918,y+76,41,ORO,TITULO,215,HORIZONTAL_ALIGNMENT_CENTER)
+		for j in 2:
+			var x := 1135+j*130
+			_texto(["Tiros","Impactos"][j],x,y+34,22,NUBE,TEXTO,130,HORIZONTAL_ALIGNMENT_CENTER)
+			_texto(str([fila.disparos,fila.impactos][j]),x,y+76,40,PAPEL,TITULO,130,HORIZONTAL_ALIGNMENT_CENTER)
+	var titulo := "Cómo se cuenta"
+	var nota := "Si quedan 2 PV, el último tiro suma 2 de daño y 1 eliminación, aunque el arma haga más daño."
 	if filtro == 2:
-		nota = "El duelo aún no ha empezado." if not _s.has("duelo") else "El daño al minijefe se atribuye al soldado que disparó cada bala."
-	elif filtro == 1: nota = "Solo caminantes. Cada eliminación se atribuye al soldado que dio el último golpe."
-	_texto(nota,188,714,27,NUBE,TEXTO,1222)
+		titulo = "El Velocista"
+		if not _s.has("duelo"): nota = "El duelo aún no ha empezado. Aquí verás solo los disparos contra el minijefe."
+		elif not muertes: nota = "El minijefe aún tiene %d PV. La eliminación se asigna al quitarle el último punto de vida." % _s.duelo.jefe.vida
+		elif filas.size() == 2:
+			nota = "El 01 quitó %d PV y el 02 quitó %d PV. El Voluntario 0%d dio el último golpe." % [filas[0].dano,filas[1].dano,1 if filas[0].bajas else 2]
+		else: nota = "El Voluntario 01 quitó los %d PV del minijefe y se llevó la eliminación." % total
+	elif not ejemplo.is_empty():
+		titulo = "Un caminante de esta batalla"
+		nota = "El 01 quitó %d PV y el 02 quitó %d PV. El 0%d dio el último golpe y se llevó la eliminación." % [ejemplo.primero,ejemplo.segundo,ejemplo.remate]
+	_texto(titulo,188,653,29,CIELO)
+	_derecha("%d disparos   ·   %d impactos" % [tiros,impactos],1410,653,24,NUBE,TEXTO,450)
+	_texto(nota,188,705,28,PAPEL,TEXTO,1222)

@@ -141,6 +141,8 @@ Verificados el golpe simultáneo en el paso 522 con datos aislados, las cuatro e
 
 **Verificación.** Probados el ejecutable a 1280 × 720 y el ZIP extraído a 800 × 450. Se comprobaron los atajos, la navegación con ratón, la preparación sin compras, la pausa manual, los cambios entre paneles, el aviso de ataque, los dos finales, el descanso y la limpieza del informe al repetir. La doble carga en trece situaciones conserva los contadores. Una partida aislada de B03 guardada en el paso 3160 se abrió en B04 con una bala en vuelo y el daño ya registrado. [Capturas y resultados](../ZonaCero-Godot2D/plan/b04.html).
 
+**Revisión B04.1 · 20 de diciembre.** Al jugador le costó distinguir daño de eliminaciones. El panel separa las dos métricas, explica cada una y vincula la cuota al daño del filtro activo. Guarda en memoria el reparto del último caminante eliminado entre ambos puestos. Por ejemplo, en el recorrido de prueba el primero quitó 9 PV, el segundo quitó los últimos 2 y solo el segundo recibió la eliminación. En el filtro del líder, los dos aportaron 171 PV y el segundo asestó el golpe final. Se comprueba que el ejemplo se reconstruye al cargar y se limpia al repetir. El sistema actual contempla los dos puestos de El Pinar. Se ampliará la atribución al introducir más puestos.
+
 ## Siguiente trabajo
 
 B05 revisará la identidad visual de los combatientes, la caída del defensor, los disparos, la cámara, el sonido y el sellado en vista general y con zoom. Los componentes y méritos de la primera liberación llegarán en C01 y requerirán repetir las pruebas de doble carga. Los parámetros de los golpes y el tratamiento del daño por tramo son provisionales.

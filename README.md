@@ -1,8 +1,8 @@
 # Zona Cero · Producción en Godot 2D
 
-**0.2.0-b04 · B04 · 20 de diciembre de 2026**
+**0.2.0-b04.1 · B04 · 20 de diciembre de 2026**
 
-Abre [Zona Cero.exe](exportaciones/Zona-Cero-B04-Windows-x64/Zona%20Cero.exe) y elige **Jugar**. El [ZIP para Windows x64](exportaciones/Zona-Cero-B04-Windows-x64.zip) incluye las licencias. Extrae su contenido antes de abrir el juego. Esta versión interna funciona sin el editor, aún no está firmada y guarda el progreso localmente.
+Abre [Zona Cero.exe](exportaciones/Zona-Cero-B04.1-Windows-x64/Zona%20Cero.exe) y elige **Jugar**. El [ZIP para Windows x64](exportaciones/Zona-Cero-B04.1-Windows-x64.zip) incluye las licencias. Extrae su contenido antes de abrir el juego. Esta versión interna funciona sin el editor, aún no está firmada y guarda el progreso localmente.
 
 ## Consultar el pelotón en El Pinar
 
@@ -18,6 +18,8 @@ En **Jugar**, **Continuar** o **Probar duelo**, pulsa los botones superiores o u
 Usa Tab o las flechas para recorrer los controles e Intro para confirmar. Puedes cambiar de pestaña sin mover la horda. El pie del panel indica si la batalla se reanudará al cerrar. Las compras están bloqueadas durante las consultas. Para pensar y comprar sin que corra el reloj, pulsa **Espacio** antes de abrirlas. Al cerrarlas, las cartas inferiores seguirán disponibles con el combate en pausa.
 
 El resumen de victoria o derrota aparece automáticamente. Pulsa **Ver estadísticas** para abrir el detalle desde el resultado o el descanso. Una bala de Carabina puede causar dos impactos. El daño suma la vida que quita cada impacto y la eliminación se atribuye al último disparo. **Todo** incluye al minijefe.
+
+En **Aporte por soldado**, el verde indica los puntos de vida quitados y su porcentaje del daño al objetivo elegido. El ámbar cuenta a cuántos enemigos remató ese soldado. Si los dos participaron en una misma eliminación, el panel muestra un ejemplo de la ronda. En el filtro Minijefe explica quién dio el último golpe.
 
 [Capturas y pruebas de B04](../ZonaCero-Godot2D/plan/b04.html)
 
@@ -99,14 +101,14 @@ La opción `-- --prueba-minuto` reproduce la interacción con botones. Se puede 
 
 ## Recuperar un punto de control
 
-La etiqueta local `restauracion-b04` conserva la entrega actual. `restauracion-b03`, `restauracion-b02`, `restauracion-b01`, `restauracion-a06`, `restauracion-a05`, `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
+La etiqueta local `restauracion-b04-1` conserva la entrega actual. `restauracion-b04`, `restauracion-b03`, `restauracion-b02`, `restauracion-b01`, `restauracion-a06`, `restauracion-a05`, `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
 
 ```powershell
 $destino = Join-Path $env:TEMP ('ZonaCero-' + [guid]::NewGuid().ToString('N'))
 $env:GODOT4 = (Resolve-Path .\motor\Godot_v4.8-stable_win64.exe).Path
-git clone --branch restauracion-b04 . $destino
+git clone --branch restauracion-b04-1 . $destino
 & (Join-Path $destino 'Zona Cero.cmd') --comprobar
 & (Join-Path $destino 'Zona Cero.cmd')
 ```
 
-También se puede usar el archivo `respaldo/ZonaCero-B04.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.
+También se puede usar el archivo `respaldo/ZonaCero-B04.1.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.

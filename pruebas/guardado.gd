@@ -37,6 +37,7 @@ func _prueba(paso: int, compras: Array, descanso := false, ver_resumen := false)
 		if not carga.has("reloj"): return
 		copia = carga.reloj
 		verificar(copia.partida.instantanea() == antes and copia.fraccion() == r.fraccion(),"Estado y fracción exactos")
+		verificar(copia.partida.ejemplo_compartido() == sim.ejemplo_compartido(),"Ejemplo de último golpe al cargar")
 		verificar(copia.partida.estadisticas() == sim.estadisticas(),"Estadísticas por objetivo tras cargar")
 		verificar(copia.partida.en_descanso() == descanso and carga.vista == vista,"Vista")
 		verificar(copia.pausado == sim.en_marcha(),"Pausa al abrir")

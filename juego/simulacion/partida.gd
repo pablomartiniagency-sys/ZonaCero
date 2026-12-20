@@ -23,6 +23,21 @@ var _compras: Array = []
 var _dano_util := 0
 # Contadores por puesto y objetivo. Se reconstruyen con la ronda al cargar B03.
 var _detalle: Array = []
+var _heridos := {}
+var _ejemplo := {}
+
+func ejemplo_compartido() -> Dictionary:
+	return _ejemplo.duplicate()
+
+func _registrar_caminante(id: int, tirador: int, dano: int, eliminado: bool) -> void:
+	# Se conserva un solo ejemplo real, independiente del cálculo de daño y de la partida guardada.
+	if not _heridos.has(id): _heridos[id] = {}
+	var reparto: Dictionary = _heridos[id]
+	reparto[tirador] = reparto.get(tirador,0) + dano
+	if not eliminado: return
+	if reparto.size() == 2:
+		_ejemplo = {"primero":reparto[1], "segundo":reparto[2], "remate":tirador}
+	_heridos.erase(id)
 var _vida: int:
 	get:
 		var total := 0
@@ -173,6 +188,8 @@ func _resolver_balas() -> void:
 			fila.impactos += 1
 			fila.dano += efectivo
 			if victima.vida == 0: fila.bajas += 1
+			if not victima.has("lider"):
+				_registrar_caminante(victima.id,bala.tirador,efectivo,victima.vida == 0)
 			_anotar("impacto", victima.id, victima.distancia)
 			_eventos.back().bala = bala.id
 			_eventos.back().dano = efectivo
