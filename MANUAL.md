@@ -1,8 +1,18 @@
 # Zona Cero · Producción en Godot 2D
 
-**0.3.0-c03 · C03 · 20 de diciembre de 2026**
+**0.3.0-c06 · C06 · 20 de diciembre de 2026**
 
-[Descarga el ZIP de Windows](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-c03/Zona-Cero-C03-Windows-x64.zip) y extráelo. Abre **Zona Cero.exe** y elige **Jugar**. El ZIP incluye las licencias. Esta versión interna funciona sin el editor, aún no está firmada y guarda el progreso localmente.
+Extrae el ZIP de C06 completo y abre **Zona Cero.exe**. En el ZIP de prueba abre **Jugar Aldeas.exe** sin cambiarle el nombre. Este nombre selecciona la portada sin ensayos y la ranura independiente `prueba-externa-c06`. Si ya has jugado con ese acceso verás **Continuar**. Ambos empiezan en silencio. El ZIP incluye las licencias. Esta versión interna funciona sin el editor, aún no está firmada y guarda el progreso localmente.
+
+## Reintentar y reconstruir
+
+Si pierdes, verás las monedas perdidas y los premios. Recibes tres méritos, un componente por cada ronda alcanzada en ese intento y un punto de Veteranía si aún no has llegado al tope de diez. **Mejorar base** permite invertir la Veteranía. **Reintentar** te devuelve a El Pinar con la base, los descubrimientos, los recursos permanentes y el capital inicial. Vuelves a reclutar y a elegir habilidades. **R** durante la batalla reinicia voluntariamente sin conceder una derrota.
+
+El botón **Regreso** o la tecla **V** alternan entre ×12 y ×1 hasta el punto de caída. Hay dos segundos a ritmo normal al subir de nivel, poder reclutar o abrirse una brecha. Los duelos se juegan a velocidad normal. **Espacio** pausa el combate.
+
+Tras liberar El Pinar, elige **Visitar El Pinar**. Arrastra la línea o usa las flechas, Inicio y Fin para comparar los dos paisajes. Tras Las Eras, pulsa **Recoger mejora** y recoge el Taller del Pinar. En próximas expediciones el Voluntario necesita un 5 % menos de XP acumulada por nivel, con redondeo hacia arriba. El primer umbral pasa de 66 a 63. Puedes aplazar la recogida y volver desde un resumen o descanso. **Esc** cierra la visita.
+
+**Visitar El Pinar.cmd** muestra la obra terminada en una demostración que no guarda nada. Para conservar la mejora, recógela dentro de tu partida.
 
 ## Aldeas y la llegada a Piedralba
 
@@ -157,7 +167,7 @@ Instala las plantillas oficiales de exportación de Godot 4.8 estable en el mism
 La opción `-- --prueba-expedicion` reproduce la derrota, el reintento, la salida, la recarga y la victoria en otra carpeta desechable. Para reproducir la verificación en dos procesos, abre PowerShell desde la raíz y ejecuta estos comandos. Con el controlador Dummy las pruebas no emiten sonido.
 
 ```powershell
-$exe = (Resolve-Path 'exportaciones/Zona-Cero-C03-Windows-x64/Zona Cero.exe').Path
+$exe = (Resolve-Path 'exportaciones/Zona-Cero-C06-Windows-x64-Prueba/Jugar Aldeas.exe').Path
 $serie = [guid]::NewGuid().ToString('N')
 foreach ($fase in 'salida','segunda') {
     $log = Join-Path $env:TEMP "pinar-$serie-$fase.log"
@@ -188,14 +198,14 @@ La opción `-- --prueba-minuto` reproduce la interacción con botones. Se puede 
 
 ## Recuperar un punto de control
 
-La etiqueta local `restauracion-c03` conserva la entrega actual. El ensayo de Las Eras queda en `restauracion-c02`. C01 se conserva en `restauracion-c01`. La entrega de animación se conserva en `restauracion-b06-7`. El taller está en `restauracion-b06-6` y la progresión por niveles en `restauracion-b06-5`. El equipo anterior sigue en `restauracion-b06-4`. El primer árbol está en `restauracion-b06-3`. `restauracion-b06` conserva la revisión B06.2. `restauracion-b05`, `restauracion-b04-1`, `restauracion-b04`, `restauracion-b03`, `restauracion-b02`, `restauracion-b01`, `restauracion-a06`, `restauracion-a05`, `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
+La etiqueta `restauracion-c06` conserva la entrega actual. La primera campaña de Aldeas sigue en `restauracion-c03`. El ensayo de Las Eras queda en `restauracion-c02`. C01 se conserva en `restauracion-c01`. La entrega de animación se conserva en `restauracion-b06-7`. El taller está en `restauracion-b06-6` y la progresión por niveles en `restauracion-b06-5`. El equipo anterior sigue en `restauracion-b06-4`. El primer árbol está en `restauracion-b06-3`. `restauracion-b06` conserva la revisión B06.2. `restauracion-b05`, `restauracion-b04-1`, `restauracion-b04`, `restauracion-b03`, `restauracion-b02`, `restauracion-b01`, `restauracion-a06`, `restauracion-a05`, `restauracion-a04`, `restauracion-a03`, `restauracion-a02` y `restauracion-a01` conservan las entregas previas. Para probarla en una ruta nueva sin modificar el directorio de trabajo, ejecuta desde la raíz
 
 ```powershell
 $destino = Join-Path $env:TEMP ('ZonaCero-' + [guid]::NewGuid().ToString('N'))
 $env:GODOT4 = (Resolve-Path .\motor\Godot_v4.8-stable_win64.exe).Path
-git clone --branch restauracion-c03 . $destino
+git clone --branch restauracion-c06 . $destino
 & (Join-Path $destino 'Zona Cero.cmd') --comprobar
 & (Join-Path $destino 'Zona Cero.cmd')
 ```
 
-También se puede usar el archivo `respaldo/ZonaCero-C03.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.
+También se puede usar el archivo `respaldo/ZonaCero-C06.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.

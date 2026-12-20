@@ -2,7 +2,7 @@
 
 Propuesta de trabajo del 19 de diciembre de 2026. Abre [el tablero local](Plan.html) para ver el avance. Este archivo es la fuente de las tareas. Los números corresponden a entregas internas propuestas y no fijan una fecha comercial.
 
-**Punto actual · C03 aprobada.** El siguiente paso es C04. El registro recoge tanto propuestas históricas como decisiones aplicadas. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
+**Punto actual · C completada.** El siguiente paso es D01, diferenciar las seis clases. El registro recoge tanto propuestas históricas como decisiones aplicadas. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
 
 ## La partida que queremos entregar
 
@@ -17,7 +17,7 @@ En Windows, en español, el jugador empieza con un Voluntario y termina defendie
 1. Abrir este plan y el registro del último cierre. Elegir la primera tarea disponible del hito activo. Mantener una entrega jugable prioritaria cada vez. Si colaboran varias conversaciones, cada una reserva un código y unos archivos distintos. La integración y el guardado tienen una sola persona responsable por cambio.
 2. Antes de programar, escribir el resultado que se verá y cómo se probará. Cada tarea tiene un área y un criterio. Dividir una tarea grande si requiere varias entregas, conservar su identificador en el historial y explicar el cambio de alcance.
 3. Pasar de Pendiente a En curso, luego a Revisión y a Cerrada. Bloqueada exige anotar la causa y la acción para resolverla. Si una prueba falla, reabrir la tarea y revisar lo que dependa de ella. El tablero señala las dependencias pendientes.
-4. Cerrar solo con el criterio cumplido, una comprobación repetible y evidencia fechada. En cambios visuales, abrir una versión que se pueda jugar, enseñar una captura o vídeo y recoger la valoración del jugador. Dejar una versión recuperable al completar cada hito. La aprobación del lanzamiento y las acciones externas corresponden al propietario.
+4. Cerrar solo con el criterio cumplido, una comprobación repetible y evidencia fechada. En cambios visuales, abrir una versión que se pueda jugar, enseñar una captura o vídeo y recoger la valoración del jugador cuando esté disponible. La revisión conjunta de C06 es opcional. Dejar una versión recuperable al completar cada hito. La aprobación del lanzamiento y las acciones externas corresponden al propietario.
 5. Terminar cada sesión con el código cerrado, el resultado, la prueba, un enlace para verlo, los bloqueos y el siguiente código. Al completar el hito, jugar de principio a fin su recorrido antes de abrir el siguiente. Los fallos que impidan avanzar, pierdan partidas o dupliquen premios impiden cerrarlo.
 6. Actualizar la fila aquí y ejecutar `node plan/generar.cjs` en la carpeta de Godot. Las referencias de cierre usan una fecha AAAA-MM-DD seguida de una ruta relativa a la evidencia. El generador comprueba códigos, dependencias, estados y evidencias. No editar Plan.html a mano.
 
@@ -86,9 +86,9 @@ Liberar El Pinar, Las Eras y Valle Verde, derrotar al Leñador y volver más fue
 | C01 | Cerrada | Economía | Separar descubrimiento y reclutamiento | La primera liberación da 1 componente y 2 méritos. Descubrir Exploradora cuesta 1 componente. Reclutarla cuesta 160 monedas. El doble clic no compra otra cosa. | B06 | 2026-12-20 plan/historial.html#C01 |
 | C02 | Cerrada | Diseño | Presentar la primera amenaza diferente | Definir en qué zona entra el segundo tipo. Probar el acceso económico a su respuesta y dos composiciones frente a la misma oleada. | C01 | 2026-12-20 plan/historial.html#C02 |
 | C03 | Cerrada | Campaña | Cerrar la primera región | Las Eras y Valle Verde tienen accesos, oleadas y líderes propios. El Leñador muestra tres fases. Se puede llegar al descanso de la siguiente región. | C02 | 2026-12-20 plan/c03.html |
-| C04 | Pendiente | Progresión | Perder, conservar y reintentar | Reiniciar la expedición según la guía. Mantener descubrimientos y avances permanentes. Verificar bonificación de derrota y recuperación ×12 sin duplicaciones ni saltos de avisos. | C03 | — |
-| C05 | Pendiente | Mundo | Ver la primera reconstrucción | Visitar el antes y el después de El Pinar, completar la obra al liberar Las Eras y recoger su pasiva una sola vez incluso tras cargar. | C03 | — |
-| C06 | Pendiente | Entrega | Probar una región con otra persona | Un jugador sin instrucciones descubre, recluta, pierde, vuelve y supera la región. Registrar dudas y resolver los bloqueos antes de ampliar. | C04 C05 | — |
+| C04 | Cerrada | Progresión | Perder, conservar y reintentar | Reiniciar la expedición según la guía. Mantener descubrimientos y avances permanentes. Verificar bonificación de derrota y recuperación ×12 sin duplicaciones ni saltos de avisos. | C03 | 2026-12-20 plan/c06.html#C04 |
+| C05 | Cerrada | Mundo | Ver la primera reconstrucción | Visitar el antes y el después de El Pinar, completar la obra al liberar Las Eras y recoger su pasiva una sola vez incluso tras cargar. | C03 | 2026-12-20 plan/c06.html#C05 |
+| C06 | Cerrada | Entrega | Completar la prueba de Aldeas | Recorrer desde cero el reclutamiento, la derrota, el regreso, el descubrimiento y la victoria regional. Verificar el guardado entre procesos y preparar un ejecutable con perfil independiente para la revisión conjunta. | C04 C05 | 2026-12-20 plan/c06.html#C06 |
 ### 0.4 · El ejército y la base
 
 Probar seis clases, construir una defensa especializada y delegar compras sin perder el control de los componentes.
@@ -196,3 +196,6 @@ Un jugador puede conseguir el juego, acabarlo y recibir soporte.
 - 2026-12-20 · C03 en curso. Encadenar las tres zonas en campaña, conservar decisiones y probar la carga en cada defensa, el sellado tras sobrevivir y la llegada al descanso de la segunda región.
 - 2026-12-20 · [C03 en revisión](plan/c03.html). Revisión 441ee1d y restauracion-c03 comprobada. Las tres defensas enlazadas, el granero, la mina, los líderes y el descanso de Piedralba funcionan en el ZIP de Windows. Doble carga sin duplicar recompensas y derrota sin sellado.
 - 2026-12-20 · [C03 cerrada](plan/c03.html). El jugador entiende las tres fases del Leñador y el cierre. Quedan por equilibrar la economía y la dificultad. Siguiente tarea propuesta C04, derrota, conservación del progreso y recuperación ×12.
+- 2026-12-20 · [C04 cerrada](plan/c06.html#C04). Bonificación de derrota, progreso permanente, doble carga al reintentar y regreso ×12 con freno ante decisiones y duelos. Mismo resultado a 30, 60 y 120 Hz.
+- 2026-12-20 · [C05 cerrada](plan/c06.html#C05). Cabaña y torre visitables. Se puede aplazar la recogida del Taller del Pinar y activarlo una sola vez desde el intento siguiente.
+- 2026-12-20 · [C06 cerrada](plan/c06.html#C06). El propietario ha pedido completar el bloque antes de la revisión conjunta. Se sustituye la condición de un jugador externo por el recorrido reproducible de toda la región y una copia independiente para jugar. Dos procesos de Windows recuperan el mismo estado. No se ha realizado una prueba humana externa. C completa. Continúa D01.

@@ -293,10 +293,22 @@ El repositorio contiene el juego, el taller, las pruebas y el tablero vigente. M
 
 ## Visibilidad en GitHub · 20 de diciembre de 2026
 
-Por decisión del propietario, Zona Cero es público. El código, los recursos, el historial y las descargas de C03 están disponibles sin iniciar sesión. Los permisos de escritura se mantienen. El desarrollo continúa en C04.
+Por decisión del propietario, Zona Cero es público. El código, los recursos, el historial y las descargas de C03 están disponibles sin iniciar sesión. Los permisos de escritura se mantienen. La siguiente tarea en ese momento era C04.
+
+## C04 a C06 · Cierre de Aldeas · 20 de diciembre de 2026
+
+**Decisión de alcance.** Por indicación del propietario, completamos C antes de enseñar el juego juntos. C06 cubre el recorrido reproducible desde cero, la corrección de bloqueos técnicos y una versión jugable independiente. Nadie externo tiene que aprobar este hito. La conversación posterior puede orientar los ajustes. No hay observaciones nuevas de un jugador externo. La beta de F05 conserva su propósito.
+
+**C04.** Al caer, se pierden las monedas de la expedición, las unidades y los talentos temporales. Cada derrota da tres méritos, un componente por ronda alcanzada y una Veteranía hasta el tope de diez. El premio de primera liberación se mantiene separado. Al reintentar, se recuperan los recursos permanentes, el descubrimiento de la Exploradora, la mejor marca de liberaciones, la reconstrucción, las obras y el depósito inicial. Un reinicio voluntario en combate no recompensa. El regreso ×12 se limita a las oleadas previas al punto de la última caída. V cambia el ritmo. Una oportunidad de reclutar, una brecha o un nivel nuevo devuelve el reloj a ×1 durante dos segundos. Se conservan todos los pasos de la simulación. Los duelos transcurren a ×1.
+
+**C05.** Dos panoramas del material de Aldeas permiten comparar la cabaña y la torre de agua con su estado anterior. El primer sellado recupera la cabaña. El segundo completa la obra. El jugador decide cuándo recoger la pasiva. Adaptación del Taller del Pinar al árbol de puntos enteros de Godot, pendiente de equilibrado comercial. A partir del siguiente intento, cada umbral de XP acumulada del Voluntario se multiplica por 0,95 y se redondea hacia arriba. Los primeros umbrales cambian de 66 y 198 a 63 y 189. Es independiente del nodo Taller de las obras de Veteranía.
+
+**Continuidad.** El formato 5 guarda los premios históricos por derrota al iniciar el intento, el punto de regreso, el freno y su modo, la preparación anterior al primer reclutamiento y si el Taller se recogió o ya estaba activo. El premio actual se deriva del parte. La pasiva pendiente no altera los combates que hay que reconstruir. Las versiones 1 a 4 comprueban su estado original antes de migrar. Una derrota abierta de C03 recibe el nuevo premio una vez. No se inventan derrotas antiguas ausentes del archivo.
+
+**Pruebas.** Consulta la [ficha de C](plan/c06.html) y [el recorrido reproducible](juego/pruebas/expedicion.gd). Se verificaron la velocidad a 30, 60 y 120 Hz, una derrota migrada, la doble carga antes de reclutar, el rechazo de un saldo imposible, la contratación de la Exploradora, los tres sellados y la pasiva sin duplicar, incluso tras volver al combate. Pruebas a 800 × 450 y 1280 × 720 con perfiles de prueba. El ejecutable llamado Jugar Aldeas.exe selecciona la ranura prueba-externa-c06 y oculta los ensayos de portada. El paquete completo mantiene los accesos de demostración. La ruta de referencia con una derrota termina en Piedralba con 38 PV, 662 monedas, tres componentes y nueve méritos. Es una ruta automatizada, sin medición humana de dificultad.
 
 ## Siguiente trabajo
 
-C04 revisará la derrota, las bonificaciones y la recuperación ×12. C05 abrirá la reconstrucción. D02 y D03 ampliarán las especializaciones y la Veteranía de campaña. Seguir midiendo cuánto conviene guardar y gastar después de El Pinar.
+D01 abre el ensayo de seis clases. Mantener el estilo del taller y comprobar las diferencias de arma, silueta, función y animación antes de incorporarlas a la campaña. D02 y D03 ampliarán las especializaciones y la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
 
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.
