@@ -11,7 +11,7 @@ func carpeta() -> String:
 func foto(nombre: String) -> void:
 	if not fotos: return
 	await RenderingServer.frame_post_draw
-	var ruta := "user://B065-%s-%d.png" % [nombre,get_window().size.x]
+	var ruta := "user://B067-%s-%d.png" % [nombre,get_window().size.x]
 	comprobar(get_viewport().get_texture().get_image().save_png(ruta) == OK, ruta)
 
 func avanzar(juego, paso: int) -> void:
@@ -206,7 +206,7 @@ func probar(menu) -> void:
 		pulsar(prueba,"Consultas/Cerrar")
 		avanzar(prueba,2600)
 		comprobar(sim.terminada() and sim.instantanea().parte.premio==1,"Premio de derrota")
-		print("B06.5 derrota ",JSON.stringify(sim.instantanea().parte))
+		print("B06.7 derrota ",JSON.stringify(sim.instantanea().parte))
 		prueba.set_process(true)
 		await _resumen(prueba)
 		await foto("Derrota")
@@ -251,7 +251,7 @@ func probar(menu) -> void:
 		avanzar(prueba,2880)
 		pulsar(prueba,"Pausa")
 		await foto("Salida")
-		print("B06.5 salida ",JSON.stringify(sim.instantanea()).sha256_text()," ",sim.resumen())
+		print("B06.7 salida ",JSON.stringify(sim.instantanea()).sha256_text()," ",sim.resumen())
 		await _salir(prueba)
 		if "--salida" in args:
 			_terminar()
@@ -260,7 +260,7 @@ func probar(menu) -> void:
 	var juego = menu.ensayo
 	var partida = juego.reloj.partida
 	var estado: Dictionary = partida.instantanea()
-	print("B06.5 recarga ",JSON.stringify(estado).sha256_text()," ",partida.resumen())
+	print("B06.7 recarga ",JSON.stringify(estado).sha256_text()," ",partida.resumen())
 	comprobar(juego.reloj.pausado and estado.paso==2880 and estado.veterania==1 and estado.mejorada and estado.talentos==["apoyo","pulso","mira","fusil","temple","salva"] and estado.defensores.size()==2,"Reapertura")
 	await foto("Continuar")
 	pulsar(juego,"Pausa")
@@ -304,7 +304,7 @@ func probar(menu) -> void:
 	juego.set_process(true)
 	await _resumen(juego)
 	var parte: Dictionary = partida.instantanea().parte
-	print("B06.5 victoria ",JSON.stringify(parte)," ",partida.compras())
+	print("B06.7 victoria ",JSON.stringify(parte)," ",partida.compras())
 	comprobar(parte.sellado and parte.bajas==180 and parte.premio==2 and parte.vivos>0,"Victoria sobre 180 y líder")
 	await foto("Victoria")
 	if parte.sellado:
@@ -334,5 +334,5 @@ func probar(menu) -> void:
 	_terminar()
 
 func _terminar() -> void:
-	print("Prueba B06.5 · ",errores," fallos · ",get_window().size)
+	print("Prueba B06.7 · ",errores," fallos · ",get_window().size)
 	get_tree().quit(0 if errores==0 else 1)

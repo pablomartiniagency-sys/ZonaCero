@@ -225,10 +225,8 @@ func _placa(x: int,y: int,w: int,h: int,tono := AZUL) -> void:
 
 func _retrato(x: int, y: int, lado: int, vivo := true) -> void:
 	var tinta := Color.WHITE if vivo else Color("8c7d7a")
-	if "centinela" in _s.get("talentos",[]):
-		draw_rect(Rect2(x,y,lado,lado),AZUL)
-		draw_texture_rect(arbol.actor.equipo.texturas.pelo,Rect2(x,y+lado*.06,lado,lado*.88),false,tinta)
-	else: draw_texture_rect_region(Carta.RETRATOS,Rect2(x,y,lado,lado),Rect2(2,2,508,508),tinta)
+	draw_rect(Rect2(x,y,lado,lado),AZUL)
+	Carta.EQUIPO.retrato(self,Rect2(x,y,lado,lado),"centinela" in _s.get("talentos",[]),tinta)
 	draw_rect(Rect2(x,y,lado,lado),Color("ffdfad99"),false,2)
 
 func _draw() -> void:

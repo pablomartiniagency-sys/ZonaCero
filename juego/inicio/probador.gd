@@ -19,6 +19,7 @@ var actor := preload("res://vista/cuerpos.gd").new()
 var ruta := 0
 var etapa := 0
 var t := 0.
+var equipado := -10.
 var piezas := []
 var quieto := false
 signal cerrar
@@ -72,6 +73,7 @@ func _ruta(indice: int) -> void:
 	_cambiar(etapa)
 
 func _cambiar(indice: int) -> void:
+	if indice!=etapa: equipado=t
 	etapa=indice
 	piezas=RUTAS[ruta].slice(0,etapa)
 	for i in 6:
@@ -132,7 +134,7 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	var fase := fmod(t,5.)
 	var disparo := fmod(fase,.9) if fase<2.7 else 3.
-	actor.mostrar(self,Vector2(420,660),.848,piezas,t,disparo,fase>=1.8 and fase<2.7)
+	actor.mostrar(self,Vector2(420,660),.848,piezas,t,disparo,fase>=1.8 and fase<2.7,t-equipado)
 	if disparo<.09:
 		var boca: Vector2 = actor.base*actor.p.muzzle
 		draw_circle(boca,20,Color(1.,.66,.25,.32))

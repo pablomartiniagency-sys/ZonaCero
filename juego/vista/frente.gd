@@ -19,6 +19,9 @@ const OSCURO := Color("0d1826")
 @export var panel_ensayo := true
 var _estado: Dictionary
 var _tiros := {}
+var _equipado := -100
+func equipar():
+	_equipado=_estado.paso
 var _heridas := {}
 var _derribos := {}
 var _impactos := {}
@@ -51,6 +54,7 @@ func iniciar(semilla: int, hz: int, total: int) -> void:
 	_hz = hz
 	_total = total
 	_tiros.clear()
+	_equipado=-100
 	_armas.clear()
 	_chispas.clear()
 	_heridas.clear()
@@ -190,11 +194,19 @@ func _preparar_arma(d: Dictionary) -> void:
 	var t: float = _estado.paso/60.+id*1.6+_fin
 	var herida := _edad(_heridas.get(id,-100))
 	_cuerpo.colocar(_figuras,_puesto(id),.526*_tam(id),Color.WHITE)
-	_cuerpo.p.soldado(t,edad,herida,muerte,rifle,recarga,angulo)
+	var tiempo_carga:float=_estado.get("arma",{}).get("intervalo",41)/60.
+	var desde:=10. if reducido else _edad(_equipado)
+	var piezas:Array=_estado.get("talentos",[])
+	if cerca!=INF and muerte<0.:
+		# La línea de mira parte del arma en reposo. El retroceso no corrige su propio ángulo.
+		_cuerpo.p.soldado(t,0.,herida,-1.,rifle,false,angulo,0,piezas,tiempo_carga,desde)
+		var salida:Vector2=_cuerpo.base*_cuerpo.p.muzzle
+		angulo=clampf((blanco-salida).angle(),-.44,.44)
+	_cuerpo.p.soldado(t,edad,herida,muerte,rifle,recarga,angulo,0,piezas,tiempo_carga,desde)
 	_armas[id]={"boca":_cuerpo.base*_cuerpo.p.muzzle,"rayo":_cuerpo.p.barrel,"tiempo":t,
-		"tiro":edad,"golpe":herida,"muerte":muerte,"rifle":rifle,"cambio":recarga,"angulo":angulo}
+		"tiro":edad,"golpe":herida,"muerte":muerte,"rifle":rifle,"cambio":recarga,"angulo":angulo,"intervalo":tiempo_carga,"desde":desde}
 	if not tiro.is_empty() and not tiro.has("salida"):
-		_cuerpo.p.soldado(t-edad,0.,maxf(0.,herida-edad),-1.,tiro.carabina,false,angulo)
+		_cuerpo.p.soldado(t-edad,0.,maxf(0.,herida-edad),-1.,tiro.carabina,false,angulo,0,piezas,tiempo_carga,maxf(0.,desde-edad))
 		tiro.salida=_cuerpo.base*_cuerpo.p.muzzle
 		tiro.casquillo=_cuerpo.base*_cuerpo.p.shell
 
@@ -206,7 +218,7 @@ func _voluntario(d: Dictionary) -> void:
 	color += Color(.8,.33,.06,0)*(1.-smoothstep(0,.12,a.tiro))+Color(.65,-.4,-.4,0)*(1.-smoothstep(0,.28,a.golpe))
 	color.a = 1.-smoothstep(1.,1.6,a.muerte)
 	_cuerpo.colocar(_figuras,_puesto(id),.526*_tam(id),color)
-	_cuerpo.p.soldado(a.tiempo,a.tiro,a.golpe,a.muerte,a.rifle,a.cambio,a.angulo)
+	_cuerpo.p.soldado(a.tiempo,a.tiro,a.golpe,a.muerte,a.rifle,a.cambio,a.angulo,0,_estado.get("talentos",[]),a.intervalo,a.desde)
 	_cuerpo.soldier(a.rifle,_estado.get("talentos",[]))
 
 func _rotulo(txt: String, pos: Vector2, fuente: Font, tam: int, color: Color) -> void:

@@ -7,7 +7,6 @@ var _coste := 0
 var _expedicion := false
 var _usos := -1
 var _final := false
-var _equipo := preload("res://vista/centinela.gd").new()
 var _cura := 8
 var _saldo := -1
 var _adquirida := false
@@ -83,8 +82,7 @@ func _draw() -> void:
 		draw_string(Carta.TITULO,Vector2(259,138),str(_coste),HORIZONTAL_ALIGNMENT_LEFT,-1,44,Carta.MARFIL if disabled else Carta.TINTA)
 		return
 	if refuerzo:
-		if _final: draw_texture_rect(_equipo.texturas.pelo,Rect2(14,18,75,66),false)
-		else: draw_texture_rect_region(Carta.RETRATOS,Rect2(14,14,75,75),Rect2(2,2,508,508))
+		Carta.EQUIPO.retrato(self,Rect2(14,14,75,75),_final)
 	else:
 		draw_rect(Rect2(14,14,75,75),Color("463126"))
 		draw_set_transform(Vector2(51,54),-.56)

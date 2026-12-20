@@ -245,6 +245,16 @@ El jugador probó Pulso firme y un segundo Voluntario. Perdió ante un caminante
 
 **Alcance.** Se valida la dirección visual. Las figuras son poses estáticas. Quedan por preparar las articulaciones, probar la posición de las manos y el cañón en cada disparo, recarga y caída, y comprobar legibilidad con una horda. Comparar las animaciones con estas láminas antes de sustituir al Voluntario en producción. La Exploradora y el Brechador permanecen fuera del reclutamiento. Los nombres de las evoluciones nuevas y sus reglas de clase siguen siendo propuestas. El taller no carga la partida ni altera el juego web.
 
+## 20 de diciembre de 2026 · B06.7 · El pelotón en movimiento
+
+**Decisión.** El jugador eligió el estilo del taller para la campaña. Se conserva la silueta de cada personaje y se reutilizan sus láminas como piezas articuladas. El Voluntario ya se ve en la carta, el árbol, Clases, el probador y la batalla. La Exploradora y el Brechador se pueden comparar en el [pase independiente](../ZonaCero-Godot2D/plan/b067.html). Sus tiempos de disparo, equipo y formas Lince y Muralla son ilustrativos. No definen precios, árbol ni estadísticas.
+
+**Integración.** Las cuatro texturas de juego/arte/brigada proceden del taller de B06.6. recortes.gd define contornos y anclajes en coordenadas del atlas. poses.gd sitúa las articulaciones, la segunda mano, la recámara y la salida de cada arma. cuerpos.gd dibuja las piezas, el retroceso, el recambio, el golpe, la caída y la entrada del equipo. El frente toma el paso del combate y el intervalo del arma. La representación de la recarga no añade demora. Las mejoras visibles respetan el arma y las elecciones del intento. El cambio de ropa se anima al volver al frente. La demostración usa su propio reloj y se abre antes de leer perfiles.
+
+**Verificado.** En Windows x64, seis pruebas del ejecutable y dos procesos sucesivos de la copia extraída del ZIP sin fallos. El recorrido de control pierde por zarpazo en el paso 2234. El reintento conserva el estado exacto al salir y cargar en el paso 2880, derrota a El Velocista y sella el aserradero en el 5067 con dos supervivientes y 64 PV. Coincide con B06.5.1. Comprobados la horda, el zoom, el duelo, las cartas, ambas formas, la posición de las manos y el cañón, los controles de reproducción y las capturas a 800 × 450 y 1280 × 720. La prueba de arte comprueba también los anclajes de los tres personajes. No se modifican la economía, el daño, el guardado ni el juego web.
+
+El jugador ha aprobado las animaciones de los tres personajes. Se cierra B06 y se pasa a C01.
+
 ## Siguiente trabajo
 
 Queda contrastar en más partidas el saldo sobrante tras cubrir el segundo puesto y el beneficio de las primeras obras. C01 introducirá los componentes y méritos por primera liberación y la Exploradora. D02 y D03 deberán integrar los árboles con las especializaciones y la Veteranía de campaña sin duplicar beneficios. Repetir las pruebas de doble carga en cada cambio.

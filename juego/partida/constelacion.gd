@@ -132,9 +132,7 @@ func _insignia(i: int,p: Vector2,c: Color) -> void:
 		Iconos.pintar(self,Iconos.BALA,p-Vector2(8,0),3)
 		for y in [-10,0,10]: draw_line(p+Vector2(7,y),p+Vector2(21,y),c,3.)
 	else:
-		draw_set_transform_matrix(Transform2D(.0,Vector2(.37,.37),0.,p-Vector2(98,16)))
-		actor.equipo.pintar(self,"pelo",Color.WHITE)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
+		Carta.EQUIPO.retrato(self,Rect2(p-Vector2(25,25),Vector2(50,50)),true)
 
 func _rama(i: int) -> Color:
 	return LUZ if i==24 else TONOS[i/8]
@@ -239,7 +237,7 @@ func _ficha() -> void:
 		for j in 3: draw_arc(Vector2(1227,430),66+j*16,0,TAU,72,Color("243e52"),1.)
 		draw_line(Vector2(1100,527),Vector2(1354,527),Color("51677c"),2)
 		actor.colocar(self,Vector2(1213,529),.393,Color.WHITE)
-		actor.p.soldado(tiempo,3.,0.,-1.,s.mejorada,false,0.)
+		actor.p.soldado(tiempo,3.,0.,-1.,s.mejorada,false,0.,0,vista)
 		actor.soldier(s.mejorada,vista)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		_texto("Equipo de este intento" if activo else "Vista previa",Vector2(1060,569),25,LUZ,333,Carta.TEXTO,true)
@@ -319,11 +317,7 @@ func _draw() -> void:
 		if Voluntario.MAESTRIAS[j] in s.talentos: draw_circle(punto,6.,TONOS[j])
 	draw_circle(RAIZ,46,SOMBRA)
 	draw_arc(RAIZ,45,0,TAU,60,PAPEL if elegido=="voluntario" or raiz.has_focus() or raiz.is_hovered() else ORO,3.,true)
-	if activa:
-		draw_set_transform_matrix(Transform2D(0.,Vector2(.5,.5),0.,RAIZ-Vector2(133,24)))
-		actor.equipo.pintar(self,"pelo",Color.WHITE)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
-	else: draw_texture_rect_region(Carta.RETRATOS,Rect2(556,404,68,68),Rect2(2,2,508,508))
+	Carta.EQUIPO.retrato(self,Rect2(556,404,68,68),activa)
 	for i in MAPA.size(): _nodo(i)
 	draw_rect(Rect2(165,208,851,54),Color("162b40"))
 	_texto("NIVEL %d" % s.nivel,Vector2(181,242),23,PAPEL,108,MONO)

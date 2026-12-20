@@ -34,68 +34,210 @@ func limb(id:String,r:float,cloth:Color,skin:Color):
 	patch(j[0],j[1],r-3,cloth)
 	patch(j[1],j[2],r*.7-3,skin)
 
-func mostrar(lienzo: CanvasItem, pie: Vector2, escala: float, talentos: Array, t: float, tiro := 3., recarga := false) -> void:
+const Brigada=preload("res://vista/recortes.gd")
+const LUZ=[Color("69ecff"),Color("7dffba"),Color("ffb340")]
+const PIEL=[Color("ba6439"),Color("995429"),Color("804027")]
+const ROPA=[Color("eac99e"),Color("717044"),Color("38333c")]
+
+func mostrar(lienzo:CanvasItem,pie:Vector2,escala:float,talentos:Array,t:float,tiro:=3.,recarga:=false,edad:=10.) -> void:
 	colocar(lienzo,pie,escala,Color.WHITE)
-	var rifle := "fusil" in talentos
-	p.soldado(t,tiro,0.,-1.,rifle,recarga,0.)
+	var rifle:bool="fusil" in talentos
+	p.soldado(t,tiro,0.,-1.,rifle,recarga,0.,0,talentos,.9,edad)
 	soldier(rifle,talentos)
 	lienzo.draw_set_transform_matrix(Transform2D.IDENTITY)
 
-func soldier(rifle: bool, talentos: Array = []):
-	var final := "centinela" in talentos
+func pieza(id:String,tr:Transform2D,tinta:=Color.WHITE):
+	var mesh:Array=Brigada.mallas[p.clase][id]
+	capa.draw_set_transform_matrix(base*tr)
+	capa.draw_polygon(mesh[0],PackedColorArray([color*tinta]),mesh[1],Brigada.ATLAS[p.clase])
+
+func tramo(id:String,a:Vector2,b:Vector2,tinta:=Color.WHITE):
+	var mesh:Array=Brigada.mallas[p.clase][id]
+	var v:Array=Brigada.FIGURAS[p.clase][id]
+	var largo=Vector2(v[4]-v[1],v[5]-v[2]).length()
+	var dir=(b-a).angle()
+	var k=clampf(a.distance_to(b)/largo,.8,1.35)
+	var tf=Transform2D(dir,Vector2(k,1.),0.,a)*Transform2D(-mesh[2],Vector2.ZERO)
+	pieza(id,tf,tinta)
+
+func accesorio(id:int,pos:Vector2,w:float,ang:=0.):
+	var r:Rect2=Brigada.ACCESORIOS[p.clase][id]
+	var tam=r.size*w/r.size.x
+	capa.draw_set_transform_matrix(base*Transform2D(ang,pos))
+	capa.draw_texture_rect_region(Brigada.EXTRAS,Rect2(-tam*.5,tam),r,color)
+
+func caja(x:float,y:float,w:float,h:float,tono:Color):
+	capa.draw_rect(Rect2(x,y,w,h),tono*color)
+
+func _pecho(talentos:Array):
+	var h=p.clase
+	var vestido=p.blindado or "blindaje" in talentos
+	var tono:Color=([Color("344663"),Color("1c5853"),Color("d6811b")][h] if vestido else ROPA[h])
+	var ancho:float=[51,43,69][h]
+	var tr:Transform2D=p.bones.cuerpo
+	capa.draw_set_transform_matrix(base*tr)
+	var perfil=PackedVector2Array([Vector2(-ancho,-139),Vector2(-24,-163),Vector2(28,-163),Vector2(ancho,-137),Vector2(ancho+11,-84),Vector2(ancho,-51),Vector2(ancho,-9),Vector2(-ancho,-8),Vector2(-ancho-8,-101),Vector2(-ancho,-139)])
+	capa.draw_colored_polygon(perfil,tono*color)
+	capa.draw_polyline(perfil,INK*color,9.)
+	caja(-ancho,-118,23,100,tono.darkened(.42))
+	caja(-ancho+23,-65,22,46,tono.darkened(.23))
+	caja(-ancho+4,-28,ancho*2-7,14,tono.darkened(.32))
+	caja(13,-138,15,105,tono.lightened(.14))
+	for lado in [-1,1]:
+		var x=lado*(ancho-17.)
+		if vestido or h==2:
+			caja(x-10,-147,20,127,INK)
+			caja(x-6,-144,12,120,Color("d86621") if h==2 else tono.darkened(.3))
+			caja(x-8,-79,16,10,Color("c49e63"))
+			caja(x-5,-76,10,4,INK)
+	for i in 4:
+		var y=-48-21*i
+		caja(-ancho+9,y,15+i*4,5,tono.darkened(.54))
+		caja(-ancho+22,y-4,9+i*5,4,tono.darkened(.34))
+		caja(ancho-27,y,19,6,tono.darkened(.28))
+	if not vestido:
+		caja(-3,-111,6,87,tono.darkened(.33))
+		for y in [-88,-65,-43]:
+			caja(0,y,5,6,INK)
+			caja(1,y,4,3,PAPEL_METAL)
+	if vestido:
+		for i in 3:
+			caja(-22,-104+i*23,47,19,INK)
+			caja(-19,-102+i*23,41,12,tono.lightened(.2))
+			caja(-18,-102+i*23,38,3,tono.lightened(.46))
+	if "letal" in talentos:
+		for i in 8:
+			caja(-43+i*11,-35-i*13,12,23,INK)
+			caja(-42+i*11,-31-i*13,9,15,Color("f7bc47"))
+			caja(-39+i*11,-31-i*13,3,8,PAPEL_METAL)
+
+const PAPEL_METAL=Color("f8efc6")
+
+func _arma():
+	var tf:Transform2D=p.bones.arma
+	var h=p.clase
+	var pistola=p.arma_id=="pistola"
+	capa.draw_set_transform_matrix(base*tf)
+	caja(-9,-25,26,48,INK)
+	caja(-4,-24,16,43,Color("614532"))
+	caja(10,-22,35,13,Color("28222b"))
+	if p.extra_canon>0:
+		var punta:Vector2=tf.affine_inverse()*p.muzzle
+		caja(punta.x-45,punta.y-13,45,26,INK)
+		caja(punta.x-43,punta.y-10,39,20,Color("818894"))
+		caja(punta.x-41,punta.y-9,37,5,PAPEL_METAL)
+		for j in 3: caja(punta.x-15-j*10,punta.y-3,6,9,INK)
+	var clip:Transform2D=p.bones.cargador
+	if h!=2 and p.fase_carga>=.35 and p.fase_carga<.73:
+		capa.draw_set_transform_matrix(base*p.bones.vacio)
+		caja(-10,-10,20,40,INK)
+		caja(-7,-8,14,32,Color("696b75"))
+		caja(-6,-6,4,27,Color("a7a4a2"))
+	if (h!=2 and (p.fase_carga<.35 or p.fase_carga>.42)) or (h==2 and p.fase_carga>.42 and p.fase_carga<.72):
+		capa.draw_set_transform_matrix(base*clip)
+		var lado=9 if pistola or h==2 else 15
+		caja(-lado,-11,lado*2,44,INK)
+		caja(-lado+3,-8,lado*2-6,36,Color("b63622") if h==2 else Color("4a4b5c"))
+		caja(-lado+4,-7,4,32,Color("a29a8d"))
+		caja(-lado+2,-12,lado*2-4,5,Color("f2bc62"))
+		caja(-lado,24,lado*2,4,Color("979198"))
+	pieza(p.arma_id,tf)
+
+func _evolucion():
+	if p.entrada>=.84 or p.suelta>0.: return
+	var t=p.entrada/.84
+	var tono:Color=LUZ[p.clase] if p.blindado else Color("ffc362")
+	reset()
+	var u=sin(PI*t)
+	for j in 15:
+		var x:float=sin(4.31*j)*122.*(1.-t*.35)
+		var y:float=708.-fmod(49.*j+300.*t,406.)
+		caja(x,y,4.,(5.+j%5)*u,Color(tono,u))
+	var centro=Vector2(0,725-469*smoothstep(.04,.94,t))
+	for lado in [-1,1]:
+		capa.draw_line(centro+Vector2(lado*52,0),centro+Vector2(lado*(58+76*u),0),Color(tono,u*.75),3.)
+		capa.draw_circle(centro+Vector2(lado*52,0),5.*u,Color(PAPEL_METAL,u))
+
+func soldier(_rifle:bool,talentos:Array=[]):
+	Brigada.preparar()
+	var h=p.clase
+	var final=p.blindado
+	var vestido:bool=final or "blindaje" in talentos
+	var placas:bool=final or "placas" in talentos
+	var b=p.bones
+	var entrar=1.-smoothstep(.0,.32,p.entrada)
+	var torso:Transform2D=b.cuerpo
 	if final:
-		capa.draw_set_transform_matrix(base*p.bones.bufanda)
-		equipo.capa(capa,color)
-	patch(p.s_hip,p.pins.neck,34,Color("282317"))
-	for id in ["2",""]:
-		limb("sleg"+id,21,Color("283145"),Color("273147"))
-		part("bota"+id)
-		part("muslo"+id)
-		part("espinilla"+id)
-		if final: equipo.pintar(capa,"greba"+id,color)
-		if id=="2" and "placas" in talentos:
-			capa.draw_set_transform_matrix(base*p.bones.muslo2)
-			equipo.pintar(capa,"rodilla",color)
-		if (final or "placas" in talentos) and id=="":
-			capa.draw_set_transform_matrix(base*p.bones.muslo)
-			equipo.pintar(capa,"muslo",color)
-		if id=="" and "punta" in talentos:
-			capa.draw_set_transform_matrix(base*p.bones.muslo)
-			equipo.pintar(capa,"punta",color)
-	part("cadera")
-	part("bolsa")
-	if not final: part("bufanda")
-	if "bastion" in talentos or "letal" in talentos:
-		capa.draw_set_transform_matrix(base*p.bones.bolsa)
-	if "bastion" in talentos: equipo.pintar(capa,"bastion",color)
-	if "letal" in talentos: equipo.pintar(capa,"letal",color)
-	part("cuerpo")
-	if final or "blindaje" in talentos:
-		equipo.pintar(capa,"cuerpo",color)
-	if "blindaje" in talentos:
-		capa.draw_set_transform_matrix(base*p.bones.cadera)
-		equipo.pintar(capa,"cinturon",color)
-	limb("sfar",16,Color("332814"),Color("391e15"))
-	part("lejos","brazo",false,DARK)
-	part("radio_s","antebrazo",false,DARK)
-	part("pelo")
-	part("cuello")
+		var capa_tf:Transform2D=b.capa
+		if h==2: capa_tf=Transform2D(torso.get_rotation(),torso*Vector2(-67,-159))
+		capa_tf.origin.x-=28*entrar
+		# Al tocar tierra, el tejido se extiende detrás de los hombros.
+		capa_tf.x.y*=1.-.85*p.suelo
+		capa_tf.y.y*=1.-.85*p.suelo
+		capa_tf.origin.y-=(98 if h==2 else 63)*p.suelo+32*smoothstep(.15,.55,p.suelta)*(1.-p.suelo)
+		pieza("capa",capa_tf)
+	if h==1:
+		var cabello:Transform2D=b.pelo
+		var coleta=Transform2D(cabello.get_rotation()+p.viento,cabello*Vector2(-35,-60))
+		coleta.x.y*=1.-.57*p.suelo
+		pieza("tela",coleta)
+	elif h==0: pieza("tela",b.bufanda)
+	for i in [1,0]:
+		var suf="2" if i else ""
+		var j:Array=p.joints["sleg"+suf]
+		var tono=Color("293045") if not h else Color("302e35")
+		limb("sleg"+suf,29 if h!=2 else 36,tono,tono)
+		var bota:Transform2D=b["bota"+suf]
+		if final: bota.y*=[1.49,1.15,1.17 if i==0 else 1.09][h]
+		pieza(("pie" if final else "bota")+suf,bota)
+		tramo("muslo"+suf,j[0],j[1])
+		tramo(("greba" if final else "pierna")+suf,j[1],j[2])
+		if placas and not final: accesorio(3,j[1]+Vector2(6,-10*entrar),50. if h!=2 else 64.)
+		if i==0 and "punta" in talentos:
+			accesorio(2,j[0].lerp(j[1],.57)+Vector2(-17,0),46.,.3)
+	var far:Array=p.joints.sfar
+	limb("sfar",24 if h!=2 else 32,PIEL[h].darkened(.32),PIEL[h].darkened(.22))
+	tramo("radio",far[1],far[2],DARK)
+	if "bastion" in talentos and h==0:
+		reset()
+		var bolsa:Vector2=b.bolsa.origin
+		caja(bolsa.x-40,bolsa.y-72,6,112,INK)
+		caja(bolsa.x-39,bolsa.y-70,3,74,Color("93adb9"))
+		pieza("mochila",b.bolsa.translated_local(Vector2(-17,29)))
+	_pecho(talentos)
+	pieza("placa" if final else "faja",b.cadera)
+	if vestido and h==0: pieza("bolsillo",b.cadera.translated_local(Vector2(-57,0)))
+	if "letal" in talentos: accesorio(2,p.s_hip+Vector2(-67,13),64.)
+	var cabeza:Transform2D=b.pelo
+	if final: cabeza.origin.y-=26.*entrar
+	pieza("casco" if final else "cara",cabeza)
+	if h!=2: pieza("cuello",torso.translated_local(Vector2(4,-153)))
 	if final:
-		capa.draw_set_transform_matrix(base*p.bones.pelo)
-		equipo.pintar(capa,"pelo",color)
-	part("arma","arma" if rifle else "pistola")
-	if rifle and "fusil" in talentos: equipo.pintar(capa,"mira",color)
-	if "tungsteno" in talentos: equipo.pintar(capa,"canal" if rifle else "tungsteno",color)
-	if rifle: part("cargador")
-	part("dedos","guante",false,DARK)
-	limb("sarm",19,Color("3e371a"),Color("783e23"))
-	part("brazo")
-	if final or "placas" in talentos: equipo.pintar(capa,"brazo",color)
-	if "ritmo" in talentos: equipo.pintar(capa,"ritmo",color)
-	part("antebrazo")
-	if "pulso" in talentos: equipo.pintar(capa,"pulso",color)
-	elif final: equipo.pintar(capa,"antebrazo",color)
-	part("guante")
+		capa.draw_set_transform_matrix(base*cabeza)
+		var visor:Vector2=[Vector2(21,-34),Vector2(56,-40),Vector2(21,-49)][h]
+		for k in 5: capa.draw_circle(visor,6.+k*5,Color(LUZ[h],.035+.08*entrar)*color)
+	_arma()
+	pieza("mano",b.dedos,DARK)
+	var a:Array=p.joints.sarm
+	limb("sarm",25 if h!=2 else 33,PIEL[h],PIEL[h])
+	tramo("brazo",a[0],a[1])
+	tramo("metal" if final else "radio",a[1],a[2])
+	if "pulso" in talentos or "ritmo" in talentos:
+		var rot:float=(a[2]-a[1]).angle()
+		var brazal=Transform2D(rot,a[1].lerp(a[2],.53))
+		capa.draw_set_transform_matrix(base*brazal)
+		var w=38 if "ritmo" in talentos else 24
+		caja(-w/2,-25,w,49,INK)
+		caja(-w/2+3,-21,w-6,41,Color("98521b"))
+		caja(-w/2+5,-20,w-10,26,Color("f7ad39"))
+		caja(-w/2+6,-18,w-12,6,PAPEL_METAL)
+		if w==38: caja(-9,-9,18,11,LUZ[h])
+	if placas:
+		if final: pieza("hombrera",Transform2D(torso.get_rotation()-.12*p.empuje,a[0]+Vector2(-8*entrar,-10*entrar)))
+		else: accesorio(1,a[0]+Vector2(-8,-5),93. if h!=2 else 118.,torso.get_rotation())
+	pieza("puño" if final else "guante",b.guante)
+	_evolucion()
+
 func zombie():
 	var dark=Color("292532")
 	var skin=Color("555038")

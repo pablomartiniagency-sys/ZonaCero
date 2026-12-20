@@ -27,6 +27,14 @@ var centro := 0.5
 var destino := 0.5
 
 func _ready() -> void:
+	if "--animaciones" in OS.get_cmdline_user_args():
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		for hijo in get_children():
+			if hijo is CanvasItem and hijo != $Pinar: hijo.hide()
+		add_child(preload("res://inicio/peloton.gd").new())
+		return
 	add_child(volumen)
 	rotulos.draw.connect(_dibujar)
 	var argumentos := OS.get_cmdline_user_args()
@@ -60,7 +68,7 @@ func _ready() -> void:
 	elif persistir and "--prueba-minuto" not in argumentos:
 		expedicion = true
 		var aislada := "--pinar-aislado" in argumentos
-		if aislada: get_window().title = "Zona Cero · B06.5.1 · Prueba independiente"
+		if aislada: get_window().title = "Zona Cero · B06.7 · Prueba independiente"
 		var previa := "user://prueba-expedicion" if aislada else "user://expedicion"
 		var carpeta := previa+"-niveles"
 		DirAccess.make_dir_recursive_absolute(carpeta)

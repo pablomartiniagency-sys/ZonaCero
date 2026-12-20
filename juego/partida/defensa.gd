@@ -132,6 +132,7 @@ func _aprender(id: String) -> void:
 	if id=="devolver":
 		if not reloj.partida.devolver(): return
 	elif not reloj.partida.invertir(id): return
+	elif id in _consultas.arbol.actor.equipo.NOMBRES: _vista.equipar()
 	_presentar(0.)
 	_consultas.actualizar_arbol(reloj.partida.instantanea())
 	guardar()

@@ -1,7 +1,7 @@
 extends Button
 ## La ficha solo conoce los datos públicos del recluta. El controlador recibe pressed.
 const Iconos := preload("res://partida/iconos.gd")
-const RETRATOS := preload("res://arte/equipo.png")
+const EQUIPO := preload("res://vista/centinela.gd")
 const TITULO := preload("res://fuentes/jersey-10-400.ttf")
 const TEXTO := preload("res://fuentes/barlow-700.ttf")
 const ORO := Color("ffbf54")
@@ -72,8 +72,8 @@ func _draw() -> void:
 	_placa(r,14,borde)
 	_placa(r.grow(-3),12,TINTA)
 	_placa(r.grow(-7),9,Color("1a2c3c").lerp(Color("283c4a"), _acento))
-	# Retrato de la primera celda del atlas. El marco queda dentro del área pulsable.
-	draw_texture_rect_region(RETRATOS, Rect2(12,12,136,136), Rect2(2,2,508,508))
+	draw_rect(Rect2(12,12,136,136),Color("0f1b28"))
+	EQUIPO.retrato(self,Rect2(14,14,132,132))
 	draw_rect(Rect2(12,12,136,136),Color("ffe3ad80"),false,2)
 	draw_rect(Rect2(161,16,3,128), Color("0d1926"))
 	draw_string(TEXTO,Vector2(188,41),_arma,HORIZONTAL_ALIGNMENT_LEFT,-1,21,tono)

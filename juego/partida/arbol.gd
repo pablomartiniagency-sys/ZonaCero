@@ -158,7 +158,7 @@ func _draw() -> void:
 	if es_base:
 		_refugio()
 	else:
-		draw_texture_rect_region(Carta.RETRATOS,Rect2(262,419,106,106),Rect2(2,2,508,508))
+		Carta.EQUIPO.retrato(self,Rect2(262,419,106,106))
 		draw_rect(Rect2(262,419,106,106),ORO,false,3)
 		_texto("Carabina" if s.mejorada else "Pistola",Vector2(204,559),26,PAPEL,222,Carta.TEXTO,true)
 		_texto("%d daño  ·  %d PV" % [s.arma.dano,s.max_vida],Vector2(204,590),21,NUBE,222,Carta.TEXTO,true)
