@@ -319,6 +319,8 @@ Por indicación del propietario, la [versión de prueba de Aldeas](https://githu
 
 **Separación y pruebas.** [Catálogo](juego/datos/clases.gd), [simulación a 60 pasos por segundo](juego/simulacion/galeria.gd), [actor](juego/vista/especialistas.gd) y [panel](juego/inicio/campo.gd). Las siete pruebas del ejecutable pasaron. Comprobados el ZIP a 800 × 450 y 1280 × 720, los mismos recuentos a 30, 60 y 120 Hz, el regreso a portada y la campaña. El acceso directo usa --campo y se abre en silencio sin acceder a partidas. El perfil independiente de Aldeas conserva la portada sin ensayos. La campaña mantiene Voluntario y Exploradora. La defensa con seis clases corresponde a D06.
 
+**Valoración del 21 de diciembre.** El jugador distingue bien las seis clases y aprueba el estilo del campo de tiro. Conservar las siluetas y la lectura del disparo al diseñar las ramas de equipo. Esta valoración se refiere al aspecto visual. Los costes y el equilibrio de campaña siguen pendientes.
+
 ## Siguiente trabajo
 
 D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
