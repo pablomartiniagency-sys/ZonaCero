@@ -56,6 +56,8 @@ start "" /wait "%motor%" --headless --path juego --script ../pruebas/anatomia.gd
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/d02_equipo.gd
 if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/d03_progresion.gd
+if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/guardado.gd
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --fixed-fps 30 -- --prueba-guardado

@@ -26,5 +26,16 @@ ul{padding-left:20px}
   <li><strong>Proyectiles en vuelo y determinismo:</strong> <code>galeria.gd</code> congela la instantánea de combate de cada proyectil al disparar. Comprobado en <code>pruebas/d02_equipo.gd</code> que cambiar de Napalm a Perforante con un proyectil en el aire mantiene la quemadura del primer disparo y aplica perforación solo al segundo, con firma idéntica a <code>30 / 60 / 120 Hz</code> (<code>[300, 281, 33, 11, 11, 1, 6]</code>) y validación estricta de guardado/carga.</li>
 </ul>
 </section>
+
+<section id="D03">
+<h2>D03 · Recuperar Veteranía y tecnología · 2026-12-21</h2>
+<p><span class="ok">Verificada (0 fallos)</span> · Código en <code>juego/datos/veterania.gd</code>, <code>juego/datos/tecnologia.gd</code> y <code>juego/simulacion/maestria.gd</code> integrado con el árbol de obras <code>juego/datos/base.gd</code>.</p>
+<ul>
+  <li><strong>72 mejoras de Veteranía:</strong> 6 clases × 3 ramas × 4 niveles ordenados con costes <code>1, 2, 2, 3</code> méritos (<code>8</code> por rama), descubrimiento por ronda según <code>GUIA_DEL_JUEGO.md §5</code> y aplicación única por clase desplegada.</li>
+  <li><strong>43 mejoras de Tecnología (componentes):</strong> <code>Base</code> reúne <code>12</code> niveles de rango + <code>7</code> proyectos originales (<code>19</code>), y las cuatro ramas nuevas (<em>Sanidad</em> tras zona 2, <em>Balística</em> tras zona 3, <em>Logística</em> tras zona 4 y <em>Tácticas</em> tras zona 6) suman <code>24</code> nodos a <code>10</code> componentes por rama sin exigir completar Base.</li>
+  <li><strong>Cuatro Doctrinas:</strong> <em>Evacuación</em> (ronda 6), <em>Caza mayor</em> (ronda 8), <em>Recuperación</em> (ronda 9) y <em>Fuego en línea</em> (ronda 12). La primera investigada se equipa automáticamente, las siguientes pasan a reserva y el cambio en tienda es gratuito.</li>
+  <li><strong>Obras de Base y persistencia idempotente:</strong> integradas las 6 obras de <code>base.gd</code> y los eventos únicos de liberación, derrota y victoria final. Comprobado en <code>pruebas/d03_progresion.gd</code> (0 fallos) con dos cargas consecutivas sin duplicación y rechazo de estados corruptos.</li>
+</ul>
+</section>
 </body>
 </html>
