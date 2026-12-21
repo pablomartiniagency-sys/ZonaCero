@@ -1,0 +1,1038 @@
+[
+  {
+    "id": "apoyo",
+    "ruta": "habilidades/apoyo.png",
+    "uso": "Apoyo · Acorta el intervalo entre disparos.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "pulso",
+    "ruta": "habilidades/pulso.png",
+    "uso": "Pulso firme · Aumenta la cadencia y abre dos rutas de tiro.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "mira",
+    "ruta": "habilidades/mira.png",
+    "uso": "Enfoque · Prepara la Carabina y aumenta la cadencia.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "fusil",
+    "ruta": "habilidades/fusil.png",
+    "uso": "Carabina · Sustituye la pistola y atraviesa un objetivo más.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "gatillo",
+    "ruta": "habilidades/gatillo.png",
+    "uso": "Gatillo · Aumenta el daño por bala.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "ritmo",
+    "ruta": "habilidades/ritmo.png",
+    "uso": "Ritmo de fuego · Más daño y menos tiempo entre disparos.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "temple",
+    "ruta": "habilidades/temple.png",
+    "uso": "Temple · Acelera el disparo. Se accede por Carabina o Ritmo de fuego.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "salva",
+    "ruta": "habilidades/salva.png",
+    "uso": "Salva · Cada cuarto disparo de cada Voluntario causa el doble de daño.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "pistola",
+    "ruta": "arsenal/pistola.png",
+    "uso": "Pistola · Arma inicial del Voluntario. Úsala en la ficha de equipo.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "prismaticos",
+    "ruta": "suministros/prismaticos.png",
+    "uso": "Prismáticos · Señala un punto de observación en el mapa.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "diana",
+    "ruta": "suministros/diana.png",
+    "uso": "Diana · Entrada al campo de tiro o reto de precisión.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "reparar",
+    "ruta": "suministros/reparar.png",
+    "uso": "Herramientas · Acción de reparar o acceso al taller.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "vigor",
+    "ruta": "habilidades/vigor.png",
+    "uso": "Vigor · Aumenta la vida de cada Voluntario.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "blindaje",
+    "ruta": "habilidades/blindaje.png",
+    "uso": "Chaleco · Aumenta la vida y mejora la cadencia de tiro.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "sacos",
+    "ruta": "habilidades/sacos.png",
+    "uso": "Puntal · Añade resistencia a cada tramo en pie.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "bastion",
+    "ruta": "habilidades/bastion.png",
+    "uso": "Bastión · Fortalece la barricada y aumenta la cadencia.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "acero",
+    "ruta": "habilidades/acero.png",
+    "uso": "Impacto · Aumenta el daño por bala.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "placas",
+    "ruta": "habilidades/placas.png",
+    "uso": "Placas · Protege al pelotón y añade daño a cada disparo.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "guardia",
+    "ruta": "habilidades/guardia.png",
+    "uso": "Guardia · Refuerza cada tramo en pie. Se accede por Bastión o Placas.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "socorro",
+    "ruta": "habilidades/socorro.png",
+    "uso": "Auxilio · Cada 10 bajas, +5 PV y +3 por tramo. Con un tramo al 50 % o menos, +1 objetivo.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "centinela",
+    "ruta": "habilidades/centinela.png",
+    "uso": "Centinela · Reúne dos maestrías para completar la armadura.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "moneda",
+    "ruta": "suministros/moneda.png",
+    "uso": "Moneda · Saldo de reclutamiento y precio de reparación.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "componente",
+    "ruta": "suministros/componente.png",
+    "uso": "Componente · Recurso para desbloquear clases y tecnología.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "bandera",
+    "ruta": "suministros/bandera.png",
+    "uso": "Bandera · Marca una zona recuperada en el mapa.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "carga",
+    "ruta": "habilidades/carga.png",
+    "uso": "Carga · Aumenta el daño de cada bala.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "punta",
+    "ruta": "habilidades/punta.png",
+    "uso": "Punta de acero · Atraviesa un objetivo más.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "polvora",
+    "ruta": "habilidades/polvora.png",
+    "uso": "Pólvora · Aumenta el daño por bala.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "letal",
+    "ruta": "habilidades/letal.png",
+    "uso": "Alto calibre · Abate a un caminante con un solo disparo.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "nucleo",
+    "ruta": "habilidades/nucleo.png",
+    "uso": "Núcleo · Aumenta la cadencia de disparo.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "tungsteno",
+    "ruta": "habilidades/tungsteno.png",
+    "uso": "Tungsteno · La bala alcanza otro objetivo y causa más daño.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "reserva",
+    "ruta": "habilidades/reserva.png",
+    "uso": "Reserva · Mejora la cadencia. Se accede por Alto calibre o Tungsteno.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "esquirlas",
+    "ruta": "habilidades/esquirlas.png",
+    "uso": "Metralla · Cada bala atraviesa otro objetivo y gana 4 de daño tras cada impacto.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "radio",
+    "ruta": "suministros/radio.png",
+    "uso": "Radio · Aviso de llegada de refuerzos.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "mochila",
+    "ruta": "suministros/mochila.png",
+    "uso": "Mochila · Acceso al inventario o a las provisiones.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "combustible",
+    "ruta": "suministros/combustible.png",
+    "uso": "Combustible · Reserva de combustible para un generador.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "mapa",
+    "ruta": "suministros/mapa.png",
+    "uso": "Mapa · Abre la vista de rutas de la región.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "caja",
+    "ruta": "pinar/caja.png",
+    "uso": "Caja de madera · Junto al porche, detrás de la línea de defensa.",
+    "ancho": 256,
+    "alto": 256,
+    "pivote": [
+      128,
+      250
+    ]
+  },
+  {
+    "id": "barril",
+    "ruta": "pinar/barril.png",
+    "uso": "Bidón industrial · Junto a la camioneta. Evita usarlo como cobertura si no detiene ataques.",
+    "ancho": 256,
+    "alto": 256,
+    "pivote": [
+      128,
+      250
+    ]
+  },
+  {
+    "id": "troncos",
+    "ruta": "pinar/troncos.png",
+    "uso": "Troncos · Para unir el aserradero con el borde del camino.",
+    "ancho": 256,
+    "alto": 256,
+    "pivote": [
+      128,
+      250
+    ]
+  },
+  {
+    "id": "neumaticos",
+    "ruta": "pinar/neumaticos.png",
+    "uso": "Neumáticos · En el extremo del taller, por debajo de las ventanas.",
+    "ancho": 256,
+    "alto": 256,
+    "pivote": [
+      128,
+      250
+    ]
+  },
+  {
+    "id": "valla",
+    "ruta": "pinar/valla.png",
+    "uso": "Valla de obra · Marca un desvío fuera del carril de combate.",
+    "ancho": 256,
+    "alto": 256,
+    "pivote": [
+      128,
+      250
+    ]
+  },
+  {
+    "id": "peligro",
+    "ruta": "pinar/peligro.png",
+    "uso": "Señal de peligro · Colócala antes de la entrada de la horda.",
+    "ancho": 256,
+    "alto": 256,
+    "pivote": [
+      128,
+      250
+    ]
+  },
+  {
+    "id": "farol",
+    "ruta": "pinar/farol.png",
+    "uso": "Farol · Junto a una entrada en segundo plano. La luz está pintada en el sprite.",
+    "ancho": 256,
+    "alto": 256,
+    "pivote": [
+      128,
+      250
+    ]
+  },
+  {
+    "id": "bobina",
+    "ruta": "pinar/bobina.png",
+    "uso": "Bobina de cable · Bajo el alero del taller o junto al generador.",
+    "ancho": 256,
+    "alto": 256,
+    "pivote": [
+      128,
+      250
+    ]
+  },
+  {
+    "id": "tocon",
+    "ruta": "pinar/tocon.png",
+    "uso": "Tocón y hacha · Primer plano lateral para identificar la zona de tala.",
+    "ancho": 256,
+    "alto": 256,
+    "pivote": [
+      128,
+      250
+    ]
+  },
+  {
+    "id": "generador",
+    "ruta": "pinar/generador.png",
+    "uso": "Generador · Junto al poste de luz, fuera de la zona de paso.",
+    "ancho": 256,
+    "alto": 256,
+    "pivote": [
+      128,
+      250
+    ]
+  },
+  {
+    "id": "carro",
+    "ruta": "pinar/carro.png",
+    "uso": "Carro de mano · Pieza baja para el camino de salida de la aldea.",
+    "ancho": 256,
+    "alto": 256,
+    "pivote": [
+      128,
+      250
+    ]
+  },
+  {
+    "id": "alambrada",
+    "ruta": "pinar/alambrada.png",
+    "uso": "Alambrada · Delimita el fondo de la escena. Es decorativa.",
+    "ancho": 256,
+    "alto": 256,
+    "pivote": [
+      128,
+      250
+    ]
+  },
+  {
+    "id": "rifle",
+    "ruta": "arsenal/rifle.png",
+    "uso": "Rifle · Arma de la Exploradora en el campo de tiro.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "escopeta",
+    "ruta": "arsenal/escopeta.png",
+    "uso": "Escopeta · Arma del Cazador en el campo de tiro.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "fusil_asalto",
+    "ruta": "arsenal/fusil_asalto.png",
+    "uso": "Fusil de asalto · Arma del Soldado en el campo de tiro.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "rifle_precision",
+    "ruta": "arsenal/rifle_precision.png",
+    "uso": "Rifle de precisión · Arma de la Francotiradora en el campo de tiro.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "lanzagranadas",
+    "ruta": "arsenal/lanzagranadas.png",
+    "uso": "Lanzagranadas · Arma del Comando en el campo de tiro.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "hacha",
+    "ruta": "arsenal/hacha.png",
+    "uso": "Hacha · Señal de ataque de Tala o trofeo tras el duelo.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "caminante",
+    "ruta": "horda/caminante.png",
+    "uso": "Caminante · Retrato para la primera ficha de enemigo.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "corredor",
+    "ruta": "horda/corredor.png",
+    "uso": "Corredor · Aviso de una oleada con unidades rápidas.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "blindado",
+    "ruta": "horda/blindado.png",
+    "uso": "Blindado · Representa al infectado con protección en el campo de tiro.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "velocista",
+    "ruta": "horda/velocista.png",
+    "uso": "El Velocista · Retrato propuesto para el aviso de duelo en El Pinar.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "gigante",
+    "ruta": "horda/gigante.png",
+    "uso": "El Gigante · Retrato propuesto para el duelo de Las Eras.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "lenador",
+    "ruta": "horda/lenador.png",
+    "uso": "El Leñador · Retrato propuesto para el duelo de Valle Verde.",
+    "ancho": 128,
+    "alto": 128,
+    "pivote": [
+      64,
+      64
+    ]
+  },
+  {
+    "id": "pasarelas/acero_entrada",
+    "ruta": "pasarelas/acero_entrada.png",
+    "uso": "acero entrada",
+    "ancho": 320,
+    "alto": 170,
+    "pivote": "superior izquierda"
+  },
+  {
+    "id": "pasarelas/acero_parche",
+    "ruta": "pasarelas/acero_parche.png",
+    "uso": "acero parche",
+    "ancho": 320,
+    "alto": 170,
+    "pivote": "superior izquierda"
+  },
+  {
+    "id": "pasarelas/acero_recta",
+    "ruta": "pasarelas/acero_recta.png",
+    "uso": "acero recta",
+    "ancho": 320,
+    "alto": 170,
+    "pivote": "superior izquierda"
+  },
+  {
+    "id": "pasarelas/acero_salida",
+    "ruta": "pasarelas/acero_salida.png",
+    "uso": "acero salida",
+    "ancho": 320,
+    "alto": 170,
+    "pivote": "superior izquierda"
+  },
+  {
+    "id": "estructuras/aserradero",
+    "ruta": "estructuras/aserradero.png",
+    "uso": "aserradero",
+    "ancho": 747,
+    "alto": 402,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "barricadas/bastion_danado",
+    "ruta": "barricadas/bastion_danado.png",
+    "uso": "bastion danado",
+    "ancho": 300,
+    "alto": 202,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "barricadas/bastion_entero",
+    "ruta": "barricadas/bastion_entero.png",
+    "uso": "bastion entero",
+    "ancho": 300,
+    "alto": 202,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "barricadas/bastion_roto",
+    "ruta": "barricadas/bastion_roto.png",
+    "uso": "bastion roto",
+    "ancho": 300,
+    "alto": 122,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "estructuras/camion",
+    "ruta": "estructuras/camion.png",
+    "uso": "camion",
+    "ancho": 669,
+    "alto": 261,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "voluntario/carabina",
+    "ruta": "voluntario/carabina.png",
+    "uso": "carabina",
+    "ancho": 435,
+    "alto": 485,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "barricadas/guardia_danado",
+    "ruta": "barricadas/guardia_danado.png",
+    "uso": "guardia danado",
+    "ancho": 300,
+    "alto": 202,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "barricadas/guardia_entero",
+    "ruta": "barricadas/guardia_entero.png",
+    "uso": "guardia entero",
+    "ancho": 300,
+    "alto": 202,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "barricadas/guardia_roto",
+    "ruta": "barricadas/guardia_roto.png",
+    "uso": "guardia roto",
+    "ancho": 300,
+    "alto": 122,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "pasarelas/madera_entrada",
+    "ruta": "pasarelas/madera_entrada.png",
+    "uso": "madera entrada",
+    "ancho": 320,
+    "alto": 140,
+    "pivote": "superior izquierda"
+  },
+  {
+    "id": "pasarelas/madera_parche",
+    "ruta": "pasarelas/madera_parche.png",
+    "uso": "madera parche",
+    "ancho": 320,
+    "alto": 140,
+    "pivote": "superior izquierda"
+  },
+  {
+    "id": "pasarelas/madera_recta",
+    "ruta": "pasarelas/madera_recta.png",
+    "uso": "madera recta",
+    "ancho": 320,
+    "alto": 140,
+    "pivote": "superior izquierda"
+  },
+  {
+    "id": "pasarelas/madera_salida",
+    "ruta": "pasarelas/madera_salida.png",
+    "uso": "madera salida",
+    "ancho": 320,
+    "alto": 140,
+    "pivote": "superior izquierda"
+  },
+  {
+    "id": "barricadas/muro_danado",
+    "ruta": "barricadas/muro_danado.png",
+    "uso": "muro danado",
+    "ancho": 300,
+    "alto": 202,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "barricadas/muro_entero",
+    "ruta": "barricadas/muro_entero.png",
+    "uso": "muro entero",
+    "ancho": 300,
+    "alto": 202,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "barricadas/muro_roto",
+    "ruta": "barricadas/muro_roto.png",
+    "uso": "muro roto",
+    "ancho": 300,
+    "alto": 122,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "voluntario/pistola",
+    "ruta": "voluntario/pistola.png",
+    "uso": "pistola",
+    "ancho": 355,
+    "alto": 485,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "estructuras/puesto",
+    "ruta": "estructuras/puesto.png",
+    "uso": "puesto",
+    "ancho": 710,
+    "alto": 452,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "barricadas/puntal_danado",
+    "ruta": "barricadas/puntal_danado.png",
+    "uso": "puntal danado",
+    "ancho": 300,
+    "alto": 202,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "barricadas/puntal_entero",
+    "ruta": "barricadas/puntal_entero.png",
+    "uso": "puntal entero",
+    "ancho": 300,
+    "alto": 202,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "barricadas/puntal_roto",
+    "ruta": "barricadas/puntal_roto.png",
+    "uso": "puntal roto",
+    "ancho": 300,
+    "alto": 122,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "pasarelas/tierra_entrada",
+    "ruta": "pasarelas/tierra_entrada.png",
+    "uso": "tierra entrada",
+    "ancho": 320,
+    "alto": 140,
+    "pivote": "superior izquierda"
+  },
+  {
+    "id": "pasarelas/tierra_parche",
+    "ruta": "pasarelas/tierra_parche.png",
+    "uso": "tierra parche",
+    "ancho": 320,
+    "alto": 140,
+    "pivote": "superior izquierda"
+  },
+  {
+    "id": "pasarelas/tierra_recta",
+    "ruta": "pasarelas/tierra_recta.png",
+    "uso": "tierra recta",
+    "ancho": 320,
+    "alto": 140,
+    "pivote": "superior izquierda"
+  },
+  {
+    "id": "pasarelas/tierra_salida",
+    "ruta": "pasarelas/tierra_salida.png",
+    "uso": "tierra salida",
+    "ancho": 320,
+    "alto": 140,
+    "pivote": "superior izquierda"
+  },
+  {
+    "id": "estructuras/torre",
+    "ruta": "estructuras/torre.png",
+    "uso": "torre",
+    "ancho": 697,
+    "alto": 417,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "fondos/valle",
+    "ruta": "fondos/valle.png",
+    "uso": "valle",
+    "ancho": 1672,
+    "alto": 941,
+    "pivote": "superior izquierda"
+  },
+  {
+    "id": "caminantes/z00",
+    "ruta": "caminantes/z00.png",
+    "uso": "Variante 0, fotograma 0 hacia la izquierda",
+    "ancho": 269,
+    "alto": 288,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z01",
+    "ruta": "caminantes/z01.png",
+    "uso": "Variante 0, fotograma 1 hacia la izquierda",
+    "ancho": 211,
+    "alto": 287,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z02",
+    "ruta": "caminantes/z02.png",
+    "uso": "Variante 0, fotograma 2 hacia la izquierda",
+    "ancho": 289,
+    "alto": 281,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z03",
+    "ruta": "caminantes/z03.png",
+    "uso": "Variante 0, fotograma 3 hacia la izquierda",
+    "ancho": 208,
+    "alto": 287,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z10",
+    "ruta": "caminantes/z10.png",
+    "uso": "Variante 1, fotograma 0 hacia la izquierda",
+    "ancho": 280,
+    "alto": 293,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z11",
+    "ruta": "caminantes/z11.png",
+    "uso": "Variante 1, fotograma 1 hacia la izquierda",
+    "ancho": 213,
+    "alto": 295,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z12",
+    "ruta": "caminantes/z12.png",
+    "uso": "Variante 1, fotograma 2 hacia la izquierda",
+    "ancho": 295,
+    "alto": 286,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z13",
+    "ruta": "caminantes/z13.png",
+    "uso": "Variante 1, fotograma 3 hacia la izquierda",
+    "ancho": 213,
+    "alto": 295,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z20",
+    "ruta": "caminantes/z20.png",
+    "uso": "Variante 2, fotograma 0 hacia la izquierda",
+    "ancho": 276,
+    "alto": 288,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z21",
+    "ruta": "caminantes/z21.png",
+    "uso": "Variante 2, fotograma 1 hacia la izquierda",
+    "ancho": 217,
+    "alto": 291,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z22",
+    "ruta": "caminantes/z22.png",
+    "uso": "Variante 2, fotograma 2 hacia la izquierda",
+    "ancho": 288,
+    "alto": 288,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z23",
+    "ruta": "caminantes/z23.png",
+    "uso": "Variante 2, fotograma 3 hacia la izquierda",
+    "ancho": 211,
+    "alto": 290,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z30",
+    "ruta": "caminantes/z30.png",
+    "uso": "Variante 3, fotograma 0 hacia la izquierda",
+    "ancho": 280,
+    "alto": 293,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z31",
+    "ruta": "caminantes/z31.png",
+    "uso": "Variante 3, fotograma 1 hacia la izquierda",
+    "ancho": 210,
+    "alto": 295,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z32",
+    "ruta": "caminantes/z32.png",
+    "uso": "Variante 3, fotograma 2 hacia la izquierda",
+    "ancho": 295,
+    "alto": 282,
+    "pivote": "centro inferior"
+  },
+  {
+    "id": "caminantes/z33",
+    "ruta": "caminantes/z33.png",
+    "uso": "Variante 3, fotograma 3 hacia la izquierda",
+    "ancho": 206,
+    "alto": 292,
+    "pivote": "centro inferior"
+  }
+]
