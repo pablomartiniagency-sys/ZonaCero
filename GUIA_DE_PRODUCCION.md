@@ -311,8 +311,16 @@ Por decisión del propietario, Zona Cero es público. El código, los recursos, 
 
 Por indicación del propietario, la [versión de prueba de Aldeas](https://github.com/pablomartiniagency-sys/ZonaCero/releases/tag/restauracion-c06) es pública. Incluye los resultados automatizados, las capturas y dos ZIP para Windows x64. La etiqueta `restauracion-c06` identifica el código probado. El kit de Godot sigue en la entrega C03.
 
+## D01 · Campo de tiro · 21 de diciembre de 2026
+
+**Implementado.** [Pelotón de seis clases](plan/d01.html) en un ensayo separado de la expedición. Voluntario y Exploradora conservan sus siluetas. El Cazador usa el cuerpo del Brechador del taller con cartuchos y corredera. Soldado, Francotiradora y Comando tienen cabezas, chalecos y armas propias en el nuevo atlas de piezas, generado para el proyecto con el taller como referencia. Las extremidades aprovechan los anclajes ya probados. El arma guía las dos manos. Disparo, recarga, daño y caída se pueden inspeccionar a velocidad normal o a un cuarto.
+
+**Funciones.** Pistola al blanco más cercano, rifle contra corredores, cinco postas repartidas entre blancos próximos, ráfagas de tres con cambio de objetivo, rifle de precisión que busca blindados e ignora su coraza, y granada dirigida al grupo más numeroso. Cada impacto se resuelve en su paso de llegada. El campo mantiene cinco blancos, registra daño efectivo y bajas, y reemplaza a los caídos. Los enemigos se detienen en la línea. No hay ataque a la base, premios ni compras. Las cifras de esta prueba son provisionales y no predicen el equilibrio de campaña.
+
+**Separación y pruebas.** [Catálogo](juego/datos/clases.gd), [simulación a 60 pasos por segundo](juego/simulacion/galeria.gd), [actor](juego/vista/especialistas.gd) y [panel](juego/inicio/campo.gd). Las siete pruebas del ejecutable pasaron. Comprobados el ZIP a 800 × 450 y 1280 × 720, los mismos recuentos a 30, 60 y 120 Hz, el regreso a portada y la campaña. El acceso directo usa --campo y se abre en silencio sin acceder a partidas. El perfil independiente de Aldeas conserva la portada sin ensayos. La campaña mantiene Voluntario y Exploradora. La defensa con seis clases corresponde a D06.
+
 ## Siguiente trabajo
 
-D01 abre el ensayo de seis clases. Mantener el estilo del taller y comprobar las diferencias de arma, silueta, función y animación antes de incorporarlas a la campaña. D02 y D03 ampliarán las especializaciones y la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
+D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
 
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.

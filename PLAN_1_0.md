@@ -2,7 +2,7 @@
 
 Propuesta de trabajo del 19 de diciembre de 2026. Abre [el tablero local](Plan.html) para ver el avance. Este archivo es la fuente de las tareas. Los números corresponden a entregas internas propuestas y no fijan una fecha comercial.
 
-**Punto actual · C completada.** El siguiente paso es D01, diferenciar las seis clases. El registro recoge tanto propuestas históricas como decisiones aplicadas. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
+**Punto actual · D01 completada.** El siguiente paso es D02, Equipo y especializaciones. El registro recoge tanto propuestas históricas como decisiones aplicadas. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
 
 ## La partida que queremos entregar
 
@@ -95,7 +95,7 @@ Probar seis clases, construir una defensa especializada y delegar compras sin pe
 
 | Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
 | --- | --- | --- | --- | --- | --- | --- |
-| D01 | Pendiente | Combate | Diferenciar las seis clases | Voluntario, Exploradora, Cazador, Soldado, Francotiradora y Comando tienen silueta, arma, animación y función propias. Probarlos en un escenario de ensayo. | C06 | — |
+| D01 | Cerrada | Combate | Diferenciar las seis clases | Voluntario, Exploradora, Cazador, Soldado, Francotiradora y Comando tienen silueta, arma, animación y función propias. Probarlos en un escenario de ensayo. | C06 | 2026-12-21 plan/d01.html |
 | D02 | Pendiente | Economía | Trasladar Equipo y especializaciones | Cada clase tiene un núcleo, ramas de atributos, un aspecto definitivo propio y siete piezas con su combinación. Las armas se desbloquean por habilidades. Ráfaga, Perforante y Napalm conservan inversiones y aplican solo la rama activa. Comprobar proyectiles en vuelo. | D01 | — |
 | D03 | Pendiente | Progresión | Recuperar Veteranía y tecnología | Contrastar las 72 mejoras de Veteranía y 43 de tecnología con la referencia o documentar cambios aprobados. Integrar el árbol de obras. Méritos, doctrinas y niveles persisten una vez. | D01 | — |
 | D04 | Pendiente | Interfaz | Automatizar y ocultar lo desconocido | Reclutas y encargos gastan solo monedas. El sistema automático nunca elige habilidades ni obras. Probar pausas, saldo insuficiente, cambio de rama y ocultación en análisis, tienda y habilidades. | D02 D03 | — |
@@ -199,3 +199,4 @@ Un jugador puede conseguir el juego, acabarlo y recibir soporte.
 - 2026-12-20 · [C04 cerrada](plan/c06.html#C04). Bonificación de derrota, progreso permanente, doble carga al reintentar y regreso ×12 con freno ante decisiones y duelos. Mismo resultado a 30, 60 y 120 Hz.
 - 2026-12-20 · [C05 cerrada](plan/c06.html#C05). Cabaña y torre visitables. Se puede aplazar la recogida del Taller del Pinar y activarlo una sola vez desde el intento siguiente.
 - 2026-12-20 · [C06 cerrada](plan/c06.html#C06). El propietario ha pedido completar el bloque antes de la revisión conjunta. Se sustituye la condición de un jugador externo por el recorrido reproducible de toda la región y una copia independiente para jugar. Dos procesos de Windows recuperan el mismo estado. No se ha realizado una prueba humana externa. C completa. Continúa D01.
+- 2026-12-21 · [D01 cerrada](plan/d01.html). Seis clases en el campo de tiro con selección de blanco, disparo, recarga y caída. ZIP probado a dos resoluciones y campaña verificada. El siguiente paso es D02, Equipo y especializaciones.

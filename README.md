@@ -2,9 +2,15 @@
 
 Defensa automática incremental y roguelite en **Godot 4.8 2D**. El pelotón apunta y dispara. El jugador decide en qué gastar, a quién reclutar y cómo reforzar su base para el siguiente intento. El objetivo es publicar en Steam una campaña de 12 zonas y 3 a 6 horas. Workshop queda para después de la 1.0, según la acogida.
 
-**C terminada · 0.3.0-c06.** La región de Aldeas se puede jugar desde el primer reclutamiento hasta el descanso de Piedralba. Incluye derrota y regreso ×12, reconstrucción de El Pinar y una mejora permanente. La siguiente tarea es **D01, diferenciar las seis clases**.
+**0.4.0-d01 · Campo de tiro.** Compara las seis clases en movimiento y elige una para verla en combate. El ensayo usa una simulación independiente. La campaña de Aldeas conserva sus dos clases y su guardado. Siguiente tarea **D02, Equipo y especializaciones**.
 
-**Windows x64 · Versión de prueba C06**
+[Descargar D01 para Windows x64](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01/Zona-Cero-D01-Windows-x64.zip) · [Vídeo del pelotón y las seis armas](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01/D01.mp4) · [Resultados](https://github.com/pablomartiniagency-sys/ZonaCero/releases/tag/restauracion-d01)
+
+Extrae el ZIP y abre **Probar seis clases.cmd**. También puedes abrir **Zona Cero.exe** y elegir **Campo de tiro**. Las teclas 1–6 cambian de clase, L activa la cámara lenta y Esc vuelve al pelotón.
+
+![Las seis clases de Zona Cero en el campo de tiro](plan/d01-peloton.png)
+
+**Aldeas · Prueba independiente anterior (C06)**
 
 [Descargar Aldeas con partida independiente](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-c06/Zona-Cero-C06-Windows-x64-Prueba.zip) · [Descargar el paquete completo](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-c06/Zona-Cero-C06-Windows-x64.zip) · [Resultados de las pruebas y capturas](https://github.com/pablomartiniagency-sys/ZonaCero/releases/tag/restauracion-c06)
 
@@ -27,11 +33,11 @@ Extrae el ZIP de prueba y abre **Jugar Aldeas.exe** sin cambiarle el nombre. El 
 3. Abre **Zona Cero.cmd** para jugar. Para editar, ejecuta `& '.\Zona Cero.cmd' --editor` en PowerShell o importa [juego/project.godot](juego/project.godot) en Godot 4.8 estándar. La primera vez se preparan los recursos.
 4. Abre la carpeta **ZonaCero** en Codex. Abre `Plan.html` desde el explorador para consultar el tablero interactivo. El [plan en Markdown](PLAN_1_0.md) se puede leer directamente en GitHub.
 
-Para generar los dos ZIP de C06 en Windows, ejecuta `.\exportar.ps1` con el kit instalado. Se guardan en `exportaciones`. El paquete **Prueba** solo tiene un ejecutable, **Jugar Aldeas.exe**, con partida independiente. El completo incluye **Visitar El Pinar.cmd** para ir directamente a la reconstrucción en silencio y sin guardado.
+Para generar los dos ZIP de D01 en Windows, ejecuta `.\exportar.ps1` con el kit instalado. Se guardan en `exportaciones`. El paquete **Prueba** solo tiene un ejecutable, **Jugar Aldeas.exe**, con partida independiente y sin campo de tiro. El completo incluye **Visitar El Pinar.cmd** para ir directamente a la reconstrucción en silencio y sin guardado.
 
 ## Por dónde seguir
 
-> Retomemos Zona Cero en Godot 2D desde D01. Lee AGENTS.md, el final de GUIA_DE_PRODUCCION.md y PLAN_1_0.md. Vamos a diferenciar las seis clases en un ensayo con el nivel de detalle del taller. Conserva la campaña y sus guardados. Prepara una prueba jugable en silencio y actualiza el tablero al terminar.
+> Retomemos Zona Cero en Godot 2D desde D02. Lee AGENTS.md, el final de GUIA_DE_PRODUCCION.md y PLAN_1_0.md. Vamos a trabajar los árboles propios de las seis clases, su equipo y las especializaciones. Conserva la campaña y sus guardados y usa el campo de tiro de D01 como referencia visual. Actualiza el tablero y el repositorio al terminar.
 
 | Tarea | Resultado comprobado en C |
 | --- | --- |
@@ -50,4 +56,4 @@ La partida es local. Si también quieres trasladarla, cierra el juego en ambos e
 - [Guía de producción](GUIA_DE_PRODUCCION.md) recoge lo implementado y las pruebas de cada entrega.
 - [Guía de diseño](GUIA_DEL_JUEGO.md) conserva las reglas de la referencia web. El juego original y los laboratorios antiguos permanecen separados.
 - [Taller de personajes](taller/README.md) contiene las variantes de equipamiento y los recursos de los soldados.
-- El punto de restauración de la última entrega jugable es `restauracion-c06`. Para continuar el desarrollo clona la rama, que también contiene este tablero y la documentación de traslado.
+- El punto de restauración de la última entrega jugable es `restauracion-d01`. Para continuar el desarrollo clona la rama, que también contiene este tablero y la documentación de traslado.
