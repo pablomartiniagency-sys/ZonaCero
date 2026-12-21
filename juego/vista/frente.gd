@@ -5,7 +5,7 @@ var _cuerpo := preload("res://vista/cuerpos.gd").new()
 var _armas := {}
 var _chispas: Array[Dictionary] = []
 var reducido := false
-const PIES := Vector2(214, 724)
+const PIES := Vector2(297, 724)
 const BOCA := Vector2(304, 515)
 const SUELO := 722.
 const LINEA := 429.
@@ -21,7 +21,7 @@ const OSCURO := Color("0d1826")
 var _estado: Dictionary
 var _tiros := {}
 var _equipado := -100
-var _refuerzo := -100
+var _entrada := -100
 func equipar():
 	_equipado=_estado.paso
 var _heridas := {}
@@ -57,7 +57,7 @@ func iniciar(semilla: int, hz: int, total: int) -> void:
 	_total = total
 	_tiros.clear()
 	_equipado=-100
-	_refuerzo=-100
+	_entrada=-100
 	_armas.clear()
 	_chispas.clear()
 	_heridas.clear()
@@ -75,7 +75,7 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 	for e in eventos:
 		match e.tipo:
 			"recluta":
-				if e.id>1 and not estado.defensores[e.id-1].has("exploradora"): _refuerzo=e.paso
+				if _puesto(e.id)==PIES: _entrada=e.paso
 			"tiro": _tiros[e.tirador] = e.duplicate()
 			"contacto": _heridas[e.defensor] = e.paso
 			"caida": _derribos[e.id] = e.paso
@@ -202,13 +202,13 @@ func _puesto(id: int) -> Vector2:
 		var previos:=0
 		for i in (id-1):
 			if not _estado.defensores[i].has("exploradora"): previos+=1
-		return Vector2(249,725) if previos==0 else Vector2(94,669)
-	return PIES if id == 1 else Vector2(102,656)
+		return PIES if previos==0 else Vector2(156,669)
+	return PIES if id == 1 else Vector2(160,660)
 
 func _tam(id: int) -> float:
 	if _estado.get("eras",false):
 		if _estado.defensores[id-1].has("exploradora"): return .82
-		return 1. if _puesto(id).x==249 else .91
+		return 1. if _puesto(id)==PIES else .91
 	return 1. if id == 1 else .91 if id==2 else .82
 
 
@@ -220,14 +220,12 @@ func _blanco(b: Dictionary) -> Vector2:
 	return _pie(b)-Vector2(10,_altura(b)*.69)
 
 func _rodilla(id:int)->bool:
-	if _estado.defensores.size()<2 or _puesto(id).y<720.: return false
-	for otro in _estado.defensores:
-		if otro.id!=id and not otro.has("exploradora"): return true
-	return false
+	# El primer recluta toma posición por sí mismo y la mantiene si cae el muro.
+	return _puesto(id)==PIES and _estado.has("tramos")
 
 func _apoyar(id:int,retraso:=0.):
 	if _rodilla(id):
-		var peso:=1. if reducido else smoothstep(0.,.34,_edad(_refuerzo)-retraso)
+		var peso:=1. if reducido else smoothstep(0.,.34,_edad(_entrada)-retraso)
 		_cuerpo.p.apoyar(peso)
 
 func identidad(id:int)->int:
@@ -238,10 +236,13 @@ func identidad(id:int)->int:
 	return indice
 
 func _fortificado(id:int)->bool:
-	return _puesto(id).y>=720. and "sacos" in _estado.get("talentos",[]) and _estado.get("tramos",[]).size()>0 and _estado.tramos[0]>0
+	return _protegido(id) and "sacos" in _estado.get("talentos",[])
+
+func _protegido(id:int)->bool:
+	return _puesto(id)==PIES and not _estado.get("tramos",[]).is_empty() and _estado.tramos[0]>0
 
 func _gesto(id:int,accion:Vector2):
-	if _fortificado(id): _cuerpo.p.cubrir(_cuerpo.p.gesto)
+	if _protegido(id): _cuerpo.p.cubrir(_cuerpo.p.gesto)
 	if accion.y>0.: _cuerpo.p.vigilar(int(accion.x),accion.y)
 
 func _preparar_arma(d: Dictionary) -> void:
@@ -277,6 +278,7 @@ func _preparar_arma(d: Dictionary) -> void:
 		_apoyar(id)
 		var salida:Vector2=_cuerpo.base*_cuerpo.p.muzzle
 		angulo=clampf((blanco-salida).angle(),-.44,.44)
+	if _protegido(id): angulo=minf(angulo,.11)
 	_cuerpo.p.soldado(t,edad,herida,muerte,rifle,recarga,angulo,clase,piezas,tiempo_carga,desde)
 	_apoyar(id)
 	var accion:=Vector2.ZERO

@@ -7,6 +7,10 @@ var _coste := 0
 var _expedicion := false
 var _usos := -1
 var _final := false
+const Parapeto=preload("res://vista/parapeto.gd")
+var _reforzado:=false
+var _recuperable:=0
+var _brecha:=false
 var _cura := 8
 var _saldo := -1
 var _adquirida := false
@@ -48,9 +52,14 @@ func actualizar(estado: Dictionary) -> void:
 		if refuerzo and not comprada: vida=estado.max_vida
 		if not refuerzo:
 			comprada = estado.reparaciones>=3
-			faltan = faltan or not estado.tramos.any(func(pv): return pv>0 and pv<estado.resistencia)
 			_usos = estado.reparaciones
 			_cura = 12 if "taller" in estado.base else 8
+			_reforzado="sacos" in estado.talentos
+			_brecha=estado.tramos.has(0)
+			_recuperable=0
+			for pv in estado.tramos:
+				if pv>0: _recuperable+=mini(_cura,estado.resistencia-pv)
+			faltan = faltan or _recuperable==0
 		if _saldo!=estado.monedas or not refuerzo:
 			_saldo=estado.monedas
 			queue_redraw()
@@ -68,16 +77,18 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size),Color("253e50") if activo else Color("172939"))
 	draw_rect(Rect2(Vector2.ZERO,size),Carta.MARFIL if activo else tono,false,3)
 	if _expedicion and not refuerzo:
-		draw_rect(Rect2(14,14,75,75),Color("493329"))
-		for i in 3:
-			draw_rect(Rect2(24,28+17*i,56,13),Color("ba824c"))
-			draw_rect(Rect2(24,28+17*i,56,3),Color("f7c471"))
-		draw_rect(Rect2(45,34,11,34),Carta.MENTA)
-		draw_rect(Rect2(34,45,34,11),Carta.MENTA)
+		draw_rect(Rect2(14,14,75,75),Color("101c2a"))
+		Parapeto.pintar(self,Vector2(51,80),Vector2(76,60),1.,_reforzado)
+		draw_rect(Rect2(59,58,33,33),Color("0c1a21"))
+		draw_rect(Rect2(71,62,8,25),Carta.MENTA)
+		draw_rect(Rect2(63,70,24,8),Carta.MENTA)
 		draw_string(Carta.TITULO,Vector2(103,46),"Reparar",HORIZONTAL_ALIGNMENT_LEFT,-1,38,Carta.MARFIL)
-		draw_string(Carta.TEXTO,Vector2(103,79),"+%d por tramo en pie" % _cura,HORIZONTAL_ALIGNMENT_LEFT,-1,22,tono)
+		draw_string(Carta.TEXTO,Vector2(103,79),"+%d PV en total" % _recuperable if _recuperable and not _adquirida else "+%d por tramo en pie" % _cura,HORIZONTAL_ALIGNMENT_LEFT,-1,22,tono)
 		draw_rect(Rect2(13,101,311,46),Color("516070") if disabled else tono)
-		var rotulo := "Usos agotados" if _adquirida else "Faltan %d" % (_coste-_saldo) if _saldo<_coste else "Sin daños" if disabled else "Reparar  ·  %d/3" % (3-_usos)
+		var rotulo := "Reparar  ·  %d/3" % (3-_usos)
+		if _adquirida: rotulo="Usos agotados"
+		elif not _recuperable: rotulo="Solo brechas" if _brecha else "Sin daños"
+		elif _saldo<_coste: rotulo="Faltan %d" % (_coste-_saldo)
 		draw_string(Carta.TEXTO,Vector2(27,133),rotulo,HORIZONTAL_ALIGNMENT_LEFT,-1,24,Carta.MARFIL if disabled else Carta.TINTA)
 		Iconos.pintar(self,Iconos.MONEDA,Vector2(231,124),3)
 		draw_string(Carta.TITULO,Vector2(259,138),str(_coste),HORIZONTAL_ALIGNMENT_LEFT,-1,44,Carta.MARFIL if disabled else Carta.TINTA)

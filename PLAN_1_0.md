@@ -2,7 +2,7 @@
 
 Propuesta de trabajo del 19 de diciembre de 2026. Abre [el tablero local](Plan.html) para ver el avance. Este archivo es la fuente de las tareas. Los números corresponden a entregas internas propuestas y no fijan una fecha comercial.
 
-**Punto actual · Revisión visual de D01.** Revisar al Voluntario con la [barricada de madera](plan/pinar-madera.png) y [tras reforzar la línea](plan/pinar-puntal.png). El acabado de cada clase tiene prioridad sobre ampliar las variantes. D02, Equipo y especializaciones, queda en pausa. El registro recoge tanto propuestas históricas como decisiones aplicadas. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
+**Punto actual · Revisión de D01.** Jugar El Pinar con un Voluntario. Comparar [mejorar su disparo](plan/pinar-madera.png) con [esperar al primer contacto](plan/pinar-contacto.png). Revisar si se entiende la cobertura y el efecto de cada decisión. Las variantes de rostro quedan para el final. D02, Equipo y especializaciones, queda en pausa. El registro recoge tanto propuestas históricas como decisiones aplicadas. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
 
 ## La partida que queremos entregar
 
@@ -205,3 +205,4 @@ Un jugador puede conseguir el juego, acabarlo y recibir soporte.
 - 2026-12-21 · [D01.3 · Compañeros](plan/d01-3.html). Cada puesto de la formación conserva su propio rostro. Se añaden gestos de guardia, recargas a cubierto y una vista por clase. En campaña se distinguen los dos Voluntarios y la Exploradora. Los sacos de Puntal reflejan el estado del tramo.
 - 2026-12-21 · Revisión de D01 tras Compañeros. Ajustados el perfil del primer recluta, la luz del disparo y la altura de los sacos. Se conserva la variedad existente. Prueba en el código con `--primera-linea`, sin guardado.
 - 2026-12-21 · Revisión de D01 en El Pinar. Se sustituye el montón de sacos del soldado por un refuerzo de cada tramo. La madera, las placas y la rotura comparten dibujo con el ensayo de formación. Verificado en los dos planos.
+- 2026-12-21 · Revisión de D01 centrada en un Voluntario. Se cubre desde el reclutamiento, el árbol muestra el destino de las primeras rutas y la carta anticipa cuánta vida recuperará el muro. Comprobada la campaña en dos resoluciones. Pendiente valorar la sesión en juego antes de pasar a D02.

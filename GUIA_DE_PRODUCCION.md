@@ -377,8 +377,20 @@ El jugador pide distinguir a compañeros de una misma clase incluso durante la b
 
 **Pruebas.** Se comprobó el daño por tramo, la recarga de la partida antes de Puntal, la compra y el cambio de aspecto. Aldeas, animación y formación pasaron a 800 × 450 y 1280 × 720 y la prueba de barricada conservó los resultados. Para verlo desde la rama, iniciar `& '.\Zona Cero.cmd' --primera-linea`, reclutar y aprender Vigor, Chaleco y Puntal. Pulsar Z para acercar la cámara. El ZIP de D01.3 sigue siendo anterior a estas revisiones.
 
+## Revisión de D01 · Una sesión con el Voluntario · 21 de diciembre de 2026
+
+**Decisión.** Pulir El Pinar desde la primera contratación. El jugador debe poder ver quién dispara, qué le protege y qué ganó con su última decisión. La variedad de rostros y la revisión de sus tonos de piel quedan para la pasada final. Se mantienen los retratos actuales y el reclutamiento normal.
+
+**Aplicado.** El primer Voluntario apoya la rodilla desde que llega. La madera tapa la pierna adelantada, deja libre la boca del arma y permite bajar el cuerpo durante la recarga. Al perder el primer tramo deja de hacer el gesto de protección. El refuerzo y Puntal conservan el sitio del tirador. Se retiró el banderín que se cruzaba con el personaje y se integraron las barras de daño en las traviesas.
+
+**Decisiones durante el combate.** La franja inferior explica la XP y avisa al poder elegir mejoras sin abrir el menú automáticamente. Cada primera ruta señala una meta. La ficha y el combate expresan la cadencia en disparos por segundo. Al gastar el último punto se confirma brevemente el efecto si no hay avisos prioritarios. La carta de reparación usa el dibujo del muro y anticipa los PV recuperables de los tramos aún en pie. Se mantienen los precios, el daño y los tiempos de la simulación.
+
+**Cómo probarlo.** Lanzar `& '.\Zona Cero.cmd' --primera-linea` y contratar un Voluntario. Sin comprar el segundo, comparar [Apoyo y Pulso firme](plan/pinar-madera.png) con [guardar los puntos hasta el primer contacto](plan/pinar-contacto.png). En ese segundo intento, al segundo 25 el tramo 03 tiene 12 de 14 PV. Reparar devuelve 2 PV por 15 monedas. El menú de Habilidades pausa la acción. Con Z se comprueba la postura en detalle.
+
+**Verificación.** La prueba automatizada de Aldeas recorre la derrota, el reintento, la carga, las tres zonas y sus líderes. Incluye la cobertura en solitario, el aviso de nivel, la primera mejora, la reparación y la posición tras reforzar. La prueba humana de esta revisión sigue pendiente. El ZIP de D01.3 es anterior a estos cambios.
+
 ## Siguiente trabajo
 
-Valorar el acabado de los soldados y las defensas dentro de la partida antes de continuar. D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
+Comprobar si la primera decisión se entiende jugando sin ayuda y si se aprecia el cambio al volver del árbol. Usar esa experiencia como referencia para las demás clases. D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
 
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.

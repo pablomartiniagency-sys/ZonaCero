@@ -1,5 +1,6 @@
 extends "res://partida/arbol.gd"
 ## Solo la ficha y los controles son compartidos con la base. El árbol de clase es radial.
+const HZ:=float(preload("res://simulacion/partida.gd").HZ)
 const RAIZ := Vector2(590,438)
 # Dos alas simétricas y una senda inferior. Cada par de desvíos vuelve a reunirse.
 const MAPA := [
@@ -218,7 +219,7 @@ func _ficha() -> void:
 		_texto("Voluntario",Vector2(1060,306),50,PAPEL,330,Carta.TITULO)
 		_atributo(359,"Arma","Carabina" if s.mejorada else "Pistola")
 		_atributo(405,"Daño por bala",str(s.arma.dano))
-		_atributo(451,"Entre disparos",("%.2f s" % (s.arma.intervalo/60.)).replace(".",","))
+		_atributo(451,"Disparos / s",("%.1f" % (HZ/s.arma.intervalo)).replace(".",","))
 		_atributo(497,"Objetivos / bala",str(1+s.arma.get("perforacion",0)))
 		_atributo(543,"PV por soldado",str(s.max_vida))
 		_atributo(589,"PV por tramo",str(s.resistencia))
@@ -272,8 +273,8 @@ func _ficha() -> void:
 		var valor: int = [arma.dano,arma.intervalo,1+arma.get("perforacion",0),s.max_vida,s.resistencia][j]
 		var texto := str(valor) if activo else _cambio(valor,delta[j])
 		if j==1:
-			texto=(("%.2f s" % (valor/60.)) if activo else ("%.2f → %.2f s" % [valor/60.,(valor-delta[1])/60.])).replace(".",",")
-		_atributo(y,["Daño por bala","Entre disparos","Objetivos / bala","PV por soldado","PV por tramo"][j],texto)
+			texto=(("%.1f" % (HZ/valor)) if activo else ("%.1f → %.1f" % [HZ/valor,HZ/(valor-delta[1])])).replace(".",",")
+		_atributo(y,["Daño por bala","Disparos / s","Objetivos / bala","PV por soldado","PV por tramo"][j],texto)
 		y+=31
 	_pista(activo,bloqueado)
 
@@ -287,6 +288,8 @@ func _pista(activo: bool,bloqueado: bool) -> void:
 	if bloqueado: proximo="%d puntos hasta este nodo" % camino.size()
 	elif Voluntario.disponible("centinela",s.talentos): proximo="Centinela disponible"
 	elif activo and not guia.is_empty(): proximo="Sigue con "+Voluntario.NODOS[guia][0]
+	elif not activo and s.talentos.is_empty():
+		proximo={"apoyo":"Camino a la Carabina","vigor":"Camino a Puntal","carga":"Camino a Punta de acero"}.get(elegido,proximo)
 	_texto(proximo,Vector2(1060,622),22,NUBE,335)
 
 func _draw() -> void:

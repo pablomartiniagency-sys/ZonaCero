@@ -22,6 +22,11 @@ var _puntos := 0
 var _proxima := 0
 var _nivel := 1
 var _xp := 0
+var _guia := ""
+var _efecto := ""
+var _paso_mejora := -1
+var _aprendidas: Array = []
+const Talentos=preload("res://datos/voluntario.gd")
 var _rango := 0
 var _taller := false
 var _ofrece_arma := false
@@ -40,6 +45,38 @@ var _fase := ""
 var _cambio := 0
 var _tiempo := 0.
 
+# El primer tirador enseña el ciclo de combate en la franja que ya usa el juego.
+# La guía no abre menús ni detiene la partida. Los avisos de peligro tienen prioridad.
+func _orientar(s:Dictionary)->String:
+	if s.get("zona",0)!=0 or s.defensores.size()!=1 or s.estado!="en_curso" or s.has("duelo"):
+		_aprendidas=[]
+		_paso_mejora=-1
+		return ""
+	if s.talentos!=_aprendidas:
+		_paso_mejora=-1
+		if s.talentos.size()>_aprendidas.size() and s.reversible:
+			_paso_mejora=s.paso
+			_efecto=_resultado(s,s.talentos.back())
+		_aprendidas=s.talentos.duplicate()
+	if s.puntos>0:
+		return "ELIGE TU MEJORA   ·   HABILIDADES [H]" if s.puntos==1 else "ELIGE TUS MEJORAS   ·   HABILIDADES [H]"
+	if _paso_mejora>=0 and s.paso-_paso_mejora<4*HZ: return _efecto
+	if s.nivel==1:
+		if not s.xp: return "DISPARO AUTOMÁTICO   ·   EL DAÑO TE DA XP"
+		return "FALTAN %d XP PARA ELEGIR TUS MEJORAS" % (s.proxima-s.xp)
+	return ""
+
+func _resultado(s:Dictionary,id:String)->String:
+	var nombre:String=Talentos.NODOS[id][0].to_upper()
+	if id=="fusil": return "CARABINA   ·   ATRAVIESAS UN ENEMIGO MÁS"
+	if not Talentos.EFECTOS.has(id): return "MEJORA ACTIVA   ·   "+nombre
+	var bono:Array=Talentos.EFECTOS[id]
+	if bono[4]: return "%s   ·   %d PV POR TRAMO" % [nombre,s.resistencia]
+	if bono[3]: return "%s   ·   %d PV MÁXIMOS" % [nombre,s.max_vida]
+	if bono[2]: return "%s   ·   ATRAVIESAS UN ENEMIGO MÁS" % nombre
+	if bono[0]: return "%s   ·   %d DE DAÑO POR BALA" % [nombre,s.arma.dano]
+	return ("%s   ·   %.1f DISPAROS POR SEGUNDO" % [nombre,float(HZ)/s.arma.intervalo]).replace(".",",")
+
 func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, repeticion: String, segundo: int,
 		arma: bool, refuerzo: bool) -> void:
 	var fase: String = "pausa" if pausa else estado.estado
@@ -55,7 +92,10 @@ func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, rep
 	_expedicion = estado.has("puntos")
 	var cambio: bool = _expedicion and (_puntos!=estado.puntos or _proxima!=estado.proxima or _rango!=estado.veterania)
 	if _expedicion:
-		var lista := preload("res://datos/voluntario.gd").disponible("centinela",estado.talentos)
+		var guia:=_orientar(estado)
+		cambio = cambio or _guia!=guia
+		_guia=guia
+		var lista := Talentos.disponible("centinela",estado.talentos)
 		cambio = cambio or lista!=_evolucion or _xp!=estado.xp or _nivel!=estado.nivel
 		_nivel=estado.nivel
 		_xp=estado.xp
@@ -199,13 +239,19 @@ func _saldo_y_cartas() -> void:
 		if _fase=="preparacion":
 			texto = "RECLUTA PARA EMPEZAR   ·   VETERANÍA %d" % _rango
 			if _taller: texto = "RECLUTA  ·  VETERANÍA %d  ·  TALLER −5 %% XP" % _rango
+		elif _fase=="en_curso" and _duelo.is_empty() and _tramos.has(0):
+			texto="BRECHA   ·   MEJORA AL VOLUNTARIO [H]" if _puntos else "BRECHA   ·   EL PELOTÓN ESTÁ EXPUESTO"
+			tono=ROJO
 		elif _evolucion and _fase in ["pausa","en_curso"]:
 			texto = "CENTINELA DISPONIBLE  ·  HABILIDADES  [H]"
 			tono = ORO
+		elif not _guia.is_empty() and _fase=="en_curso" and (_puntos>0 or not (_ofrece_arma or _ofrece_refuerzo)):
+			texto=_guia
+			tono=ORO if _puntos>0 else MENTA
 		elif _puntos>0 and _duelo.get("jefe",{}).get("vida",1)>0:
 			texto = "NIVEL %d  ·  HABILIDADES [H]  ·  %d PUNTO%s" % [_nivel,_puntos,"S" if _puntos>1 else ""]
 			tono = ORO
-		elif _proxima>0 and not _ofrece_refuerzo and not _tramos.has(0):
+		elif _proxima>0 and _fase=="en_curso" and _duelo.is_empty() and not (_ofrece_refuerzo or _ofrece_arma) and not _tramos.has(0):
 			texto = "DAÑO ÚTIL = XP   ·   2 PUNTOS POR NIVEL"
 	var ancho := MONO.get_string_size(texto,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x
 	for lado in [-1,1]:
@@ -261,9 +307,11 @@ func _parte() -> void:
 		draw_string(TEXTO,Vector2(1200,780),motivo,HORIZONTAL_ALIGNMENT_LEFT,360,26,ROJO if _fase == "derrota" else MENTA)
 		return
 	var texto := "%d en contacto" % _contactos if _contactos else "En pausa" if _fase == "pausa" else "En marcha"
+	if _expedicion and _fase=="en_curso" and not _contactos and not _zona:
+		texto="Brecha abierta" if _tramos.has(0) else "A cubierto"
 	if not _duelo.is_empty(): texto = "Ataque %d de %d" % [_duelo.indice+1,[4,3,6][_zona]] if _duelo.indice >= 0 else "Entrada del líder"
 	if _zona==2 and not _duelo.is_empty() and _duelo.indice>=0:
 		var etapa:=floori(_duelo.indice/2.)
 		texto="Fase %d de 3   ·   "%(etapa+1)+Region.FASES[etapa]
-	draw_string(TEXTO,Vector2(1200,826),texto,HORIZONTAL_ALIGNMENT_LEFT,-1,28,ROJO if _contactos else MENTA)
+	draw_string(TEXTO,Vector2(1200,826),texto,HORIZONTAL_ALIGNMENT_LEFT,-1,28,ROJO if _contactos or _tramos.has(0) else MENTA)
 	draw_string(TEXTO,Vector2(1200,862),_situacion,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MARFIL)
