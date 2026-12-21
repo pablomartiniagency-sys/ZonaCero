@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $motor = if ($env:GODOT4) { $env:GODOT4 } else { Join-Path $PSScriptRoot 'motor/Godot_v4.8-stable_win64_console.exe' }
-$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-C06-Windows-x64'
+$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-D01-Windows-x64'
 $exe = Join-Path $salida 'Zona Cero.exe'
 if (Get-Process -Name 'Zona Cero' -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) {
     throw 'Cierra la copia de Zona Cero que vas a reemplazar.'
@@ -21,7 +21,7 @@ New-Item -ItemType Directory -Path $prueba | Out-Null
 try {
     Copy-Item -LiteralPath $exe -Destination $prueba
     $log = Join-Path $prueba 'prueba.log'
-    foreach ($modo in 'minuto','guardado','paneles','arte','pinar','expedicion') {
+    foreach ($modo in 'minuto','guardado','paneles','arte','pinar','expedicion','clases') {
         $opciones = '--headless --audio-driver Dummy --fixed-fps 15 --log-file "' + $log + '" -- --prueba-' + $modo
         $proceso = Start-Process -FilePath "$prueba/Zona Cero.exe" -WorkingDirectory $prueba -ArgumentList $opciones -WindowStyle Hidden -PassThru
         if (-not $proceso.WaitForExit(45000)) {
@@ -30,7 +30,7 @@ try {
         }
         $texto = Get-Content -Raw -LiteralPath $log
         Write-Output $texto
-        $codigo = @{minuto='B02'; guardado='B03'; paneles='B04'; arte='B05'; pinar='B06'; expedicion='C06'}[$modo]
+        $codigo = @{minuto='B02'; guardado='B03'; paneles='B04'; arte='B05'; pinar='B06'; expedicion='C06'; clases='D01'}[$modo]
         $resultado = "Prueba $codigo .* 0 fallos"
         if ($proceso.ExitCode -ne 0 -or $texto -notmatch $resultado -or $texto -match 'ERROR:') {
             throw "Falló la prueba de $modo del ejecutable aislado"
@@ -60,7 +60,9 @@ $jefe = Join-Path $salida 'Probar jefe.cmd'
 Set-Content -LiteralPath $jefe -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" --audio-driver Dummy -- --region --lenador'
 $obras = Join-Path $salida 'Visitar El Pinar.cmd'
 Set-Content -LiteralPath $obras -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" --audio-driver Dummy -- --region --obras'
-Compress-Archive -LiteralPath $exe,$obras,$jefe,$region,$eras,$campana,$brigada,$lanzador,$aspecto,$equipo,$arbol,"$salida/licencias" -DestinationPath "$salida.zip" -Force
+$campo = Join-Path $salida 'Probar seis clases.cmd'
+Set-Content -LiteralPath $campo -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" --audio-driver Dummy -- --campo'
+Compress-Archive -LiteralPath $exe,$campo,$obras,$jefe,$region,$eras,$campana,$brigada,$lanzador,$aspecto,$equipo,$arbol,"$salida/licencias" -DestinationPath "$salida.zip" -Force
 # Un único acceso para la prueba sin pistas, perfil persistente independiente y sin sonido.
 $externa = Join-Path "$salida-Prueba" 'Jugar Aldeas.exe'
 New-Item -ItemType Directory -Force -Path "$salida-Prueba" | Out-Null

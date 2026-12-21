@@ -265,9 +265,18 @@ func probar(menu) -> void:
 	comprobar((menu.carga.is_empty()==("--segunda" not in args)) and AudioServer.is_bus_mute(0),"Perfil aislado y silencioso")
 	await foto("Portada")
 	if menu.externa:
-		comprobar(not menu.get_node("Ensayo").visible and not menu.get_node("Horda").visible,"Portada sin atajos")
+		comprobar(not menu.get_node("Ensayo").visible and not menu.get_node("Horda").visible and not menu.get_node("Duelo").visible,"Portada sin atajos")
 		await foto("Aldeas")
 	else:
+		var guardada=menu.carga.duplicate(true)
+		pulsar(menu,"Duelo")
+		comprobar(menu.probador!=null and not menu.ensayo,"Campo de tiro independiente")
+		menu.probador._elegir(15)
+		menu.probador._process(.2)
+		menu.probador._elegir(9)
+		menu.probador._elegir(8)
+		for frame in 3: await get_tree().process_frame
+		comprobar(menu.carga==guardada and not menu.probador and menu.get_node("Duelo").visible,"Volver sin alterar la campaña")
 		menu._abrir(preload("res://partida/defensa.tscn"),"Carta",menu.get_node("Horda"),"expedicion_pinar")
 		var region=menu.ensayo
 		region.ensayo_region()

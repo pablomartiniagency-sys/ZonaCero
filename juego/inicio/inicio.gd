@@ -29,6 +29,12 @@ var destino := 0.5
 
 func _ready() -> void:
 	var opciones:=OS.get_cmdline_user_args()
+	if "--campo" in opciones or "--prueba-clases" in opciones:
+		set_process(false)
+		set_process_input(false)
+		for hijo in get_children(): hijo.hide()
+		add_child(preload("res://inicio/campo.gd").new())
+		return
 	if "--corredores" in opciones or "--animaciones" in opciones:
 		set_process(false)
 		set_process_input(false)
@@ -36,7 +42,7 @@ func _ready() -> void:
 		for hijo in get_children():
 			if hijo is CanvasItem and hijo != $Pinar: hijo.hide()
 		if "--corredores" in opciones:
-			get_window().title="Zona Cero · C06 · Los corredores de Las Eras"
+			get_window().title="Zona Cero · D01 · Los corredores de Las Eras"
 			add_child(preload("res://partida/incursion.gd").new())
 		else:
 			add_child(preload("res://inicio/peloton.gd").new())
@@ -48,10 +54,10 @@ func _ready() -> void:
 	externa = "--prueba-externa" in argumentos or OS.get_executable_path().get_file().to_lower().begins_with("jugar aldeas")
 	if "--region" in argumentos:
 		expedicion=true
-		get_window().title="Zona Cero · C06 · Aldeas sin guardado"
+		get_window().title="Zona Cero · D01 · Aldeas sin guardado"
 	elif "--reclutas" in argumentos:
 		expedicion = true
-		get_window().title = "Zona Cero · C06 · Reclutamiento sin guardado"
+		get_window().title = "Zona Cero · D01 · Reclutamiento sin guardado"
 	elif "--prueba-expedicion" in argumentos:
 		expedicion = true
 		var recorrido := preload("res://pruebas/expedicion.gd").new()
@@ -82,7 +88,7 @@ func _ready() -> void:
 	elif persistir and "--prueba-minuto" not in argumentos:
 		expedicion = true
 		var aislada := "--pinar-aislado" in argumentos
-		if aislada: get_window().title = "Zona Cero · C06 · Prueba independiente"
+		if aislada: get_window().title = "Zona Cero · D01 · Prueba independiente"
 		var previa := "user://prueba-expedicion" if aislada else "user://expedicion"
 		if externa: get_window().title = "Zona Cero · Aldeas"
 		var carpeta := "user://prueba-externa-c06" if externa else previa+"-campana"
@@ -103,7 +109,7 @@ func _ready() -> void:
 	_preparar_boton($Jugar, true)
 	$Jugar.pressed.connect(jugar)
 	_preparar_boton($Duelo)
-	$Duelo.pressed.connect(probar_duelo)
+	$Duelo.pressed.connect(_campo if expedicion else probar_duelo)
 	_preparar_boton($Horda)
 	$Horda.pressed.connect(probar_centinela if expedicion else probar_horda)
 	_preparar_boton($Ensayo)
@@ -159,7 +165,11 @@ func _leer_partida() -> void:
 
 func _portada() -> void:
 	if not expedicion: return
-	$Duelo.hide()
+	$Duelo.visible=not explorando and not externa
+	$Duelo.text="Campo de tiro"
+	$Duelo.tooltip_text="Prueba las seis clases sin modificar tu partida."
+	$Duelo.position=Vector2(54,656)
+	$Duelo.size=Vector2(272,74)
 	$Ensayo.visible=not explorando and not externa
 	$Ensayo.text="Ver equipo"
 	$Ensayo.tooltip_text="Compara las mejoras sin gastar puntos."
@@ -184,20 +194,28 @@ func probar_duelo() -> void:
 	_abrir(preload("res://partida/defensa.tscn"), "Carta", $Duelo, "duelo_pinar")
 	ensayo.ensayo_duelo()
 
+func _campo() -> void:
+	if not expedicion or ensayo or explorando or probador or externa: return
+	probador=preload("res://inicio/campo.gd").new()
+	for b in [$Jugar,$Duelo,$Ensayo,$Horda,$Salir,pantalla,visita,volumen]: b.hide()
+	probador.cerrar.connect(_cerrar_equipo.bind(true),CONNECT_DEFERRED)
+	add_child(probador)
+
 func probar_equipo() -> void:
 	if not expedicion or ensayo or explorando or probador: return
 	probador=preload("res://inicio/probador.gd").new()
-	for b in [$Jugar,$Ensayo,$Horda,$Salir,pantalla,visita,volumen]: b.hide()
+	for b in [$Jugar,$Duelo,$Ensayo,$Horda,$Salir,pantalla,visita,volumen]: b.hide()
 	probador.cerrar.connect(_cerrar_equipo)
 	add_child(probador)
 
-func _cerrar_equipo() -> void:
+func _cerrar_equipo(campo:=false) -> void:
 	probador.hide()
 	probador.queue_free()
 	probador=null
 	for b in [$Jugar,$Salir,pantalla,visita,volumen]: b.show()
 	_portada()
-	$Ensayo.grab_focus()
+	if campo: $Duelo.grab_focus()
+	else: $Ensayo.grab_focus()
 
 func probar_centinela(desde_inicio := false) -> void:
 	if ensayo or explorando: return
