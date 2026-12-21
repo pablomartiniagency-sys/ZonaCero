@@ -19,6 +19,10 @@ if not exist "juego\.godot\uid_cache.bin" (
     start "" /wait "%motor%" --headless --path juego --import
     if errorlevel 1 goto fallo
 )
+if /i "%~1"=="--primera-linea" (
+    start "" "%motor%" --path juego --audio-driver Dummy -- --primera-linea
+    exit /b 0
+)
 if /i "%~1"=="--formacion" (
     start "" "%motor%" --path juego --audio-driver Dummy -- --formacion
     exit /b 0

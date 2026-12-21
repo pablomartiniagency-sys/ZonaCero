@@ -359,8 +359,16 @@ El jugador pide distinguir a compañeros de una misma clase incluso durante la b
 
 **Rendimiento.** Dos pasadas de apertura de 240 cuadros por plano con los 350 actores vivos, a 1080p sin sincronización vertical en RX 6800 XT. Medias de 101 y 150 FPS en General, 139 y 176 en Soldados y 208 y 222 en Barricada. Había otras versiones abiertas. La variabilidad aconseja repetir la medición en un equipo menos potente y sin otras instancias activas.
 
+## Revisión de D01 · El primer recluta · 21 de diciembre de 2026
+
+**Criterio del jugador.** La prioridad es que cada soldado se vea bien desde el momento de reclutarlo, incluso si es el único en pantalla. Revisar la lectura del rostro, la silueta, las manos, el arma y el equipo durante una partida normal y con zoom. Conservar las variantes existentes como recurso secundario. La cantidad de perfiles y los nombres no son criterios de calidad para la 1.0.
+
+**Aplicado en el código tras D01.3.** El primer Voluntario usa el perfil de su carta. En El Pinar se atenúa el fondo detrás de cada defensor y el destello ilumina el arma, los guantes y el rostro. El Centinela cubre ambos antebrazos. Los sacos dejan espacio a la mano de apoyo. Las texturas de los modelos articulados cuentan con versiones reducidas para suavizar el parpadeo al moverse. La formación conserva su propio filtro y tiene variaciones de uniforme más discretas.
+
+**Prueba.** Ejecutar `& '.\Zona Cero.cmd' --primera-linea` desde la raíz con Godot instalado. Abre la campaña de El Pinar desde el reclutamiento, en silencio y sin abrir un archivo de partida. Reclutar y alternar Z. [Primer Voluntario en el segundo 9](plan/primer-recluta.png). Se verificaron el primer reclutamiento aislado y los recorridos de arte, Aldeas, clases y formación a 800 × 450 y 1280 × 720. El ZIP de D01.3 corresponde a la entrega anterior.
+
 ## Siguiente trabajo
 
-Valorar la variedad y la cobertura en movimiento con el jugador antes de continuar. D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
+Valorar el acabado del primer soldado dentro de la partida antes de continuar. D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
 
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.

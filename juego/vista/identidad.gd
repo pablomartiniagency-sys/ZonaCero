@@ -1,6 +1,7 @@
 extends RefCounted
 ## Las columnas de las láminas son estables. Las caras no dependen de la
 ## lista de supervivientes, del orden de dibujo ni de la frecuencia de imagen.
+const Brigada=preload("res://vista/recortes.gd")
 const BASE=preload("res://arte/brigada/rostros.png")
 const EXTRA=preload("res://arte/brigada/refuerzos.png")
 const REFUERZOS=[[0,1],[2,3],[4,5],[8,9,10,11],[6,7],[12,13]]
@@ -21,9 +22,9 @@ const ALTURA=[137.,133.,145.,151.,148.,164.]
 
 # Variaciones de manga y tejido. Se conserva el acento de cada clase.
 static func uniforme(h:int,id:int)->Color:
-	if h==2 and id in [0,1,4,5,7]: return COLOR[id]*Color(1.34,1.3,1.24)
-	if (h==1 and id in [2,4]) or (h==0 and id in [1,7]): return Color(.86,.76,.71) if id!=7 else Color(.95,.71,.55)
-	return COLOR[id]
+	if h==2 and id in [0,1,4,5,7]: return COLOR[id].lerp(Color.WHITE,.55)*Color(1.22,1.2,1.16)
+	if (h==1 and id in [2,4]) or (h==0 and id in [1,7]): return Color(.93,.88,.86) if id!=7 else Color(.99,.88,.82)
+	return COLOR[id].lerp(Color.WHITE,.55)
 
 static func recorte(h:int,id:int)->Rect2:
 	if id<6:
@@ -39,11 +40,22 @@ static func recorte(h:int,id:int)->Rect2:
 	var y:int=[19,307,617,936][floori(n/4.)]
 	return Rect2(x,y,[307,313,310,305][n%4],[280,300,306,283][floori(n/4.)])
 
+static func perfil_de_carta(h:int,id:int)->bool:
+	return h==0 and id==0
+
 static func dibujar(lienzo:CanvasItem,tr:Transform2D,h:int,id:int,tono:Color):
+	# El primer Voluntario usa el perfil de la carta en campaña y en formación.
+	if perfil_de_carta(h,id):
+		Brigada.preparar()
+		var cara:Array=Brigada.mallas[0].cara
+		lienzo.draw_set_transform_matrix(tr.scaled_local(Vector2.ONE*1.18))
+		lienzo.draw_polygon(cara[0],PackedColorArray([tono*Color(1.16,1.14,1.1)]),cara[1],Brigada.ATLAS[0])
+		return
 	var r:=recorte(h,id)
 	var ancla:float=NUCA[h][id] if id<6 else CUELLO[REFUERZOS[h][id-6]]
 	var k:float=ALTURA[h]/r.size.y
 	lienzo.draw_set_transform_matrix(tr)
+	if h==0 and id==1: tono*=Color(1.17,1.14,1.09)
 	lienzo.draw_texture_rect_region(BASE if id<6 else EXTRA,Rect2(Vector2(-ancla*k,8.-ALTURA[h]),r.size*k),r,tono)
 
 static func ordinal(h:int,fila:int,filas:Array)->int:

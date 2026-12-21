@@ -19,7 +19,7 @@ func probar(p):
 		for s in fila.unidad:
 			clases[s.h]=true
 			var id:int=p.vista.I.ordinal(s.h,s.n,p.sim.FILAS)
-			var clave:=str(id>=6)+str(p.vista.I.recorte(s.h,id))
+			var clave:="carta" if p.vista.I.perfil_de_carta(s.h,id) else str(id>=6)+str(p.vista.I.recorte(s.h,id))
 			verificar(not identidades.has(clave),"Rostro repetido")
 			identidades[clave]=p.vista.I.NOMBRES[s.h][id]
 			var agachado:bool=p.vista._apoyo(s)
@@ -35,6 +35,7 @@ func probar(p):
 			puestos.append(cara)
 	verificar(apoyo==14,"Diez puestos delanteros y cuatro de precisión con apoyo")
 	verificar(clases.size()==6 and puestos.size()==50 and p.sim.figuras.size()==350,"Seis clases y 350 actores")
+	verificar(identidades.has("carta"),"Perfil del primer recluta")
 	verificar(identidades.size()==50,"50 identidades diferentes")
 	for i in 9:
 		verificar(p._localizar(p._boton(i).get_center())==i,"Botón "+str(i))

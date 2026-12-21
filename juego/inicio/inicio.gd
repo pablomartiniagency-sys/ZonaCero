@@ -59,7 +59,10 @@ func _ready() -> void:
 	rotulos.draw.connect(_dibujar)
 	var argumentos := OS.get_cmdline_user_args()
 	externa = "--prueba-externa" in argumentos or OS.get_executable_path().get_file().to_lower().begins_with("jugar aldeas")
-	if "--region" in argumentos:
+	if "--primera-linea" in argumentos:
+		expedicion=true
+		get_window().title="Zona Cero · El Pinar · Sin guardado"
+	elif "--region" in argumentos:
 		expedicion=true
 		get_window().title="Zona Cero · D01 · Aldeas sin guardado"
 	elif "--reclutas" in argumentos:
@@ -129,7 +132,10 @@ func _ready() -> void:
 	$Jugar.grab_focus()
 	_portada()
 	if "--prueba-expedicion" in argumentos or "--prueba-pinar" in argumentos or "--prueba-arte" in argumentos or "--prueba-guardado" in argumentos or "--prueba-paneles" in argumentos: return
-	if "--reclutas" in argumentos or "--region" in argumentos:
+	if "--primera-linea" in argumentos:
+		jugar()
+		ensayo.get_node("Inicio").text="Salir"
+	elif "--reclutas" in argumentos or "--region" in argumentos:
 		_abrir(preload("res://partida/defensa.tscn"), "Carta", $Jugar, "expedicion_pinar")
 		if "--region" in argumentos: ensayo.ensayo_region()
 		else: ensayo.ensayo_reclutas()
@@ -258,7 +264,7 @@ func _abrir(escena: PackedScene, foco: String, origen: Button, oleada := "") -> 
 	ensayo.get_node(foco).grab_focus()
 
 func _volver(boton: Button) -> void:
-	if "--reclutas" in OS.get_cmdline_user_args() or "--region" in OS.get_cmdline_user_args():
+	if "--primera-linea" in OS.get_cmdline_user_args() or "--reclutas" in OS.get_cmdline_user_args() or "--region" in OS.get_cmdline_user_args():
 		get_tree().quit()
 		return
 	if archivo and boton == $Jugar:

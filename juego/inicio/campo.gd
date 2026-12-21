@@ -32,7 +32,7 @@ var despliegue:Control
 func _ready():
 	name="Campo"
 	size=Vector2(1600,900)
-	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	directo="--campo" in OS.get_cmdline_user_args()
 	if directo: get_window().title="Zona Cero · D01 · Campo de tiro"
 	video="--video-clases" in OS.get_cmdline_user_args()

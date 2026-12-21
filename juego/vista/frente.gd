@@ -121,10 +121,21 @@ func _sombra(lugar: Vector2, radio: float) -> void:
 		draw_circle(Vector2.ZERO, radio * (1. - i * .12), Color(.015, .02, .06, .30))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
+# Sombra difusa sobre el fondo, antes de pintar cualquier figura.
+# La altura del centro acompaña el cambio de postura.
+func _contraste(id:int) -> void:
+	var k:=_tam(id)
+	var centro:=_puesto(id)-Vector2(0,149 if _rodilla(id) else 193)*k
+	draw_set_transform(centro,0.,Vector2(1.,1.09)*k)
+	for i in 12:
+		draw_circle(Vector2.ZERO,178.-i*9.,Color(.018,.034,.09,.036))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
 func _draw() -> void:
 	if _estado.is_empty(): return
 	for d in _estado.defensores:
 		if d.vida > 0:
+			_contraste(d.id)
 			_sombra(_puesto(d.id),110.*_tam(d.id))
 			if _rodilla(d.id): _sombra(_puesto(d.id)-Vector2(45,0),58.)
 		elif _derribos.has(d.id) and _edad(_derribos[d.id]) < 1.6: _sombra(_puesto(d.id)-Vector2(50,0),110.)
@@ -144,8 +155,8 @@ func _personajes() -> void:
 		if not _fortificado(d.id): continue
 		var pie:=_puesto(d.id)
 		var k:=.526*_tam(d.id)
-		var alto:float=(255. if _rodilla(d.id) else 354.)*k
-		Sacos.pintar(_figuras,pie.x+179*k,pie.y,alto,114.*k,float(_estado.tramos[0])/_estado.resistencia)
+		var alto:float=(231. if _rodilla(d.id) else 330.)*k
+		Sacos.pintar(_figuras,pie.x+199*k,pie.y,alto,103.*k,float(_estado.tramos[0])/_estado.resistencia)
 	_figuras.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _infiltrados() -> void:
@@ -291,11 +302,11 @@ func _voluntario(d: Dictionary) -> void:
 	var id: int = d.id
 	var a: Dictionary = _armas[id]
 	if d.vida <= 0 and (a.muerte<0. or a.muerte>1.6): return
-	var color := Color.WHITE if id == 1 else Color(.77,.91,1.12)
-	color += Color(.8,.33,.06,0)*(1.-smoothstep(0,.12,a.tiro))+Color(.65,-.4,-.4,0)*(1.-smoothstep(0,.28,a.golpe))
+	var color := Color.WHITE if id == 1 else Color(.93,.97,1.07)
+	color += Color(.65,-.4,-.4,0)*(1.-smoothstep(0,.28,a.golpe))
 	color.a = 1.-smoothstep(1.,1.6,a.muerte)
 	_cuerpo.identidad=identidad(id)
-	if _cuerpo.identidad>0: color*=Color(1.11,1.04,.89)
+	_cuerpo.fogonazo=(.34 if reducido else 1.)*(1.-smoothstep(.0,.115,a.tiro))
 	_cuerpo.colocar(_figuras,_puesto(id),.526*_tam(id),color)
 	_cuerpo.p.soldado(a.tiempo,a.tiro,a.golpe,a.muerte,a.rifle,a.cambio,a.angulo,a.clase,a.piezas,a.intervalo,a.desde)
 	_apoyar(id)

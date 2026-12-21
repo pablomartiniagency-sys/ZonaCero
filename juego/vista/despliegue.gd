@@ -191,7 +191,7 @@ func _figura(h:int,id:int,j:int,bajo:bool,p:Vector2,k:float,tono:Color,gesto:Vec
 
 func _cubierta(p:Vector2,k:float,h:int,vida:float):
 	var soporte:Vector2=bocas[h+6][0][0]
-	Sacos.pintar(self,p.x+k*(165 if h==0 else 192),p.y,(-soporte.y-(31. if h==0 else 26.))*k,114*k,vida)
+	Sacos.pintar(self,p.x+k*(192 if h==0 else 211),p.y,(-soporte.y-(54. if h==0 else 48.))*k,103*k,vida)
 
 func _barrera(n:int,t:int):
 	var fila:Dictionary=partida.filas[n]

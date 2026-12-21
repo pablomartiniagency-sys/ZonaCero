@@ -2,7 +2,7 @@
 
 Propuesta de trabajo del 19 de diciembre de 2026. Abre [el tablero local](Plan.html) para ver el avance. Este archivo es la fuente de las tareas. Los números corresponden a entregas internas propuestas y no fijan una fecha comercial.
 
-**Punto actual · D01.3, Compañeros.** Ya se pueden comparar los 50 soldados por clase y revisar sus gestos de guardia y recarga tras los sacos. D02, Equipo y especializaciones, queda en pausa. El registro recoge tanto propuestas históricas como decisiones aplicadas. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
+**Punto actual · Revisión visual de D01.** Revisar [el primer Voluntario en El Pinar](plan/primer-recluta.png) a escala de juego. El acabado de cada clase tiene prioridad sobre ampliar las variantes. D02, Equipo y especializaciones, queda en pausa. El registro recoge tanto propuestas históricas como decisiones aplicadas. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
 
 ## La partida que queremos entregar
 
@@ -203,3 +203,4 @@ Un jugador puede conseguir el juego, acabarlo y recibir soporte.
 - 2026-12-21 · [D01.1 · El último puesto](plan/d01-1.html). El jugador pide otra ronda visual antes de D02. El campo reúne las seis clases en diez filas de cinco, permite acercar la cámara y simula defensa y asedio contra 300 zombis. En la campaña mejora la colocación del pelotón en la atalaya. Queda por valorar la formación en movimiento.
 - 2026-12-21 · [D01.2 · Personajes en combate](plan/d01-2.html). El jugador pide pulir las figuras dentro del juego antes de D02. Mejoradas las siluetas de las seis clases, el contraste de la horda y el apoyo de rodilla en formación y en campaña. El comparador muestra los mismos pasos de D01.1 y D01.2.
 - 2026-12-21 · [D01.3 · Compañeros](plan/d01-3.html). Cada puesto de la formación conserva su propio rostro. Se añaden gestos de guardia, recargas a cubierto y una vista por clase. En campaña se distinguen los dos Voluntarios y la Exploradora. Los sacos de Puntal reflejan el estado del tramo.
+- 2026-12-21 · Revisión de D01 tras Compañeros. Ajustados el perfil del primer recluta, la luz del disparo y la altura de los sacos. Se conserva la variedad existente. Prueba en el código con `--primera-linea`, sin guardado.

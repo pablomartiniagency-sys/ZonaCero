@@ -9,6 +9,7 @@ var color: Color
 const Identidad=preload("res://vista/identidad.gd")
 # -1 mantiene el modelo de referencia. -2 reserva la capa para el rostro móvil.
 var identidad:=-1
+var fogonazo:=0.
 const INK=Color("090a10")
 const DARK=Color(.74,.76,.87)
 
@@ -144,7 +145,7 @@ func _arma():
 		caja(-lado+4,-7,4,32,Color("a29a8d"))
 		caja(-lado+2,-12,lado*2-4,5,Color("f2bc62"))
 		caja(-lado,24,lado*2,4,Color("979198"))
-	pieza(p.arma_id,tf,Color(1.14,1.15,1.22))
+	pieza(p.arma_id,tf,Color(1.14,1.15,1.22)+Color(.83,.44,.12,0)*fogonazo)
 	# Resalte en el cierre y óptica. El anclaje es el del arma durante toda la recarga.
 	var extremo:Vector2=tf.affine_inverse()*p.muzzle
 	capa.draw_set_transform_matrix(base*tf)
@@ -215,7 +216,7 @@ func soldier(_rifle:bool,talentos:Array=[]):
 	var far:Array=p.joints.sfar
 	limb("sfar",24 if h!=2 else 32,PIEL[h].darkened(.32),PIEL[h].darkened(.22))
 	var piel:=Color(.59,.43,.36) if identidad==1 and h==0 else Color.WHITE
-	tramo("radio",far[1],far[2],DARK*piel)
+	tramo("metal" if final else "radio",far[1],far[2],DARK if final else DARK*piel)
 	if "bastion" in talentos and h==0:
 		reset()
 		var bolsa:Vector2=b.bolsa.origin
@@ -229,9 +230,12 @@ func soldier(_rifle:bool,talentos:Array=[]):
 	var cabeza:Transform2D=b.pelo
 	if final: cabeza.origin.y-=26.*entrar
 	cabeza=cabeza.scaled_local(Vector2.ONE*(1.07 if final else 1.18))
+	var reflejo:=Color(.34,.16,.03,0)*fogonazo
 	if final or identidad==-1:
-		pieza("casco" if final else "cara",cabeza,Color(1.16,1.14,1.1)* (Identidad.COLOR[identidad] if identidad>=0 else Color.WHITE))
-	elif identidad>=0: Identidad.dibujar(capa,base*b.pelo,h,identidad,color)
+		var luz:=Color(1.16,1.14,1.1)+reflejo
+		if identidad>0: luz*=Identidad.COLOR[identidad].lerp(Color.WHITE,.43)
+		pieza("casco" if final else "cara",cabeza,luz)
+	elif identidad>=0: Identidad.dibujar(capa,base*b.pelo,h,identidad,color+reflejo)
 	if h!=2: pieza("cuello",torso.translated_local(Vector2(4,-153)).scaled_local(Vector2(1.1,1.17)),Color(1.25,1.32,1.16))
 	if final:
 		capa.draw_set_transform_matrix(base*cabeza)
@@ -251,7 +255,7 @@ func soldier(_rifle:bool,talentos:Array=[]):
 		caja(4,-50,21,15,Color("d9b677"))
 		caja(8,-46,13,7,INK)
 	_arma()
-	pieza("mano",b.dedos,DARK)
+	pieza("mano",b.dedos,DARK+Color(.6,.32,.08,0)*fogonazo)
 	var a:Array=p.joints.sarm
 	limb("sarm",25 if h!=2 else 33,PIEL[h],PIEL[h])
 	tramo("brazo",a[0],a[1],Color("95bada") if identidad==1 and h==0 else Color.WHITE)
@@ -285,7 +289,7 @@ func soldier(_rifle:bool,talentos:Array=[]):
 			caja(-12,-10,33,16,insignia)
 			caja(-10,-10,27,4,insignia.lightened(.5))
 			caja(1,-8,5,12,Color("ffedc5"))
-	pieza("puño" if final else "guante",b.guante)
+	pieza("puño" if final else "guante",b.guante,Color.WHITE+Color(.52,.28,.09,0)*fogonazo)
 	_evolucion()
 
 func _chaleco():

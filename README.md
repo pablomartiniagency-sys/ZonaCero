@@ -2,6 +2,8 @@
 
 Defensa automática incremental y roguelite en **Godot 4.8 2D**. El pelotón apunta y dispara. El jugador decide en qué gastar, a quién reclutar y cómo reforzar su base para el siguiente intento. El objetivo es publicar en Steam una campaña de 12 zonas y 3 a 6 horas. Workshop queda para después de la 1.0, según la acogida.
 
+**Revisión en la rama de desarrollo.** Con el motor instalado, ejecuta `& '.\Zona Cero.cmd' --primera-linea` en PowerShell para entrar directamente en El Pinar en silencio y sin guardado. Recluta al [primer Voluntario](plan/primer-recluta.png) y pulsa Z para verlo de cerca. El ZIP inferior conserva el aspecto de D01.3.
+
 **0.4.0-d01.3 · Compañeros.** Los 50 defensores de El último puesto tienen perfiles distintos. Extrae el ZIP y abre **Ver escuadra.cmd** en silencio. Pulsa **1–6** para comparar compañeros de cada clase, **Espacio** para ver cómo se cubren al recargar y **V** para encontrarlos en la batalla de 50 contra 300. En El Pinar, recluta al segundo Voluntario y compra Puntal para ver a Leo y Bruno tras los sacos.
 
 [Windows x64](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-3/Zona-Cero-D01-3-Windows-x64.zip) · [Vídeo](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-3/D01-3.mp4) · [Controles](MANUAL.md) · [Pruebas](plan/d01-3.html)
@@ -43,7 +45,7 @@ Para generar los dos ZIP de D01.3 en Windows, ejecuta `.\exportar.ps1` con el ki
 
 ## Por dónde seguir
 
-> Retomemos Zona Cero en Godot 2D desde la revisión de formación D01.3. Lee AGENTS.md, el final de GUIA_DE_PRODUCCION.md y PLAN_1_0.md. Antes de avanzar a D02, revisa conmigo la variedad de compañeros y la cobertura en El Pinar y en la formación de 50 soldados. Conserva la campaña y sus guardados y usa el campo de tiro de D01 como referencia visual. Actualiza el tablero y el repositorio al terminar.
+> Retomemos Zona Cero en Godot 2D desde la revisión de formación D01.3. Lee AGENTS.md, el final de GUIA_DE_PRODUCCION.md y PLAN_1_0.md. Antes de avanzar a D02, revisa conmigo el acabado del primer recluta en El Pinar, su arma y su postura al disparar y recargar. Conserva la campaña y sus guardados y usa el campo de tiro de D01 como referencia visual. Actualiza el tablero y el repositorio al terminar.
 
 | Tarea | Resultado comprobado en C |
 | --- | --- |
