@@ -347,8 +347,20 @@ Por indicación del propietario, la [versión de prueba de Aldeas](https://githu
 
 **Coste visual.** Cuatro pasadas locales de 240 cuadros por plano con los parámetros de D01.1, RX 6800 XT y 1080p sin sincronización vertical. General 149–175 FPS, Soldados 180–211 y Barricada 236–268. Las dos primeras coincidieron con las pruebas del ZIP. El coste de los contornos y el filtrado reduce el margen frente a D01.1. Falta medir en hardware más modesto. Estas cifras corresponden al ensayo de apertura.
 
+## D01.3 · Compañeros · 21 de diciembre de 2026
+
+El jugador pide distinguir a compañeros de una misma clase incluso durante la batalla, con gestos en las pausas y recargas a cubierto. La [galería](plan/d01-3.html) permite comparar las seis clases en guardia y recarga, la formación y El Pinar.
+
+**Identidad en combate.** Los 50 puestos de El último puesto tienen nombre, perfil y variaciones de talla y tejido. Se conserva el arma y el color de clase. Las dos láminas transparentes de perfiles generadas para Zona Cero, `rostros.png` y `refuerzos.png`, se montan sobre el cuello animado. El ordinal de clase se asigna por fila fija en el ensayo y por orden de reclutamiento en campaña, contando también a los caídos. Así la cara no cambia al perder un compañero o continuar la partida. La campaña sigue con Leo y Bruno como Voluntarios y Vera como Exploradora. Centinela cubre el rostro y distingue el casco por color y marca. Al ampliar la plantilla, revisar los límites de las tablas en `identidad.gd`.
+
+**Animación.** En los descansos los defensores miran al frente, acercan la mano al oído o revisan el arma, a destiempo. En campaña el movimiento reducido omite esos gestos. Con Puntal, el tirador del primer tramo repliega el cuerpo al recargar detrás de los sacos, que acusan el daño y desaparecen al romperse el tramo. En el ensayo la primera línea ya tiene cobertura. Se mantienen los tiempos, el daño, las compras y el guardado.
+
+**Prueba.** Abrir Ver escuadra.cmd en el ZIP o usar V en la batalla. La plantilla completa se anima con un reloj independiente mientras la simulación espera. Cambiar de clase con 1–6 y de postura con Espacio. V devuelve el mismo encuadre. Las ocho pruebas del ejecutable pasaron. Comprobados 50 recortes diferentes, anclajes, pausa y vuelta, reanudación de campaña y aparición de los sacos. Formación y Aldeas se probaron a 800 × 450 y 1280 × 720 con datos aislados. La defensa termina en el paso 787 con 801 disparos y el asedio en el 1056 con 890, iguales a 30, 60 y 120 Hz.
+
+**Rendimiento.** Dos pasadas de apertura de 240 cuadros por plano con los 350 actores vivos, a 1080p sin sincronización vertical en RX 6800 XT. Medias de 101 y 150 FPS en General, 139 y 176 en Soldados y 208 y 222 en Barricada. Había otras versiones abiertas. La variabilidad aconseja repetir la medición en un equipo menos potente y sin otras instancias activas.
+
 ## Siguiente trabajo
 
-Revisar las dos alturas de tiro y la separación de la horda con el jugador antes de continuar. D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
+Valorar la variedad y la cobertura en movimiento con el jugador antes de continuar. D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
 
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.

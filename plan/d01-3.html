@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zona Cero · Compañeros</title>
+<style>
+*{box-sizing:border-box}body{max-width:1180px;margin:auto;padding:2rem 5%;font:17px/1.6 "Segoe UI",sans-serif;background:#0c1723;color:#b9cddd}nav,section{display:flex;flex-wrap:wrap;gap:12px}a{color:#86e4c3}a:hover{color:white}nav a{margin-right:1em}header{margin:2.4em 0 1.5em}small{color:#ffc05c;font:bold 1rem Consolas,monospace}h1,h2,strong{color:#fff3dc;line-height:1.04}h1{font-size:clamp(3rem,6vw,5rem);margin:.18em 0;letter-spacing:-.04em}h2{font-size:1.75rem;margin:.5em 0}article{flex:1 1 270px;background:#172b3b;padding:1.2em;border-top:3px solid var(--c)}img{display:block;width:100%;margin:1.4rem 0}section small{color:var(--c)}p{max-width:84ch}footer{margin-top:2rem;border-top:1px solid #405463;padding-top:1rem}
+
+
+button{color:#d7e6ea;background:#20384c;font:inherit;font-weight:600;cursor:pointer;padding:.42rem .8rem;border:0;border-radius:4px}button:hover{background:#34576b}button[aria-pressed=true]{background:#ff936d;color:#181d24}#clases,#poses{display:flex;flex-wrap:wrap;gap:.45em;margin:.7em 0}#poses button[aria-pressed=true]{background:#86e4c3}
+img{height:auto;aspect-ratio:16/9;background:#152838}figure{margin:0 0 3rem}figure img{margin:1rem 0}figcaption{font-size:.92em}h2{margin-top:1.75em}
+</style>
+<nav><a href="../Plan.html">← Tablero</a><a href="https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-3/Zona-Cero-D01-3-Windows-x64.zip">Windows x64</a><a href="https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-3/D01-3.mp4">Vídeo · 52 s</a><a href="d01-2.html">Comparar D01.1 y D01.2</a></nav>
+<header><small>D01.3 &nbsp; / &nbsp; EL ÚLTIMO PUESTO &nbsp; / &nbsp; 21 DIC 2026</small>
+<h1>Compañeros</h1>
+<p>El pañuelo rojo delata a los Voluntarios. Las canas de Héctor, la gorra de Nico y las gafas de Axel te ayudan a seguir a cada uno cuando llega la horda. Elige una clase y compara a sus integrantes.</p></header>
+<div id="clases" role="group" aria-label="Clase"><button aria-pressed="true">Voluntario</button><button aria-pressed="false">Exploradora</button><button aria-pressed="false">Cazador</button><button aria-pressed="false">Soldado</button><button aria-pressed="false">Francotiradora</button><button aria-pressed="false">Comando</button></div>
+<div id="poses" role="group" aria-label="Postura"><button aria-pressed="true">Guardia</button><button aria-pressed="false">Recarga</button></div>
+<figure><a id="ampliar" href="d01-3-0.png"><img alt="Voluntario · Guardia" id="foto" src="d01-3-0.png"></a>
+<figcaption>Pulsa la imagen para verla a tamaño completo. En Windows abre <strong>Ver escuadra.cmd</strong>, cambia de clase con <strong>1–6</strong>, de postura con <strong>Espacio</strong> y vuelve al frente con <strong>V</strong>.</figcaption></figure>
+<small>CAMPO DE TIRO &nbsp; / &nbsp; ENSAYO SIN GUARDADO</small>
+<h2>50 defensores frente a 300 zombis</h2>
+<p>Las diez filas mantienen sus puestos. Al recargar, los defensores junto a los sacos bajan la cabeza y el torso. Abrir Compañeros pausa la batalla y muestra la plantilla completa.</p>
+<img alt="Formación de las seis clases en El último puesto" src="d01-3-unidad.png">
+<small>CAMPAÑA &nbsp; / &nbsp; ALDEAS</small>
+<h2>La cobertura de El Pinar</h2>
+<p>Al comprar Puntal, aparecen los sacos junto al primer tramo. Se desplazan con los daños y desaparecen al romperse. Leo y Bruno conservan su aspecto al guardar y continuar. La campaña mantiene sus dos clases y las mismas reglas de daño.</p>
+<img alt="Los Voluntarios en El Pinar tras comprar Puntal" src="d01-3-sacos.png">
+<footer><a href="../MANUAL.md">Controles y pruebas</a> · <a href="../GUIA_DE_PRODUCCION.md">Guía de producción</a></footer>
+<script>
+const clases = [...document.querySelectorAll('#clases button')]
+const poses = [...document.querySelectorAll('#poses button')]
+const foto = document.getElementById('foto')
+function elegir(grupo, elegido) {
+  grupo.forEach(b => b.setAttribute('aria-pressed', b === elegido))
+  const activo = b => b.getAttribute('aria-pressed') === 'true'
+  const clase = clases.find(activo), pose = poses.find(activo)
+  foto.alt = clase.textContent + ' · ' + pose.textContent
+  foto.src = 'd01-3-' + (pose === poses[1] ? 'recarga-' : '') + clases.indexOf(clase) + '.png'
+  document.getElementById('ampliar').href = foto.src
+}
+for (const grupo of [clases,poses]) for (const b of grupo) b.onclick = () => elegir(grupo,b)
+</script>
+</html>

@@ -1,6 +1,12 @@
 # Zona Cero · Producción en Godot 2D
 
-**0.4.0-d01.2 · D01.2 · 21 de diciembre de 2026**
+**0.4.0-d01.3 · D01.3 · 21 de diciembre de 2026**
+
+## Compañeros
+
+Abre **Ver escuadra.cmd** en silencio, o pulsa **V** durante la batalla de 50 contra 300. El combate queda en pausa mientras miras la plantilla completa, incluidos los caídos. Las animaciones de esta vista son demostraciones. Puedes comparar las seis clases con **1–6** o las flechas y alternar guardia y recargas con **Espacio**. Pulsa **V**, **Esc** o **Ver batalla** para volver al mismo momento.
+
+En campaña, el pañuelo rojo identifica a los Voluntarios. Leo y Bruno mantienen sus rasgos al continuar la partida. Con **Puntal** verás los sacos mientras el tramo aguante. Los gestos y la cobertura son visuales y respetan las estadísticas de cada unidad.
 
 ## El último puesto · 50 contra 300
 
@@ -14,11 +20,11 @@ Abre **Ver soldados.cmd** para empezar de cerca o **Batalla 50 contra 300.cmd** 
 | F3 | Ver fotogramas por segundo y figuras vivas en el área de dibujo, incluido el margen |
 | Esc | Regresar al campo o salir si abriste el acceso directo |
 
-[Vídeo de la batalla](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-2/D01-2.mp4) · [Prueba de formación](plan/d01-2.html). Este ensayo funciona sin guardado, compras ni premios. La campaña conserva sus límites de reclutamiento.
+[Vídeo de la batalla](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-3/D01-3.mp4) · [Prueba de formación](plan/d01-3.html). Este ensayo funciona sin guardado, compras ni premios. La campaña conserva sus límites de reclutamiento.
 
 ## Probar las seis clases
 
-[Descarga el paquete completo](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-2/Zona-Cero-D01-2-Windows-x64.zip). Extrae los archivos y abre **Probar seis clases.cmd** en silencio o pulsa **Campo de tiro** en la portada. También puedes ejecutar `& '.\Zona Cero.cmd' --campo` desde el repositorio con Godot instalado.
+[Descarga el paquete completo](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-3/Zona-Cero-D01-3-Windows-x64.zip). Extrae los archivos y abre **Probar seis clases.cmd** en silencio o pulsa **Campo de tiro** en la portada. También puedes ejecutar `& '.\Zona Cero.cmd' --campo` desde el repositorio con Godot instalado.
 
 El ciclo reúne guardia, disparo, recarga, impacto y caída. Pulsa una acción para repetirla. Selecciona una tarjeta para empezar una tanda de disparo automático contra cinco blancos que reaparecen. El rótulo sobre el enemigo señala la prioridad actual. El daño registrado se limita a la vida restante. La coraza reduce a la mitad el daño recibido salvo ante la Francotiradora.
 
@@ -34,7 +40,7 @@ El ensayo es independiente del progreso de campaña. El paquete de prueba de Ald
 
 ## Jugar la campaña
 
-Extrae el ZIP de D01.2 completo y abre **Zona Cero.exe**. En el ZIP de prueba abre **Jugar Aldeas.exe** sin cambiarle el nombre. Este nombre selecciona la portada sin ensayos y la ranura independiente `prueba-externa-c06`. Si ya has jugado con ese acceso verás **Continuar**. Ambos empiezan en silencio. El ZIP incluye las licencias. Esta versión de prueba funciona sin el editor, aún no está firmada y guarda el progreso localmente.
+Extrae el ZIP de D01.3 completo y abre **Zona Cero.exe**. En el ZIP de prueba abre **Jugar Aldeas.exe** sin cambiarle el nombre. Este nombre selecciona la portada sin ensayos y la ranura independiente `prueba-externa-c06`. Si ya has jugado con ese acceso verás **Continuar**. Ambos empiezan en silencio. El ZIP incluye las licencias. Esta versión de prueba funciona sin el editor, aún no está firmada y guarda el progreso localmente.
 
 ## Reintentar y reconstruir
 
@@ -199,7 +205,7 @@ Instala las plantillas oficiales de exportación de Godot 4.8 estable en el mism
 La opción `-- --prueba-expedicion` reproduce la derrota, el reintento, la salida, la recarga y la victoria en otra carpeta desechable. Para reproducir la verificación en dos procesos, abre PowerShell desde la raíz y ejecuta estos comandos. Con el controlador Dummy las pruebas no emiten sonido.
 
 ```powershell
-$exe = (Resolve-Path 'exportaciones/Zona-Cero-D01-2-Windows-x64-Prueba/Jugar Aldeas.exe').Path
+$exe = (Resolve-Path 'exportaciones/Zona-Cero-D01-3-Windows-x64-Prueba/Jugar Aldeas.exe').Path
 $serie = [guid]::NewGuid().ToString('N')
 foreach ($fase in 'salida','segunda') {
     $log = Join-Path $env:TEMP "pinar-$serie-$fase.log"
@@ -240,4 +246,4 @@ git clone --branch restauracion-d01 . $destino
 & (Join-Path $destino 'Zona Cero.cmd')
 ```
 
-También se puede usar el archivo `respaldo/ZonaCero-D01-2.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.
+También se puede usar el archivo `respaldo/ZonaCero-D01-3.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.
