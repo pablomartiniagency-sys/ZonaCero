@@ -47,6 +47,18 @@ func comprobar_poses() -> void:
 		comprobar(pose.joints.sfar[2].distance_to(apoyo)<25 and pose.bones.bota==bota,"Retoma el apoyo %d"%clase)
 		pose.soldado(1.,1.,1.,1.,true,false,0.,clase,talentos)
 		comprobar(pose.pins.neck.y>615 and pose.bones.arma.origin.distance_to(pose.joints.sarm[2])>90,"Arma suelta %d"%clase)
+	pose.soldado(0.,0.,3.,-1.,true,false,0.)
+	var agarre:Vector2=pose.muzzle-pose.joints.sarm[2]
+	pose.apoyar()
+	var rodilla:Vector2=pose.joints.sleg[1]
+	comprobar(rodilla.y>680 and (pose.muzzle-pose.joints.sarm[2]).is_equal_approx(agarre),"El arma acompaña a las manos al bajar")
+	pose.soldado(.04,.04,3.,-1.,true,false,0.)
+	pose.apoyar()
+	comprobar(pose.joints.sleg[1]==rodilla,"La rodilla no se desliza por el retroceso")
+	pose.soldado(1.,1.,1.,1.,true,false,0.)
+	var caida:=pose.muzzle
+	pose.apoyar()
+	comprobar(pose.muzzle==caida,"La caída suelta el arma también en primera línea")
 	pose.caminante(0.,1,1.3,false,3.,0.,3.,-1.)
 	var cuello: Vector2 = pose.pins.zneck
 	pose.caminante(.08,1,1.3,false,3.,0.,.08,-1.)

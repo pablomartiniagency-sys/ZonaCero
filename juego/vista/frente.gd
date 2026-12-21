@@ -20,6 +20,7 @@ const OSCURO := Color("0d1826")
 var _estado: Dictionary
 var _tiros := {}
 var _equipado := -100
+var _refuerzo := -100
 func equipar():
 	_equipado=_estado.paso
 var _heridas := {}
@@ -55,6 +56,7 @@ func iniciar(semilla: int, hz: int, total: int) -> void:
 	_total = total
 	_tiros.clear()
 	_equipado=-100
+	_refuerzo=-100
 	_armas.clear()
 	_chispas.clear()
 	_heridas.clear()
@@ -71,6 +73,8 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 	_pausa = pausa
 	for e in eventos:
 		match e.tipo:
+			"recluta":
+				if e.id>1 and not estado.defensores[e.id-1].has("exploradora"): _refuerzo=e.paso
 			"tiro": _tiros[e.tirador] = e.duplicate()
 			"contacto": _heridas[e.defensor] = e.paso
 			"caida": _derribos[e.id] = e.paso
@@ -101,6 +105,10 @@ func _pie(z: Dictionary) -> Vector2:
 		# Escalonar a quienes comparten tramo sin desplazar su punto de contacto lógico.
 		var punto := Vector2(x+((z.id*23)%65)-15, y+((z.id*17)%19)-8)
 		if _estado.get("aserradero",false):
+			# Romper el bloque de siluetas durante la marcha. El embudo se
+			# cierra al salir del foco y antes del contacto con la defensa.
+			var apertura:=smoothstep(235.,520.,z.distancia)*(1.-smoothstep(814.,1100.,z.distancia))
+			punto+=Vector2(float((z.id*89)%251)-112.,(z.tramo-2)*18.)*apertura
 			punto = punto.lerp(Vector2(1396,635),smoothstep(973,1210,z.distancia))
 		return punto
 	return Vector2(LINEA + z.distancia * ESCALA, SUELO - (z.id % 3) * 11.)
@@ -114,7 +122,9 @@ func _sombra(lugar: Vector2, radio: float) -> void:
 func _draw() -> void:
 	if _estado.is_empty(): return
 	for d in _estado.defensores:
-		if d.vida > 0: _sombra(_puesto(d.id), 110.*_tam(d.id))
+		if d.vida > 0:
+			_sombra(_puesto(d.id),110.*_tam(d.id))
+			if _rodilla(d.id): _sombra(_puesto(d.id)-Vector2(45,0),58.)
 		elif _derribos.has(d.id) and _edad(_derribos[d.id]) < 1.6: _sombra(_puesto(d.id)-Vector2(50,0),110.)
 	for z in _estado.enemigos:
 		if not z.has("lider"): _sombra(_pie(z), 80.)
@@ -156,7 +166,8 @@ func _caminante(capa: Node2D, delante: bool, z: Dictionary, muerte: float) -> vo
 		carga = smoothstep(0.,1.,1.-float(z.ataque-_estado.paso)/16.)
 	var herida := _edad(_impactos.get(z.id,-100))
 	var fondo := smoothstep(980,1200,z.distancia) if _estado.get("aserradero",false) else 0.
-	var color := Color(.94,.99,1.05).darkened(fondo*.58+.035*(z.id%4)) + Color(1.,.51,.21,0)*(1.-smoothstep(0,.15,herida))
+	var tinte:Color=[Color("c7dce0"),Color("e1deb7"),Color("f7c5a4"),Color("b3cfb6")][z.id%4]
+	var color := tinte.darkened(fondo*.53+.055*(2.-float(z.get("tramo",2)))) + Color(1.,.51,.21,0)*(1.-smoothstep(0,.15,herida))
 	color = color.lerp(Color("908493"),smoothstep(.22,.96,muerte)*.62)
 	color.a = 1.-smoothstep(1.13,1.8,muerte)
 	_cuerpo.colocar(capa,_pie(z),escala,color)
@@ -196,6 +207,17 @@ func _blanco(b: Dictionary) -> Vector2:
 		return Vector2(BOCA.x+b.distancia*ESCALA,462.-508.*salto*(1.-salto))
 	return _pie(b)-Vector2(10,_altura(b)*.69)
 
+func _rodilla(id:int)->bool:
+	if _estado.defensores.size()<2 or _puesto(id).y<720.: return false
+	for otro in _estado.defensores:
+		if otro.id!=id and not otro.has("exploradora"): return true
+	return false
+
+func _apoyar(id:int,retraso:=0.):
+	if _rodilla(id):
+		var peso:=1. if reducido else smoothstep(0.,.34,_edad(_refuerzo)-retraso)
+		_cuerpo.p.apoyar(peso)
+
 func _preparar_arma(d: Dictionary) -> void:
 	var id: int = d.id
 	var tiro: Dictionary = _tiros.get(id,{})
@@ -226,13 +248,16 @@ func _preparar_arma(d: Dictionary) -> void:
 	if cerca!=INF and muerte<0.:
 		# La línea de mira parte del arma en reposo. El retroceso no corrige su propio ángulo.
 		_cuerpo.p.soldado(t,0.,herida,-1.,rifle,false,angulo,clase,piezas,tiempo_carga,desde)
+		_apoyar(id)
 		var salida:Vector2=_cuerpo.base*_cuerpo.p.muzzle
 		angulo=clampf((blanco-salida).angle(),-.44,.44)
 	_cuerpo.p.soldado(t,edad,herida,muerte,rifle,recarga,angulo,clase,piezas,tiempo_carga,desde)
+	_apoyar(id)
 	_armas[id]={"boca":_cuerpo.base*_cuerpo.p.muzzle,"rayo":_cuerpo.p.barrel,"tiempo":t,
 		"clase":clase,"piezas":piezas,"tiro":edad,"golpe":herida,"muerte":muerte,"rifle":rifle,"cambio":recarga,"angulo":angulo,"intervalo":tiempo_carga,"desde":desde}
 	if not tiro.is_empty() and not tiro.has("salida"):
 		_cuerpo.p.soldado(t-edad,0.,maxf(0.,herida-edad),-1.,tiro.carabina and not clase,false,angulo,clase,piezas,tiempo_carga,maxf(0.,desde-edad))
+		_apoyar(id,edad)
 		tiro.salida=_cuerpo.base*_cuerpo.p.muzzle
 		tiro.casquillo=_cuerpo.base*_cuerpo.p.shell
 
@@ -245,6 +270,7 @@ func _voluntario(d: Dictionary) -> void:
 	color.a = 1.-smoothstep(1.,1.6,a.muerte)
 	_cuerpo.colocar(_figuras,_puesto(id),.526*_tam(id),color)
 	_cuerpo.p.soldado(a.tiempo,a.tiro,a.golpe,a.muerte,a.rifle,a.cambio,a.angulo,a.clase,a.piezas,a.intervalo,a.desde)
+	_apoyar(id)
 	_cuerpo.soldier(a.rifle,a.piezas)
 
 func _rotulo(txt: String, pos: Vector2, fuente: Font, tam: int, color: Color) -> void:

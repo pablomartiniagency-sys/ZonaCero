@@ -38,13 +38,14 @@ func _ready():
 	video="--video-formacion" in args
 	medir="--medir" in args
 	banco="--rendimiento-formacion" in args
-	if directo: get_window().title="Zona Cero · D01.1 · 50 contra 300"
+	if directo: get_window().title="Zona Cero · D01.2 · 50 contra 300"
 	add_child(plano)
 	plano.add_child(preload("res://vista/explanada.gd").new())
 	plano.add_child(vista)
 	add_child(hud)
 	hud.draw.connect(_marco)
 	_reiniciar(false)
+	if "--detalle" in args: _elegir(1)
 	if "--prueba-formacion" in args:
 		await get_tree().process_frame
 		await preload("res://pruebas/formacion.gd").new().probar(self)
@@ -83,11 +84,11 @@ func _process(delta):
 	if video:
 		var frame:=Engine.get_process_frames()
 		match frame:
-			88: _elegir(1)
-			153: _elegir(2)
-			209: _elegir(0)
+			43: _elegir(1)
+			176: _elegir(2)
+			287: _elegir(0)
 			436: _elegir(4)
-			514: _elegir(1)
+			471: _elegir(1)
 			590: _elegir(3)
 			662: _elegir(2)
 			735: _elegir(3)

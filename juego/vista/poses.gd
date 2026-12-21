@@ -131,6 +131,32 @@ func soldado(t:float,tiro:float,impacto:float,muerte:float,rifle:bool,recarga:bo
 	joints.sarm=[hombro,codo,mano]
 	joints.sfar=[lejos,otro,apoyo]
 
+## La rodilla posterior soporta el peso. Al caer, la pose converge en la
+## animación de derribo común. El arma y ambas manos conservan su agarre.
+func apoyar(progreso:=1.):
+	var peso:float=(1.-suelta)*progreso
+	if peso<=0.: return
+	var cambio:=Vector2(-13.,598.-s_hip.y+2.*sin(tiempo*3.))*peso
+	s_hip+=cambio
+	pins.neck+=cambio
+	for id in ["cuerpo","cadera","pelo","bolsa","bufanda","capa","arma","cargador","vacio","guante","dedos"]:
+		if bones.has(id): bones[id].origin+=cambio
+	# Acortar el vuelo de la capa para que el dobladillo no atraviese el suelo.
+	bones.capa.y.y*=1.-.24*peso
+	muzzle+=cambio
+	shell+=cambio
+	for brazo in ["sarm","sfar"]:
+		for i in 3: joints[brazo][i]+=cambio
+	for i in 2:
+		var suf:="" if i==0 else "2"
+		var j:Array=joints["sleg"+suf]
+		var bota:Transform2D=bones["bota"+suf]
+		var apoyo:=Vector2(-99,684) if not i else Vector2(102,656)
+		j[0]+=cambio
+		j[1]=j[1].lerp(Vector2(-9,698) if not i else Vector2(113,571),peso)
+		j[2]=j[2].lerp(apoyo,peso)
+		bones["bota"+suf]=Transform2D(lerp_angle(bota.get_rotation(),1.22 if not i else 0.,peso),j[2])
+
 func caminante(t:float, id_z:int, z_stride:float, quieto:bool, golpe:float, carga:float, herida:float, muerte:float, corredor:=false):
 	var gesto=sin(t*(2.4+.22*(id_z%4))+id_z)
 	var wave=sin(z_stride*PI)

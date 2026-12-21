@@ -3,7 +3,8 @@ const Sim=preload("res://simulacion/formacion.gd")
 const C=preload("res://datos/clases.gd")
 const F=preload("res://vista/fotogramas.gd")
 const HOJA=preload("res://arte/brigada/filas.png")
-const TONOS=[Color("b89b98"),Color("aaad93"),Color("ddceb2"),Color("92a6ac"),Color("e0a790"),Color("ac9bae")]
+const TONOS=[Color("ffbeba"),Color("cbe4bf"),Color("ffddb5"),Color("bbd9ed"),Color("ffbba3"),Color("dac8f0")]
+const RODILLA=preload("res://arte/brigada/detalle2.png")
 const FLASH=[18.,20.,24.,16.,31.,25.]
 var partida:Sim
 var bocas:=[]
@@ -12,15 +13,30 @@ var ampliado:=false
 var visibles:=0
 var ventana:=Rect2(0,0,1600,900)
 
+func _apoyo(s:Dictionary)->bool:
+	return (s.h==0 or s.h==2) and s.pie.x>420 or s.h==4 and s.n%2==0
+
+func _anclas(s:Dictionary)->Array:
+	return bocas[s.h+6 if _apoyo(s) else s.h]
+
 func _ready():
+	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	var luz:=ShaderMaterial.new()
+	luz.shader=preload("res://vista/perfil.gdshader")
+	material=luz
 	# El mismo anclaje que el arma en cada uno de los ocho fotogramas de retroceso.
 	var actor:=preload("res://vista/especialistas.gd").new()
-	for h in 6:
+	for id in 12:
+		var h:=id%6
 		bocas.append([])
 		for j in 8:
 			actor.colocar(self,Vector2.ZERO,1.,Color.WHITE)
 			actor.preparar(h,0.,j*.05,false,C.RECARGA[h]/60.,-.25 if h==5 else 0.)
-			bocas[h].append([actor.base*actor.p.muzzle,actor.p.barrel,actor.base*actor.p.shell])
+			if id>=6: actor.p.apoyar()
+			bocas[id].append([actor.base*actor.p.muzzle,actor.p.barrel,actor.base*actor.p.shell])
+
+func _escala(s:Dictionary)->float:
+	return s.k*(1. if s.z else 1.15 if _apoyo(s) else 1.045)
 
 func _draw():
 	if not partida: return
@@ -35,11 +51,13 @@ func _draw():
 		var ancho:float=s.k*178
 		if s.fin<0:
 			visibles+=1
-			draw_line(p-Vector2(7,3),p+Vector2(ancho*.94,1),Color("0d0a1688"),7)
-			draw_line(p,p+Vector2(ancho*.8,6),Color("130e183c"),6)
-			if not s.z:
-				draw_line(p-Vector2(12,1),p+Vector2(12,1),Color("090d1aad"),4)
-				draw_line(p-Vector2(7,3),p+Vector2(14,0),Color("05091277"),5)
+			if s.z:
+				draw_line(p-Vector2(5,2),p+Vector2(ancho*.88,1),Color("0d0a1688"),5)
+			else:
+				draw_set_transform(p-Vector2(2 if _apoyo(s) else 0,1),0.,Vector2(1.,.17))
+				for radio in [1.13,.91,.72]:
+					draw_circle(Vector2.ZERO,ancho*radio,Color("080b18a0") if radio==.72 else Color("060b1645"))
+				draw_set_transform_matrix(Transform2D.IDENTITY)
 	for n in Sim.LINEAS: _barrera(n,t)
 	for j in 87:
 		var p:=Vector2(fposmod(j*731+t*.23,1600.),790.-fposmod(j*197+t*.37,622.))
@@ -50,20 +68,23 @@ func _draw():
 		var f:int
 		var tono:=Color.WHITE
 		var p:Vector2=s.pie
-		var k:float=s.k
+		var k:float=_escala(s)
 		if s.z:
 			var a:int=t-s.ataque
 			f=F.infectado(h,s.avance,a if a<48 else -1,fin)
-			tono=Color("acc8fc") if h==2 else Color("ffac8c") if h==1 else TONOS[s.tono]
+			tono=Color("bdd9ff") if h==2 else Color("ffbf9d") if h==1 else TONOS[s.tono]
 			if t-s.golpe<9: p.x+=sin(PI*(t-s.golpe)/9.)*5.
 		else:
 			var edad:int=t-s.tiro
 			f=F.soldado(h,t+s.fase,edad,s.carga and edad>=6,C.RECARGA[h],fin)
-		if t-s.golpe<5: tono=Color(1.9,1.42,1.14)
+		if t-s.golpe<5: tono=Color(1.58,1.25,1.12)
 		if fin>=0: tono.a=1.-smoothstep(50.,96.,fin)
 		var ratio:=k/F.ESCALA
 		var destino:=Rect2(p-F.pie(f)*ratio,F.CELDA*ratio)
-		if ampliado and not s.z:
+		if not s.z and _apoyo(s):
+			var indice:=floori(h/2.)*F.PASOS+f%F.PASOS
+			draw_texture_rect_region(RODILLA,destino,F.detalle(indice),tono)
+		elif ampliado and not s.z:
 			draw_texture_rect_region(DETALLE[0 if h<3 else 1],destino,F.detalle(f),tono)
 		else:
 			if not s.z: tono*=Color(1.13,1.14,1.12)
@@ -116,26 +137,28 @@ func _barrera(n:int,t:int):
 
 func _arma(s:Dictionary,edad:int):
 	var h:int=s.h
-	var anclas:Array=bocas[h][mini(7,floori(edad/3.))]
+	var anclas:Array=_anclas(s)[mini(7,floori(edad/3.))]
 	var tono:Color=C.TONOS[h]
-	var p:Vector2=s.pie+anclas[0]*s.k
+	var p:Vector2=s.pie+anclas[0]*_escala(s)
 	if edad<5:
 		var k:float=(1.-edad/5.)*FLASH[h]
 		var dir:Vector2=anclas[1]
 		var v:=dir.orthogonal()
-		for j in 4: draw_circle(p,k*(.42+j*.23),Color(tono,.095))
+		for j in 7: draw_circle(p,k*(.23+j*.155),Color(tono,.047))
 		draw_colored_polygon(PackedVector2Array([p,p+(dir*.48+v*.32)*k,p+dir*k*.33,p+dir*k,p+(dir*.31-v*.09)*k,p+(dir*.49-v*.37)*k]),tono)
 		draw_line(p,p+dir*k*.68,Color.WHITE,2.4)
 	if ampliado and h!=5:
 		var a:=edad/60.
-		var q:Vector2=s.pie+anclas[2]*s.k+Vector2(-28*a,-37*a+190*a*a)
+		var origen:Vector2=s.pie+_anclas(s)[0][2]*_escala(s)
+		var q:Vector2=origen+Vector2(-28*a,minf(s.pie.y-origen.y,-37*a+190*a*a))
 		draw_line(q,q+Vector2.from_angle(edad*.9)*2.3,Color("ffcb73"),1.)
-		draw_circle(p-Vector2(0,23*a),2.+6.*a,Color(.9,.89,.83,.21-.41*a))
+		for j in 3:
+			draw_circle(p+Vector2(a*(5+j*7),-a*(26+6*j)),1.+a*(5+j),Color(.89,.88,.84,.12-.25*a))
 
 func _vuelo(b:Dictionary,t:int):
 	var h:int=b.s.h
 	var c:Color=C.TONOS[h]
-	var inicio:Vector2=b.origen+bocas[h][0][0]*b.s.k
+	var inicio:Vector2=b.origen+_anclas(b.s)[0][0]*_escala(b.s)
 	var u:float=float(t-b.inicio)/(b.fin-b.inicio)
 	var p:=inicio.lerp(b.destino,u)
 	if h==5:

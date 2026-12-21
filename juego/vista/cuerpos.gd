@@ -141,7 +141,21 @@ func _arma():
 		caja(-lado+4,-7,4,32,Color("a29a8d"))
 		caja(-lado+2,-12,lado*2-4,5,Color("f2bc62"))
 		caja(-lado,24,lado*2,4,Color("979198"))
-	pieza(p.arma_id,tf)
+	pieza(p.arma_id,tf,Color(1.14,1.15,1.22))
+	# Resalte en el cierre y óptica. El anclaje es el del arma durante toda la recarga.
+	var extremo:Vector2=tf.affine_inverse()*p.muzzle
+	capa.draw_set_transform_matrix(base*tf)
+	if pistola:
+		caja(extremo.x-43,extremo.y-8,34,4,Color("ffe0b0"))
+		caja(extremo.x-10,extremo.y-17,7,7,Color("fb5037"))
+	elif h==1:
+		caja(18,extremo.y-32,54,22,INK)
+		caja(21,extremo.y-29,45,11,Color("345364"))
+		caja(28,extremo.y-28,28,4,Color("9dd5dc"))
+		caja(63,extremo.y-29,8,15,Color("55ffe0"))
+	elif h==2:
+		caja(extremo.x-40,extremo.y-6,32,5,Color("e9be8c"))
+		caja(extremo.x-22,extremo.y-14,10,7,Color("ff6a3d"))
 
 func _evolucion():
 	if p.entrada>=.84 or p.suelta>0.: return
@@ -180,8 +194,8 @@ func soldier(_rifle:bool,talentos:Array=[]):
 		var cabello:Transform2D=b.pelo
 		var coleta=Transform2D(cabello.get_rotation()+p.viento,cabello*Vector2(-35,-60))
 		coleta.x.y*=1.-.57*p.suelo
-		pieza("tela",coleta)
-	elif h==0: pieza("tela",b.bufanda)
+		pieza("tela",coleta.scaled_local(Vector2(1.09,1.05)),Color(1.18,1.22,1.24))
+	elif h==0: pieza("tela",b.bufanda.scaled_local(Vector2(1.1,1.14)),Color(1.35,1.1,1.03))
 	for i in [1,0]:
 		var suf="2" if i else ""
 		var j:Array=p.joints["sleg"+suf]
@@ -210,12 +224,23 @@ func soldier(_rifle:bool,talentos:Array=[]):
 	if "letal" in talentos: accesorio(2,p.s_hip+Vector2(-67,13),64.)
 	var cabeza:Transform2D=b.pelo
 	if final: cabeza.origin.y-=26.*entrar
-	pieza("casco" if final else "cara",cabeza)
-	if h!=2: pieza("cuello",torso.translated_local(Vector2(4,-153)))
+	cabeza=cabeza.scaled_local(Vector2.ONE*(1.07 if final else 1.18))
+	pieza("casco" if final else "cara",cabeza,Color(1.16,1.14,1.1))
+	if h!=2: pieza("cuello",torso.translated_local(Vector2(4,-153)).scaled_local(Vector2(1.1,1.17)),Color(1.25,1.32,1.16))
 	if final:
 		capa.draw_set_transform_matrix(base*cabeza)
 		var visor:Vector2=[Vector2(21,-34),Vector2(56,-40),Vector2(21,-49)][h]
 		for k in 5: capa.draw_circle(visor,6.+k*5,Color(LUZ[h],.035+.08*entrar)*color)
+	# Costura visible de la bandolera y anilla de sujeción.
+	if not final and h!=2:
+		capa.draw_set_transform_matrix(base*torso)
+		var correa:=Color("8b5135") if h==0 else Color("185652")
+		for i in 6:
+			caja(-26+i*7,-115+i*15,18,23,INK)
+			caja(-23+i*7,-113+i*15,12,19,correa)
+			caja(-22+i*7,-112+i*15,4,13,correa.lightened(.32))
+		caja(4,-50,21,15,Color("d9b677"))
+		caja(8,-46,13,7,INK)
 	_arma()
 	pieza("mano",b.dedos,DARK)
 	var a:Array=p.joints.sarm
@@ -235,6 +260,22 @@ func soldier(_rifle:bool,talentos:Array=[]):
 	if placas:
 		if final: pieza("hombrera",Transform2D(torso.get_rotation()-.12*p.empuje,a[0]+Vector2(-8*entrar,-10*entrar)))
 		else: accesorio(1,a[0]+Vector2(-8,-5),93. if h!=2 else 118.,torso.get_rotation())
+	if not placas:
+		# Distintivo de tela cosido a la manga o brazal de la Exploradora.
+		var rotacion:float=(a[1]-a[0]).angle()-PI*.5
+		capa.draw_set_transform_matrix(base*Transform2D(rotacion,a[0].lerp(a[1],.49)))
+		if h==2:
+			for j in 3:
+				caja(-33+j*18,-16,18,35,INK)
+				caja(-30+j*18,-12,12,24,Color("bd3123"))
+				caja(-30+j*18,-12,12,8,Color("ffcc61"))
+		else:
+			var insignia:=Color("dc4437") if h==0 else Color("24bba8")
+			caja(-24,-13,48,25,INK)
+			caja(-23,-10,46,19,insignia.darkened(.32))
+			caja(-12,-10,33,16,insignia)
+			caja(-10,-10,27,4,insignia.lightened(.5))
+			caja(1,-8,5,12,Color("ffedc5"))
 	pieza("puño" if final else "guante",b.guante)
 	_evolucion()
 
@@ -262,6 +303,34 @@ func _mirada():
 	caja(156,18,18,8,Color("9b1d17"))
 	caja(172,23,14,5,Color("d73d22"))
 
+func coraza():
+	# Casco, visera abatida y hombrera del blindado siguen dos huesos distintos.
+	capa.draw_set_transform_matrix(base*p.bones.torax)
+	for j in 3:
+		var x:=171+j*5
+		var y:=79+j*18
+		caja(x,y,60,24,INK)
+		caja(x+3,y+3,54,16,Color("3c5668"))
+		caja(x+6,y+3,44,4,Color("92b3bb"))
+		caja(x+8,y+7,9,10,Color("25384d"))
+		caja(x+47,y+7,6,6,Color("c29154"))
+	capa.draw_set_transform_matrix(base*p.bones.craneo)
+	caja(101,-1,83,34,INK)
+	caja(111,-10,62,12,INK)
+	caja(106,0,74,26,Color("415873"))
+	caja(114,-7,55,11,Color("57748c"))
+	caja(115,-5,37,5,Color("b1cada"))
+	caja(106,1,18,16,Color("7c9cae"))
+	caja(133,-7,10,23,Color("beb38d"))
+	caja(94,16,88,10,INK)
+	caja(96,16,81,4,Color("96afbf"))
+	caja(104,26,42,18,Color("1a2331"))
+	caja(107,28,30,6,Color("ff6932"))
+	caja(109,28,12,4,Color("fff19a"))
+	caja(148,18,24,26,INK)
+	caja(152,19,17,20,Color("476178"))
+	caja(154,21,10,6,Color("8da5b3"))
+
 func zombie(corredor:=false):
 	var dark=Color("292532")
 	var skin=Color("555038")
@@ -279,8 +348,12 @@ func zombie(corredor:=false):
 	part("torax","",true)
 	part("camisa","",true)
 	if corredor: _chaleco()
-	part("craneo","",true)
-	part("mandibula","",true)
+	part("craneo","",true,Color(1.32,1.36,1.19))
+	part("mandibula","",true,Color(1.18,1.19,1.11))
+	if not corredor:
+		capa.draw_set_transform_matrix(base*p.bones.craneo)
+		caja(112,27,19,11,Color("451528"))
+		caja(114,29,12,6,Color("ffc262"))
 	if corredor: _mirada()
 	limb("zarm0",16,Color("142831"),skin)
 	var manga=Color(2.4,.56,.31) if corredor else Color.WHITE

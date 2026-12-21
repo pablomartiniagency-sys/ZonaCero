@@ -11,7 +11,7 @@ func _initialize():
 	generar.call_deferred()
 
 func generar():
-	for numero in [-1,0,1]:
+	for numero in [-1,0,1,2]:
 		hoja=numero
 		if not await hornear():
 			quit(1)
@@ -25,7 +25,7 @@ func hornear():
 	v.transparent_bg=true
 	v.render_target_update_mode=SubViewport.UPDATE_ONCE
 	root.add_child(v)
-	capa.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	capa.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	capa.draw.connect(pintar)
 	v.add_child(capa)
 	await RenderingServer.frame_post_draw
@@ -45,8 +45,9 @@ func hornear():
 func pintar():
 	for n in (F.TOTAL if hoja<0 else F.POR_HOJA):
 		var i:int=n if hoja<0 else n+hoja*F.POR_HOJA
+		if hoja==2: i=n+floori(n/float(F.PASOS))*F.PASOS
 		var a:=Actor.new()
-		var cuadro:=F.region(i) if hoja<0 else F.detalle(i)
+		var cuadro:=F.region(i) if hoja<0 else F.detalle(n)
 		var factor:=1. if hoja<0 else F.DETALLE
 		a.colocar(capa,cuadro.position+F.pie(i)*factor,F.ESCALA*factor,Color.WHITE)
 		if i<6*F.PASOS:
@@ -55,6 +56,7 @@ func pintar():
 			var duracion:float=C.RECARGA[h]/60.
 			var tiro:=3. if j<4 or j>=32 else (j-4)*.05 if j<12 else duracion*(j-12)/20.
 			a.preparar(h,j*PI/4. if j<4 else 0.,tiro,j>=12 and j<32,duracion,-.25 if h==5 else 0.,5.,(j-32)/15. if j>=32 else -1.)
+			if hoja==2: a.p.apoyar()
 			a.pintar(h)
 		else:
 			var z:=i-6*F.PASOS
@@ -62,11 +64,5 @@ func pintar():
 			var h:=floori(z/float(F.ANDAR))
 			a.p.caminante(j*.05,h,j/12.,j>=24,(j-30)/15. if j>=30 else 4.,(j-24)/6. if j>=24 and j<30 else 0.,4.,(j-36)*.055 if j>=36 else -1.,h==1)
 			a.zombie(h==1)
-			if h==2:
-				a.part("torax","hombro",true,Color(2.,2.,2.))
-				capa.draw_set_transform_matrix(a.base*a.p.bones.craneo)
-				a.caja(99,2,86,34,Color("263748"))
-				a.caja(113,-4,57,9,Color("859598"))
-				a.caja(91,28,95,9,Color("111820"))
-				a.caja(101,23,78,6,Color("a7b2b9"))
+			if h==2: a.coraza()
 		capa.draw_set_transform_matrix(Transform2D.IDENTITY)

@@ -179,7 +179,7 @@ func _figura(h:int):
 	draw_rect(r,Color(color,.09 if sobre else .022))
 	draw_rect(Rect2(x,y,504,4),color)
 	_texto(M,"0%d   /   %s"%[h+1,C.ROLES[h].to_upper()],x+19,y+44,19,color,268)
-	_texto(T,C.NOMBRES[h],x+17,y+109,52,CREMA,247)
+	_texto(T,C.NOMBRES[h],x+17,y+109,52,CREMA,232 if h==4 else 247)
 	_texto(B,C.ARMAS[h],x+20,y+148,27,Color("d4dee2"),247)
 	draw_rect(Rect2(x+20,y+222,173,51),color if sobre else Color("0d1926dc"))
 	draw_rect(Rect2(x+20,y+222,173,51),color,false,2.)
@@ -291,13 +291,7 @@ func _frente():
 		infectado.colocar(self,pie,s,luz)
 		infectado.p.caminante(t,e.id,e.dist/78.,e.x<=696.+e.fila*33.,3.,0.,golpe,fin,e.tipo==1)
 		infectado.zombie(e.tipo==1)
-		if e.tipo==2:
-			infectado.part("torax","hombro",true,Color(2.,2.,2.))
-			draw_set_transform_matrix(infectado.base*infectado.p.bones.craneo)
-			infectado.caja(99,2,86,34,Color("263748"))
-			infectado.caja(113,-4,57,9,Color("859598"))
-			infectado.caja(91,28,95,9,Color("111820"))
-			infectado.caja(101,23,78,6,Color("a7b2b9"))
+		if e.tipo==2: infectado.coraza()
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		if e.vida==0: continue
 		var y:float=pie.y-s*514-20.

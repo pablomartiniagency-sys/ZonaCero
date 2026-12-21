@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $motor = if ($env:GODOT4) { $env:GODOT4 } else { Join-Path $PSScriptRoot 'motor/Godot_v4.8-stable_win64_console.exe' }
-$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-D01-1-Windows-x64'
+$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-D01-2-Windows-x64'
 $exe = Join-Path $salida 'Zona Cero.exe'
 if (Get-Process -Name 'Zona Cero' -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) {
     throw 'Cierra la copia de Zona Cero que vas a reemplazar.'
@@ -30,7 +30,7 @@ try {
         }
         $texto = Get-Content -Raw -LiteralPath $log
         Write-Output $texto
-        $codigo = @{minuto='B02'; guardado='B03'; paneles='B04'; arte='B05'; pinar='B06'; expedicion='C06'; clases='D01'; formacion='D01.1'}[$modo]
+        $codigo = @{minuto='B02'; guardado='B03'; paneles='B04'; arte='B05'; pinar='B06'; expedicion='C06'; clases='D01'; formacion='D01.2'}[$modo]
         $resultado = "Prueba $codigo .* 0 fallos"
         if ($proceso.ExitCode -ne 0 -or $texto -notmatch $resultado -or $texto -match 'ERROR:') {
             throw "Falló la prueba de $modo del ejecutable aislado"
@@ -64,7 +64,9 @@ $campo = Join-Path $salida 'Probar seis clases.cmd'
 Set-Content -LiteralPath $campo -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" --audio-driver Dummy -- --campo'
 $batalla = Join-Path $salida 'Batalla 50 contra 300.cmd'
 Set-Content -LiteralPath $batalla -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" --audio-driver Dummy -- --formacion'
-Compress-Archive -LiteralPath $exe,$batalla,$campo,$obras,$jefe,$region,$eras,$campana,$brigada,$lanzador,$aspecto,$equipo,$arbol,"$salida/licencias" -DestinationPath "$salida.zip" -Force
+$detalle = Join-Path $salida 'Ver soldados.cmd'
+Set-Content -LiteralPath $detalle -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" --audio-driver Dummy -- --formacion --detalle'
+Compress-Archive -LiteralPath $exe,$detalle,$batalla,$campo,$obras,$jefe,$region,$eras,$campana,$brigada,$lanzador,$aspecto,$equipo,$arbol,"$salida/licencias" -DestinationPath "$salida.zip" -Force
 # Un único acceso para la prueba sin pistas, perfil persistente independiente y sin sonido.
 $externa = Join-Path "$salida-Prueba" 'Jugar Aldeas.exe'
 New-Item -ItemType Directory -Force -Path "$salida-Prueba" | Out-Null

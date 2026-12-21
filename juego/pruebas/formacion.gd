@@ -11,13 +11,24 @@ func probar(p):
 	p.set_process(false)
 	var clases:={}
 	var puestos:=[]
+	var apoyo:=0
+	var actor:=preload("res://vista/especialistas.gd").new()
 	for fila in p.sim.filas:
 		verificar(fila.unidad.size()==5 and fila.grupo.size()==30,"Unidades por línea")
 		for s in fila.unidad:
 			clases[s.h]=true
-			var cara:=Rect2(s.pie-Vector2(12,55),Vector2(25,20))
+			var agachado:bool=p.vista._apoyo(s)
+			if agachado: apoyo+=1
+			actor.colocar(p.vista,s.pie,p.vista._escala(s),Color.WHITE)
+			actor.preparar(s.h,0.,0.,false,1.,-.25 if s.h==5 else 0.)
+			if agachado: actor.p.apoyar()
+			var inicio:Vector2=s.pie+p.vista._anclas(s)[0][0]*p.vista._escala(s)
+			verificar(inicio.is_equal_approx(actor.base*actor.p.muzzle),"El disparo sale de su cañón")
+			var cuello:Vector2=actor.base*actor.p.bones.pelo.origin
+			var cara:=Rect2(cuello-Vector2(12,18),Vector2(25,20))
 			for otra in puestos: verificar(not cara.intersects(otra),"Cabezas solapadas")
 			puestos.append(cara)
+	verificar(apoyo==14,"Diez puestos delanteros y cuatro de precisión con apoyo")
 	verificar(clases.size()==6 and puestos.size()==50 and p.sim.figuras.size()==350,"Seis clases y 350 actores")
 	for i in 8:
 		verificar(p._localizar(p._boton(i).get_center())==i,"Botón "+str(i))
@@ -61,11 +72,11 @@ func probar(p):
 			verificar(s.figuras.filter(func(a):return a.vida>0).size()==s.vivos+s.horda,"Recuento individual")
 		print("Asedio ",asedio," · paso final, soldados, zombis, tiros ",previo)
 		if fotos: await foto(p,"brecha" if asedio else "victoria")
-	print("Prueba D01.1 · ",errores," fallos · ",p.get_window().size)
+	print("Prueba D01.2 · ",errores," fallos · ",p.get_window().size)
 	p.get_tree().quit(0 if errores==0 else 1)
 
 func foto(p,id):
 	await p.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img=p.get_viewport().get_texture().get_image()
-	verificar(img.save_png("user://D011-"+id+"-"+str(img.get_width())+".png")==OK,id)
+	verificar(img.save_png("user://D012-"+id+"-"+str(img.get_width())+".png")==OK,id)
