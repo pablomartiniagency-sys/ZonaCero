@@ -29,6 +29,13 @@ var destino := 0.5
 
 func _ready() -> void:
 	var opciones:=OS.get_cmdline_user_args()
+	if "--formacion" in opciones or "--prueba-formacion" in opciones:
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		for hijo in get_children(): hijo.hide()
+		add_child(preload("res://inicio/formacion.gd").new())
+		return
 	if "--campo" in opciones or "--prueba-clases" in opciones:
 		set_process(false)
 		set_process_input(false)

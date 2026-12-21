@@ -27,6 +27,7 @@ var residuo:=0.
 var bocas:={}
 var directo:=false
 var video:=false
+var despliegue:Control
 
 func _ready():
 	name="Campo"
@@ -41,7 +42,7 @@ func _ready():
 		await prueba.probar(self)
 
 func _process(delta):
-	if pausa: return
+	if pausa or despliegue: return
 	if video:
 		var frame:=Engine.get_process_frames()
 		if frame>=1035: get_tree().quit()
@@ -70,12 +71,17 @@ func _localizar(pos:Vector2)->int:
 	if not combate:
 		for i in 6:
 			if _tarjeta(i).has_point(pos): return 10+i
-	for i in (10 if combate else 9):
+	for i in 10:
 		if _boton(i).has_point(pos): return i
 	return -1
 
 func _elegir(i:int):
 	if i<0: return
+	if i==9 and not combate:
+		despliegue=preload("res://inicio/formacion.gd").new()
+		despliegue.cerrar.connect(_volver)
+		add_child(despliegue)
+		return
 	if i>=10 or (combate and i<6):
 		combate=Sim.new(i%10)
 		bocas.clear()
@@ -98,7 +104,14 @@ func _elegir(i:int):
 	foco=-1
 	queue_redraw()
 
+func _volver():
+	despliegue.queue_free()
+	despliegue=null
+	foco=-1
+	queue_redraw()
+
 func _input(e):
+	if despliegue: return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode>=KEY_1 and e.keycode<=KEY_6: _elegir(10+e.keycode-KEY_1)
 		else:
@@ -133,12 +146,12 @@ func _draw():
 	if combate: _frente()
 	else:
 		for i in 6: _figura(i)
-	for i in (10 if combate else 9):
+	for i in 10:
 		var r:=_boton(i)
 		var rotulo:String
 		if i<6: rotulo=C.NOMBRES[i] if combate else ACCIONES[i]
-		else: rotulo=[("Seguir" if pausa else "Pausa"),("× 0,25" if lenta else "Lento"),("Salir" if directo else "Inicio"),"Ver pelotón"][i-6]
-		var activo:bool=(i<6 and i==(combate.clase if combate else escena)) or (i==6 and pausa) or (i==7 and lenta)
+		else: rotulo=[("Seguir" if pausa else "Pausa"),("× 0,25" if lenta else "Lento"),("Salir" if directo else "Inicio"),"Ver pelotón" if combate else "Batalla 50 × 300"][i-6]
+		var activo:bool=(i==9 and not combate) or (i<6 and i==(combate.clase if combate else escena)) or (i==6 and pausa) or (i==7 and lenta)
 		var tono:Color=C.TONOS[i] if combate and i<6 else ORO
 		draw_rect(r,tono if activo else Color("374e61") if foco==i else BOTON)
 		if foco==i: draw_rect(r,CREMA,false,2.)

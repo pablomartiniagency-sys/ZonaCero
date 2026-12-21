@@ -125,7 +125,9 @@ func _draw() -> void:
 func _personajes() -> void:
 	if _estado.is_empty(): return
 	_caminantes(_figuras,false)
-	for i in range(_estado.defensores.size()-1,-1,-1): _voluntario(_estado.defensores[i])
+	var filas:Array=_estado.defensores.duplicate()
+	filas.sort_custom(func(a,b):return _puesto(a.id).y<_puesto(b.id).y)
+	for d in filas: _voluntario(d)
 	_figuras.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _infiltrados() -> void:
@@ -173,7 +175,7 @@ func _caminante(capa: Node2D, delante: bool, z: Dictionary, muerte: float) -> vo
 
 func _puesto(id: int) -> Vector2:
 	if _estado.get("eras",false):
-		if _estado.defensores[id-1].has("exploradora"): return Vector2(186,489)
+		if _estado.defensores[id-1].has("exploradora"): return Vector2(184,459)
 		var previos:=0
 		for i in (id-1):
 			if not _estado.defensores[i].has("exploradora"): previos+=1
@@ -181,6 +183,9 @@ func _puesto(id: int) -> Vector2:
 	return PIES if id == 1 else Vector2(102,656)
 
 func _tam(id: int) -> float:
+	if _estado.get("eras",false):
+		if _estado.defensores[id-1].has("exploradora"): return .82
+		return 1. if _puesto(id).x==249 else .91
 	return 1. if id == 1 else .91 if id==2 else .82
 
 

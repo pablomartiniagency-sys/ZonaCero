@@ -161,24 +161,30 @@ func _process(delta: float) -> void:
 		_sonido.secuencia(previo,_final)
 
 func _atalaya() -> void:
-	draw_set_transform(Vector2(0,-16))
+	draw_set_transform(Vector2(0,-46))
 	# Puesto de tiro elevado detrás del primer parapeto.
-	for x in [108,249]:
+	for x in [66,269]:
 		draw_rect(Rect2(x,429,22,171),Color("1d1923"))
 		draw_rect(Rect2(x+4,433,13,158),Color("795036"))
 		draw_rect(Rect2(x+5,435,4,150),Color("c58546"))
 	for lado in [-1,1]:
-		var a:=Vector2(185+lado*72,563)
-		var b:=Vector2(185-lado*72,443)
+		var a:=Vector2(177+lado*101,563)
+		var b:=Vector2(177-lado*101,443)
 		draw_line(a,b,Color("221c25"),15.)
 		draw_line(a,b,Color("76523d"),9.)
-	draw_rect(Rect2(73,429,220,24),Color("1c1a26"))
+	draw_rect(Rect2(49,429,258,26),Color("1c1a26"))
 	for i in 2:
-		draw_rect(Rect2(76,432+i*9,214,7),Color("9b6039") if i==0 else Color("673922"))
-	draw_rect(Rect2(79,430,210,3),Color("ffba60"))
+		draw_rect(Rect2(52,432+i*9,252,7),Color("9b6039") if i==0 else Color("673922"))
+	draw_rect(Rect2(52,430,252,3),Color("ffba60"))
 	for i in 4:
-		draw_rect(Rect2(89+59*i,432,8,17),Color("3c3a44"))
-		draw_rect(Rect2(91+59*i,434,4,4),Color("ffc68b"))
+		draw_rect(Rect2(69+73*i,432,8,17),Color("3c3a44"))
+		draw_rect(Rect2(71+73*i,434,4,4),Color("ffc68b"))
+	for x in [54,295]:
+		draw_rect(Rect2(x,395,10,35),Color("35262b"))
+		draw_rect(Rect2(x+2,395,4,35),Color("a86539"))
+		draw_rect(Rect2(x-2,391,14,9),Color("302535"))
+		draw_rect(Rect2(x,392,10,5),Color("ffb448"))
+		draw_circle(Vector2(x+5,395),14,Color("ffa13739"))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _draw() -> void:

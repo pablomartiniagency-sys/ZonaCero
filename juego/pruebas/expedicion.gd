@@ -271,6 +271,12 @@ func probar(menu) -> void:
 		var guardada=menu.carga.duplicate(true)
 		pulsar(menu,"Duelo")
 		comprobar(menu.probador!=null and not menu.ensayo,"Campo de tiro independiente")
+		var sala=menu.probador
+		sala._elegir(sala._localizar(sala._boton(9).get_center()))
+		comprobar(sala.despliegue!=null and sala.despliegue.sim.figuras.size()==350,"Abrir formación completa")
+		sala.despliegue._elegir(4)
+		sala.despliegue._elegir(7)
+		comprobar(not sala.despliegue and menu.carga==guardada,"Volver al pelotón sin modificar la expedición")
 		menu.probador._elegir(15)
 		menu.probador._process(.2)
 		menu.probador._elegir(9)
