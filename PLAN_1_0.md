@@ -2,7 +2,7 @@
 
 Propuesta de trabajo del 19 de diciembre de 2026. Abre [el tablero local](Plan.html) para ver el avance. Este archivo es la fuente de las tareas. Los números corresponden a entregas internas propuestas y no fijan una fecha comercial.
 
-**Punto actual · D01 · Revisión 02 implementada.** [Ver el combate del Voluntario en El Pinar](plan/combate-voluntario.mp4). Valorar el retroceso, la recarga y la diferencia entre herir y abatir. La revisión 03 sobre la evolución del equipo sigue como propuesta. Las variantes de rostro quedan para el final. D02, Equipo y especializaciones, queda en pausa. El registro recoge tanto propuestas históricas como decisiones aplicadas. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
+**Punto actual · D01 · Revisión 02.4 implementada.** El Pinar cuenta ya con hojas completas en pixel art nítido (`voluntario_rodilla.png`, 4 modelos de caminante y 6 hojas anatómicas), sistema anatómico y desmembramiento determinista (`anatomia.gd`), sangre y muertes de masacre (`sangre.gd`), campo de batalla 2.5D con barricada diagonal `01/02/03` y secuencia en 4 actos con aserradero lateral 3/4 oculto hasta la salida de El Velocista y sellado frontal en victoria. Pendiente de replicar los accesos laterales a Las Eras y Valle Verde antes de abrir **D02 · Equipo y especializaciones**. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
 
 ## La partida que queremos entregar
 

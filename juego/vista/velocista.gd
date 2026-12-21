@@ -18,6 +18,9 @@ var omitir := false
 var reducido := false
 var victoria := false
 
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
 func reiniciar() -> void:
 	herida = -100
 
@@ -41,7 +44,7 @@ func _presentacion(edad: int) -> void:
 	if omitir or edad < 10 or edad >= 109: return
 	var op := smoothstep(10,26,edad)*(1.-smoothstep(89,109,edad))
 	var x := 158.-(1.-op)*280.
-	draw_set_transform(Vector2(x,186),-.045)
+	draw_set_transform_matrix(global_transform.affine_inverse() * Transform2D(-.045, Vector2(x, 186)))
 	for i in 25:
 		var y := i*7
 		draw_rect(Rect2(-255,y,910+sin(i*3.1)*34-i*3,8),Color(.095,.037,.058,.90*op))
@@ -101,8 +104,9 @@ func _draw() -> void:
 	var etapa:=maxi(0,floori(d.indice/2.))
 	var doble: bool = d.indice in [2,3] if zona==2 else zona==0 and d.indice in [1,3]
 	if zona==2 and doble and t>10. and t<=20.: estocada=true
-	var x: float = 304.+.91*z.distancia
-	var piso := lerpf(554.,613.,smoothstep(0,1,vuelo))
+	var x_comb: float = 304.+.91*z.distancia
+	var x: float = lerpf(2020., x_comb, smoothstep(0., 1., vuelo)) if zona == 0 else x_comb
+	var piso := lerpf(568. if zona == 0 else 518., 614., smoothstep(0, 1, vuelo))
 	var pies := Vector2(x,piso)
 	var objetivo := Vector2(214,643) if d.objetivo == 155 else Vector2(102,580)
 	if d.objetivo > 155:

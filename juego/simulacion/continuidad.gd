@@ -15,7 +15,8 @@ func _init(datos: Dictionary) -> void:
 	var balance := JSON.stringify(datos)
 	if expedicion:
 		const T := preload("res://datos/voluntario.gd")
-		balance += JSON.stringify([T.METAS,T.POR_NIVEL,T.TOPE,T.REPARACION,T.ORDEN,T.EFECTOS,T.META_FINAL,T.ALTERNATIVA,T.MAESTRIAS])
+		const A := preload("res://simulacion/anatomia.gd")
+		balance += JSON.stringify([T.METAS,T.POR_NIVEL,T.TOPE,T.REPARACION,T.ORDEN,T.EFECTOS,T.META_FINAL,T.ALTERNATIVA,T.MAESTRIAS,A.PATRONES])
 	reglas = balance.sha256_text()
 
 func registrar(reloj: Reloj, vista: Dictionary) -> Dictionary:

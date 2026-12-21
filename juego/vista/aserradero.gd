@@ -2,10 +2,14 @@ extends Node2D
 ## La proyección de la escena deja fuera de la cámara los controles y el marcador.
 const ACCESOS := preload("res://arte/accesos.png")
 const GRANERO=preload("res://arte/aldeas.png")
+const LATERAL_FONDO := preload("res://arte/aserradero_lateral_fondo.png")
+const LATERAL_FRENTE := preload("res://arte/aserradero_lateral_frente.png")
+const LATERAL_RECT := Rect2(1780., 221., 689., 376.)
 const TEJADO=[103,513,255,464,388,421,494,505,493,643,103,647]
 const ROCA=[7,947,53,816,124,778,179,677,270,656,435,645,650,586,846,532,976,569,1012,783,1008,957,829,963,526,947,135,963]
 const ORILLA := [8,212,130,114,293,76,351,85,516,19,705,72,845,82,1016,215,972,239,974,362,1017,469,870,473,740,464,262,464,30,473,44,297]
-const PUERTA := Vector2(1396,559)
+const PUERTA := Vector2(1414,516)
+const PUERTA_PINAR := Vector2(2020,516)
 const Sello := preload("res://vista/sellado.gd")
 var _persiana := Sello.new()
 var _descansando := false
@@ -27,7 +31,7 @@ var detalle := false
 var _acercamiento := 0.
 
 func _ready() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_persiana.position = PUERTA
 	_persiana.hide()
 	add_child(_persiana)
@@ -58,6 +62,9 @@ func recuperar(vista: Dictionary, paso: int) -> void:
 	_presion = vista.presion
 	_ultimo = paso
 
+func _puerta() -> Vector2:
+	return PUERTA_PINAR if _estado.get("zona", 0) == 0 else PUERTA
+
 func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false) -> void:
 	_estado = s
 	_pausa = pausa
@@ -79,6 +86,9 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 		if e.tipo in ["salto","aterrizaje","ataque_lider","brecha"]:
 			_sacudida = e.paso
 			_fuerza = 1. if e.tipo != "salto" else .45
+		elif e.tipo == "baja" and e.get("remate", false) and paso - _sacudida > 14:
+			_sacudida = e.paso
+			_fuerza = .26
 	if _inicio < 0 and s.has("duelo"): _inicio = paso-s.duelo.edad
 	var edad := paso-_inicio if _inicio >= 0 else -1
 	var objetivo := smoothstep(1.,9.,s.enemigos.size())
@@ -93,24 +103,37 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 	var paz := smoothstep(128.,196.,_final) if victoria else 0.
 	_luz *= 1.-paz
 	_persiana.actualizar(_final if victoria else 0.,_reducido)
-	var zoom := .96-.111*_presion
-	if edad >= 0: zoom += .12*smoothstep(64,110,edad)
-	if _reducido: zoom = .86
+	var zona: int = s.get("zona", 0)
+	var puerta := _puerta()
+	_persiana.position = puerta
+	var zoom := (.96 - .04 * _presion) if zona == 0 else (.96 - .111 * _presion)
+	var foco := Vector2.ZERO
+	if zona == 0 and edad >= 0 and not _reducido:
+		# Acto 2: al despertar el jefe, la cámara gira a la derecha para revelar el aserradero lateral
+		# y vuelve a un plano amplio que abarca defensa + aserradero durante el duelo.
+		var revelar := smoothstep(0., 32., float(edad))
+		var volver := smoothstep(64., 108., float(edad))
+		zoom = lerpf(zoom, .92, revelar)
+		zoom = lerpf(zoom, .80, volver)
+		foco.x = lerpf(0., -680., revelar)
+		foco.x = lerpf(foco.x, -75., volver)
+	elif edad >= 0:
+		zoom += .12 * smoothstep(64, 110, edad)
+	if _reducido: zoom = .90 if zona == 0 else .86
 	var t := float(paso-_sacudida)+_final
 	var temblor := Vector2.ZERO if _reducido else Vector2(sin(t*1.41),cos(t*1.73))*_fuerza*9.*exp(-t*.15)
 	var ancla := Vector2(250,612)
-	var foco := Vector2.ZERO
 	var nivel := smoothstep(0.,1.,_acercamiento)
 	# Dejar libre la entrada del líder. En el duelo deben caber ambos extremos de la carga.
 	var centinela: bool = "centinela" in _estado.get("talentos",[])
-	var cerca := 1.50 if centinela else 1.67
+	var cerca := 1.50 if centinela else 1.62
 	if edad>=0 and not _reducido:
 		nivel *= 1.-smoothstep(0.,12.,edad)+smoothstep(96.,128.,edad)
 		cerca = 1.18
 	if _reducido and edad>=0: nivel=0.
 	if victoria: nivel *= 1.-smoothstep(0.,40.,_final)
 	zoom = lerpf(zoom,cerca,nivel)
-	ancla = ancla.lerp(Vector2(-36 if centinela and edad<0 else 15,622),nivel)
+	ancla = ancla.lerp(Vector2(-24 if centinela and edad<0 else 42,608),nivel)
 	if victoria and not _reducido:
 		var acercar := smoothstep(Sello.INICIO,95,_final)
 		var abrir := smoothstep(Sello.FIN,241,_final)
@@ -120,7 +143,8 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 		destino = destino.lerp(Vector2(1240,565),descanso)
 		tam = lerpf(tam,.86,descanso)
 		zoom = lerpf(zoom,tam,acercar)
-		foco = (destino-PUERTA*zoom-ancla*(1.-zoom))*acercar
+		var foco_sello := destino-puerta*zoom-ancla*(1.-zoom)
+		foco = foco.lerp(foco_sello, acercar)
 		var golpe := maxf(0.,_final-Sello.CAIDA)
 		temblor.y += 8.*sin(golpe*.83)*exp(-golpe*.21)
 	position = ancla*(1.-zoom)+temblor+foco
@@ -128,6 +152,8 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 	var padre := get_parent()
 	padre.get_node("Puesto").transform = transform
 	var frente := padre.get_node("Frente") as Node2D
+	if frente.has_method("enlazar_acceso"):
+		frente.enlazar_acceso(self)
 	frente.reducido = _reducido
 	frente.scale = scale
 	frente.position = position+Vector2(0,-76)*zoom
@@ -161,7 +187,7 @@ func _process(delta: float) -> void:
 		_sonido.secuencia(previo,_final)
 
 func _atalaya() -> void:
-	draw_set_transform(Vector2(0,-46))
+	draw_set_transform(Vector2(0,-68))
 	# Puesto de tiro elevado detrás del primer parapeto.
 	for x in [66,269]:
 		draw_rect(Rect2(x,429,22,171),Color("1d1923"))
@@ -187,67 +213,97 @@ func _atalaya() -> void:
 		draw_circle(Vector2(x+5,395),14,Color("ffa13739"))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
+func peso_lateral() -> float:
+	if _estado.is_empty() or _estado.get("zona", 0) != 0: return 0.
+	var victoria: bool = _estado.has("parte") and _estado.parte.sellado
+	if not victoria: return 1.
+	return 1. - smoothstep(float(Sello.INICIO), float(Sello.INICIO + 26), _final)
+
+func tinte_acceso() -> Color:
+	return Color("e2dad6").lerp(Color("9d6b6e"), _luz)
+
 func _draw() -> void:
 	if _estado.is_empty(): return
 	var t: float = (_estado.paso+_final)/60.
 	var edad: int = _estado.paso-_inicio if _inicio >= 0 else -1
 	var pulso := smoothstep(0,42,edad)*(1.-smoothstep(50,90,edad))
 	if _reducido: pulso = 0.
-	# La silueta excluye las otras fachadas y el margen del atlas.
-	var puntos := PackedVector2Array()
-	var uv := PackedVector2Array()
 	var zona:int=_estado.get("zona",0)
+	var puerta := _puerta()
 	if zona: _atalaya()
-	var borde:Array=[ORILLA,TEJADO,ROCA][zona]
-	var textura:=GRANERO if zona==1 else ACCESOS
-	var origen:Vector2=[Vector2(512,462),Vector2(320,642),Vector2(512,947)][zona]
-	var tam:Vector2=[Vector2(.81,.81),Vector2(2.15,1.6),Vector2(.81,.77)][zona]
-	for i in range(0,borde.size(),2):
-		var p := Vector2(borde[i],borde[i+1])
-		puntos.append(PUERTA+(p-origen)*tam)
-		uv.append(p/Vector2(textura.get_size()))
-	draw_polygon(puntos,PackedColorArray([Color("d8d0ce").lerp(Color("976569"),_luz)]),uv,textura)
-	if zona==1:
+	var lat := peso_lateral()
+	var frontal := 1. - lat
+	var tinte := tinte_acceso()
+	# Vista lateral 3/4 durante el combate/duelo en El Pinar (escondida fuera de pantalla al inicio
+	# y revelada con el paneo de cámara cuando despierta y sale el jefe).
+	if lat > .001:
+		var col_lat := Color(tinte, lat)
+		draw_texture_rect(LATERAL_FONDO, LATERAL_RECT, false, col_lat)
+		var farol_izq := LATERAL_RECT.position + Vector2(146., 352.) * (LATERAL_RECT.size.x / 1077.)
+		for j in 8: draw_circle(farol_izq, 6 + j * 3.5, Color(1., .46, .08, (.05 + .025 * sin(t * 4.)) * lat))
+		if pulso > .01:
+			draw_rect(Rect2(LATERAL_RECT.position.x + 114., 412., 200., 166.), Color(1., .16, .02, .18 * pulso * lat))
+	# Vista frontal (siempre en zonas 1-2; en El Pinar aparece al sellar la victoria con la persiana).
+	if frontal > .001:
+		var puntos := PackedVector2Array()
+		var uv := PackedVector2Array()
+		var borde:Array=[ORILLA,TEJADO,ROCA][zona]
+		var textura:=GRANERO if zona==1 else ACCESOS
+		var origen:Vector2=[Vector2(512,462),Vector2(320,642),Vector2(512,947)][zona]
+		var tam:Vector2=[Vector2(.81,.81),Vector2(2.15,1.6),Vector2(.81,.77)][zona]
+		for i in range(0,borde.size(),2):
+			var p := Vector2(borde[i],borde[i+1])
+			puntos.append(puerta+(p-origen)*tam)
+			uv.append(p/Vector2(textura.get_size()))
+		draw_polygon(puntos,PackedColorArray([Color(tinte, frontal)]),uv,textura)
+		if zona==1:
+			for i in 2:
+				var x:=puerta.x-228.+i*443.
+				draw_rect(Rect2(x,puerta.y-200.,25,204),Color("291b1c",frontal))
+				draw_rect(Rect2(x+4,puerta.y-199.,14,197),Color("80422b",frontal))
+				draw_rect(Rect2(x+4,puerta.y-178.,9,24),Color("ffbb57",frontal))
+			draw_rect(Rect2(puerta.x-246.,puerta.y-199.,503,34),Color("281819",frontal))
+			draw_rect(Rect2(puerta.x-239.,puerta.y-195.,489,10),Color("ab5f38",frontal))
+			draw_rect(Rect2(puerta.x-235.,puerta.y-182.,492,9),Color("6c3927",frontal))
+			for i in 6: draw_rect(Rect2(puerta.x-221.+i*80.,puerta.y-189.,8,8),Color("151722",frontal))
+		if zona==2:
+			for i in 2:
+				draw_line(puerta+Vector2(-53.+i*111.,-7.),puerta+Vector2(-250.+i*259.,94.),Color("211d25",frontal),13.)
+				draw_line(puerta+Vector2(-53.+i*111.,-7.),puerta+Vector2(-250.+i*259.,94.),Color("958478",frontal),4.)
 		for i in 2:
-			var x:=1168+i*443
-			draw_rect(Rect2(x,359,25,204),Color("291b1c"))
-			draw_rect(Rect2(x+4,360,14,197),Color("80422b"))
-			draw_rect(Rect2(x+4,381,9,24),Color("ffbb57"))
-		draw_rect(Rect2(1150,360,503,34),Color("281819"))
-		draw_rect(Rect2(1157,364,489,10),Color("ab5f38"))
-		draw_rect(Rect2(1161,377,492,9),Color("6c3927"))
-		for i in 6: draw_rect(Rect2(1175+i*80,370,8,8),Color("151722"))
-	if zona==2:
-		for i in 2:
-			draw_line(Vector2(1343+i*111,552),Vector2(1146+i*259,653),Color("211d25"),13.)
-			draw_line(Vector2(1343+i*111,552),Vector2(1146+i*259,653),Color("958478"),4.)
-	for i in 2:
-		var sitio := PUERTA+Vector2(-239 if i==0 else 239,-126)
-		for j in 10: draw_circle(sitio,8+j*4,Color(1.,.4,.05,.058+.035*sin(t*4.)))
-	draw_rect(Rect2(1197,392,398,166),Color("120f1b"))
-	for j in 20:
-		var ancho := 398.-j*16.
-		draw_rect(Rect2(1396-ancho*.5,393+j*5,ancho,165-j*5),Color(1.,.135,.015,.013+.021*_luz+.075*pulso))
-	for i in 15:
-		if _persiana.visible and _final >= Sello.CAIDA: break
-		draw_line(PUERTA+Vector2(-195+i*27,1),PUERTA+Vector2(-320+i*43,54),Color(1.,.41,.1,.035+.22*pulso),4.)
+			var sitio := puerta+Vector2(-239 if i==0 else 239,-126)
+			for j in 10: draw_circle(sitio,8+j*4,Color(1.,.4,.05,(.058+.035*sin(t*4.))*frontal))
+		draw_rect(Rect2(puerta.x-199.,puerta.y-167.,398,166),Color("120f1b",frontal))
+		for j in 20:
+			var ancho := 398.-j*16.
+			draw_rect(Rect2(puerta.x-ancho*.5,puerta.y-166.+j*5,ancho,165-j*5),Color(1.,.135,.015,(.013+.021*_luz+.075*pulso)*frontal))
+		for i in 15:
+			if _persiana.visible and _final >= Sello.CAIDA: break
+			draw_line(puerta+Vector2(-195+i*27,1),puerta+Vector2(-320+i*43,54),Color(1.,.41,.1,(.035+.22*pulso)*frontal),4.)
 	if _reducido or (_persiana.visible and _final >= Sello.CAIDA): return
-	for j in 56:
+	var boca_x := (LATERAL_RECT.position.x + 225.) if lat > .5 else puerta.x + 24.
+	var boca_y := 574. if lat > .5 else puerta.y
+	for j in (24 if lat > .5 else 56):
 		var u := fposmod(t*(.23+.01*(j%12))+sin(j*3.12)*18.,1.)
-		var p := Vector2(1420+sin(j*3.59)*173-u*83,559-u*(170+j%89))
-		draw_rect(Rect2(p,Vector2(3+j%3,3)),Color(1.,.56,.12,sin(PI*u)*(.29+.6*_luz)))
+		var p := Vector2(boca_x+sin(j*3.59)*(95. if lat > .5 else 173.)-u*70.,boca_y-u*(145+j%75))
+		draw_rect(Rect2(p,Vector2(3+j%3,3)),Color(1.,.56,.12,sin(PI*u)*(.22+.55*_luz)))
 	if edad >= 42 and edad < 69:
 		var carga := sin(PI*(edad-42)/27.)
-		var centro := PUERTA-Vector2(0,106)
+		var centro := Vector2(LATERAL_RECT.position.x + 225., 495.) if lat > .5 else puerta-Vector2(0,106)
 		for j in 17:
 			var dir := Vector2.from_angle(2.*PI*j/17.+.7)
 			var largo := (115.+j*53%234)*carga
-			var a := centro+dir*58.
-			draw_line(a,a+dir*largo,Color(1.,.31,.04,.68*carga),2+j%5)
-		for j in 16:
-			draw_circle(centro,11.*j,Color(1.,.51,.06,.085*carga))
+			var a := centro+dir*52.
+			var b := a+dir*largo
+			if lat > .5 and b.y > 576.:
+				b = a.lerp(b, clampf((576. - a.y) / maxf(1., b.y - a.y), 0., 1.))
+			if a.y < 576.:
+				draw_line(a,b,Color(1.,.31,.04,.68*carga),2+j%5)
+		for j in 14:
+			draw_circle(centro,10.*j,Color(1.,.51,.06,.085*carga))
 	if edad >= 50 and edad < 88:
+		var origen_ch := Vector2(LATERAL_RECT.position.x + 225., 568.) if lat > .5 else puerta
 		for j in 28:
 			var u := (edad-50)/38.
-			var p := PUERTA+Vector2(sin(j*2.7)*240*u-200*u,-30-(100+j*17%310)*u+300*u*u)
+			var p := origen_ch+Vector2(sin(j*2.7)*220*u-180*u,-30-(100+j*17%290)*u+300*u*u)
 			draw_rect(Rect2(p,Vector2(9+j%12,5)),Color(Color("ffb456"),1.-u))

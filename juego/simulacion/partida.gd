@@ -34,6 +34,7 @@ const Despliegue := preload("res://simulacion/despliegue.gd")
 var despliegue := Despliegue.new()
 
 const Region := preload("res://datos/region.gd")
+const Anatomia := preload("res://simulacion/anatomia.gd")
 var progreso:=preload("res://simulacion/progreso.gd").new()
 var zona := 0
 var previas := []
@@ -360,6 +361,7 @@ func _entrada() -> void:
 		z.anterior = lugar
 		z.golpe = -1000
 		z.objetivo = ""
+		if _expedicion: Anatomia.iniciar(z)
 	_anotar("entrada", _salidos, lugar)
 	if zona and Region.rapido(ola,_salidos):
 		var rapido:Dictionary=_enemigos.back()
@@ -423,7 +425,16 @@ func _resolver_balas() -> void:
 			bala.tocados.append(victima.id)
 			bala.restantes -= 1
 			var minimo := _duelo.minimo() if zona and _duelo else 0
+			var parte := 0
+			var amputado := false
 			var efectivo := mini(victima.vida-minimo,bala.dano)
+			if _expedicion and not victima.has("lider"):
+				parte = Anatomia.apuntar(victima,bala.dano)
+				amputado = Anatomia.golpear(victima,parte,bala.dano,_paso)
+				if Anatomia.muerto(victima.faltan):
+					efectivo = victima.vida
+				else:
+					efectivo = mini(maxi(0,victima.vida-1),bala.dano)
 			if bala.get("fragmenta",false): bala.dano += 4
 			_dano_util += efectivo
 			_defensores[bala.tirador-1].dano += efectivo
@@ -443,6 +454,11 @@ func _resolver_balas() -> void:
 			if victima.has("tramo"): _eventos.back().tramo = victima.tramo
 			_eventos.back().dano = efectivo
 			_eventos.back().restantes = bala.restantes
+			if parte:
+				_eventos.back().parte = parte
+				_eventos.back().amputado = amputado
+				_eventos.back().faltan = victima.faltan
+				_eventos.back().heridas = victima.heridas
 			if victima.vida == 0 and victima.has("lider"):
 				_enemigos.erase(victima)
 				_anotar("abatido",victima.id,victima.distancia)
@@ -457,6 +473,10 @@ func _resolver_balas() -> void:
 				_anotar("baja", victima.id, victima.distancia)
 				_eventos.back().origen = victima.origen
 				if victima.get("corredor",false): _eventos.back().corredor=true
+				if parte:
+					_eventos.back().faltan = victima.faltan
+					_eventos.back().remate = parte
+					_eventos.back().amputado = amputado
 				if victima.has("tramo"):
 					_eventos.back().tramo = victima.tramo
 					_eventos.back().golpe = victima.golpe
@@ -478,15 +498,17 @@ func _avanzar_caminante(z: Dictionary) -> void:
 		z.anterior = z.distancia
 		destino = _datos.muro.frente[tramo] if protegido else _datos.muro.contacto
 		if not protegido and _defensores[0].vida == 0: destino -= RETRASO_PUESTO
-	z.distancia = maxi(destino, z.distancia - ficha.avance)
+	var paso_avance: int = Anatomia.avance(z,ficha.avance,_paso) if _expedicion and z.has("faltan") else ficha.avance
+	z.distancia = maxi(destino, z.distancia - paso_avance)
 	if tramo >= 0:
 		z.objetivo = ("muro" if protegido else "defensor") if z.distancia == destino else ""
 	if z.distancia > destino or _paso < z.ataque: return
 	z.ataque = _paso + ficha.intervalo
 	if tramo >= 0: z.golpe = _paso
+	var dano_golpe: int = Anatomia.golpe(z,ficha.golpe) if _expedicion and z.has("faltan") else ficha.golpe
 	if protegido:
 		# No se transfiere el exceso de un golpe al defensor ni a sus vecinos.
-		_tramos[tramo] = maxi(0, _tramos[tramo] - ficha.golpe)
+		_tramos[tramo] = maxi(0, _tramos[tramo] - dano_golpe)
 		_anotar("golpe_muro", z.id, destino)
 		if z.get("corredor",false): _eventos.back().corredor=true
 		_eventos.back().tramo = tramo
@@ -496,7 +518,7 @@ func _avanzar_caminante(z: Dictionary) -> void:
 		return
 	# El primer puesto cubre la línea. El relevo conserva su propia vida y cadencia.
 	var indice:=_eventos.size()
-	_danar_puesto(ficha.golpe, tramo, z.id, destino)
+	_danar_puesto(dano_golpe, tramo, z.id, destino)
 	if z.get("corredor",false) and indice<_eventos.size(): _eventos[indice].corredor=true
 
 func _danar_puesto(dano: int, tramo: int, id: int, destino: int) -> void:

@@ -1,6 +1,8 @@
 extends Node2D
-## Las tres secciones proyectan la misma línea del motor en perspectiva.
+## Las tres secciones bloquean los tres carriles en perspectiva 2.5D (01 fondo → 02 centro → 03 primer plano).
 const Parapeto=preload("res://vista/parapeto.gd")
+const CENTROS := [Vector2(486., 556.), Vector2(442., 618.), Vector2(394., 684.)]
+const TAMANOS := [Vector2(124., 92.), Vector2(142., 104.), Vector2(160., 116.)]
 var _reforzado:=false
 var _vida: Array = []
 var _maximo: int
@@ -27,59 +29,79 @@ func actualizar(estado: Dictionary, eventos: Array) -> void:
 		queue_redraw()
 
 func _centro(i: int) -> Vector2:
-	return Vector2(roundf(Frente.BOCA.x + _frente[i]*Frente.ESCALA) - [124,86,67][i], 648-14*i)
+	return CENTROS[clampi(i, 0, 2)]
 
 func _tam(i:int)->Vector2:
-	return Vector2(174-17*i,135-15*i)
+	return TAMANOS[clampi(i, 0, 2)]
+
+func activo() -> bool:
+	return not _vida.is_empty()
 
 func _ready() -> void:
-	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 
 func _process(delta: float) -> void:
 	if _fin: _reloj += delta*60.
-	if _reloj - _golpes.max() < 49: queue_redraw()
+	if _reloj - _golpes.max() < 49:
+		queue_redraw()
+		if _vista != null and _vista.has_method("refrescar_muro"):
+			_vista.refrescar_muro()
 
 func _draw() -> void:
-	for i in 180:
+	# En modo campaña, las barricadas y sus sombras se dibujan ordenadas por profundidad dentro de Frente.
+	if _vista != null and _vista.has_method("refrescar_muro"):
+		return
+	for i in 160:
 		var x := (i*137)%1600
-		var y := 585+(i*i*73+i*19)%84
-		draw_rect(Rect2(x,y,3+i%15,2+i%3),Color("ffca7e22") if i%3 else Color("000a1555"))
+		var y := 516+(i*i*73+i*19)%172
+		draw_rect(Rect2(x,y,3+i%12,2+i%3),Color("ffca7e1c") if i%3 else Color("000a1540"))
 	if _vida.is_empty(): return
-	# Los pies se solapan un poco en perspectiva y comparten la sombra.
 	for i in _vida.size():
-		draw_set_transform(_centro(i),0.,Vector2(1.34-.12*i,.15))
-		draw_circle(Vector2.ZERO,69,Color("080b1888"))
-		draw_circle(Vector2.ZERO,57,Color("060915bb"))
-	for i in _vida.size(): _tramo(i)
+		draw_set_transform(_centro(i),0.,Vector2(1.06+.14*i,.16))
+		draw_circle(Vector2.ZERO,66,Color("080b187a"))
+		draw_circle(Vector2.ZERO,52,Color("060915aa"))
+	for i in _vida.size(): dibujar_tramo_en(self, i, 0.)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
-func _tramo(i: int) -> void:
-	var centro := _centro(i)
+func dibujar_sombras_en(capa: CanvasItem, offset_y: float) -> void:
+	if _vida.is_empty(): return
+	for i in _vida.size():
+		capa.draw_set_transform(_centro(i) + Vector2(0., offset_y), 0., Vector2(1.04 + .14 * i, .16))
+		capa.draw_circle(Vector2.ZERO, 64, Color("080b187a"))
+		capa.draw_circle(Vector2.ZERO, 50, Color("060915aa"))
+	capa.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func dibujar_tramo_en(capa: CanvasItem, i: int, offset_y: float, sangre = null) -> void:
+	if i < 0 or i >= _vida.size(): return
+	var centro := _centro(i) + Vector2(0., offset_y)
 	var edad := clampf((_reloj-_golpes[i])/60.,0.,.78)
 	var salud: float = float(_vida[i])/_maximo
 	var reducido:=_vista!=null and _vista.reducido
 	var golpe := 0. if reducido else maxf(0.,1.-edad*6.)
 	var tam:=_tam(i)
-	draw_set_transform(centro-Vector2(6,2)*golpe)
-	var alto:=Parapeto.pintar(self,Vector2.ZERO,tam,salud,_reforzado,golpe)
+	capa.draw_set_transform(centro-Vector2(6,2)*golpe)
+	var alto:=Parapeto.pintar(capa,Vector2.ZERO,tam,salud,_reforzado,golpe)
+	if sangre != null and not reducido and sangre.has_method("dibujar_en_muro"):
+		sangre.dibujar_en_muro(capa, i, alto, salud)
 	if salud>.30:
-		var y:float=roundf(-alto*.54)
-		# Números pintados en la traviesa. Solo se muestra la barra al recibir daño.
+		var y:float=roundf(-alto*.62)
 		var rotulo:="%02d" % (i+1)
-		draw_string_outline(Frente.TITULO,Vector2(-19,y+8),rotulo,HORIZONTAL_ALIGNMENT_CENTER,38,28,5,Color("1a1418"))
-		draw_string(Frente.TITULO,Vector2(-19,y+8),rotulo,HORIZONTAL_ALIGNMENT_CENTER,38,28,Color("fff0c8"))
+		var tam_f:=22 + i*2
+		capa.draw_string_outline(Frente.TITULO,Vector2(-10,y+8),rotulo,HORIZONTAL_ALIGNMENT_CENTER,38,tam_f,5,Color("1a1418"))
+		capa.draw_string(Frente.TITULO,Vector2(-10,y+8),rotulo,HORIZONTAL_ALIGNMENT_CENTER,38,tam_f,Color("fff0c8"))
 	if salud>0. and salud<1.:
 		var color:=Color("86e5b7") if salud>.6 else Color("ffc24e") if salud>.3 else Color("ff6755")
-		# La barra sigue la traviesa, por debajo del número y de la línea de tiro.
-		var barra:=roundf(-alto*.54)+17. if salud>.30 else -alto+14.
-		draw_rect(Rect2(-39,barra,78,9),Color("0c1421"))
-		draw_rect(Rect2(-37,barra+2,74*salud,5),color)
+		var barra:=roundf(-alto*.62)+15. if salud>.30 else -alto+14.
+		var ancho:=62. + i*8.
+		capa.draw_rect(Rect2(-ancho*.5+6.,barra,ancho,8),Color("0c1421"))
+		capa.draw_rect(Rect2(-ancho*.5+8.,barra+2.,(ancho-4.)*salud,4),color)
 	if edad < .65 and not reducido:
-		_impacto(edad/.65,alto,salud)
+		_impacto(capa,edad/.65,alto,salud)
+	capa.draw_set_transform_matrix(Transform2D.IDENTITY)
 
-func _impacto(t:float,alto:float,salud:float) -> void:
+func _impacto(capa: CanvasItem, t:float,alto:float,salud:float) -> void:
 	var metal:=_reforzado and salud>.30
-	var altura:=alto*.77 if salud>0. else 58.
+	var altura:=alto*.77 if salud>0. else 52.
 	for j in (15 if salud<=0. else 7):
 		var v:=Vector2((j*59)%150-107,-62-(j*41)%114)
 		var pos:=Vector2(34,-altura)+v*t+Vector2(0,218*t*t)
@@ -87,9 +109,9 @@ func _impacto(t:float,alto:float,salud:float) -> void:
 		var brillo:=1.-t
 		if metal:
 			var cola:Vector2=(v+Vector2(0,436*t)).normalized()*(5.+11.*brillo)
-			draw_line(pos-cola,pos,Color(1.,.51,.08,brillo),3.)
-			draw_line(pos-cola*.55,pos,Color(1.,.94,.69,brillo),1.6)
+			capa.draw_line(pos-cola,pos,Color(1.,.51,.08,brillo),3.)
+			capa.draw_line(pos-cola*.55,pos,Color(1.,.94,.69,brillo),1.6)
 		else:
 			var astilla:=Vector2.from_angle(j+t*(5+j%4))*(5.+j%7)
-			draw_line(pos-astilla,pos,Color(.28,.11,.08,brillo),4.)
-			draw_line(pos-astilla*.85,pos,Color(.99,.69,.32,brillo),2.)
+			capa.draw_line(pos-astilla,pos,Color(.28,.11,.08,brillo),4.)
+			capa.draw_line(pos-astilla*.85,pos,Color(.99,.69,.32,brillo),2.)

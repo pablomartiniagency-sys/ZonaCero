@@ -88,16 +88,17 @@ static func impacto(c:CanvasItem,e:Dictionary,t:float,reducido:bool):
 			c.draw_colored_polygon(PackedVector2Array([centro-dir*3.,centro+n*lado*5.,punta]),Color(tinta,golpe))
 	if e.get("exploradora",false) and e.get("corredor",false):
 		c.draw_arc(centro,20+40*u,0.,TAU,24,Color(tinta,1.-u),4.)
-	# Partículas en el sentido del proyectil. Los restos más pesados describen un arco.
+	# Chispas del proyectil: en blancos duros (jefes/corredores) salen chispas metálicas;
+	# en caminantes regulares las gotas arteriales las dibuja sangre.gd en pixel art coherente.
 	if t<.015: return
 	var duros:bool=e.get("lider",false) or e.get("corredor",false)
-	for j in (12 if mortal else 7):
+	var n_part:=12 if (duros and mortal) else 7 if duros else 4
+	for j in n_part:
 		var semilla:int=31*e.id+e.bala*17+j*53
 		var v:=Vector2(66.+semilla%241,-196.+(semilla*7)%310)
 		if j%4==0: v.x*=-.48
 		var velocidad:Vector2=(dir*v.x+n*v.y)*e.fuerza
 		var pos:=centro+velocidad*t+Vector2(0,535.*t*t)
-		var color:=tinta if duros or j%3==0 else Color("ad3740") if j%2 else Color("701f30")
-		var cola:=(velocidad+Vector2(0,1070.*t)).normalized()*minf(velocidad.length()*t,3.+(1.-u)*8.)
-		c.draw_line(pos-cola,pos,Color(color,1.-u*u),2.+j%3,true)
-		if j%3==0: c.draw_line(pos-cola*.42,pos,Color(LUZ,1.-u),2.)
+		var color:=tinta if (duros or j%2==0) else LUZ
+		var cola:=(velocidad+Vector2(0,1070.*t)).normalized()*minf(velocidad.length()*t,2.+(1.-u)*6.)
+		c.draw_line(pos-cola,pos,Color(color,1.-u*u),2.,true)

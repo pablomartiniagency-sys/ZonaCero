@@ -1,8 +1,8 @@
-# Genera el paquete portable de Zona Cero para Windows x64.
+﻿# Genera el paquete portable de Zona Cero para Windows x64.
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $motor = if ($env:GODOT4) { $env:GODOT4 } else { Join-Path $PSScriptRoot 'motor/Godot_v4.8-stable_win64_console.exe' }
-$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-D01-3-Windows-x64'
+$salida = Join-Path $PSScriptRoot 'exportaciones/Zona-Cero-D01-4-Windows-x64'
 $exe = Join-Path $salida 'Zona Cero.exe'
 if (Get-Process -Name 'Zona Cero' -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) {
     throw 'Cierra la copia de Zona Cero que vas a reemplazar.'
@@ -68,7 +68,9 @@ $detalle = Join-Path $salida 'Ver soldados.cmd'
 Set-Content -LiteralPath $detalle -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" --audio-driver Dummy -- --formacion --detalle'
 $grupo = Join-Path $salida 'Ver escuadra.cmd'
 Set-Content -LiteralPath $grupo -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" --audio-driver Dummy -- --formacion --detalle --escuadra'
-Compress-Archive -LiteralPath $exe,$grupo,$detalle,$batalla,$campo,$obras,$jefe,$region,$eras,$campana,$brigada,$lanzador,$aspecto,$equipo,$arbol,"$salida/licencias" -DestinationPath "$salida.zip" -Force
+$primera = Join-Path $salida 'Probar primera linea.cmd'
+Set-Content -LiteralPath $primera -Encoding ascii -Value '@start "" "%~dp0Zona Cero.exe" --audio-driver Dummy -- --primera-linea'
+Compress-Archive -LiteralPath $exe,$primera,$grupo,$detalle,$batalla,$campo,$obras,$jefe,$region,$eras,$campana,$brigada,$lanzador,$aspecto,$equipo,$arbol,"$salida/licencias" -DestinationPath "$salida.zip" -Force
 # Un único acceso para la prueba sin pistas, perfil persistente independiente y sin sonido.
 $externa = Join-Path "$salida-Prueba" 'Jugar Aldeas.exe'
 New-Item -ItemType Directory -Force -Path "$salida-Prueba" | Out-Null
