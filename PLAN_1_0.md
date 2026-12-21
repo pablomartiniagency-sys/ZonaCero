@@ -2,7 +2,7 @@
 
 Propuesta de trabajo del 19 de diciembre de 2026. Abre [el tablero local](Plan.html) para ver el avance. Este archivo es la fuente de las tareas. Los números corresponden a entregas internas propuestas y no fijan una fecha comercial.
 
-**Punto actual · D01.1, El último puesto.** Revisar la formación de 50 soldados contra 300 zombis. D02, Equipo y especializaciones, queda en pausa. El registro recoge tanto propuestas históricas como decisiones aplicadas. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
+**Punto actual · D01.2, personajes en combate.** Revisar las dos alturas de tiro en campaña y la formación de 50 soldados contra 300 zombis. D02, Equipo y especializaciones, queda en pausa. El registro recoge tanto propuestas históricas como decisiones aplicadas. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
 
 ## La partida que queremos entregar
 
@@ -95,7 +95,7 @@ Probar seis clases, construir una defensa especializada y delegar compras sin pe
 
 | Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
 | --- | --- | --- | --- | --- | --- | --- |
-| D01 | Cerrada | Combate | Diferenciar las seis clases | Voluntario, Exploradora, Cazador, Soldado, Francotiradora y Comando tienen silueta, arma, animación y función propias. Probarlos solos y en una formación de 50 contra 300. | C06 | 2026-12-21 plan/d01-1.html |
+| D01 | Cerrada | Combate | Diferenciar las seis clases | Voluntario, Exploradora, Cazador, Soldado, Francotiradora y Comando tienen silueta, arma, animación y función propias. Probarlos solos y en una formación de 50 contra 300. | C06 | 2026-12-21 plan/d01-2.html |
 | D02 | Pendiente | Economía | Trasladar Equipo y especializaciones | Cada clase tiene un núcleo, ramas de atributos, un aspecto definitivo propio y siete piezas con su combinación. Las armas se desbloquean por habilidades. Ráfaga, Perforante y Napalm conservan inversiones y aplican solo la rama activa. Comprobar proyectiles en vuelo. | D01 | — |
 | D03 | Pendiente | Progresión | Recuperar Veteranía y tecnología | Contrastar las 72 mejoras de Veteranía y 43 de tecnología con la referencia o documentar cambios aprobados. Integrar el árbol de obras. Méritos, doctrinas y niveles persisten una vez. | D01 | — |
 | D04 | Pendiente | Interfaz | Automatizar y ocultar lo desconocido | Reclutas y encargos gastan solo monedas. El sistema automático nunca elige habilidades ni obras. Probar pausas, saldo insuficiente, cambio de rama y ocultación en análisis, tienda y habilidades. | D02 D03 | — |
@@ -201,3 +201,4 @@ Un jugador puede conseguir el juego, acabarlo y recibir soporte.
 - 2026-12-20 · [C06 cerrada](plan/c06.html#C06). El propietario ha pedido completar el bloque antes de la revisión conjunta. Se sustituye la condición de un jugador externo por el recorrido reproducible de toda la región y una copia independiente para jugar. Dos procesos de Windows recuperan el mismo estado. No se ha realizado una prueba humana externa. C completa. Continúa D01.
 - 2026-12-21 · [D01 cerrada](plan/d01.html). Seis clases en el campo de tiro con selección de blanco, disparo, recarga y caída. ZIP probado a dos resoluciones y campaña verificada. El jugador confirma que distingue bien las seis clases y aprueba el estilo visual. El siguiente paso es D02, Equipo y especializaciones.
 - 2026-12-21 · [D01.1 · El último puesto](plan/d01-1.html). El jugador pide otra ronda visual antes de D02. El campo reúne las seis clases en diez filas de cinco, permite acercar la cámara y simula defensa y asedio contra 300 zombis. En la campaña mejora la colocación del pelotón en la atalaya. Queda por valorar la formación en movimiento.
+- 2026-12-21 · [D01.2 · Personajes en combate](plan/d01-2.html). El jugador pide pulir las figuras dentro del juego antes de D02. Mejoradas las siluetas de las seis clases, el contraste de la horda y el apoyo de rodilla en formación y en campaña. El comparador muestra los mismos pasos de D01.1 y D01.2.

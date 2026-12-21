@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zona Cero · Los personajes en combate</title>
+<style>
+*{box-sizing:border-box}body{max-width:1180px;margin:auto;padding:2rem 5%;font:17px/1.6 "Segoe UI",sans-serif;background:#0c1723;color:#b9cddd}nav,section{display:flex;flex-wrap:wrap;gap:12px}a{color:#86e4c3}a:hover{color:white}nav a{margin-right:1em}header{margin:2.4em 0 1.5em}small{color:#ffc05c;font:bold 1rem Consolas,monospace}h1,h2,strong{color:#fff3dc;line-height:1.04}h1{font-size:clamp(3rem,6vw,5rem);margin:.18em 0;letter-spacing:-.04em}h2{font-size:1.75rem;margin:.5em 0}article{flex:1 1 270px;background:#172b3b;padding:1.2em;border-top:3px solid var(--c)}img{display:block;width:100%;margin:1.4rem 0}section small{color:var(--c)}p{max-width:84ch}footer{margin-top:2rem;border-top:1px solid #405463;padding-top:1rem}
+
+figure{margin:0 0 2.4em}figure img{margin:0}figure>div{position:relative;overflow:hidden;background:#162637}
+.antes{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}
+.linea{position:absolute;top:0;bottom:0;left:50%;border-left:2px solid #ffc05c;pointer-events:none}
+input{width:100%;margin:12px 0;accent-color:#ffc05c;cursor:ew-resize}
+label{display:flex;justify-content:space-between;align-items:center;margin:.45em 0;gap:12px;font-size:.94rem}
+label strong{color:#7eeace}label span{color:#ffc05c}button{background:#20394a;border:0;color:#fff4da;padding:.5em 1em;font:inherit;cursor:pointer}
+button:focus-visible,button:hover{background:#395269}figcaption{font-size:.92em;color:#c1d5e0}
+</style>
+<nav><a href="../Plan.html">← Tablero</a><a href="https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-2/Zona-Cero-D01-2-Windows-x64.zip">Windows x64</a><a href="https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-2/D01-2.mp4">Vídeo · 37 s</a><a href="d01-1.html">D01.1</a></nav>
+<header><small>D01.2 &nbsp; / &nbsp; 21 DIC 2026</small><h1>Los personajes en combate</h1>
+<p>Compara el mismo instante en dos versiones del juego. Mueve cada deslizador para ver las diferencias o pulsa <strong>Alternar</strong> para cambiar la imagen completa.</p></header>
+<h2>Dos alturas de tiro</h2>
+<figure>
+<label for="fila"><span>Antes · D01.1</span><button type="button">Alternar</button><strong>Ahora · D01.2</strong></label>
+<div><img src="d01-2-unidad.png" alt="Soldados de pie y con una rodilla en tierra"><img class="antes" src="d01-1-unidad.png" alt="Antes, todos de pie"><i class="linea"></i></div>
+<input aria-label="Comparar las posturas del pelotón" type="range" min="0" max="100" value="34" id="fila">
+<figcaption>Paso 155. Los diez defensores delanteros y cuatro Francotiradoras apoyan la rodilla. Fíjate en la boca de la pistola, los brazales y el tambor del Comando.</figcaption>
+</figure>
+<h2>La horda desde lejos</h2>
+<figure>
+<label for="plano"><span>Antes · D01.1</span><button type="button">Alternar</button><strong>Ahora · D01.2</strong></label>
+<div><img src="d01-2-batalla.png" alt="Las seis clases, los caminantes, los corredores y los blindados"><img class="antes" src="d01-1-batalla.png" alt="La primera versión de El último puesto"><i class="linea"></i></div>
+<input aria-label="Comparar la vista general" type="range" min="0" max="100" value="58" id="plano">
+<figcaption>Paso 92. El contorno de cada figura y los reflejos en el casco ayudan a separar los grupos a distancia.</figcaption>
+</figure>
+<h2>En la campaña de El Pinar</h2>
+<img src="d01-2-pinar.png" alt="Dos Voluntarios defienden el aserradero desde alturas diferentes">
+<p>El Voluntario de delante baja la rodilla cuando se incorpora el refuerzo. Los zombis se abren al salir del aserradero y vuelven a su carril al acercarse a la barricada. La partida, el daño y los tiempos conservan sus reglas.</p>
+<h2>Cómo verlo en movimiento</h2>
+<p>Abre <strong>Ver soldados.cmd</strong> en el ZIP extraído o entra en <strong>Campo de tiro → Batalla 50 × 300</strong> y pulsa <strong>2</strong>. Prueba L para ralentizar la acción, 3 para inspeccionar la horda y Espacio para congelar los gestos. Esta batalla es un ensayo independiente de la campaña.</p>
+<footer><a href="d01.html">Las seis clases</a> · <a href="../GUIA_DE_PRODUCCION.md">Decisiones y comprobaciones</a></footer>
+<script>
+for(const figure of document.querySelectorAll('figure')){
+ const slider=figure.querySelector('input'),before=figure.querySelector('.antes'),line=figure.querySelector('.linea')
+ function update(){
+  const n=slider.valueAsNumber
+  before.style.clipPath='inset(0 '+(100-n)+'% 0 0)'
+  line.style.left=n+'%'
+  line.hidden=n===0||n===100
+  slider.setAttribute('aria-valuetext',n+' % de la versión anterior')
+ }
+ slider.addEventListener('input',update)
+ figure.querySelector('button').addEventListener('click',()=>{slider.value=slider.valueAsNumber===0?100:0;update()})
+ update()
+}
+</script></html>

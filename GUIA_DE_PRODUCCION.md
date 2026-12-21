@@ -335,8 +335,20 @@ Por indicación del propietario, la [versión de prueba de Aldeas](https://githu
 
 **Rendimiento local.** Dos pasadas de 240 fotogramas por plano con el ejecutable de Windows, Vulkan y Radeon RX 6800 XT, en ventana fuera de pantalla a 1920 × 1080. Argumentos `--resolution 1920x1080 --disable-vsync --audio-driver Dummy -- --formacion --rendimiento-formacion`. Repite la apertura hasta el paso 96, a un paso por cuadro. General 309–327 FPS, Soldados 488–493 FPS y Barricada 406–411 FPS. El plano Soldados con articulaciones en directo daba 22–23 FPS. Los acercamientos dibujan solo las figuras dentro del encuadre y su margen. Son medidas breves del coste de dibujo y simulación en este equipo. Queda por medir una campaña larga en equipos modestos.
 
+## D01.2 · Los personajes en combate · 21 de diciembre de 2026
+
+**Criterio.** El jugador pide otro pulido dentro del juego. Comprobar la lectura de las figuras al tamaño de la batalla y en movimiento. El [comparador](plan/d01-2.html) muestra los pasos 92 y 155 en ambas versiones. Incluye una captura de la campaña en el segundo 51.
+
+**En Aldeas.** Al entrar el segundo Voluntario, el primero baja la rodilla en 0,34 segundos y deja libre la línea de tiro del compañero. El gesto se aplica también con la armadura de Centinela. La mano, el cargador y las salidas de bala y casquillo siguen la postura. Los caminantes tienen variaciones de tono y se separan en la parte central del recorrido. La dispersión adicional desaparece antes del contacto. Solo afecta a la proyección visual, incluidos los blancos, los impactos y las caídas.
+
+**En el ensayo.** Se han reforzado las caras, las telas, los distintivos de las mangas, las ópticas y los cartuchos. Los blindados llevan casco, visera y placas. Un filtro sobre los sprites suaviza el parpadeo al reducirlos y recorta la silueta con luz cálida y fría. Los diez puestos delanteros y cuatro puestos de precisión usan la postura baja. El generador de D01.1 añade una cuarta hoja de 144 poses de rodilla para Voluntario, Cazador y Francotiradora. Las cuatro hojas suman 888 fotogramas, incluidas las repeticiones a otra resolución. El acceso **Ver soldados.cmd** usa `--formacion --detalle` y abre la cámara de soldados. No se han cambiado la simulación, los desbloqueos, las compras ni el guardado.
+
+**Verificación.** Sin recortes en las celdas. Se comprueban las posiciones de las caras, la rodilla fija durante el retroceso, el agarre y la salida de los proyectiles. Ocho pruebas del ejecutable sin fallos y ZIP verificado a 800 × 450 y 1280 × 720. Defensa y asedio conservan los mismos desenlaces y disparos de D01.1 a 30, 60 y 120 Hz. El comparador carga las cinco imágenes y los dos controles de comparación funcionan a ambas anchuras.
+
+**Coste visual.** Cuatro pasadas locales de 240 cuadros por plano con los parámetros de D01.1, RX 6800 XT y 1080p sin sincronización vertical. General 149–175 FPS, Soldados 180–211 y Barricada 236–268. Las dos primeras coincidieron con las pruebas del ZIP. El coste de los contornos y el filtrado reduce el margen frente a D01.1. Falta medir en hardware más modesto. Estas cifras corresponden al ensayo de apertura.
+
 ## Siguiente trabajo
 
-Revisar con el jugador cómo se leen las filas antes de continuar. D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
+Revisar las dos alturas de tiro y la separación de la horda con el jugador antes de continuar. D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
 
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.

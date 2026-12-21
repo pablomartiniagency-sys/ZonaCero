@@ -2,11 +2,11 @@
 
 Defensa automática incremental y roguelite en **Godot 4.8 2D**. El pelotón apunta y dispara. El jugador decide en qué gastar, a quién reclutar y cómo reforzar su base para el siguiente intento. El objetivo es publicar en Steam una campaña de 12 zonas y 3 a 6 horas. Workshop queda para después de la 1.0, según la acogida.
 
-**0.4.0-d01.1 · El último puesto.** Diez filas de cinco soldados frente a 300 zombis. Extrae el ZIP y abre **Batalla 50 contra 300.cmd**. Desde la portada completa, pulsa **Campo de tiro** y **Batalla 50 × 300**. Usa 1, 2 y 3 para cambiar de plano, L para ver las animaciones a cámara lenta y **Ver asedio** para probar una brecha.
+**0.4.0-d01.2 · Los personajes en combate.** Los Voluntarios de El Pinar disparan desde dos alturas. En el campo de tiro se distinguen mejor las seis clases y los tres tipos de zombi. Extrae el ZIP y abre **Ver soldados.cmd** para empezar de cerca. Desde la portada completa, pulsa **Campo de tiro** y **Batalla 50 × 300**. Usa 1, 2 y 3 para cambiar de plano, L para ver las animaciones a cámara lenta y **Ver asedio** para probar una brecha.
 
-[Windows x64](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-1/Zona-Cero-D01-1-Windows-x64.zip) · [Vídeo](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-1/D01-1.mp4) · [Controles](MANUAL.md) · [Pruebas](plan/d01-1.html)
+[Windows x64](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-2/Zona-Cero-D01-2-Windows-x64.zip) · [Vídeo](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-2/D01-2.mp4) · [Controles](MANUAL.md) · [Pruebas](plan/d01-2.html)
 
-![Formación escalonada en El último puesto](plan/d01-1-batalla.png)
+![Los soldados de El último puesto en primera línea](plan/d01-2-unidad.png)
 
 **D01 · Campo de tiro individual.** Compara las seis clases en movimiento y elige una para verla en combate. El ensayo usa una simulación independiente. La campaña de Aldeas conserva sus dos clases y su guardado. **D02, Equipo y especializaciones**, queda pendiente mientras revisamos la formación.
 
@@ -39,11 +39,11 @@ Extrae el ZIP de prueba y abre **Jugar Aldeas.exe** sin cambiarle el nombre. El 
 3. Abre **Zona Cero.cmd** para jugar. Para editar, ejecuta `& '.\Zona Cero.cmd' --editor` en PowerShell o importa [juego/project.godot](juego/project.godot) en Godot 4.8 estándar. La primera vez se preparan los recursos.
 4. Abre la carpeta **ZonaCero** en Codex. Abre `Plan.html` desde el explorador para consultar el tablero interactivo. El [plan en Markdown](PLAN_1_0.md) se puede leer directamente en GitHub.
 
-Para generar los dos ZIP de D01.1 en Windows, ejecuta `.\exportar.ps1` con el kit instalado. Se guardan en `exportaciones`. El paquete **Prueba** solo tiene un ejecutable, **Jugar Aldeas.exe**, con partida independiente y sin campo de tiro. El completo incluye **Visitar El Pinar.cmd** para ir directamente a la reconstrucción en silencio y sin guardado.
+Para generar los dos ZIP de D01.2 en Windows, ejecuta `.\exportar.ps1` con el kit instalado. Se guardan en `exportaciones`. El paquete **Prueba** solo tiene un ejecutable, **Jugar Aldeas.exe**, con partida independiente y sin campo de tiro. El completo incluye **Visitar El Pinar.cmd** para ir directamente a la reconstrucción en silencio y sin guardado.
 
 ## Por dónde seguir
 
-> Retomemos Zona Cero en Godot 2D desde la revisión de formación D01.1. Lee AGENTS.md, el final de GUIA_DE_PRODUCCION.md y PLAN_1_0.md. Antes de avanzar a D02, revisa conmigo la legibilidad de los 50 soldados en El último puesto. Conserva la campaña y sus guardados y usa el campo de tiro de D01 como referencia visual. Actualiza el tablero y el repositorio al terminar.
+> Retomemos Zona Cero en Godot 2D desde la revisión de formación D01.2. Lee AGENTS.md, el final de GUIA_DE_PRODUCCION.md y PLAN_1_0.md. Antes de avanzar a D02, revisa conmigo las nuevas posturas en El Pinar y en la formación de 50 soldados. Conserva la campaña y sus guardados y usa el campo de tiro de D01 como referencia visual. Actualiza el tablero y el repositorio al terminar.
 
 | Tarea | Resultado comprobado en C |
 | --- | --- |
@@ -62,4 +62,4 @@ La partida es local. Si también quieres trasladarla, cierra el juego en ambos e
 - [Guía de producción](GUIA_DE_PRODUCCION.md) recoge lo implementado y las pruebas de cada entrega.
 - [Guía de diseño](GUIA_DEL_JUEGO.md) conserva las reglas de la referencia web. El juego original y los laboratorios antiguos permanecen separados.
 - [Taller de personajes](taller/README.md) contiene las variantes de equipamiento y los recursos de los soldados.
-- El punto de restauración de la última entrega jugable es `restauracion-d01-1`. Para continuar el desarrollo clona la rama, que también contiene este tablero y la documentación de traslado.
+- El punto de restauración de la última entrega jugable es `restauracion-d01-2`. Para continuar el desarrollo clona la rama, que también contiene este tablero y la documentación de traslado.
