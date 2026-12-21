@@ -1,10 +1,24 @@
 # Zona Cero · Producción en Godot 2D
 
-**0.4.0-d01 · D01 · 21 de diciembre de 2026**
+**0.4.0-d01.1 · D01.1 · 21 de diciembre de 2026**
+
+## El último puesto · 50 contra 300
+
+Abre **Batalla 50 contra 300.cmd** en la carpeta extraída. Desde la portada completa, pulsa **Campo de tiro** y luego **Batalla 50 × 300**. El acceso desde el código es `& '.\Zona Cero.cmd' --formacion`. El combate empieza solo y se repite. Con **Ver asedio** la horda es más resistente y rápida. Si un zombi cruza por la izquierda, cae el puesto aunque sigan vivos otros defensores.
+
+| Control | Acción |
+| --- | --- |
+| 1, 2, 3 | Ver el conjunto, los soldados o la barricada |
+| Rueda y arrastre con botón izquierdo | Acercar y desplazar la cámara, incluso en pausa |
+| Espacio, L, R | Pausar, alternar velocidad a un cuarto y repetir |
+| F3 | Ver fotogramas por segundo y figuras vivas en el área de dibujo, incluido el margen |
+| Esc | Regresar al campo o salir si abriste el acceso directo |
+
+[Vídeo de la batalla](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-1/D01-1.mp4) · [Prueba de formación](plan/d01-1.html). Este ensayo funciona sin guardado, compras ni premios. La campaña conserva sus límites de reclutamiento.
 
 ## Probar las seis clases
 
-[Descarga el paquete completo](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01/Zona-Cero-D01-Windows-x64.zip). Extrae los archivos y abre **Probar seis clases.cmd** en silencio o pulsa **Campo de tiro** en la portada. También puedes ejecutar `& '.\Zona Cero.cmd' --campo` desde el repositorio con Godot instalado.
+[Descarga el paquete completo](https://github.com/pablomartiniagency-sys/ZonaCero/releases/download/restauracion-d01-1/Zona-Cero-D01-1-Windows-x64.zip). Extrae los archivos y abre **Probar seis clases.cmd** en silencio o pulsa **Campo de tiro** en la portada. También puedes ejecutar `& '.\Zona Cero.cmd' --campo` desde el repositorio con Godot instalado.
 
 El ciclo reúne guardia, disparo, recarga, impacto y caída. Pulsa una acción para repetirla. Selecciona una tarjeta para empezar una tanda de disparo automático contra cinco blancos que reaparecen. El rótulo sobre el enemigo señala la prioridad actual. El daño registrado se limita a la vida restante. La coraza reduce a la mitad el daño recibido salvo ante la Francotiradora.
 
@@ -20,7 +34,7 @@ El ensayo es independiente del progreso de campaña. El paquete de prueba de Ald
 
 ## Jugar la campaña
 
-Extrae el ZIP de D01 completo y abre **Zona Cero.exe**. En el ZIP de prueba abre **Jugar Aldeas.exe** sin cambiarle el nombre. Este nombre selecciona la portada sin ensayos y la ranura independiente `prueba-externa-c06`. Si ya has jugado con ese acceso verás **Continuar**. Ambos empiezan en silencio. El ZIP incluye las licencias. Esta versión de prueba funciona sin el editor, aún no está firmada y guarda el progreso localmente.
+Extrae el ZIP de D01.1 completo y abre **Zona Cero.exe**. En el ZIP de prueba abre **Jugar Aldeas.exe** sin cambiarle el nombre. Este nombre selecciona la portada sin ensayos y la ranura independiente `prueba-externa-c06`. Si ya has jugado con ese acceso verás **Continuar**. Ambos empiezan en silencio. El ZIP incluye las licencias. Esta versión de prueba funciona sin el editor, aún no está firmada y guarda el progreso localmente.
 
 ## Reintentar y reconstruir
 
@@ -185,7 +199,7 @@ Instala las plantillas oficiales de exportación de Godot 4.8 estable en el mism
 La opción `-- --prueba-expedicion` reproduce la derrota, el reintento, la salida, la recarga y la victoria en otra carpeta desechable. Para reproducir la verificación en dos procesos, abre PowerShell desde la raíz y ejecuta estos comandos. Con el controlador Dummy las pruebas no emiten sonido.
 
 ```powershell
-$exe = (Resolve-Path 'exportaciones/Zona-Cero-D01-Windows-x64-Prueba/Jugar Aldeas.exe').Path
+$exe = (Resolve-Path 'exportaciones/Zona-Cero-D01-1-Windows-x64-Prueba/Jugar Aldeas.exe').Path
 $serie = [guid]::NewGuid().ToString('N')
 foreach ($fase in 'salida','segunda') {
     $log = Join-Path $env:TEMP "pinar-$serie-$fase.log"
@@ -226,4 +240,4 @@ git clone --branch restauracion-d01 . $destino
 & (Join-Path $destino 'Zona Cero.cmd')
 ```
 
-También se puede usar el archivo `respaldo/ZonaCero-D01.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.
+También se puede usar el archivo `respaldo/ZonaCero-D01-1.bundle` en lugar del punto de origen en el comando de clonado. El respaldo local incluye el código y los recursos versionados. Conserva una copia independiente del motor si trasladas el proyecto. Esta copia local protege frente a cambios de código y depende de la disponibilidad del disco.

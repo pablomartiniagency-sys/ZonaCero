@@ -321,8 +321,22 @@ Por indicación del propietario, la [versión de prueba de Aldeas](https://githu
 
 **Valoración del 21 de diciembre.** El jugador distingue bien las seis clases y aprueba el estilo del campo de tiro. Conservar las siluetas y la lectura del disparo al diseñar las ramas de equipo. Esta valoración se refiere al aspecto visual. Los costes y el equilibrio de campaña siguen pendientes.
 
+## D01.1 · El último puesto · 21 de diciembre de 2026
+
+**Petición.** Revisar la colocación y el movimiento de muchos soldados a la vez antes de avanzar. [Prueba con 50 soldados y 300 zombis](plan/d01-1.html) desde Campo de tiro o con `--formacion`. Se retoma la escala del ensayo de Legión dentro del proyecto de producción.
+
+**Implementado.** Diez filas de cinco defienden diez tramos. La retaguardia concentra precisión y explosivos. Las primeras posiciones dan espacio a las armas cortas. Alternar el desplazamiento lateral entre filas mantiene visibles las caras. En campaña, la atalaya es más alta y ancha. La escala y el orden de dibujo de los defensores dependen del puesto, incluso si se recluta a la Exploradora antes que al segundo Voluntario. Sin cambios en costes, tiempos ni partidas.
+
+**Alcance del ensayo.** [Simulación](juego/simulacion/formacion.gd) independiente a 60 pasos por segundo. Cada combatiente tiene vida propia y cada tirador mantiene su cadencia, prioridad y cargador. El daño se resuelve al llegar el proyectil al objetivo seleccionado. Las trayectorias se representan visualmente, sin colisiones entre compañeros. Con Ver asedio aumentan vida y velocidad de la horda. Si un enemigo atraviesa la línea izquierda, termina la prueba. No sustituye a la regla de supervivencia y líder de campaña. Siguen pendientes el reclutamiento de las demás clases, el equilibrio de masas y la integración de D06.
+
+**Dibujo.** A partir de los actores articulados de D01, [hoja.gd](pruebas/hoja.gd) genera 456 fotogramas para el plano general y otros 288 a mayor resolución para los soldados de cerca. Para regenerarlos, con el proyecto importado, usa `& '.\motor\Godot_v4.8-stable_win64_console.exe' --path juego --audio-driver Dummy --script ../pruebas/hoja.gd` y vuelve a importar. El generador comprueba el contorno de cada celda. Mantener las anclas de cañón y vaina alineadas con los fotogramas de retroceso.
+
+**Comprobado.** Ocho pruebas de Windows, acceso desde la portada y regreso sin alterar la campaña, ZIP a 800 × 450 y 1280 × 720, pausa, cámara lenta, reinicio y ambos resultados a 30, 60 y 120 Hz. Defensa en el paso 787 con 50 supervivientes y 801 disparos. Brecha en el paso 1056 con 32 supervivientes, 15 zombis y 890 disparos.
+
+**Rendimiento local.** Dos pasadas de 240 fotogramas por plano con el ejecutable de Windows, Vulkan y Radeon RX 6800 XT, en ventana fuera de pantalla a 1920 × 1080. Argumentos `--resolution 1920x1080 --disable-vsync --audio-driver Dummy -- --formacion --rendimiento-formacion`. Repite la apertura hasta el paso 96, a un paso por cuadro. General 309–327 FPS, Soldados 488–493 FPS y Barricada 406–411 FPS. El plano Soldados con articulaciones en directo daba 22–23 FPS. Los acercamientos dibujan solo las figuras dentro del encuadre y su margen. Son medidas breves del coste de dibujo y simulación en este equipo. Queda por medir una campaña larga en equipos modestos.
+
 ## Siguiente trabajo
 
-D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
+Revisar con el jugador cómo se leen las filas antes de continuar. D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
 
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.
