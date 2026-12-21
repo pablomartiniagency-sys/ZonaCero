@@ -9,6 +9,12 @@ func verificar(ok:bool,detalle:String):
 
 func probar(p):
 	p.set_process(false)
+	const P=preload("res://vista/parapeto.gd")
+	for reforzado in [false,true]:
+		verificar(P.estado(1.,reforzado)==(P.ACERO if reforzado else P.MADERA),"Material del tramo entero")
+		verificar(P.estado(.5,reforzado)==(P.ABOLLADO if reforzado else P.ASTILLADO),"Daño según material")
+		verificar(P.estado(.18,reforzado)==P.RESTOS and P.estado(0.,reforzado)==P.BRECHA,"Distinguir daño crítico y brecha")
+	for pieza in P.PIEZAS: verificar(Rect2(Vector2.ZERO,P.ATLAS.get_size()).encloses(pieza),"Recorte de la barricada")
 	var identidades:={}
 	var clases:={}
 	var puestos:=[]

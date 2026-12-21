@@ -367,8 +367,18 @@ El jugador pide distinguir a compañeros de una misma clase incluso durante la b
 
 **Prueba.** Ejecutar `& '.\Zona Cero.cmd' --primera-linea` desde la raíz con Godot instalado. Abre la campaña de El Pinar desde el reclutamiento, en silencio y sin abrir un archivo de partida. Reclutar y alternar Z. [Primer Voluntario en el segundo 9](plan/primer-recluta.png). Se verificaron el primer reclutamiento aislado y los recorridos de arte, Aldeas, clases y formación a 800 × 450 y 1280 × 720. El ZIP de D01.3 corresponde a la entrega anterior.
 
+## Revisión de D01 · Una sola línea de defensa · 21 de diciembre de 2026
+
+**Criterio.** El jugador vio un montón aislado delante del tirador y una pérdida de detalle al acercar la cámara. Tratar la defensa con el mismo cuidado que las figuras. Cada mejora debe poder localizarse en el tramo al que afecta.
+
+**Aplicado.** Se ha retirado la columna de sacos que se dibujaba a los pies del primer soldado. Ahora Puesto dibuja los tres tramos con una misma lámina transparente generada para Zona Cero. Los módulos comparten los bordes en perspectiva. Al comprar Puntal, el acero y los sacos se integran en cada tramo que sigue en pie. El tirador conserva el gesto de recarga y el arma queda libre. [Defensa de madera](plan/pinar-madera.png) · [Puntal en primer plano](plan/pinar-puntal.png).
+
+**Daños.** Al primer daño se muestra la barra. Hasta el 65 % inclusive se ven astillas o chapa doblada. Al llegar al 30 % queda la base de madera y con cero queda una brecha. La base sigue anclada al suelo al cambiar de estado. Los golpes levantan astillas o chispas según el material. La opción de movimiento reducido desactiva esos efectos en la campaña. El ensayo 50 contra 300 y las recargas de Compañeros usan el mismo dibujo. Los datos del combate y las posiciones lógicas de contacto se mantienen.
+
+**Pruebas.** Se comprobó el daño por tramo, la recarga de la partida antes de Puntal, la compra y el cambio de aspecto. Aldeas, animación y formación pasaron a 800 × 450 y 1280 × 720 y la prueba de barricada conservó los resultados. Para verlo desde la rama, iniciar `& '.\Zona Cero.cmd' --primera-linea`, reclutar y aprender Vigor, Chaleco y Puntal. Pulsar Z para acercar la cámara. El ZIP de D01.3 sigue siendo anterior a estas revisiones.
+
 ## Siguiente trabajo
 
-Valorar el acabado del primer soldado dentro de la partida antes de continuar. D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
+Valorar el acabado de los soldados y las defensas dentro de la partida antes de continuar. D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
 
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.

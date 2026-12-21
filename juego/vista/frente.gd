@@ -1,7 +1,6 @@
 extends Node2D
 ## Proyección del estado en el escenario. No conoce el reloj ni las reglas.
 const Identidad=preload("res://vista/identidad.gd")
-const Sacos=preload("res://vista/parapeto.gd")
 var _cuerpo := preload("res://vista/cuerpos.gd").new()
 var _armas := {}
 var _chispas: Array[Dictionary] = []
@@ -151,12 +150,6 @@ func _personajes() -> void:
 	var filas:Array=_estado.defensores.duplicate()
 	filas.sort_custom(func(a,b):return _puesto(a.id).y<_puesto(b.id).y)
 	for d in filas: _voluntario(d)
-	for d in filas:
-		if not _fortificado(d.id): continue
-		var pie:=_puesto(d.id)
-		var k:=.526*_tam(d.id)
-		var alto:float=(231. if _rodilla(d.id) else 330.)*k
-		Sacos.pintar(_figuras,pie.x+199*k,pie.y,alto,103.*k,float(_estado.tramos[0])/_estado.resistencia)
 	_figuras.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _infiltrados() -> void:

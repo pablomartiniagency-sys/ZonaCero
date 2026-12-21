@@ -7,7 +7,7 @@ const TONOS=[Color("ffbeba"),Color("cbe4bf"),Color("ffddb5"),Color("bbd9ed"),Col
 const RODILLA=preload("res://arte/brigada/detalle2.png")
 const FLASH=[18.,20.,24.,16.,31.,25.]
 const I=preload("res://vista/identidad.gd")
-const Sacos=preload("res://vista/parapeto.gd")
+const Parapeto=preload("res://vista/parapeto.gd")
 const GUARDIA=preload("res://arte/brigada/detalle3.png")
 var cuellos:=[]
 var manos:=[]
@@ -92,7 +92,7 @@ func _revista():
 			draw_circle(Vector2.ZERO,96.,Color("01081295"))
 			draw_set_transform_matrix(Transform2D.IDENTITY)
 			_figura(h,id,j,bajo,pie,k,Color.WHITE,pausa)
-			if bajo: _cubierta(pie,k,h,1.)
+			if bajo: Parapeto.pintar(self,pie+Vector2(248*k,0),Vector2(288,214)*k,1.,true)
 			draw_rect(Rect2(x-62,y+306,124,3),fondo)
 			draw_string(Letras,Vector2(x-ancho*.5,y+347),I.NOMBRES[h][id],HORIZONTAL_ALIGNMENT_CENTER,ancho,40,Color("fff3dc"))
 
@@ -155,11 +155,6 @@ func _draw():
 			j=48+(8 if gesto.x==2 else 0)+clampi(roundi(gesto.y*8.)-1,0,7)
 		_figura(h,id,j,_apoyo(s),p,k,tono,gesto)
 		if fin<0 and t-s.tiro<28: _arma(s,t-s.tiro)
-	for fila in partida.filas:
-		if fila.muro<=0 or fila.unidad.is_empty(): continue
-		var punta:Dictionary=fila.unidad.back()
-		if punta.pie.x>420:
-			_cubierta(punta.pie,_escala(punta),punta.h,fila.muro*.01)
 	for b in partida.vuelos: _vuelo(b,t)
 	for i in partida.impactos: _impacto(i,t)
 
@@ -189,47 +184,19 @@ func _figura(h:int,id:int,j:int,bajo:bool,p:Vector2,k:float,tono:Color,gesto:Vec
 			draw_rect(Rect2(-15,-28+10*i,24,7),Color("978270"))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
-func _cubierta(p:Vector2,k:float,h:int,vida:float):
-	var soporte:Vector2=bocas[h+6][0][0]
-	Sacos.pintar(self,p.x+k*(192 if h==0 else 211),p.y,(-soporte.y-(54. if h==0 else 48.))*k,103*k,vida)
-
 func _barrera(n:int,t:int):
 	var fila:Dictionary=partida.filas[n]
 	var y:float=fila.y-29
 	var estado:int=fila.muro
 	var x:=Sim.MURO+sin((t-fila.golpe)*2.)*maxf(0.,3.-(t-fila.golpe)*.32)
-	draw_rect(Rect2(x-22,y,50,59),Color("170f188c"))
-	for j in 5:
-		var roto:=estado<=(j*31+n*17)%65
-		var p:=Vector2(x-20,y+11*j)
-		if roto: p+=Vector2(10*sin(n+j*33),4)
-		var w:=23. if roto else 40.
-		draw_rect(Rect2(p,Vector2(w,10)),Color("281d20"))
-		draw_rect(Rect2(p+Vector2(1,1),Vector2(w-2,7)),Color("775135") if roto else Color("98633d"))
-		draw_rect(Rect2(p+Vector2(1,1),Vector2(w-2,2)),Color("ba8255") if roto else Color("efb060"))
-		draw_rect(Rect2(p+Vector2(8,5),Vector2(7,2)),Color("613c29"))
-	if estado>0:
-		for dx in [-17,9]:
-			draw_rect(Rect2(x+dx,y,7,56),Color("232731"))
-			draw_rect(Rect2(x+dx,y,3,56),Color("616066"))
-			for j in 3: draw_rect(Rect2(x+dx+2,y+5+20*j,3,3),Color("bcb3a1"))
-		draw_rect(Rect2(x-10,y+3,19,6),Color("121c26"))
-		draw_rect(Rect2(x-9,y+4,17,3),Color("70edd7") if estado>60 else Color("ffc348") if estado>25 else Color("fa5848"))
-		# Dos hileras de sacos escalonados sostienen los tablones por el lado del pelotón.
-	if estado>0:
-		for j in 3:
-			var sx:=x-24-3*(j%2)
-			var sy:=y+j*17+2
-			draw_rect(Rect2(sx-2,sy+2,14,16),Color("2a2224"))
-			draw_rect(Rect2(sx,sy,10,16),Color("5f5337"))
-			draw_rect(Rect2(sx-1,sy+2,11,11),Color("998051"))
-			draw_rect(Rect2(sx,sy+2,3,8),Color("dfb675"))
-		var y0:=y+19
-		draw_rect(Rect2(x-8,y0,17,18),Color("1c212b"))
-		draw_rect(Rect2(x-6,y0+2,13,14),Color("434243"))
-		for j in 3:
-			draw_rect(Rect2(x-5+j*3,y0+3+j*2,3,3),Color("ffcc78"))
-			draw_rect(Rect2(x-5+j*3,y0+11-j*2,3,3),Color("ffcc78"))
+	var golpe:=maxf(0.,1.-(t-fila.golpe)/8.)
+	var pie:=Vector2(x-6,y+58)
+	draw_rect(Rect2(pie.x-36,pie.y-6,73,9),Color("110f1aa0"))
+	var alto:=Parapeto.pintar(self,pie,Vector2(73,60),estado*.01,true,golpe)
+	if estado>0 and estado<100:
+		var color:=Color("70edd7") if estado>60 else Color("ffc348") if estado>30 else Color("fa5848")
+		draw_rect(Rect2(x-21,pie.y-alto+1,30,6),Color("121c26"))
+		draw_rect(Rect2(x-20,pie.y-alto+2,28.*estado*.01,3),color)
 	if t-fila.golpe<16:
 		for j in 6:
 			var a:float=(t-fila.golpe)/16.

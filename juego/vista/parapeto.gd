@@ -1,40 +1,24 @@
 extends RefCounted
-## Remate de sacos en coordenadas del tirador. Se dibuja delante de las piernas.
-const BORDE=Color("211d21")
-const SOMBRA=Color("594332")
-const LONA=Color("998054")
-const LUZ=Color("e5bc7b")
-const REFLEJO=Color("ffe3a3")
+## Una pieza por tramo, anclada por la base incluso al perder altura.
+const ATLAS=preload("res://arte/parapetos.png")
+enum { MADERA, ACERO, ABOLLADO, ASTILLADO, RESTOS, BRECHA }
+const PIEZAS=[
+	Rect2(17,100,482,365),Rect2(528,100,482,365),Rect2(1035,100,482,365),
+	Rect2(17,597,486,366),Rect2(528,725,478,238),Rect2(1027,822,500,141)
+]
 
-static func _lona(c:CanvasItem,tono:float):
-	c.draw_rect(Rect2(-13,-2,26,4),BORDE)
-	c.draw_rect(Rect2(-11,-4,23,8),BORDE)
-	c.draw_rect(Rect2(-8,-5,17,10),BORDE)
-	c.draw_rect(Rect2(-11,-2,22,5),SOMBRA)
-	c.draw_rect(Rect2(-10,-3,21,5),LONA.darkened(tono))
-	c.draw_rect(Rect2(-8,-4,16,7),LONA.darkened(tono))
-	c.draw_rect(Rect2(-9,-4,15,1.3),LUZ.darkened(tono))
-	c.draw_rect(Rect2(-8,2,15,1),SOMBRA)
-	c.draw_rect(Rect2(-10,1,4,1),SOMBRA)
-	for i in 4: c.draw_rect(Rect2(-7+i*4,1,2,.55),SOMBRA)
-	c.draw_rect(Rect2(-6,-3,1,3),LUZ)
-	c.draw_rect(Rect2(8,-2,1.5,4),SOMBRA)
-	c.draw_rect(Rect2(10,-1,3,1),LUZ)
-	c.draw_rect(Rect2(-12,-2,2,2),LUZ)
-	c.draw_rect(Rect2(-8,-4,5,1),REFLEJO.darkened(tono))
+static func estado(salud:float,reforzado:bool)->int:
+	if salud<=0.: return BRECHA
+	if salud<=.30: return RESTOS
+	if salud<=.65: return ABOLLADO if reforzado else ASTILLADO
+	return ACERO if reforzado else MADERA
 
-static func pintar(c:CanvasItem,x:float,y:float,altura:float,ancho:float,integridad:float):
-	# El saco superior sostiene el guardamanos. El zócalo cede con el tramo.
-	if integridad<=0.: return
-	var filas:=clampi(roundi(altura/7.),3,5)
-	var k:=altura/filas
-	for i in filas:
-		var escalon:=i%2
-		var m:=maxf(0.,1.-integridad*2.)*sin(i*4.3)
-		var base:=Transform2D(0.,Vector2(ancho/30.,k/7.),0.,Vector2(x,y-(i+.55)*k))
-		for j in (1 if i==filas-1 else 2):
-			var centro:=0. if i==filas-1 else (-8.+j*16.+escalon*2.)
-			var largo:=28. if i==filas-1 else 20.+2.*escalon
-			c.draw_set_transform_matrix(base*Transform2D((.08+m*.17)*(-1 if (i+j)%2 else 1),Vector2(centro+3*m,0)).scaled_local(Vector2(largo/26.,1.)))
-			_lona(c,.055*((i+j)%4))
-	c.draw_set_transform_matrix(Transform2D.IDENTITY)
+static func pintar(c:CanvasItem,pie:Vector2,tam:Vector2,salud:float,reforzado:bool,golpe:=0.)->float:
+	var id:=estado(salud,reforzado)
+	var region:Rect2=PIEZAS[id]
+	var alto:=roundf(tam.y*region.size.y/365.)
+	var origen:=pie-Vector2(tam.x*.5,alto)
+	var destino:=Rect2(origen,Vector2(tam.x,alto))
+	var luz:=Color.WHITE.lerp(Color(1.65,1.24,1.10),golpe)
+	c.draw_texture_rect_region(ATLAS,destino,region,luz)
+	return alto

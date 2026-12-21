@@ -2,7 +2,7 @@
 
 Defensa automática incremental y roguelite en **Godot 4.8 2D**. El pelotón apunta y dispara. El jugador decide en qué gastar, a quién reclutar y cómo reforzar su base para el siguiente intento. El objetivo es publicar en Steam una campaña de 12 zonas y 3 a 6 horas. Workshop queda para después de la 1.0, según la acogida.
 
-**Revisión en la rama de desarrollo.** Con el motor instalado, ejecuta `& '.\Zona Cero.cmd' --primera-linea` en PowerShell para entrar directamente en El Pinar en silencio y sin guardado. Recluta al [primer Voluntario](plan/primer-recluta.png) y pulsa Z para verlo de cerca. El ZIP inferior conserva el aspecto de D01.3.
+**Revisión en la rama de desarrollo.** Con el motor instalado, ejecuta `& '.\Zona Cero.cmd' --primera-linea` en PowerShell para entrar directamente en El Pinar en silencio y sin guardado. Recluta al [primer Voluntario](plan/pinar-madera.png) y pulsa Z para verlo de cerca. Aprende Vigor, Chaleco y [Puntal](plan/pinar-puntal.png) para reforzar los tramos en pie. El ZIP inferior conserva el aspecto de D01.3.
 
 **0.4.0-d01.3 · Compañeros.** Los 50 defensores de El último puesto tienen perfiles distintos. Extrae el ZIP y abre **Ver escuadra.cmd** en silencio. Pulsa **1–6** para comparar compañeros de cada clase, **Espacio** para ver cómo se cubren al recargar y **V** para encontrarlos en la batalla de 50 contra 300. En El Pinar, recluta al segundo Voluntario y compra Puntal para ver a Leo y Bruno tras los sacos.
 
