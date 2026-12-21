@@ -171,18 +171,21 @@ func pintar(id:int):
 		capa_tf.origin.y-=46*p.suelo
 		pieza("capa",capa_tf,Color("789eed"))
 	_recorte(c,TORSO[h],[Vector2(530,295),Vector2(528,608),Vector2(523,944)][h],[.61,.62,.68][h])
-	_recorte(cuello,CABEZA[h],[Vector2(172,264),Vector2(216,612),Vector2(175,911)][h],[.63,.559,.635][h])
-	# Detalles de la mira y del casco legibles también en formación.
-	capa.draw_set_transform_matrix(base*cuello)
-	if h==0:
-		caja(-41,-71,25,8,Color("deb956"))
-		caja(-38,-69,17,3,Color("ffedb4"))
-	elif h==1:
-		capa.draw_circle(Vector2(49,-58),13,Color("39e4ff55"))
-		caja(46,-61,7,7,Color("aaffff"))
-	else:
-		capa.draw_circle(Vector2(28,-66),20,Color("ff320f55"))
-		caja(20,-69,21,5,Color("ffde74"))
+	if identidad>=0:
+		Identidad.dibujar(capa,base*cuello,id,identidad,color)
+	elif identidad==-1:
+		_recorte(cuello,CABEZA[h],[Vector2(172,264),Vector2(216,612),Vector2(175,911)][h],[.63,.559,.635][h])
+		# Detalles de la mira y del casco legibles también en formación.
+		capa.draw_set_transform_matrix(base*cuello)
+		if h==0:
+			caja(-41,-71,25,8,Color("deb956"))
+			caja(-38,-69,17,3,Color("ffedb4"))
+		elif h==1:
+			capa.draw_circle(Vector2(49,-58),13,Color("39e4ff55"))
+			caja(46,-61,7,7,Color("aaffff"))
+		else:
+			capa.draw_circle(Vector2(28,-66),20,Color("ff320f55"))
+			caja(20,-69,21,5,Color("ffde74"))
 	_equipo(h)
 	pieza("mano",b.dedos,metal*DARK)
 	var a:Array=p.joints.sarm

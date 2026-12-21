@@ -28,6 +28,20 @@ static func soldado(h:int,t:int,edad:int,carga:bool,duracion:int,fin:int)->int:
 	if edad<24: return i+4+floori(edad/3.)
 	return i+floori(t/12.)%4
 
+## La misma pose se usa para hornear el cuerpo y ubicar los rasgos móviles.
+static func preparar(a,h:int,j:int,rodilla:bool):
+	var duracion:float=preload("res://datos/clases.gd").RECARGA[h]/60.
+	var tiro:=3. if j<4 or j>=32 else (j-4)*.05 if j<12 else duracion*(j-12)/20.
+	var muerte:float=(j-32)/15. if j>=32 and j<48 else -1.
+	a.preparar(h,j*PI/4. if j<4 else 0.,tiro,j>=12 and j<32,duracion,-.25 if h==5 else 0.,5.,muerte)
+	if rodilla:
+		a.p.apoyar()
+		if h!=4: a.p.cubrir(a.p.gesto)
+	if j>=48: a.p.vigilar(1 if j<56 else 2,((j-48)%8+1)/8.)
+
+static func reposo(h:int,rodilla:bool,j:int)->int:
+	return (6+floori(h/2.) if rodilla else h)*16+j-48
+
 static func infectado(h:int,avance:float,ataque:int,fin:int)->int:
 	var i:=6*PASOS+h*ANDAR
 	if fin>=0: return i+36+mini(19,floori(fin/3.3))

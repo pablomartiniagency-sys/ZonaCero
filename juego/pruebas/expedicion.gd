@@ -447,6 +447,8 @@ func probar(menu) -> void:
 	var estado: Dictionary = partida.instantanea()
 	print("C06 recarga ",JSON.stringify(estado).sha256_text()," ",partida.resumen())
 	comprobar(juego.reloj.pausado and estado.paso==2880 and estado.veterania==1 and estado.mejorada and estado.talentos==["apoyo","pulso","mira","fusil","temple","salva"] and estado.defensores.size()==2,"Reapertura")
+	var frente=juego.get_node("Frente")
+	comprobar(frente.identidad(1)==0 and frente.identidad(2)==1 and not frente._fortificado(1),"Dos caras al reanudar, sin sacos antes de Puntal")
 	await foto("Continuar")
 	pulsar(juego,"Pausa")
 	avanzar(juego,2930)
@@ -457,6 +459,9 @@ func probar(menu) -> void:
 	avanzar(juego,3400)
 	elegir(juego,"sacos")
 	elegir(juego,"bastion")
+	avanzar(juego,3530)
+	comprobar(frente._fortificado(1) and not frente._fortificado(2),"Puntal da cobertura al primer puesto")
+	await foto("Sacos")
 	avanzar(juego,4040)
 	elegir(juego,"guardia")
 	elegir(juego,"socorro")
@@ -482,6 +487,8 @@ func probar(menu) -> void:
 	juego=menu.ensayo
 	partida=juego.reloj.partida
 	comprobar(juego.reloj.pausado and estado==partida.instantanea(),"Restaurar Centinela")
+	frente=juego.get_node("Frente")
+	comprobar(frente.identidad(1)==0 and frente.identidad(2)==1,"Mismos compañeros al restaurar Centinela")
 	pulsar(juego,"Pausa")
 	avanzar(juego,4750)
 	await foto("Duelo")

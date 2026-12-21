@@ -9,6 +9,7 @@ func verificar(ok:bool,detalle:String):
 
 func probar(p):
 	p.set_process(false)
+	var identidades:={}
 	var clases:={}
 	var puestos:=[]
 	var apoyo:=0
@@ -17,6 +18,10 @@ func probar(p):
 		verificar(fila.unidad.size()==5 and fila.grupo.size()==30,"Unidades por línea")
 		for s in fila.unidad:
 			clases[s.h]=true
+			var id:int=p.vista.I.ordinal(s.h,s.n,p.sim.FILAS)
+			var clave:=str(id>=6)+str(p.vista.I.recorte(s.h,id))
+			verificar(not identidades.has(clave),"Rostro repetido")
+			identidades[clave]=p.vista.I.NOMBRES[s.h][id]
 			var agachado:bool=p.vista._apoyo(s)
 			if agachado: apoyo+=1
 			actor.colocar(p.vista,s.pie,p.vista._escala(s),Color.WHITE)
@@ -30,8 +35,21 @@ func probar(p):
 			puestos.append(cara)
 	verificar(apoyo==14,"Diez puestos delanteros y cuatro de precisión con apoyo")
 	verificar(clases.size()==6 and puestos.size()==50 and p.sim.figuras.size()==350,"Seis clases y 350 actores")
-	for i in 8:
+	verificar(identidades.size()==50,"50 identidades diferentes")
+	for i in 9:
 		verificar(p._localizar(p._boton(i).get_center())==i,"Botón "+str(i))
+	p._elegir(1)
+	p._elegir(8)
+	for h in 6:
+		p._elegir(h)
+		p._process(.3)
+		verificar(p.vista.revista==h and p.sim.paso==0,"Inspección sin mover el combate")
+		if fotos: await foto(p,"compania"+str(h))
+		p._elegir(8)
+		if fotos: await foto(p,"recarga"+str(h))
+		p._elegir(8)
+	p._elegir(6)
+	verificar(p.vista.revista<0 and p.modo==1 and p.sim.paso==0,"Regreso al mismo encuadre")
 	p._elegir(5)
 	p._process(.2)
 	verificar(p.sim.paso==0,"Pausa")
@@ -72,11 +90,11 @@ func probar(p):
 			verificar(s.figuras.filter(func(a):return a.vida>0).size()==s.vivos+s.horda,"Recuento individual")
 		print("Asedio ",asedio," · paso final, soldados, zombis, tiros ",previo)
 		if fotos: await foto(p,"brecha" if asedio else "victoria")
-	print("Prueba D01.2 · ",errores," fallos · ",p.get_window().size)
+	print("Prueba D01.3 · ",errores," fallos · ",p.get_window().size)
 	p.get_tree().quit(0 if errores==0 else 1)
 
 func foto(p,id):
 	await p.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img=p.get_viewport().get_texture().get_image()
-	verificar(img.save_png("user://D012-"+id+"-"+str(img.get_width())+".png")==OK,id)
+	verificar(img.save_png("user://D013-"+id+"-"+str(img.get_width())+".png")==OK,id)

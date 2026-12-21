@@ -6,6 +6,9 @@ var equipo := preload("res://vista/centinela.gd").new()
 var capa: CanvasItem
 var base: Transform2D
 var color: Color
+const Identidad=preload("res://vista/identidad.gd")
+# -1 mantiene el modelo de referencia. -2 reserva la capa para el rostro móvil.
+var identidad:=-1
 const INK=Color("090a10")
 const DARK=Color(.74,.76,.87)
 
@@ -190,7 +193,7 @@ func soldier(_rifle:bool,talentos:Array=[]):
 		capa_tf.y.y*=1.-.85*p.suelo
 		capa_tf.origin.y-=(98 if h==2 else 63)*p.suelo+32*smoothstep(.15,.55,p.suelta)*(1.-p.suelo)
 		pieza("capa",capa_tf)
-	if h==1:
+	if h==1 and identidad==-1:
 		var cabello:Transform2D=b.pelo
 		var coleta=Transform2D(cabello.get_rotation()+p.viento,cabello*Vector2(-35,-60))
 		coleta.x.y*=1.-.57*p.suelo
@@ -211,7 +214,8 @@ func soldier(_rifle:bool,talentos:Array=[]):
 			accesorio(2,j[0].lerp(j[1],.57)+Vector2(-17,0),46.,.3)
 	var far:Array=p.joints.sfar
 	limb("sfar",24 if h!=2 else 32,PIEL[h].darkened(.32),PIEL[h].darkened(.22))
-	tramo("radio",far[1],far[2],DARK)
+	var piel:=Color(.59,.43,.36) if identidad==1 and h==0 else Color.WHITE
+	tramo("radio",far[1],far[2],DARK*piel)
 	if "bastion" in talentos and h==0:
 		reset()
 		var bolsa:Vector2=b.bolsa.origin
@@ -225,10 +229,15 @@ func soldier(_rifle:bool,talentos:Array=[]):
 	var cabeza:Transform2D=b.pelo
 	if final: cabeza.origin.y-=26.*entrar
 	cabeza=cabeza.scaled_local(Vector2.ONE*(1.07 if final else 1.18))
-	pieza("casco" if final else "cara",cabeza,Color(1.16,1.14,1.1))
+	if final or identidad==-1:
+		pieza("casco" if final else "cara",cabeza,Color(1.16,1.14,1.1)* (Identidad.COLOR[identidad] if identidad>=0 else Color.WHITE))
+	elif identidad>=0: Identidad.dibujar(capa,base*b.pelo,h,identidad,color)
 	if h!=2: pieza("cuello",torso.translated_local(Vector2(4,-153)).scaled_local(Vector2(1.1,1.17)),Color(1.25,1.32,1.16))
 	if final:
 		capa.draw_set_transform_matrix(base*cabeza)
+		if identidad>0:
+			caja(-26,-74,15,51,Color("d94429"))
+			caja(-20,-74,5,45,Color("ffb865"))
 		var visor:Vector2=[Vector2(21,-34),Vector2(56,-40),Vector2(21,-49)][h]
 		for k in 5: capa.draw_circle(visor,6.+k*5,Color(LUZ[h],.035+.08*entrar)*color)
 	# Costura visible de la bandolera y anilla de sujeción.
@@ -245,8 +254,8 @@ func soldier(_rifle:bool,talentos:Array=[]):
 	pieza("mano",b.dedos,DARK)
 	var a:Array=p.joints.sarm
 	limb("sarm",25 if h!=2 else 33,PIEL[h],PIEL[h])
-	tramo("brazo",a[0],a[1])
-	tramo("metal" if final else "radio",a[1],a[2])
+	tramo("brazo",a[0],a[1],Color("95bada") if identidad==1 and h==0 else Color.WHITE)
+	tramo("metal" if final else "radio",a[1],a[2],Color.WHITE if final else piel)
 	if "pulso" in talentos or "ritmo" in talentos:
 		var rot:float=(a[2]-a[1]).angle()
 		var brazal=Transform2D(rot,a[1].lerp(a[2],.53))

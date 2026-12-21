@@ -1,5 +1,7 @@
 extends Node2D
 ## Proyección del estado en el escenario. No conoce el reloj ni las reglas.
+const Identidad=preload("res://vista/identidad.gd")
+const Sacos=preload("res://vista/parapeto.gd")
 var _cuerpo := preload("res://vista/cuerpos.gd").new()
 var _armas := {}
 var _chispas: Array[Dictionary] = []
@@ -138,6 +140,12 @@ func _personajes() -> void:
 	var filas:Array=_estado.defensores.duplicate()
 	filas.sort_custom(func(a,b):return _puesto(a.id).y<_puesto(b.id).y)
 	for d in filas: _voluntario(d)
+	for d in filas:
+		if not _fortificado(d.id): continue
+		var pie:=_puesto(d.id)
+		var k:=.526*_tam(d.id)
+		var alto:float=(255. if _rodilla(d.id) else 354.)*k
+		Sacos.pintar(_figuras,pie.x+179*k,pie.y,alto,114.*k,float(_estado.tramos[0])/_estado.resistencia)
 	_figuras.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _infiltrados() -> void:
@@ -218,6 +226,20 @@ func _apoyar(id:int,retraso:=0.):
 		var peso:=1. if reducido else smoothstep(0.,.34,_edad(_refuerzo)-retraso)
 		_cuerpo.p.apoyar(peso)
 
+func identidad(id:int)->int:
+	if _estado.defensores[id-1].has("exploradora"): return 0
+	var indice:=0
+	for i in (id-1):
+		if not _estado.defensores[i].has("exploradora"): indice+=1
+	return indice
+
+func _fortificado(id:int)->bool:
+	return _puesto(id).y>=720. and "sacos" in _estado.get("talentos",[]) and _estado.get("tramos",[]).size()>0 and _estado.tramos[0]>0
+
+func _gesto(id:int,accion:Vector2):
+	if _fortificado(id): _cuerpo.p.cubrir(_cuerpo.p.gesto)
+	if accion.y>0.: _cuerpo.p.vigilar(int(accion.x),accion.y)
+
 func _preparar_arma(d: Dictionary) -> void:
 	var id: int = d.id
 	var tiro: Dictionary = _tiros.get(id,{})
@@ -253,7 +275,11 @@ func _preparar_arma(d: Dictionary) -> void:
 		angulo=clampf((blanco-salida).angle(),-.44,.44)
 	_cuerpo.p.soldado(t,edad,herida,muerte,rifle,recarga,angulo,clase,piezas,tiempo_carga,desde)
 	_apoyar(id)
-	_armas[id]={"boca":_cuerpo.base*_cuerpo.p.muzzle,"rayo":_cuerpo.p.barrel,"tiempo":t,
+	var accion:=Vector2.ZERO
+	if not reducido and cerca==INF and muerte<0. and edad>.8 and herida>.6 and _estado.estado!="derrota":
+		accion=Identidad.gesto(_estado.paso,id)
+	_gesto(id,accion)
+	_armas[id]={"accion":accion,"boca":_cuerpo.base*_cuerpo.p.muzzle,"rayo":_cuerpo.p.barrel,"tiempo":t,
 		"clase":clase,"piezas":piezas,"tiro":edad,"golpe":herida,"muerte":muerte,"rifle":rifle,"cambio":recarga,"angulo":angulo,"intervalo":tiempo_carga,"desde":desde}
 	if not tiro.is_empty() and not tiro.has("salida"):
 		_cuerpo.p.soldado(t-edad,0.,maxf(0.,herida-edad),-1.,tiro.carabina and not clase,false,angulo,clase,piezas,tiempo_carga,maxf(0.,desde-edad))
@@ -268,9 +294,12 @@ func _voluntario(d: Dictionary) -> void:
 	var color := Color.WHITE if id == 1 else Color(.77,.91,1.12)
 	color += Color(.8,.33,.06,0)*(1.-smoothstep(0,.12,a.tiro))+Color(.65,-.4,-.4,0)*(1.-smoothstep(0,.28,a.golpe))
 	color.a = 1.-smoothstep(1.,1.6,a.muerte)
+	_cuerpo.identidad=identidad(id)
+	if _cuerpo.identidad>0: color*=Color(1.11,1.04,.89)
 	_cuerpo.colocar(_figuras,_puesto(id),.526*_tam(id),color)
 	_cuerpo.p.soldado(a.tiempo,a.tiro,a.golpe,a.muerte,a.rifle,a.cambio,a.angulo,a.clase,a.piezas,a.intervalo,a.desde)
 	_apoyar(id)
+	_gesto(id,a.accion)
 	_cuerpo.soldier(a.rifle,a.piezas)
 
 func _rotulo(txt: String, pos: Vector2, fuente: Font, tam: int, color: Color) -> void:

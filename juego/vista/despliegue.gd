@@ -6,6 +6,16 @@ const HOJA=preload("res://arte/brigada/filas.png")
 const TONOS=[Color("ffbeba"),Color("cbe4bf"),Color("ffddb5"),Color("bbd9ed"),Color("ffbba3"),Color("dac8f0")]
 const RODILLA=preload("res://arte/brigada/detalle2.png")
 const FLASH=[18.,20.,24.,16.,31.,25.]
+const I=preload("res://vista/identidad.gd")
+const Sacos=preload("res://vista/parapeto.gd")
+const GUARDIA=preload("res://arte/brigada/detalle3.png")
+var cuellos:=[]
+var manos:=[]
+const Fondo=preload("res://arte/aldeas.png")
+const Letras=preload("res://fuentes/jersey-10-400.ttf")
+var revista:=-1
+var reloj:=0.
+var maniobras:=false
 var partida:Sim
 var bocas:=[]
 const DETALLE=[preload("res://arte/brigada/detalle0.png"),preload("res://arte/brigada/detalle1.png")]
@@ -29,6 +39,14 @@ func _ready():
 	for id in 12:
 		var h:=id%6
 		bocas.append([])
+		cuellos.append([])
+		manos.append([])
+		for j in 64:
+			F.preparar(actor,h,j,id>=6)
+			var ancla:Transform2D=actor.p.bones.pelo
+			ancla.origin-=Vector2(0,734)
+			cuellos[id].append(ancla)
+			manos[id].append(actor.p.bones.dedos.origin-Vector2(0,734))
 		for j in 8:
 			actor.colocar(self,Vector2.ZERO,1.,Color.WHITE)
 			actor.preparar(h,0.,j*.05,false,C.RECARGA[h]/60.,-.25 if h==5 else 0.)
@@ -36,10 +54,53 @@ func _ready():
 			bocas[id].append([actor.base*actor.p.muzzle,actor.p.barrel,actor.base*actor.p.shell])
 
 func _escala(s:Dictionary)->float:
-	return s.k*(1. if s.z else 1.15 if _apoyo(s) else 1.045)
+	return s.k if s.z else s.k*(1.15 if _apoyo(s) else 1.045)*I.TALLA[I.ordinal(s.h,s.n,Sim.FILAS)]
+
+# Los mismos compañeros de la batalla, en orden de fila. El reloj de la
+# revista no escribe en la simulación, ni siquiera cuando alguien ha caído.
+func _revista():
+	var h:=revista
+	var columnas:int=I.NOMBRES[h].size()>>1
+	var ancho:=1540./columnas
+	var fondo:Color=C.TONOS[h]
+	for fila in 2:
+		var y:=82.+fila*366.
+		draw_texture_rect_region(Fondo,Rect2(0,y,1600,305),Rect2(0,342*(h%3),1536,334),Color("8c96a3"))
+		draw_rect(Rect2(0,y,1600,307),Color("09172899"))
+		for i in 25:
+			draw_rect(Rect2(0,y+145+i*7,1600,7),Color("0f1926",i/32.))
+		draw_rect(Rect2(0,y+306,1600,60),Color("122332"))
+		draw_rect(Rect2(0,y+306,1600,3),Color("b48250"))
+		draw_rect(Rect2(0,y+362,1600,4),Color("0b121e"))
+		for col in columnas:
+			var id:int=fila*columnas+col
+			var x:=30.+ancho*(col+.5)
+			var pie:=Vector2(x-30,y+295)
+			var k:float=(.46 if columnas==5 else .50)*I.TALLA[id]
+			var t:=floori(reloj)+id*41
+			var bajo:=maniobras and h in [0,2,4]
+			var pausa:=I.gesto(t,id)
+			var j:=floori(t/12.)%4
+			if maniobras:
+				var paso:=t%154
+				j=F.soldado(h,t,paso,false,86,-1)%F.PASOS
+				if paso>=24 and paso<110: j=12+floori((paso-24)*20./86.)
+				pausa=Vector2.ZERO
+			elif pausa.x>0. and pausa.y>.07:
+				j=48+(8 if pausa.x==2 else 0)+clampi(roundi(pausa.y*8.)-1,0,7)
+			draw_set_transform(pie,0.,Vector2(1.,.115))
+			draw_circle(Vector2.ZERO,96.,Color("01081295"))
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+			_figura(h,id,j,bajo,pie,k,Color.WHITE,pausa)
+			if bajo: _cubierta(pie,k,h,1.)
+			draw_rect(Rect2(x-62,y+306,124,3),fondo)
+			draw_string(Letras,Vector2(x-ancho*.5,y+347),I.NOMBRES[h][id],HORIZONTAL_ALIGNMENT_CENTER,ancho,40,Color("fff3dc"))
 
 func _draw():
 	if not partida: return
+	if revista>=0:
+		_revista()
+		return
 	var t:=partida.paso
 	visibles=0
 	var orden:=[]
@@ -81,17 +142,56 @@ func _draw():
 		if fin>=0: tono.a=1.-smoothstep(50.,96.,fin)
 		var ratio:=k/F.ESCALA
 		var destino:=Rect2(p-F.pie(f)*ratio,F.CELDA*ratio)
-		if not s.z and _apoyo(s):
-			var indice:=floori(h/2.)*F.PASOS+f%F.PASOS
-			draw_texture_rect_region(RODILLA,destino,F.detalle(indice),tono)
-		elif ampliado and not s.z:
-			draw_texture_rect_region(DETALLE[0 if h<3 else 1],destino,F.detalle(f),tono)
-		else:
-			if not s.z: tono*=Color(1.13,1.14,1.12)
+		if s.z:
 			draw_texture_rect_region(HOJA,destino,F.region(f),tono)
-		if not s.z and fin<0 and t-s.tiro<28: _arma(s,t-s.tiro)
+			continue
+		var id:=I.ordinal(h,s.n,Sim.FILAS)
+		var gesto:=Vector2.ZERO
+		if fin<0 and (s.tiro<0 or t-s.tiro>112 or partida.final>=0):
+			gesto=I.gesto(t,id+h)
+			if s.tiro<0: gesto.y*=1.-smoothstep(s.turno-18,s.turno,t)
+		var j:=f%F.PASOS
+		if gesto.x>0. and gesto.y>.07:
+			j=48+(8 if gesto.x==2 else 0)+clampi(roundi(gesto.y*8.)-1,0,7)
+		_figura(h,id,j,_apoyo(s),p,k,tono,gesto)
+		if fin<0 and t-s.tiro<28: _arma(s,t-s.tiro)
+	for fila in partida.filas:
+		if fila.muro<=0 or fila.unidad.is_empty(): continue
+		var punta:Dictionary=fila.unidad.back()
+		if punta.pie.x>420:
+			_cubierta(punta.pie,_escala(punta),punta.h,fila.muro*.01)
 	for b in partida.vuelos: _vuelo(b,t)
 	for i in partida.impactos: _impacto(i,t)
+
+func _figura(h:int,id:int,j:int,bajo:bool,p:Vector2,k:float,tono:Color,gesto:Vector2):
+	var f:=h*F.PASOS+(j if j<48 else 0)
+	var ratio:=k/F.ESCALA
+	var destino:=Rect2(p-F.pie(f)*ratio,F.CELDA*ratio)
+	var ropa:Color=tono*I.uniforme(h,id)
+	if j>=48:
+		draw_texture_rect_region(GUARDIA,destino,F.detalle(F.reposo(h,bajo,j)),ropa)
+	elif bajo:
+		var indice:=floori(h/2.)*F.PASOS+j
+		draw_texture_rect_region(RODILLA,destino,F.detalle(indice),ropa)
+	elif ampliado:
+		draw_texture_rect_region(DETALLE[0 if h<3 else 1],destino,F.detalle(f),ropa)
+	else:
+		draw_texture_rect_region(HOJA,destino,F.region(f),ropa*Color(1.13,1.14,1.12))
+	var tr:Transform2D=cuellos[h+6 if bajo else h][j]
+	if gesto.x==0.: tr=tr.rotated_local(-.16*gesto.y)
+	I.dibujar(self,Transform2D(0.,Vector2.ONE*k,0.,p)*tr,h,id,tono)
+	if j>=52 and j<=55:
+		var mano:Vector2=p+manos[h+6 if bajo else h][j]*k
+		draw_set_transform(mano,.48,Vector2.ONE*k)
+		draw_rect(Rect2(-15,-27,34,52),Color("0e121b"))
+		draw_rect(Rect2(-12,-24,27,42),Color("51423b"))
+		for i in 3:
+			draw_rect(Rect2(-15,-28+10*i,24,7),Color("978270"))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func _cubierta(p:Vector2,k:float,h:int,vida:float):
+	var soporte:Vector2=bocas[h+6][0][0]
+	Sacos.pintar(self,p.x+k*(165 if h==0 else 192),p.y,(-soporte.y-(31. if h==0 else 26.))*k,114*k,vida)
 
 func _barrera(n:int,t:int):
 	var fila:Dictionary=partida.filas[n]

@@ -157,6 +157,42 @@ func apoyar(progreso:=1.):
 		j[2]=j[2].lerp(apoyo,peso)
 		bones["bota"+suf]=Transform2D(lerp_angle(bota.get_rotation(),1.22 if not i else 0.,peso),j[2])
 
+## Gestos de guardia. La mano de disparo guía el arma, la otra comprueba
+## el cierre o se lleva al oído. El reposo usa solo tiempo de presentación.
+func vigilar(tipo:int,peso:float):
+	if peso<=0. or suelta>0.: return
+	var mano:Vector2=joints.sarm[2]
+	var angulo:float=[.12,.36,.25][tipo]*peso
+	var giro:=Transform2D(angulo,mano+Vector2(-12,16)*peso-mano.rotated(angulo))
+	for pieza in ["arma","cargador","guante"]:
+		bones[pieza]=giro*bones[pieza]
+	muzzle=giro*muzzle
+	shell=giro*shell
+	barrel=barrel.rotated(angulo)
+	joints.sarm[2]=giro*mano
+	joints.sarm[1]=bend(joints.sarm[0],joints.sarm[2],90,97,1.)
+	var apoyo:Vector2=giro*joints.sfar[2]
+	if tipo==1: apoyo=apoyo.lerp(bones.pelo*Vector2(50,-49),peso)
+	if tipo==2: apoyo=apoyo.lerp(bones.arma*Vector2(48,17),peso)
+	bones.dedos=Transform2D(bones.dedos.get_rotation()+angulo-peso*(1.3 if tipo==1 else 0.),apoyo)
+	joints.sfar[2]=apoyo
+	joints.sfar[1]=bend(joints.sfar[0],apoyo,88,94,1.)
+	bones.pelo=bones.pelo.rotated_local(peso*[-.16,.13,.33][tipo])
+
+## Replegar tronco y equipo durante la recarga sin desplazar botas ni rodilla.
+func cubrir(peso:float):
+	if peso<=0. or suelta>0.: return
+	var giro:=Transform2D(.22*peso,Vector2(-38,38)*peso+s_hip-s_hip.rotated(.22*peso))
+	for id in ["cuerpo","pelo","bolsa","bufanda","capa","arma","cargador","guante","dedos"]:
+		if bones.has(id): bones[id]=giro*bones[id]
+	bones.capa.y.y*=1.-.15*peso
+	bones.pelo.origin+=Vector2(-16,7)*peso
+	muzzle=giro*muzzle
+	shell=giro*shell
+	barrel=giro.basis_xform(barrel)
+	for brazo in ["sarm","sfar"]:
+		for i in 3: joints[brazo][i]=giro*joints[brazo][i]
+
 func caminante(t:float, id_z:int, z_stride:float, quieto:bool, golpe:float, carga:float, herida:float, muerte:float, corredor:=false):
 	var gesto=sin(t*(2.4+.22*(id_z%4))+id_z)
 	var wave=sin(z_stride*PI)

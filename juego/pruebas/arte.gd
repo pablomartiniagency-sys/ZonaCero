@@ -59,6 +59,16 @@ func comprobar_poses() -> void:
 	var caida:=pose.muzzle
 	pose.apoyar()
 	comprobar(pose.muzzle==caida,"La caída suelta el arma también en primera línea")
+	pose.soldado(0.,3.,5.,-1.,true,false,0.)
+	var mano:Vector2=pose.joints.sfar[2]
+	var bota_fija:Transform2D=pose.bones.bota
+	pose.vigilar(1,1.)
+	comprobar(pose.joints.sfar[2].distance_to(mano)>40. and pose.bones.bota==bota_fija,"Ajuste del casco con el apoyo fijo")
+	pose.soldado(.5,.5,5.,-1.,true,true,0.)
+	pose.apoyar()
+	var cuello_alto:Vector2=pose.bones.pelo.origin
+	pose.cubrir(1.)
+	comprobar(pose.bones.pelo.origin.y>cuello_alto.y+20 and pose.joints.sleg[1]==rodilla,"Agacharse tras los sacos al recargar")
 	pose.caminante(0.,1,1.3,false,3.,0.,3.,-1.)
 	var cuello: Vector2 = pose.pins.zneck
 	pose.caminante(.08,1,1.3,false,3.,0.,.08,-1.)

@@ -11,7 +11,7 @@ func _initialize():
 	generar.call_deferred()
 
 func generar():
-	for numero in [-1,0,1,2]:
+	for numero in [-1,0,1,2,3]:
 		hoja=numero
 		if not await hornear():
 			quit(1)
@@ -35,7 +35,7 @@ func hornear():
 		var cuadro:=F.region(i) if hoja<0 else F.detalle(i)
 		var r:=img.get_region(Rect2i(cuadro)).get_used_rect()
 		if not r.has_area() or r.position.x==0 or r.position.y==0 or r.end.x>=cuadro.size.x or r.end.y>=cuadro.size.y:
-			fallos.append(i)
+			fallos.append([i,r])
 	print("Fotogramas incompletos ",fallos.size()," ",fallos.slice(0,35))
 	v.queue_free()
 	if not fallos.is_empty(): return false
@@ -45,6 +45,9 @@ func hornear():
 func pintar():
 	for n in (F.TOTAL if hoja<0 else F.POR_HOJA):
 		var i:int=n if hoja<0 else n+hoja*F.POR_HOJA
+		if hoja==3:
+			var bloque:=floori(n/16.)
+			i=(bloque if bloque<6 else 2*(bloque-6))*F.PASOS
 		if hoja==2: i=n+floori(n/float(F.PASOS))*F.PASOS
 		var a:=Actor.new()
 		var cuadro:=F.region(i) if hoja<0 else F.detalle(n)
@@ -53,10 +56,8 @@ func pintar():
 		if i<6*F.PASOS:
 			var h:=floori(i/float(F.PASOS))
 			var j:=i%F.PASOS
-			var duracion:float=C.RECARGA[h]/60.
-			var tiro:=3. if j<4 or j>=32 else (j-4)*.05 if j<12 else duracion*(j-12)/20.
-			a.preparar(h,j*PI/4. if j<4 else 0.,tiro,j>=12 and j<32,duracion,-.25 if h==5 else 0.,5.,(j-32)/15. if j>=32 else -1.)
-			if hoja==2: a.p.apoyar()
+			a.identidad=-2
+			F.preparar(a,h,48+n%16 if hoja==3 else j,hoja==2 or (hoja==3 and n>=96))
 			a.pintar(h)
 		else:
 			var z:=i-6*F.PASOS

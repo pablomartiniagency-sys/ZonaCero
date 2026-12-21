@@ -1,5 +1,6 @@
 extends Control
 signal cerrar
+const Clases=preload("res://datos/clases.gd")
 const Sim=preload("res://simulacion/formacion.gd")
 const T=preload("res://fuentes/jersey-10-400.ttf")
 const M=preload("res://fuentes/ibm-plex-mono-600.ttf")
@@ -38,7 +39,7 @@ func _ready():
 	video="--video-formacion" in args
 	medir="--medir" in args
 	banco="--rendimiento-formacion" in args
-	if directo: get_window().title="Zona Cero · D01.2 · 50 contra 300"
+	if directo: get_window().title="Zona Cero · D01.3 · Compañeros"
 	add_child(plano)
 	plano.add_child(preload("res://vista/explanada.gd").new())
 	plano.add_child(vista)
@@ -46,6 +47,7 @@ func _ready():
 	hud.draw.connect(_marco)
 	_reiniciar(false)
 	if "--detalle" in args: _elegir(1)
+	if "--escuadra" in args: _elegir(8)
 	if "--prueba-formacion" in args:
 		await get_tree().process_frame
 		await preload("res://pruebas/formacion.gd").new().probar(self)
@@ -61,7 +63,8 @@ func _refrescar():
 	centro=centro.clamp(CENTRO/zoom,CENTRO*2.-CENTRO/zoom)
 	plano.scale=Vector2.ONE*zoom
 	plano.position=(CENTRO-centro*zoom).round()
-	vista.ampliado=zoom>1.3
+	if vista.revista>=0: plano.transform=Transform2D.IDENTITY
+	vista.ampliado=zoom>1.3 or vista.revista>=0
 	vista.ventana=Rect2(centro-CENTRO/zoom,CENTRO*2/zoom).grow(90.)
 	vista.queue_redraw()
 	hud.queue_redraw()
@@ -84,6 +87,16 @@ func _process(delta):
 	if video:
 		var frame:=Engine.get_process_frames()
 		match frame:
+			1: _elegir(8)
+			91: _elegir(8)
+			158: _elegir(2)
+			215: _elegir(8)
+			216: _elegir(1)
+			273: _elegir(3)
+			342: _elegir(4)
+			395: _elegir(5)
+			455: _elegir(6)
+		match frame-455:
 			43: _elegir(1)
 			176: _elegir(2)
 			287: _elegir(0)
@@ -94,6 +107,10 @@ func _process(delta):
 			735: _elegir(3)
 			736: _elegir(0)
 			1110: get_tree().quit()
+	if vista.revista>=0:
+		vista.reloj+=delta*60.
+		vista.queue_redraw()
+		return
 	if pausa: return
 	if sim.final>=0 and sim.paso-sim.final>164:
 		_reiniciar(sim.asedio)
@@ -106,11 +123,25 @@ func _process(delta):
 	_refrescar()
 
 func _boton(i:int)->Rect2:
+	if i==8: return Rect2(1114,14,302,50)
 	if i==7: return Rect2(1443,14,132,50)
 	return Rect2(24+i*223,830,213,55)
 
 func _elegir(i:int):
+	if vista.revista>=0:
+		if i<0: return
+		if i<6: vista.revista=i
+		elif i==8: vista.maniobras=not vista.maniobras
+		else: vista.revista=-1
+		foco=-1
+		_refrescar()
+		return
 	match i:
+		8:
+			vista.revista=0
+			vista.maniobras=false
+			vista.reloj=0.
+			arrastre=false
 		0,1,2:
 			modo=i
 			zoom=[1.,2.62,2.25][i]
@@ -126,13 +157,23 @@ func _elegir(i:int):
 	_refrescar()
 
 func _localizar(p:Vector2)->int:
-	for i in 8:
+	for i in 9:
 		if _boton(i).has_point(p): return i
 	return -1
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
+		if vista.revista>=0:
+			match e.keycode:
+				KEY_ESCAPE,KEY_BACKSPACE,KEY_V: _elegir(7)
+				KEY_SPACE: _elegir(8)
+				KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6: _elegir(e.keycode-KEY_1)
+				KEY_LEFT,KEY_RIGHT: _elegir((vista.revista+(1 if e.keycode==KEY_RIGHT else 5))%6)
+				_: return
+			get_viewport().set_input_as_handled()
+			return
 		match e.keycode:
+			KEY_V: _elegir(8)
 			KEY_SPACE: _elegir(5)
 			KEY_L: _elegir(3)
 			KEY_R: _elegir(6)
@@ -153,9 +194,9 @@ func _input(e):
 	elif e is InputEventMouseButton:
 		var i:=_localizar(e.position)
 		if e.button_index==MOUSE_BUTTON_LEFT:
-			arrastre=e.pressed and i<0
+			arrastre=e.pressed and i<0 and vista.revista<0
 			if e.pressed and i>=0: _elegir(i)
-		elif e.pressed and i<0 and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		elif vista.revista<0 and e.pressed and i<0 and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			var antes:=zoom
 			zoom=clampf(antes*(1.25 if e.button_index==MOUSE_BUTTON_WHEEL_UP else .8),1.,4.)
 			centro+=(e.position-CENTRO)*(1./antes-1./zoom)
@@ -170,6 +211,17 @@ func _marco():
 	hud.draw_rect(Rect2(0,0,1600,78),TINTA)
 	hud.draw_rect(Rect2(0,815,1600,85),TINTA)
 	hud.draw_rect(Rect2(0,76,1600,3),ORO)
+	if vista.revista>=0:
+		var h:=vista.revista
+		_texto(T,"Compañeros",18,56,54,CREMA,282)
+		_texto(M,Clases.NOMBRES[h].to_upper()+"   /   "+Clases.ARMAS[h].to_upper(),310,48,22,Clases.TONOS[h],778)
+		for i in 9:
+			var r:=_boton(i)
+			var c:Color=Clases.TONOS[h] if i==h else Color("374e61") if foco==i else Color("203344")
+			hud.draw_rect(r,c)
+			var s:String=Clases.NOMBRES[i] if i<6 else ["Ver batalla","Volver","Ver guardia" if vista.maniobras else "Ver recargas"][i-6]
+			_texto(B,s,int(r.position.x),int(r.position.y)+36,25,TINTA if i==h else ORO if i>=6 else CREMA,int(r.size.x))
+		return
 	_texto(T,"El último puesto",15,55,50,CREMA,330)
 	for j in 2:
 		var x:=380+j*293
@@ -180,7 +232,8 @@ func _marco():
 		hud.draw_rect(Rect2(x+83,49,139,6),Color("344054"))
 		hud.draw_rect(Rect2(x+83,49,139.*v/(50 if j==0 else 300),6),c)
 	_texto(M,"ASEDIO" if sim.asedio else "DEFENSA",945,47,24,ROJO if sim.asedio else ORO,142)
-	_texto(M,"%d FPS · %d" % [Engine.get_frames_per_second(),vista.visibles] if medir else "Rueda y arrastre",1102,47,23,Color("bdd0dc"),322)
+	hud.draw_rect(_boton(8),Color("374e61") if foco==8 else Color("203344"))
+	_texto(M,"%d FPS · %d" % [Engine.get_frames_per_second(),vista.visibles] if medir else "V · Compañeros",1114,47,23,ORO,302)
 	var etiquetas:=["General","Soldados","Barricada","× 0,25" if lento else "Lento","Ver defensa" if sim.asedio else "Ver asedio","Seguir" if pausa else "Pausa","Repetir","Salir" if directo else "Volver"]
 	for i in 8:
 		var r:=_boton(i)
