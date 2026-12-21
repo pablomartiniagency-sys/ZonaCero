@@ -31,6 +31,10 @@ if /i "%~1"=="--campo" (
     start "" "%motor%" --path juego --audio-driver Dummy -- --campo
     exit /b
 )
+if /i "%~1"=="--mando" (
+    start "" "%motor%" --path juego --audio-driver Dummy -- --mando
+    exit /b 0
+)
 if /i "%~1"=="--jugar" (
     start "" "%motor%" --path juego -- --jugar
 ) else (
@@ -58,6 +62,14 @@ start "" /wait "%motor%" --headless --path juego --script ../pruebas/d02_equipo.
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/d03_progresion.gd
 if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/d04_auto.gd
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/d05_ausente.gd
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/d06_mando.gd
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/campana_d.gd
+if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/guardado.gd
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --fixed-fps 30 -- --prueba-guardado
@@ -75,6 +87,8 @@ if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --fixed-fps 30 -- --prueba-clases
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --fixed-fps 30 -- --prueba-formacion
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --fixed-fps 30 -- --prueba-mando
 if errorlevel 1 exit /b 1
 if /i not "%~1"=="--comprobar-dibujo" exit /b 0
 for %%F in (30 60 120) do (

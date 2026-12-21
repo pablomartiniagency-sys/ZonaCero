@@ -27,7 +27,13 @@ var _efecto := ""
 var _paso_mejora := -1
 var _aprendidas: Array = []
 const Talentos=preload("res://datos/voluntario.gd")
+const MandoD06 := preload("res://datos/mando.gd")
 var _rango := 0
+var _era_texto := ""
+var _rango_texto := ""
+var _era_color := Color("ffbf54")
+var _tranquilo := false
+var _banner_ausente := ""
 var _taller := false
 var _ofrece_arma := false
 var _ofrece_refuerzo := false
@@ -166,6 +172,22 @@ func _draw() -> void:
 	_saldo_y_cartas()
 	if _expedicion and _duelo.is_empty(): _experiencia()
 
+func actualizar_ejercito(est: Dictionary, banner_ausente: String = "") -> void:
+	if est.is_empty():
+		return
+	var era: Dictionary = est.era
+	var rg: Dictionary = est.rango
+	var nt := "%s · %d/24" % [str(era.nombre).to_upper(), int(est.lugares)]
+	var nr := "[%s] %s · %d C · %d M" % [str(rg.insignia), str(rg.nombre), int(est.componentes), int(est.meritos)]
+	var tr: bool = bool(est.tranquilo)
+	if nt != _era_texto or nr != _rango_texto or tr != _tranquilo or banner_ausente != _banner_ausente:
+		_era_texto = nt
+		_rango_texto = nr
+		_era_color = era.color_acento
+		_tranquilo = tr
+		_banner_ausente = banner_ausente
+		queue_redraw()
+
 func _experiencia() -> void:
 	draw_rect(Rect2(700,102,446,55),Color("0c1a2bee"))
 	draw_string(MONO,Vector2(717,130),"NV. %d" % _nivel,HORIZONTAL_ALIGNMENT_LEFT,84,21,ORO)
@@ -174,6 +196,15 @@ func _experiencia() -> void:
 	draw_string(MONO,Vector2(993,130),"%d PT" % _puntos,HORIZONTAL_ALIGNMENT_RIGHT,132,21,ORO if _puntos else MENTA)
 	draw_rect(Rect2(717,140,408,6),Color("405679"))
 	draw_rect(Rect2(717,140,408.*_xp/_proxima if _proxima else 408.,6),ORO)
+	if not _era_texto.is_empty():
+		draw_rect(Rect2(1160,102,394,55),Color("0c1a2bee"))
+		draw_rect(Rect2(1160,102,394,3),_era_color)
+		draw_string(MONO,Vector2(1172,126),_era_texto + (" · TRANQUILO" if _tranquilo else ""),HORIZONTAL_ALIGNMENT_LEFT,372,16,_era_color)
+		draw_string(MONO,Vector2(1172,148),_rango_texto,HORIZONTAL_ALIGNMENT_LEFT,372,15,MARFIL)
+	if not _banner_ausente.is_empty():
+		draw_rect(Rect2(340,164,920,34),Color("0d2336ee"))
+		draw_rect(Rect2(340,164,920,2),MENTA)
+		draw_string(MONO,Vector2(352,187),_banner_ausente,HORIZONTAL_ALIGNMENT_LEFT,896,15,MENTA)
 
 func _oleada() -> void:
 	draw_string(MONO,Vector2(596,53),"BAJAS" if _duracion else "OLEADA  01",HORIZONTAL_ALIGNMENT_LEFT,-1,23,MARFIL)

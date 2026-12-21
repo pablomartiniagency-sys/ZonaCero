@@ -21,6 +21,7 @@ var archivo: Guardado
 var carga := {}
 var ensayo: Node2D
 var probador: Control
+var btn_mando: Button
 var explorando := false
 var transicion := 0.0
 var tiempo := 0.0
@@ -41,6 +42,13 @@ func _ready() -> void:
 		set_process_input(false)
 		for hijo in get_children(): hijo.hide()
 		add_child(preload("res://inicio/campo.gd").new())
+		return
+	if "--mando" in opciones or "--prueba-mando" in opciones:
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		for hijo in get_children(): hijo.hide()
+		add_child(preload("res://inicio/mando.gd").new())
 		return
 	if "--corredores" in opciones or "--animaciones" in opciones:
 		set_process(false)
@@ -120,6 +128,16 @@ func _ready() -> void:
 	$Jugar.pressed.connect(jugar)
 	_preparar_boton($Duelo)
 	$Duelo.pressed.connect(_campo if expedicion else probar_duelo)
+	btn_mando = Button.new()
+	btn_mando.name = "MandoBtn"
+	btn_mando.text = "Mando · 6 clases"
+	btn_mando.tooltip_text = "Demostración D06: evolución Refugio → Mando y 6 clases defendiendo juntas."
+	btn_mando.position = Vector2(340, 656)
+	btn_mando.size = Vector2(204, 74)
+	btn_mando.hide()
+	add_child(btn_mando)
+	_preparar_boton(btn_mando)
+	btn_mando.pressed.connect(_abrir_mando)
 	_preparar_boton($Horda)
 	$Horda.pressed.connect(probar_centinela if expedicion else probar_horda)
 	_preparar_boton($Ensayo)
@@ -183,6 +201,7 @@ func _portada() -> void:
 	$Duelo.tooltip_text="Prueba las seis clases sin modificar tu partida."
 	$Duelo.position=Vector2(54,656)
 	$Duelo.size=Vector2(272,74)
+	if btn_mando: btn_mando.visible = not explorando and not externa
 	$Ensayo.visible=not explorando and not externa
 	$Ensayo.text="Ver equipo"
 	$Ensayo.tooltip_text="Compara las mejoras sin gastar puntos."
@@ -210,14 +229,24 @@ func probar_duelo() -> void:
 func _campo() -> void:
 	if not expedicion or ensayo or explorando or probador or externa: return
 	probador=preload("res://inicio/campo.gd").new()
-	for b in [$Jugar,$Duelo,$Ensayo,$Horda,$Salir,pantalla,visita,volumen]: b.hide()
+	for b in [$Jugar,$Duelo,$Ensayo,$Horda,$Salir,pantalla,visita,volumen,btn_mando]:
+		if b: b.hide()
+	probador.cerrar.connect(_cerrar_equipo.bind(true),CONNECT_DEFERRED)
+	add_child(probador)
+
+func _abrir_mando() -> void:
+	if not expedicion or ensayo or explorando or probador or externa: return
+	probador=preload("res://inicio/mando.gd").new()
+	for b in [$Jugar,$Duelo,$Ensayo,$Horda,$Salir,pantalla,visita,volumen,btn_mando]:
+		if b: b.hide()
 	probador.cerrar.connect(_cerrar_equipo.bind(true),CONNECT_DEFERRED)
 	add_child(probador)
 
 func probar_equipo() -> void:
 	if not expedicion or ensayo or explorando or probador: return
 	probador=preload("res://inicio/probador.gd").new()
-	for b in [$Jugar,$Duelo,$Ensayo,$Horda,$Salir,pantalla,visita,volumen]: b.hide()
+	for b in [$Jugar,$Duelo,$Ensayo,$Horda,$Salir,pantalla,visita,volumen,btn_mando]:
+		if b: b.hide()
 	probador.cerrar.connect(_cerrar_equipo)
 	add_child(probador)
 

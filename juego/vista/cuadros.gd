@@ -5,6 +5,7 @@ const Anatomia := preload("res://simulacion/anatomia.gd")
 const RODILLA := preload("res://arte/brigada/voluntario_rodilla.png")
 const VOLUNTARIO := preload("res://arte/brigada/voluntario.png")
 const EXPLORADORA := preload("res://arte/brigada/exploradora.png")
+const BRECHADOR := preload("res://arte/brigada/brechador.png")
 const ZOMBIS := preload("res://arte/zombis.png")
 const CAIDAS := preload("res://arte/caidas.png")
 const Z_SIN_BRAZO := preload("res://arte/zombis/sin_brazo.png")
@@ -64,10 +65,10 @@ static func anclas_defensor(pie: Vector2, tam: float, clase: int, rodilla: bool,
 		var vaina_off: Vector2 = VAINA_R[fila][col] * k
 		var dir := Vector2.from_angle(-.22 if col == 1 and not rifle else -.10 if col == 1 else 0.)
 		return {"boca": base + boca_off, "casquillo": base + vaina_off, "dir": dir, "fila": fila, "col": col, "emp": emp}
-	var var_i := 0 if clase == 1 else _variante_pie(rifle, talentos)
+	var var_i := 0 if clase in [1, 2] else _variante_pie(rifle, talentos)
 	var retro := Vector2(-6., 0.) * (1. - smoothstep(0., .12, tiro)) if tiro < .12 and not reducido else Vector2.ZERO
 	var base := pie + retro * tam
-	var off: Vector2 = (Vector2(170., -334.) if clase == 1 else BOCA_PIE[var_i]) * k
+	var off: Vector2 = (Vector2(170., -334.) if clase == 1 else (Vector2(168., -310.) if clase == 2 else BOCA_PIE[var_i])) * k
 	return {"boca": base + off, "casquillo": base + off - Vector2(52., 4.) * k, "dir": Vector2.RIGHT, "fila": var_i / 3, "col": var_i % 3, "emp": retro}
 
 static func dibujar_defensor(capa: CanvasItem, pie: Vector2, tam: float, clase: int, rodilla: bool,
@@ -85,7 +86,7 @@ static func dibujar_defensor(capa: CanvasItem, pie: Vector2, tam: float, clase: 
 		var dst := Rect2(pos - ANCLA_R * k, CELDA_R * k)
 		capa.draw_texture_rect_region(RODILLA, dst, src, tinta)
 		return
-	var tex: Texture2D = EXPLORADORA if clase == 1 else VOLUNTARIO
+	var tex: Texture2D = BRECHADOR if clase == 2 else (EXPLORADORA if clase == 1 else VOLUNTARIO)
 	var k := ESCALA_PIE * tam
 	var celda := Vector2(512., 512.)
 	var ancla_pie := Vector2(256., 495.)

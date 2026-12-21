@@ -1,8 +1,15 @@
 extends "res://ensayo/control.gd"
 
+const AusenteD05 := preload("res://simulacion/ausente.gd")
+const EjercitoGuardado := preload("res://datos/ejercito_guardado.gd")
 var _escenario: Node2D
 var _rifle := Button.new()
 var _regreso := Button.new()
+var _btn_ejercito := Button.new()
+var _ejercito: Control
+var _ej_archivo: RefCounted
+var _banner_ausente := ""
+var _pausa_ejercito := false
 var _region := false
 var _atajo := false
 var _horda := false
@@ -22,13 +29,57 @@ var _pausa_previa := false
 var _foco_previo: Control
 
 func _consultando() -> bool:
-	return _consultas != null and _consultas.pagina >= 0
+	return (_consultas != null and _consultas.pagina >= 0) or (_ejercito != null and _ejercito.abierto)
+
+func _abrir_ejercito(tab_ini: int = -1) -> void:
+	if not reloj or oleada != "expedicion_pinar" or not _ejercito or _consultando(): return
+	if _informe and _informe.visible and not _informe.listo: return
+	_pausa_ejercito = reloj.pausado
+	reloj.pausado = true
+	reloj.partida.automatizacion.abrir_panel("ejercito")
+	process_mode = Node.PROCESS_MODE_DISABLED
+	if _escenario: _escenario.suspender_sonido(true)
+	_ejercito.abrir_panel(reloj.partida, tab_ini, _archivo == null)
+	guardar()
+
+func _cerrar_ejercito() -> void:
+	if not _ejercito or not _ejercito.abierto: return
+	_ejercito.cerrar_panel()
+	process_mode = Node.PROCESS_MODE_INHERIT
+	if reloj:
+		reloj.partida.automatizacion.cerrar_panel()
+		reloj.pausado = _pausa_ejercito
+	if _escenario: _escenario.suspender_sonido(_pausa_ejercito)
+	_presentar(0.)
+	guardar()
+
+func _cambio_ejercito() -> void:
+	_presentar(0.)
+	guardar()
+
+func _simular_ausencia_en_campana(segundos: float) -> void:
+	if not reloj or not _ejercito: return
+	var previa := reloj.pausado
+	reloj.pausado = false
+	reloj.partida.automatizacion.cerrar_panel()
+	var inf := AusenteD05.simular(reloj, segundos, {"detener_en_descanso": true})
+	reloj.partida.automatizacion.abrir_panel("ejercito")
+	reloj.pausado = true
+	_pausa_ejercito = previa
+	_ejercito.registrar_ausencia(inf)
+	_banner_ausente = "Tiempo ausente: %d s · +%d bajas · +%d monedas (%s)" % [
+		int(round(float(inf.segundos_simulados))), int(inf.bajas_ganadas), int(inf.monedas_ganadas), str(inf.motivo_parada)
+	]
+	_presentar(0.)
+	guardar()
 
 func _abrir_consulta(indice: int) -> void:
 	if not reloj or _consultando() or (_informe.visible and not _informe.listo): return
 	_pausa_previa = reloj.pausado
 	_foco_previo = get_viewport().gui_get_focus_owner()
 	reloj.pausado = true
+	if oleada == "expedicion_pinar":
+		reloj.partida.automatizacion.abrir_panel("consultas")
 	# Solo Consultas procesa entradas mientras el resto del frente está detenido.
 	process_mode = Node.PROCESS_MODE_DISABLED
 	_escenario.suspender_sonido(true)
@@ -41,6 +92,8 @@ func _cerrar_consulta() -> void:
 	if not _consultando(): return
 	_consultas.ocultar()
 	process_mode = Node.PROCESS_MODE_INHERIT
+	if oleada == "expedicion_pinar" and reloj:
+		reloj.partida.automatizacion.cerrar_panel()
 	reloj.pausado = _pausa_previa
 	_escenario.suspender_sonido(_pausa_previa)
 	if is_instance_valid(_foco_previo) and _foco_previo.is_visible_in_tree():
@@ -49,12 +102,31 @@ func _cerrar_consulta() -> void:
 func vincular(archivo: RefCounted, carga: Dictionary) -> void:
 	if not reloj or _atajo or not _escenario: return
 	_archivo = archivo
+	if oleada == "expedicion_pinar" and archivo != null:
+		_ej_archivo = EjercitoGuardado.new(archivo.ruta.get_base_dir())
 	$Inicio.text = "Guardar y salir"
 	$Inicio.add_theme_font_size_override("font_size",19)
 	$Inicio.tooltip_text = "Guardar y volver al inicio (Esc)"
 	if carga.is_empty(): return
 	reloj = carga.reloj
 	_reposo = carga.vista.reposo
+	if _ej_archivo:
+		var ej_datos: Dictionary = _ej_archivo.cargar()
+		if not ej_datos.is_empty():
+			var res_ej: Dictionary = reloj.partida.cargar_ejercito(ej_datos)
+			if res_ej.get("ok", false) and not bool(res_ej.get("pausado", true)) and reloj.partida.en_marcha() and not _reposo:
+				var ahora := int(Time.get_unix_time_from_system())
+				var transcurrido := float(ahora - int(res_ej.get("guardado_unix", ahora)))
+				if transcurrido >= 5.0:
+					reloj.pausado = false
+					var inf := AusenteD05.simular(reloj, transcurrido, {"detener_en_descanso": true})
+					if int(inf.pasos_simulados) > 0:
+						_banner_ausente = "Tiempo ausente (%d s): +%d bajas · +%d monedas · %s" % [
+							int(round(float(inf.segundos_simulados))), int(inf.bajas_ganadas), int(inf.monedas_ganadas), str(inf.motivo_parada)
+						]
+						if reloj.partida.en_descanso():
+							_reposo = true
+					reloj.pausado = true
 	_escenario.recuperar(carga.vista, carga.estado.paso)
 	_recuperando = true
 	$Marcador._monedas = -1
@@ -72,6 +144,8 @@ func guardar() -> bool:
 	if reloj.partida.preparando() and reloj.partida.veterania_inicial==0 and not reloj.partida.despliegue.inicial: return true
 	_siguiente = reloj.partida.paso_actual() + 120
 	var ok: bool = _archivo.guardar(reloj,_escenario.registrar(_reposo))
+	if ok and _ej_archivo and oleada == "expedicion_pinar" and (reloj.partida._ejercito_activo or reloj.partida.tranquilo):
+		_ej_archivo.guardar(reloj.partida.guardar_ejercito(reloj.pausado))
 	$Error.z_index = 9
 	$Error.text = "" if ok else _archivo.aviso
 	return ok
@@ -118,6 +192,33 @@ func _ready() -> void:
 	_regreso.pressed.connect(_velocidad)
 	_regreso.hide()
 	add_child(_regreso)
+	_btn_ejercito.name = "EjercitoBtn"
+	_btn_ejercito.z_index = 11
+	_btn_ejercito.position = Vector2(48, 174)
+	_btn_ejercito.size = Vector2(246, 46)
+	_btn_ejercito.text = "Ejército · Base   E"
+	_btn_ejercito.tooltip_text = "Equipo (D02), Veteranía y Tecnología (D03), Clases/Auto (D04), Ausencia (D05) y Mando (D06)"
+	_btn_ejercito.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_btn_ejercito.add_theme_font_override("font", preload("res://fuentes/barlow-700.ttf"))
+	_btn_ejercito.add_theme_font_size_override("font_size", 22)
+	for clave in ["normal", "hover", "pressed", "focus"]:
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color("132a3e") if clave == "normal" else Color("1f425e")
+		st.border_color = Color("72dcff") if clave == "normal" else Color("fff3db")
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(3)
+		_btn_ejercito.add_theme_stylebox_override(clave, st)
+	for clave in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		_btn_ejercito.add_theme_color_override(clave, Color("fff3db"))
+	_btn_ejercito.pressed.connect(_abrir_ejercito)
+	_btn_ejercito.hide()
+	add_child(_btn_ejercito)
+	if oleada == "expedicion_pinar":
+		_ejercito = preload("res://partida/ejercito_panel.gd").new()
+		add_child(_ejercito)
+		_ejercito.cerrar.connect(_cerrar_ejercito)
+		_ejercito.cambio_estado.connect(_cambio_ejercito)
+		_ejercito.simular_ausencia.connect(_simular_ausencia_en_campana)
 	if oleada in ["duelo_pinar","expedicion_pinar"]:
 		$Fondo.material = $Fondo.material.duplicate()
 		_escenario = preload("res://vista/aserradero.gd").new()
@@ -182,6 +283,11 @@ func reiniciar() -> void:
 	var rango := 0
 	var edificios := []
 	var semilla := SEMILLA
+	var perm_maestria := {}
+	var perm_desc := {}
+	var perm_tranquilo := false
+	var perm_activo := false
+	_banner_ausente = ""
 	if oleada=="expedicion_pinar" and reloj and not _muestra_reclutas:
 		var s: Dictionary = reloj.partida.instantanea()
 		hito = s.campana.hito
@@ -190,6 +296,10 @@ func reiniciar() -> void:
 		edificios = s.obras
 		rango = s.veterania+s.get("parte",{}).get("premio",0)
 		semilla = reloj.semilla_inicial+(1 if s.has("parte") else 0)
+		perm_maestria = reloj.partida.maestria.guardar()
+		perm_desc = reloj.partida.descubrimiento.guardar()
+		perm_tranquilo = reloj.partida.tranquilo
+		perm_activo = reloj.partida._ejercito_activo
 	if _informe:
 		_siguiente = 0
 		_fin_guardado = false
@@ -208,6 +318,10 @@ func reiniciar() -> void:
 		reloj.partida.despliegue.iniciar(hito)
 		reloj.partida.record_inicial=record
 		if not legado.is_empty(): reloj.partida.progreso.cargar(legado,record)
+		if not perm_desc.is_empty(): reloj.partida.descubrimiento.cargar(perm_desc)
+		if not perm_maestria.is_empty(): reloj.partida.maestria.cargar(perm_maestria, reloj.partida.descubrimiento.componentes_gastados())
+		reloj.partida.tranquilo = perm_tranquilo
+		reloj.partida._ejercito_activo = perm_activo
 		_vista.iniciar(semilla,reloj.partida.HZ,_config.ola.cantidad)
 		_presentar(0.)
 		if not legado.is_empty(): guardar()
@@ -453,6 +567,11 @@ func _zoom() -> void:
 	if reloj.pausado or reloj.partida.preparando(): _presentar(0.)
 
 func _input(e: InputEvent) -> void:
+	if oleada == "expedicion_pinar" and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_E:
+		if not _consultando():
+			_abrir_ejercito()
+			get_viewport().set_input_as_handled()
+			return
 	if _regreso.visible and e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_V:
 		_velocidad()
 		get_viewport().set_input_as_handled()
@@ -480,6 +599,15 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 	_regreso.visible = reloj.partida.recuperable() or (reloj.partida.preparando() and reloj.partida.progreso.derrotas>0)
 	if _regreso.visible:
 		_regreso.text="Normal ×1   ·   Acelerar   V" if not reloj.rapido else "Decide ×1   ·   Mantener   V" if reloj.freno else "Regreso ×12   ·   Frenar   V"
+	var mostrar_ej: bool = oleada == "expedicion_pinar" and not _consultando() and (not _informe or not _informe.visible or bool(_informe.listo))
+	_btn_ejercito.visible = mostrar_ej
+	if mostrar_ej:
+		_btn_ejercito.position.x = 405 if _regreso.visible else 48
+		_btn_ejercito.position.y = 48 if (_informe and _informe.visible) else 174
+	if oleada == "expedicion_pinar":
+		var est_ej: Dictionary = reloj.partida.estado_ejercito()
+		$Marcador.actualizar_ejercito(est_ej, _banner_ausente)
+		$Puesto.fijar_era(int(est_ej.era.nivel), est_ej.era.color_acento)
 	_rifle.visible = estado.has("zona") and reloj.partida.en_marcha() and estado.campana.descubierta and estado.campana.reserva.is_empty()
 	if _rifle.visible:
 		var falta:int=reloj.partida.Despliegue.COSTE-estado.monedas

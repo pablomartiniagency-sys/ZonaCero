@@ -4,6 +4,8 @@ const Parapeto=preload("res://vista/parapeto.gd")
 const CENTROS := [Vector2(486., 556.), Vector2(442., 618.), Vector2(394., 684.)]
 const TAMANOS := [Vector2(124., 92.), Vector2(142., 104.), Vector2(160., 116.)]
 var _reforzado:=false
+var _nivel_era := 0
+var _color_era := Color("d99b52")
 var _vida: Array = []
 var _maximo: int
 var _frente: Array = []
@@ -71,6 +73,14 @@ func dibujar_sombras_en(capa: CanvasItem, offset_y: float) -> void:
 		capa.draw_circle(Vector2.ZERO, 50, Color("060915aa"))
 	capa.draw_set_transform_matrix(Transform2D.IDENTITY)
 
+func fijar_era(nivel: int, acento: Color) -> void:
+	if _nivel_era != nivel or _color_era != acento:
+		_nivel_era = nivel
+		_color_era = acento
+		queue_redraw()
+		if _vista != null and _vista.has_method("refrescar_muro"):
+			_vista.refrescar_muro()
+
 func dibujar_tramo_en(capa: CanvasItem, i: int, offset_y: float, sangre = null) -> void:
 	if i < 0 or i >= _vida.size(): return
 	var centro := _centro(i) + Vector2(0., offset_y)
@@ -80,7 +90,7 @@ func dibujar_tramo_en(capa: CanvasItem, i: int, offset_y: float, sangre = null) 
 	var golpe := 0. if reducido else maxf(0.,1.-edad*6.)
 	var tam:=_tam(i)
 	capa.draw_set_transform(centro-Vector2(6,2)*golpe)
-	var alto:=Parapeto.pintar(capa,Vector2.ZERO,tam,salud,_reforzado,golpe)
+	var alto:=Parapeto.pintar_era(capa,Vector2.ZERO,tam,salud,_reforzado,_nivel_era,golpe)
 	if sangre != null and not reducido and sangre.has_method("dibujar_en_muro"):
 		sangre.dibujar_en_muro(capa, i, alto, salud)
 	if salud>.30:
@@ -100,7 +110,7 @@ func dibujar_tramo_en(capa: CanvasItem, i: int, offset_y: float, sangre = null) 
 	capa.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _impacto(capa: CanvasItem, t:float,alto:float,salud:float) -> void:
-	var metal:=_reforzado and salud>.30
+	var metal:=(_reforzado or _nivel_era>=1) and salud>.30
 	var altura:=alto*.77 if salud>0. else 52.
 	for j in (15 if salud<=0. else 7):
 		var v:=Vector2((j*59)%150-107,-62-(j*41)%114)

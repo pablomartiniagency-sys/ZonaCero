@@ -37,5 +37,38 @@ ul{padding-left:20px}
   <li><strong>Obras de Base y persistencia idempotente:</strong> integradas las 6 obras de <code>base.gd</code> y los eventos únicos de liberación, derrota y victoria final. Comprobado en <code>pruebas/d03_progresion.gd</code> (0 fallos) con dos cargas consecutivas sin duplicación y rechazo de estados corruptos.</li>
 </ul>
 </section>
+
+<section id="D04">
+<h2>D04 · Automatizar y ocultar lo desconocido · 2026-12-21</h2>
+<p><span class="ok">Verificada (0 fallos)</span> · Código en <code>juego/simulacion/descubrimiento.gd</code> y <code>juego/simulacion/automatizacion.gd</code>.</p>
+<ul>
+  <li><strong>Gasto exclusivo en monedas:</strong> la automatización de reclutas y encargos de Equipo/Especialidad consume únicamente monedas y jamás gasta componentes, méritos, habilidades de XP ni obras de Base.</li>
+  <li><strong>Pausas, saldo y cambio de rama:</strong> abrir Clases o Habilidades pausa simultáneamente el combate y las compras automáticas restaurando el estado previo al cerrar; saldo insuficiente evita compras parciales; cambiar de rama conserva las compras ya pagadas y cancela encargos sin cobrar de la rama anterior.</li>
+  <li><strong>Ocultación total y doble clic:</strong> solo Voluntario empieza descubierto; las cinco clases restantes se revelan en orden (<code>1, 2, 3, 4, 5</code> componentes) con protección contra doble clic para no gastar monedas al descubrir. Las clases desconocidas permanecen ocultas en la barra de reclutamiento, panel Clases, Habilidades (incluyendo Veteranía futura por ronda), Análisis, Tienda y vistas previas.</li>
+  <li><strong>Prueba:</strong> <code>pruebas/d04_auto.gd</code> supera todas las comprobaciones con 0 fallos.</li>
+</ul>
+</section>
+
+<section id="D05">
+<h2>D05 · Simular el tiempo ausente · 2026-12-21</h2>
+<p><span class="ok">Verificada (0 fallos)</span> · Código en <code>juego/simulacion/ausente.gd</code> y soporte de modo tranquilo en <code>juego/simulacion/partida.gd</code>.</p>
+<ul>
+  <li><strong>Equivalencia determinista:</strong> ejecuta el mismo bucle discreto de <code>60 Hz</code> con drenaje de eventos por lotes cada <code>600</code> pasos. Misma semilla (<code>19026</code>) produce resultados 100 % idénticos en sesión activa, recuperación acelerada <code>×12</code> y simulación tras cerrar.</li>
+  <li><strong>Respeto de estados:</strong> respeta pausa manual, paneles abiertos (Clases / Habilidades / Estadísticas), descanso entre rondas (se detiene por defecto al alcanzar el siguiente descanso y no avanza si ya estaba descansando) y modo tranquilo (0 PV perdidos y barricada intacta; opción de omitir descansos completa las 3 zonas de Aldeas).</li>
+  <li><strong>Coste computacional medido (PC de referencia):</strong> <code>10 min</code> (36 000 pasos) = <code>176,3 ms</code>; <code>1 h</code> (216 000 pasos) = <code>1 059,3 ms</code>; <code>4 h</code> (864 000 pasos) = <code>4 367,9 ms</code>; 3 zonas completas de Aldeas con un Voluntario en modo tranquilo = <code>23,2 s</code>. Tope por sesión ausente fijado en 4 h.</li>
+  <li><strong>Prueba:</strong> <code>pruebas/d05_ausente.gd</code> (0 fallos).</li>
+</ul>
+</section>
+
+<section id="D06">
+<h2>D06 · Evolucionar de Refugio a Mando · 2026-12-21</h2>
+<p><span class="ok">Verificada (0 fallos)</span> · Código en <code>juego/datos/mando.gd</code>, <code>juego/simulacion/defensa_mando.gd</code> y escena interactiva <code>juego/inicio/mando.gd</code> (lanzable en silencio sin perfil con <code>&amp; '.\Zona Cero.cmd' --mando</code>).</p>
+<ul>
+  <li><strong>4 eras de fortificación e interfaz:</strong> <em>Refugio</em> (0–4 lugares), <em>Puesto avanzado</em> (5–10), <em>Operaciones</em> (11–16) y <em>Mando</em> (17–24), con materiales, resistencia máxima, marco y paleta diferenciados.</li>
+  <li><strong>8 rangos del jugador:</strong> <em>Recluta</em> a <em>General</em> (1 punto por medalla regional + 1 por nivel de tecnología Base, 0–16 pts) con explicación explícita del siguiente ascenso en el encabezado.</li>
+  <li><strong>Nivel construido frente a daño actual:</strong> separación estricta entre el nivel construido (<code>nivel_construido</code>) y el estado de daño por tramo (<code>intacto</code>, <code>desgastado</code>, <code>critico</code>, <code>brecha</code>), verificado tras doble carga consecutiva y con rechazo de datos incoherentes.</li>
+  <li><strong>Seis clases defendiendo juntas:</strong> Voluntario, Exploradora, Cazador, Soldado, Francotiradora y Comando defienden simultáneamente los tres tramos con roles diferenciados y determinismo idéntico a <code>30 / 60 / 120 Hz</code> (<code>[480, 62, 22, 1246, [140, 140, 140]]</code>). Verificada visualmente a <code>800 × 450</code> y <code>1280 × 720</code> en <code>pruebas/d06_mando.gd</code> y <code>--prueba-mando</code> (0 fallos).</li>
+</ul>
+</section>
 </body>
 </html>

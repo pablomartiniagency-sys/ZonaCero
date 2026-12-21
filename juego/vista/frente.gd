@@ -6,6 +6,7 @@ const Anatomia=preload("res://simulacion/anatomia.gd")
 const ASERRADERO_FRENTE := preload("res://arte/aserradero_lateral_frente.png")
 const ASERRADERO_RECT := Rect2(1780., 221., 689., 376.)
 var _cuerpo := preload("res://vista/cuerpos.gd").new()
+var _espec := preload("res://vista/especialistas.gd").new()
 var _armas := {}
 const Fuego=preload("res://vista/fuego.gd")
 var _sangre := preload("res://vista/sangre.gd").new()
@@ -392,6 +393,17 @@ func _caminante_libre(capa: Node2D, z: Dictionary, muerte: float) -> void:
 	else:
 		_cuerpo.p.caminante(_estado.paso/60.+z.id*2.7+_fin,z.id,avance,quieto,golpe,carga,herida,muerte,corredor,fuerza)
 		_cuerpo.zombie(corredor)
+	# Llamas pixel art de Napalm / Quemadura (D02) sobre enemigos ardiendo
+	if muerte < 0. and int(z.get("fuego_pasos", 0)) > 0:
+		capa.draw_set_transform_matrix(Transform2D.IDENTITY)
+		var pz := _pie(z)
+		var alt := _altura(z) * (0.35 if Anatomia.arrastra(z.get("faltan", 0)) else 0.72)
+		var pulso := float((_estado.paso + z.id * 7) % 12) / 12.0
+		for k in 3:
+			var ox := float(k - 1) * 14.0 + sin(pulso * TAU + float(k)) * 3.0
+			var oy := -alt * (0.45 + float(k % 2) * 0.30) - pulso * 8.0
+			capa.draw_rect(Rect2(roundf(pz.x + ox - 5.), roundf(pz.y + oy - 12.), 10., 14.), Color("ff5c1ad0"))
+			capa.draw_rect(Rect2(roundf(pz.x + ox - 3.), roundf(pz.y + oy - 8.), 6., 8.), Color("ffdf59e8"))
 	if corredor and muerte<0.:
 		capa.draw_set_transform_matrix(Transform2D.IDENTITY)
 		var encima:=_pie(z)+Vector2(-44 if not quieto else -18,-_altura(z)-14)
@@ -401,20 +413,39 @@ func _caminante_libre(capa: Node2D, z: Dictionary, muerte: float) -> void:
 			capa.draw_polyline(marca,Color("351619"),9.)
 			capa.draw_polyline(marca,Color("ff9042"),4.5)
 
+func _indice_clase(d: Dictionary) -> int:
+	if d.has("clase"):
+		var idx := ["voluntario", "exploradora", "cazador", "soldado", "francotiradora", "comando"].find(str(d.clase))
+		if idx >= 0: return idx
+	return 1 if d.get("exploradora", false) else 0
+
 func _puesto(id: int) -> Vector2:
-	if _estado.get("eras",false):
-		if _estado.defensores[id-1].has("exploradora"): return Vector2(184,434)
-		var previos:=0
-		for i in (id-1):
-			if not _estado.defensores[i].has("exploradora"): previos+=1
-		return PIES if previos==0 else Vector2(204,646)
-	return PIES if id == 1 else Vector2(204,646)
+	var d: Dictionary = _estado.defensores[id - 1]
+	var cl := _indice_clase(d)
+	if cl == 1:
+		return Vector2(184, 434) if _estado.get("eras", false) else Vector2(168, 578)
+	if cl == 2: return Vector2(278, 626)
+	if cl == 3: return Vector2(328, 568)
+	if cl == 4: return Vector2(126, 636)
+	if cl == 5: return Vector2(138, 728)
+	if _estado.get("eras", false):
+		var previos := 0
+		for i in (id - 1):
+			if _indice_clase(_estado.defensores[i]) == 0: previos += 1
+		return PIES if previos == 0 else Vector2(204, 646)
+	var prev_v := 0
+	for i in (id - 1):
+		if _indice_clase(_estado.defensores[i]) == 0: prev_v += 1
+	return PIES if prev_v == 0 else Vector2(204, 646)
 
 func _tam(id: int) -> float:
-	if _estado.get("eras",false):
-		if _estado.defensores[id-1].has("exploradora"): return .82
-		return 1. if _puesto(id)==PIES else .91
-	return 1. if id == 1 else .91 if id==2 else .82
+	var cl := _indice_clase(_estado.defensores[id - 1])
+	if cl == 1: return .82
+	if cl == 2: return .88
+	if cl == 3: return .82
+	if cl == 4: return .82
+	if cl == 5: return .92
+	return 1. if _puesto(id) == PIES else .91
 
 
 func _blanco(b: Dictionary) -> Vector2:
@@ -476,8 +507,8 @@ func _preparar_arma(d: Dictionary) -> void:
 	var tiro: Dictionary = _tiros.get(id,{})
 	var edad := _edad(tiro.get("paso",-100))
 	var muerte := _edad(_derribos[id]) if _derribos.has(id) else -1.
-	var clase:=int(d.get("exploradora",false))
-	var rifle: bool = not clase and _estado.mejorada and (edad>.12 or tiro.get("carabina",true))
+	var clase := _indice_clase(d)
+	var rifle: bool = clase == 0 and _estado.mejorada and (edad>.12 or tiro.get("carabina",true))
 	var recarga: bool = d.disparos>0 and d.disparos%6==0 and muerte<0.
 	var blanco := Vector2(1100,558)
 	var cerca := INF
@@ -498,20 +529,21 @@ func _preparar_arma(d: Dictionary) -> void:
 	var tiempo_carga:float=d.get("arma",_estado.get("arma",{})).get("intervalo",41)/60.
 	var desde:=10. if reducido else _edad(_equipado)
 	var piezas:Array=[] if clase else _estado.get("talentos",[])
+	var clase_pose := clase if clase <= 2 else 0
 	if cerca!=INF and muerte<0.:
 		# La línea de mira parte del arma en reposo. El retroceso no corrige su propio ángulo.
-		_cuerpo.p.soldado(t,0.,herida,-1.,rifle,false,angulo,clase,piezas,tiempo_carga,desde)
+		_cuerpo.p.soldado(t,0.,herida,-1.,rifle,false,angulo,clase_pose,piezas,tiempo_carga,desde)
 		_apoyar(id)
 		var salida:Vector2=_cuerpo.base*_cuerpo.p.muzzle
 		angulo=clampf((blanco-salida).angle(),-.44,.44)
 	if _protegido(id): angulo=minf(angulo,.11)
-	_cuerpo.p.soldado(t,edad,herida,muerte,rifle,recarga,angulo,clase,piezas,tiempo_carga,desde)
+	_cuerpo.p.soldado(t,edad,herida,muerte,rifle,recarga,angulo,clase_pose,piezas,tiempo_carga,desde)
 	_apoyar(id)
 	var accion:=Vector2.ZERO
 	if not reducido and cerca==INF and muerte<0. and edad>.8 and herida>.6 and _estado.estado!="derrota":
 		accion=Identidad.gesto(_estado.paso,id)
 	_gesto(id,accion)
-	var usar_cuadros := muerte < 0.
+	var usar_cuadros := muerte < 0. and clase <= 2
 	var boca_real: Vector2 = _cuerpo.base * _cuerpo.p.muzzle
 	var rayo_real: Vector2 = _cuerpo.p.barrel
 	var vaina_real: Vector2 = _cuerpo.base * _cuerpo.p.shell
@@ -520,6 +552,13 @@ func _preparar_arma(d: Dictionary) -> void:
 		boca_real = ancla.boca
 		rayo_real = ancla.dir
 		vaina_real = ancla.casquillo
+	elif clase >= 3:
+		_espec.encare = 0.0
+		_espec.colocar(_figuras, _puesto(id), .44 * _tam(id), Color.WHITE)
+		_espec.preparar(clase, t, edad, recarga, tiempo_carga, angulo, herida, muerte)
+		boca_real = _espec.base * _espec.p.muzzle
+		rayo_real = _espec.p.barrel
+		vaina_real = _espec.base * _espec.p.shell
 	_armas[id]={"accion":accion,"cierre":_cuerpo.p.cierre if not rifle else 0.,"boca":boca_real,"rayo":rayo_real,"tiempo":t,
 		"clase":clase,"piezas":piezas,"tiro":edad,"golpe":herida,"muerte":muerte,"rifle":rifle,"cambio":recarga,"angulo":angulo,"intervalo":tiempo_carga,"desde":desde}
 	if not tiro.is_empty() and not tiro.has("salida"):
@@ -529,7 +568,7 @@ func _preparar_arma(d: Dictionary) -> void:
 			tiro.casquillo = ancla0.casquillo
 			tiro.dir = ancla0.dir
 		else:
-			_cuerpo.p.soldado(t-edad,0.,maxf(0.,herida-edad),-1.,tiro.carabina and not clase,false,angulo,clase,piezas,tiempo_carga,maxf(0.,desde-edad))
+			_cuerpo.p.soldado(t-edad,0.,maxf(0.,herida-edad),-1.,tiro.carabina and not clase,false,angulo,clase_pose,piezas,tiempo_carga,maxf(0.,desde-edad))
 			_apoyar(id,edad)
 			tiro.salida=_cuerpo.base*_cuerpo.p.muzzle
 			tiro.casquillo=_cuerpo.base*_cuerpo.p.shell
@@ -548,8 +587,16 @@ func _voluntario(d: Dictionary) -> void:
 	color += Color(.65,-.4,-.4,0)*(1.-smoothstep(0,.28,a.golpe))
 	color.a = 1.-smoothstep(1.,1.6,a.muerte)
 	var fog := (.34 if reducido else 1.)*(1.-smoothstep(.0,.115,a.tiro))
-	if a.muerte < 0.:
+	if a.muerte < 0. and int(a.clase) <= 2:
 		Cuadros.dibujar_defensor(_figuras,_puesto(id),_tam(id),a.clase,_rodilla(id),_protegido(id),a.rifle,a.piezas,a.tiro,a.cambio,a.intervalo,a.tiempo,a.golpe,color,fog,reducido)
+		return
+	if int(a.clase) >= 3:
+		_espec.identidad = -1
+		_espec.encare = 0.0
+		_espec.colocar(_figuras, _puesto(id), .44 * _tam(id), color)
+		_espec.preparar(int(a.clase), a.tiempo, a.tiro, a.cambio, a.intervalo, a.angulo, a.golpe, a.muerte)
+		_espec.pintar(int(a.clase))
+		_figuras.draw_set_transform_matrix(Transform2D.IDENTITY)
 		return
 	_cuerpo.identidad=identidad(id)
 	_cuerpo.fogonazo=fog
@@ -603,7 +650,12 @@ func _panel() -> void:
 			var dir:=(punta-cola).normalized()
 			for i in [-1,1]:
 				$Panel.draw_line(cola+dir.orthogonal()*i*8.,punta,Color("50ffb4"),3.)
-		Fuego.estela($Panel,cola,punta,Fuego.tono(bala))
+		var tono_bala: Color = Fuego.tono(bala)
+		var rama_b: String = str(bala.get("rama", ""))
+		if rama_b == "napalm": tono_bala = Color("ff6e2a")
+		elif rama_b == "perforante": tono_bala = Color("66e0ff")
+		elif rama_b == "rafaga": tono_bala = Color("ffe066")
+		Fuego.estela($Panel,cola,punta,tono_bala)
 	for id in _tiros:
 		if _armas[id].tiro<.1: Fuego.boca($Panel,_armas[id],_tiros[id].id,reducido)
 	if not reducido:
