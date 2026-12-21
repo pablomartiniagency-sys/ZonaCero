@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Zona Cero · Hito 0.4 · El ejército y la base</title>
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0c1723;color:#f4ebd9;max-width:960px;margin:0 auto;padding:28px;line-height:1.55}
+h1,h2,h3{color:#ffc05c}
+section{background:#132334;border:1px solid #28425c;border-radius:8px;padding:20px 24px;margin:20px 0}
+code{background:#09121c;color:#79f2ba;padding:2px 6px;border-radius:4px}
+ul{padding-left:20px}
+.ok{color:#79f2ba;font-weight:700}
+</style>
+</head>
+<body>
+<h1>Zona Cero · Hito 0.4 · El ejército y la base</h1>
+<p>Registro técnico y evidencias reproducibles del hito 0.4 (<code>D02</code> a <code>D06</code>) en el proyecto de producción Godot 4.8.</p>
+
+<section id="D02">
+<h2>D02 · Trasladar Equipo y especializaciones · 2026-12-21</h2>
+<p><span class="ok">Verificada (0 fallos)</span> · Código en <code>juego/datos/equipo.gd</code>, <code>juego/simulacion/armamento.gd</code>, <code>juego/simulacion/galeria.gd</code> y panel interactivo en <code>juego/inicio/campo.gd</code> (tecla <code>E</code> en combate, con pausa automática).</p>
+<ul>
+  <li><strong>Catálogo de 6 clases:</strong> Voluntario (<em>Centinela</em>), Exploradora (<em>Lince</em>), Cazador (<em>Muralla</em>), Soldado (<em>Bastión</em>), Francotiradora (<em>Halcón</em>) y Comando (<em>Titán</em>). Cada clase define núcleo, tres ramas de atributos, arma desbloqueable por habilidades y siete piezas de Equipo con requisitos propios cuya suma de daño es exactamente <code>+350 %</code>.</li>
+  <li><strong>Combinaciones y vehículos:</strong> las seis combinaciones de dos piezas (<em>Guardia vecinal</em>, <em>Fuego en marcha</em>, <em>Lluvia de postas</em>, <em>Fuego de supresión</em>, <em>Punto vital</em> y <em>Carga térmica</em>) se activan gratis al poseer ambas piezas en cualquier orden. Francotiradora y Comando activan sus estados de vehículo e Infernal al completar las seis piezas base y Quemadura.</li>
+  <li><strong>Especializaciones (Ráfaga, Perforante y Napalm):</strong> se abren al completar las siete piezas; cada rama tiene cuatro nodos y el remate exige ambas vías. El cambio entre ramas es gratuito, conserva las inversiones de todas las ramas y aplica únicamente la rama activa.</li>
+  <li><strong>Proyectiles en vuelo y determinismo:</strong> <code>galeria.gd</code> congela la instantánea de combate de cada proyectil al disparar. Comprobado en <code>pruebas/d02_equipo.gd</code> que cambiar de Napalm a Perforante con un proyectil en el aire mantiene la quemadura del primer disparo y aplica perforación solo al segundo, con firma idéntica a <code>30 / 60 / 120 Hz</code> (<code>[300, 281, 33, 11, 11, 1, 6]</code>) y validación estricta de guardado/carga.</li>
+</ul>
+</section>
+</body>
+</html>

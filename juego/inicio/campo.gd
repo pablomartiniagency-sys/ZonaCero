@@ -2,6 +2,8 @@ extends Control
 ## D01. El pase de animación y el campo con blancos vivos comparten el mismo actor.
 signal cerrar
 const C=preload("res://datos/clases.gd")
+const Eq=preload("res://datos/equipo.gd")
+const Arma=preload("res://simulacion/armamento.gd")
 const Sim=preload("res://simulacion/galeria.gd")
 const Actor=preload("res://vista/especialistas.gd")
 const Fondo=preload("res://arte/aldeas.png")
@@ -17,6 +19,9 @@ const ACCIONES=["Ciclo","Guardia","Disparo","Recarga","Impacto","Caída"]
 const LARGO=[0.,2.2,2.4,2.3,1.7,1.85]
 var actor:=Actor.new()
 var infectado:=Actor.new()
+var armamento:=Arma.new()
+var panel_equipo:=false
+var pausa_previa:=false
 var combate:Sim
 var escena:=0
 var tiempo:=0.
@@ -42,7 +47,7 @@ func _ready():
 		await prueba.probar(self)
 
 func _process(delta):
-	if pausa or despliegue: return
+	if pausa or panel_equipo or despliegue: return
 	if video:
 		var frame:=Engine.get_process_frames()
 		if frame>=1035: get_tree().quit()
@@ -83,10 +88,11 @@ func _elegir(i:int):
 		add_child(despliegue)
 		return
 	if i>=10 or (combate and i<6):
-		combate=Sim.new(i%10)
+		combate=Sim.new(i%10,armamento)
 		bocas.clear()
 		residuo=0.
 		pausa=false
+		panel_equipo=false
 		tiempo=0.
 	elif i==6: pausa=not pausa
 	elif i==7: lenta=not lenta
@@ -110,9 +116,82 @@ func _volver():
 	foco=-1
 	queue_redraw()
 
+func _alternar_equipo():
+	if not combate: return
+	if not panel_equipo:
+		pausa_previa=pausa
+		pausa=true
+		panel_equipo=true
+	else:
+		panel_equipo=false
+		pausa=pausa_previa
+	queue_redraw()
+
+func _clic_equipo(pos:Vector2) -> bool:
+	if not combate: return false
+	var btn_abrir:=Rect2(452,689,296,41)
+	if not panel_equipo:
+		if btn_abrir.has_point(pos):
+			_alternar_equipo()
+			return true
+		return false
+	var caja:=Rect2(130,118,1340,612)
+	var cerrar_btn:=Rect2(1310,136,136,44)
+	if cerrar_btn.has_point(pos) or not caja.has_point(pos):
+		_alternar_equipo()
+		return true
+	var cid:String=Eq.CLASES[combate.clase]
+	# 7 piezas de Equipo
+	for idx in Eq.PIEZAS.size():
+		var r:=Rect2(160+(idx%4)*322,228+floori(idx/4.)*92,306,78)
+		if r.has_point(pos):
+			var pz:String=Eq.PIEZAS[idx]
+			if armamento.puede_comprar_pieza(cid,pz,999999,12):
+				armamento.comprar_pieza(cid,pz,999999,12)
+				queue_redraw()
+			return true
+	# Habilidad de arma y maestrías (núcleo -> aspecto definitivo)
+	var habs:=["r0_base","arma_hab","r0_maest","r1_base","r1_maest"]
+	for j in habs.size():
+		var rh:=Rect2(160+j*256,422,244,62)
+		if rh.has_point(pos):
+			if armamento.puede_comprar_habilidad(cid,habs[j],10):
+				armamento.comprar_habilidad(cid,habs[j],10)
+				queue_redraw()
+			return true
+	# 3 ramas de especialización + 4 nodos activos
+	if armamento.completo(cid):
+		for ri in Eq.RAMAS_ESPEC.size():
+			var rm:String=Eq.RAMAS_ESPEC[ri]
+			var rr:=Rect2(160+ri*428,512,412,54)
+			if rr.has_point(pos):
+				armamento.elegir_rama(cid,rm)
+				queue_redraw()
+				return true
+		var activa:String=armamento.rama_activa[cid]
+		if not activa.is_empty():
+			for ni in Eq.ORDEN_ESPEC.size():
+				var nd:String=Eq.ORDEN_ESPEC[ni]
+				var rn:=Rect2(160+ni*322,582,306,82)
+				if rn.has_point(pos):
+					if armamento.puede_comprar_especialidad(cid,nd,999999):
+						armamento.comprar_especialidad(cid,nd,999999)
+						queue_redraw()
+					return true
+	return true
+
 func _input(e):
 	if despliegue: return
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode==KEY_E and combate:
+			_alternar_equipo()
+			get_viewport().set_input_as_handled()
+			return
+		if panel_equipo:
+			if e.keycode in [KEY_ESCAPE,KEY_BACKSPACE]:
+				_alternar_equipo()
+				get_viewport().set_input_as_handled()
+			return
 		if e.keycode>=KEY_1 and e.keycode<=KEY_6: _elegir(10+e.keycode-KEY_1)
 		else:
 			match e.keycode:
@@ -126,10 +205,16 @@ func _input(e):
 				_: return
 		get_viewport().set_input_as_handled()
 	if e is InputEventMouseMotion:
+		if panel_equipo:
+			mouse_default_cursor_shape=CURSOR_POINTING_HAND
+			return
 		foco=_localizar(e.position)
 		mouse_default_cursor_shape=CURSOR_POINTING_HAND if foco>=0 else CURSOR_ARROW
 		queue_redraw()
 	elif e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+		if _clic_equipo(e.position):
+			get_viewport().set_input_as_handled()
+			return
 		_elegir(_localizar(e.position))
 		get_viewport().set_input_as_handled()
 
@@ -294,6 +379,9 @@ func _frente():
 		if e.tipo==2: infectado.coraza()
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		if e.vida==0: continue
+		if int(e.get("fuego_pasos",0))>0:
+			draw_circle(pie+Vector2(0,-s*220.),s*52.,Color("ff6a2244"))
+			draw_circle(pie+Vector2(0,-s*245.),s*28.,Color("ffd15c55"))
 		var y:float=pie.y-s*514-20.
 		var x:float=pie.x-(95 if e.tipo==1 else 48)
 		var tono:Color=[Color("f1bc72"),Color("fa7053"),Color("89ceff")][e.tipo]
@@ -316,24 +404,25 @@ func _frente():
 		var pos:Vector2=a.lerp(v.punto,f)
 		var dir:Vector2=a.direction_to(v.punto)
 		var origen:Vector2=actor.base*actor.p.muzzle
+		var vcol:Color=v.get("tono",color)
 		if h==4: a=origen
 		match h:
-			0: draw_line(pos-dir*28,pos,ORO,6.)
+			0: draw_line(pos-dir*28,pos,vcol if v.get("rama","")!="" else ORO,6.)
 			1:
-				for d in [-1,1]: draw_line(pos-dir*81+Vector2(0,d*9),pos,color,4.)
-			2: draw_line(pos-dir*34,pos,color,4.)
+				for d in [-1,1]: draw_line(pos-dir*81+Vector2(0,d*9),pos,vcol,4.)
+			2: draw_line(pos-dir*34,pos,vcol,4.)
 			3:
-				for j in 3: draw_line(pos-dir*(j*30+19),pos-dir*(j*30),color,5.)
+				for j in 3: draw_line(pos-dir*(j*30+19),pos-dir*(j*30),vcol,5.)
 			4:
-				draw_line(a,pos,Color(color,.4),13.)
+				draw_line(a,pos,Color(vcol,.4),13.)
 				draw_line(a,pos,CREMA,4.)
 			5:
 				pos.y-=sin(f*PI)*102.
 				for j in 9:
 					var z:=maxf(0.,f-j*.014)
-					draw_circle(a.lerp(v.punto,z)-Vector2(0,sin(z*PI)*102.),9.-j*.6,Color(color,.65-.07*j))
+					draw_circle(a.lerp(v.punto,z)-Vector2(0,sin(z*PI)*102.),9.-j*.6,Color(vcol,.65-.07*j))
 				draw_circle(pos,11,TINTA)
-				draw_circle(pos,7,color)
+				draw_circle(pos,7,vcol)
 		draw_circle(pos,4.,CREMA)
 	for v in combate.impactos:
 		var f:float=(combate.paso-v.fin)/34.
@@ -356,3 +445,80 @@ func _frente():
 	var texto:="Recargando…" if combate.recargando else "%d / %d   ·   %s"%[combate.balas,C.CARGADOR[h],C.ROLES[h]]
 	draw_rect(Rect2(30,689,403,41),Color("0c1723da"))
 	_texto(B,texto,39,718,24,color,382,true)
+	var cid:String=Eq.CLASES[h]
+	var npz:int=armamento.compradas(cid).size()
+	var rama_txt:String=Eq.ESPECIALIDADES[armamento.rama_activa[cid]].nombre if armamento.rama_activa[cid]!="" else "Sin rama"
+	var asp_txt:String=(" · "+armamento.nombre_aspecto_definitivo(cid)) if armamento.aspecto_definitivo(cid) else ""
+	draw_rect(Rect2(452,689,296,41),Color("1b2f42e8"))
+	draw_rect(Rect2(452,689,296,41),ORO if panel_equipo else color,false,2.)
+	_texto(B,"E · Equipo (%d/7 · %s)%s"%[npz,rama_txt,asp_txt],460,718,20,CREMA,280,true)
+	if panel_equipo:
+		_dibujar_panel_equipo(cid,color)
+
+func _dibujar_panel_equipo(cid:String,color:Color):
+	draw_rect(Rect2(0,0,1600,900),Color("050c14c8"))
+	var caja:=Rect2(130,118,1340,612)
+	draw_rect(caja,Color("0f1d2c"))
+	draw_rect(caja,color,false,3.)
+	var asp:String=armamento.nombre_aspecto_definitivo(cid)
+	var combo_info:Dictionary=Eq.COMBOS[cid]
+	var c_on:bool=armamento.combo_activo(cid)
+	_texto(T,"%s · Equipo y Especialidades (PAUSADO)"%Eq.NOMBRES[cid],160,168,40,CREMA,900)
+	_texto(B,"◆ Combo %s: %s"%[combo_info.nombre,"ACTIVO" if c_on else "requiere "+", ".join(combo_info.piezas)],160,204,21,ORO if c_on else SUAVE,980)
+	draw_rect(Rect2(1310,136,136,44),BOTON)
+	draw_rect(Rect2(1310,136,136,44),CREMA,false,2.)
+	_texto(B,"Cerrar (E)",1316,166,21,CREMA,124,true)
+	var kit:Dictionary=Eq.KITS[cid]
+	for idx in Eq.PIEZAS.size():
+		var pz:String=Eq.PIEZAS[idx]
+		var info:Dictionary=kit[pz]
+		var r:=Rect2(160+(idx%4)*322,228+floori(idx/4.)*92,306,78)
+		var tiene:bool=pz in armamento.compradas(cid)
+		var disp:bool=armamento.puede_comprar_pieza(cid,pz,999999,12)
+		var en_combo:bool=pz in combo_info.piezas
+		draw_rect(r,Color("244a38") if tiene else Color("203549") if disp else Color("14202c"))
+		draw_rect(r,ORO if en_combo else (color if tiene or disp else Color("33485a")),false,2.)
+		var marca:String="◆ " if en_combo else ""
+		_texto(B,"%s%s (+%d%%)"%[marca,info.nombre,int(info.dano_pct)],r.position.x+10,r.position.y+30,20,CREMA if tiene or disp else SUAVE,286)
+		var est:String="Comprada" if tiene else ("Clic · %d m"%Eq.coste_pieza(cid,pz) if disp else "Req: "+", ".join(info.req))
+		_texto(M,est,r.position.x+10,r.position.y+60,17,ORO if tiene else SUAVE,286)
+	# Fila de núcleo, arma por habilidad y aspecto definitivo
+	var habs:=["r0_base","arma_hab","r0_maest","r1_base","r1_maest"]
+	var nombres_hab:=[Eq.RAMAS_ATRIBUTOS[cid][0],"Arma: "+Eq.ARMA_HABILIDAD[cid].nombre,"Maestría I",Eq.RAMAS_ATRIBUTOS[cid][1],"Maestría II -> "+asp]
+	for j in habs.size():
+		var hn:String=habs[j]
+		var rh:=Rect2(160+j*256,422,244,62)
+		var th:bool=hn in armamento.habilidades[cid]
+		var dh:bool=armamento.puede_comprar_habilidad(cid,hn,10)
+		draw_rect(rh,Color("2e4461") if th else Color("1d3042") if dh else Color("131e28"))
+		draw_rect(rh,ORO if th else (color if dh else Color("304355")),false,2.)
+		_texto(B,nombres_hab[j],rh.position.x+8,rh.position.y+28,18,CREMA if th or dh else SUAVE,228)
+		_texto(M,"Activa" if th else ("Desbloquear" if dh else "Bloqueada"),rh.position.x+8,rh.position.y+50,15,ORO if th else SUAVE,228)
+	# Especializaciones (al completar las 7 piezas)
+	if not armamento.completo(cid):
+		_texto(B,"Completa las 7 piezas de Equipo para abrir Ráfaga, Perforante y Napalm (cambio gratuito).",160,552,22,SUAVE,1280)
+	else:
+		for ri in Eq.RAMAS_ESPEC.size():
+			var rm:String=Eq.RAMAS_ESPEC[ri]
+			var info_r:Dictionary=Eq.ESPECIALIDADES[rm]
+			var rr:=Rect2(160+ri*428,512,412,54)
+			var act:bool=armamento.rama_activa[cid]==rm
+			var inv:int=armamento.espec[cid][rm].size()
+			draw_rect(rr,info_r.color if act else Color("1c2e3f"))
+			draw_rect(rr,info_r.color,false,2.)
+			_texto(B,"%s (%d/4)%s"%[info_r.nombre,inv," · ACTIVA" if act else " · Cambiar gratis"],rr.position.x+10,rr.position.y+35,21,TINTA if act else CREMA,392,true)
+		var activa:String=armamento.rama_activa[cid]
+		if not activa.is_empty():
+			var tabla:Dictionary=Eq.ESPECIALIDADES[activa].nodos
+			for ni in Eq.ORDEN_ESPEC.size():
+				var nd:String=Eq.ORDEN_ESPEC[ni]
+				var fn:Dictionary=tabla[nd]
+				var rn:=Rect2(160+ni*322,582,306,82)
+				var tn:bool=nd in armamento.espec[cid][activa]
+				var dn:bool=armamento.puede_comprar_especialidad(cid,nd,999999)
+				draw_rect(rn,Color("3c331c") if tn else Color("1e3041") if dn else Color("131e28"))
+				draw_rect(rn,Eq.ESPECIALIDADES[activa].color if tn or dn else Color("33485a"),false,2.)
+				_texto(B,fn.nombre,rn.position.x+10,rn.position.y+32,20,CREMA if tn or dn else SUAVE,286)
+				_texto(M,"Invertida" if tn else ("%d m"%Eq.coste_especialidad(cid,activa,nd) if dn else "Req: "+", ".join(fn.req)),rn.position.x+10,rn.position.y+62,16,ORO if tn else SUAVE,286)
+	var perf:Dictionary=armamento.perfil_disparo(cid,{})
+	_texto(M,"Perfil actual · Daño %d · Cadencia %d pasos · Proyectiles %d · Perforación %d · Fuego %d (%d pasos) · Blindaje -%d%%"%[perf.dano,perf.intervalo,perf.proyectiles,perf.perforacion,perf.fuego_dano,perf.fuego_pasos,perf.ignora_blindaje_pct],160,706,18,CREMA,1280)
