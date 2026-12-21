@@ -58,6 +58,8 @@ start "" /wait "%motor%" --headless --path juego --fixed-fps 30 -- --prueba-guar
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --fixed-fps 30 -- --prueba-paneles
 if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/combate.gd -- --primera-linea
+if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --fixed-fps 30 -- --prueba-arte
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --fixed-fps 30 -- --prueba-pinar

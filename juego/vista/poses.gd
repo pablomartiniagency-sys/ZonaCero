@@ -39,6 +39,9 @@ var empuje:=0.
 var entrada:=10.
 var extra_canon:=0.
 var tiempo:=0.
+# El frente usa poses continuas. Las hojas de formación mantienen sus anclajes.
+var en_frente:=false
+var cierre:=0.
 
 func soldado(t:float,tiro:float,impacto:float,muerte:float,rifle:bool,recarga:bool,angulo:float,
 		h:=0,talentos:=[],intervalo:=.68,evolucion:=10.):
@@ -57,6 +60,15 @@ func soldado(t:float,tiro:float,impacto:float,muerte:float,rifle:bool,recarga:bo
 	var aire=sin(onda)+.25*sin(2.*onda+.3)
 	var descanso=sin(t*1.3+.5*h)*smoothstep(.85,1.8,tiro)
 	var retroceso=smoothstep(0,.034,tiro)*exp(-tiro*12./peso)*1.5
+	var voluntario:=en_frente and h==0
+	var retorno:=0.
+	cierre=0.
+	if voluntario:
+		# Golpe breve, amortiguación del hombro y corrección de la mira.
+		var fin:=minf(intervalo*.86,.31 if rifle else .34)
+		retroceso=smoothstep(0.,.033,tiro)*(1.-smoothstep(.036,fin*.68,tiro))
+		retorno=sin(PI*smoothstep(fin*.48,fin,tiro))
+		cierre=smoothstep(.0,.024,tiro)*(1.-smoothstep(.04,.087,tiro))
 	var bombeo=sin(PI*smoothstep(.15,.55,tiro)) if h==2 and not recarga else 0.
 	golpe=smoothstep(0,.066,impacto)*exp(-impacto*6.8)*1.65
 	suelta=smoothstep(.095,.315,muerte)
@@ -65,6 +77,9 @@ func soldado(t:float,tiro:float,impacto:float,muerte:float,rifle:bool,recarga:bo
 	var rebote=sin(PI*smoothstep(.84,1.03,muerte))
 	var respirar=aire*(1.-rodillas)
 	var paso=clampf((tiro-.085)/maxf(.17,intervalo-.10),0.,1.)
+	if voluntario:
+		var espera:=minf(.075,intervalo*.19)
+		paso=clampf((tiro-espera)/maxf(.08,intervalo-espera-.01),0.,1.)
 	fase_carga=paso if recarga and muerte<0. else 0.
 	gesto=smoothstep(.0,.24,fase_carga)*(1.-smoothstep(.72,1.,fase_carga))
 	empuje=retroceso
@@ -72,6 +87,9 @@ func soldado(t:float,tiro:float,impacto:float,muerte:float,rifle:bool,recarga:bo
 	var equipar=sin(PI*smoothstep(.0,.48,evolucion))*(1.-rodillas)
 	s_hip=Vector2(2.4*respirar+4.*descanso-16.*golpe-47.*rodillas+37.*suelo,499+3.1*respirar+8.*golpe+10.*equipar+109.*rodillas+73.*suelo-10.*rebote)
 	var torsion=.046+.017*respirar-.072*retroceso-.23*golpe-.34*suelta-1.24*suelo+.11*rebote+.066*gesto
+	if voluntario:
+		torsion+=(.018 if not rifle else -.047)*retroceso+.024*retorno
+		viento+=.12*sin(PI*smoothstep(.03,.24,tiro))
 	var torso=Transform2D(torsion,s_hip)
 	var cuello=torso*Vector2(8,-155+2*respirar)
 	pins.neck=cuello
@@ -96,6 +114,16 @@ func soldado(t:float,tiro:float,impacto:float,muerte:float,rifle:bool,recarga:bo
 	var punto=Vector2(111,-105) if arma_id=="pistola" else [Vector2(75,-93),Vector2(54,-80),Vector2(28,-61)][h]
 	var empuñadura:Vector2=hombro+(punto-(Vector2(-40,-120) if h!=2 else Vector2(-58,-120))).rotated(angulo*.69+torsion*.4)
 	empuñadura+=Vector2(-17*peso*retroceso-26*gesto-8*bombeo,-7.*retroceso+48*gesto+3*respirar+6*descanso)
+	if voluntario:
+		var asiento:=sin(PI*smoothstep(.68,.84,fase_carga))
+		giro+=(-.086 if not rifle else .023)*retroceso+.047*retorno-(-.12 if rifle else .05)*gesto
+		if rifle:
+			# Dejar distancia entre ocular y ceja incluso al disparar hacia arriba.
+			empuñadura+=Vector2(13.,4.)*(1.-gesto)
+		empuñadura+=Vector2(4 if rifle else 2,5 if rifle else -2)*retroceso+Vector2(4,4)*retorno
+		empuñadura+=Vector2(28 if rifle else 14,-24 if rifle else -41)*gesto+Vector2(2,-11)*asiento
+		if fase_carga>.72 and fase_carga<.91:
+			cierre=sin(PI*smoothstep(.72,.91,fase_carga))
 	var arma=Transform2D(giro,empuñadura)
 	var mano=empuñadura
 	var apoyo=arma*(Vector2(datos[2],datos[3])-origen-Vector2(37*bombeo,0))
@@ -109,9 +137,20 @@ func soldado(t:float,tiro:float,impacto:float,muerte:float,rifle:bool,recarga:bo
 	var sacar=smoothstep(.2,.34,fase_carga)
 	var nuevo=clip.lerp(cinturon,1.-traer)
 	var cargador=clip+Vector2(0,49*sacar).rotated(giro) if fase_carga<.35 and h!=2 else nuevo
+	if voluntario and recarga:
+		# Soltar el cargador vacío, buscar el repuesto y encajarlo con la palma.
+		cinturon=torso*Vector2(-6,-32)
+		var abajo:=Vector2(0,39).rotated(giro)
+		var deslizar:=smoothstep(.43,.64,fase_carga)
+		var encajar:=smoothstep(.64,.77,fase_carga)
+		var lleno:=cinturon.lerp(clip+abajo,deslizar)-abajo*encajar
+		cargador=clip+abajo*sacar if fase_carga<.35 else lleno
+		apoyo=arma*(Vector2(datos[2],datos[3])-origen)
+		apoyo=apoyo.lerp(lleno+abajo*.38,smoothstep(.15,.43,fase_carga)*(1.-smoothstep(.76,.94,fase_carga)))
 	if h!=2:
 		var caida=clampf((fase_carga-.35)*2.6,0.,1.)
-		bones.vacio=Transform2D(giro-.85*caida,clip+Vector2(0,49).rotated(giro)+Vector2(-94*caida,277*caida*caida))
+		var salida:=Vector2(0,39 if voluntario else 49).rotated(giro)
+		bones.vacio=Transform2D(giro-.85*caida,clip+salida+Vector2(-94*caida,277*caida*caida))
 	# El arma desprendida conserva la posición de salida antes de caer por gravedad.
 	var vuelo=clampf((muerte-.1)/.65,0.,1.)
 	if vuelo>0.:
@@ -182,9 +221,16 @@ func vigilar(tipo:int,peso:float):
 ## Replegar tronco y equipo durante la recarga sin desplazar botas ni rodilla.
 func cubrir(peso:float):
 	if peso<=0. or suelta>0.: return
-	var giro:=Transform2D(.22*peso,Vector2(-38,38)*peso+s_hip-s_hip.rotated(.22*peso))
-	for id in ["cuerpo","pelo","bolsa","bufanda","capa","arma","cargador","guante","dedos"]:
+	var angulo:float=(-.14 if en_frente else .22)*peso
+	var bajar:=Vector2(-95,36) if en_frente else Vector2(-38,38)
+	var giro:=Transform2D(angulo,bajar*peso+s_hip-s_hip.rotated(angulo))
+	for id in ["cuerpo","pelo","bolsa","bufanda","capa","arma","cargador","vacio","guante","dedos"]:
 		if bones.has(id): bones[id]=giro*bones[id]
+	if en_frente:
+		# La cadera acompaña la inclinación con la bota y la rodilla ancladas.
+		var ajuste:=Vector2(-74,24)*peso
+		bones.cadera.origin+=ajuste
+		for pierna in ["sleg","sleg2"]: joints[pierna][0]+=ajuste
 	bones.capa.y.y*=1.-.15*peso
 	bones.pelo.origin+=Vector2(-16,7)*peso
 	muzzle=giro*muzzle
@@ -193,13 +239,20 @@ func cubrir(peso:float):
 	for brazo in ["sarm","sfar"]:
 		for i in 3: joints[brazo][i]=giro*joints[brazo][i]
 
-func caminante(t:float, id_z:int, z_stride:float, quieto:bool, golpe:float, carga:float, herida:float, muerte:float, corredor:=false):
+func caminante(t:float, id_z:int, z_stride:float, quieto:bool, golpe:float, carga:float, herida:float, muerte:float, corredor:=false, fuerza:=1.):
 	var gesto=sin(t*(2.4+.22*(id_z%4))+id_z)
 	var wave=sin(z_stride*PI)
 	var walk=0. if quieto else 1.
 	var load=carga
 	var arm_attack=1.-smoothstep(.06,.39,golpe)
 	var wound=smoothstep(0,.044,herida)*exp(-herida*7.)*1.6
+	# El pecho cede antes que la cabeza. El pie de apoyo sigue en el suelo.
+	var latigo:=0.
+	var ceder:=0.
+	if en_frente:
+		wound=fuerza*smoothstep(0.,.052,herida)*(1.-smoothstep(.06,.245,herida))
+		latigo=fuerza*sin(PI*smoothstep(.03,.20,herida))
+		ceder=fuerza*sin(PI*smoothstep(.08,.31,herida))
 	var death=smoothstep(0,.22,muerte)
 	var collapse=smoothstep(.15,.64,muerte)
 	var down=smoothstep(.52,.87,muerte)
@@ -208,16 +261,21 @@ func caminante(t:float, id_z:int, z_stride:float, quieto:bool, golpe:float, carg
 	var carrera=walk*(1.-death) if corredor else 0.
 	var avance=149.+13.*(id_z%4)+(53. if corredor else 0.)
 	z_hip=Vector2(-43*arm_attack+22*load+13*wound,507+10*cos(z_stride*TAU)*walk+29*lower+11*arm_attack+4*sin(4*t))
+	if en_frente:
+		avance+=clampf((fuerza-1.)*86.,-26.,51.)
+		z_hip+=Vector2(7.*wound,29.*ceder)
 	z_hip.y+=carrera*(22.+13.*cos(z_stride*TAU))
 	z_hip=z_hip.lerp(Vector2(28,496),death).lerp(Vector2(avance*.72,633),collapse).lerp(Vector2(avance,654-13*bounce),down)
 	var lean=(.055*gesto+.045*((id_z%5)-2)+.11*wave*walk-.27*lower+.49*wound+.17*load-.26*arm_attack)*(1.-death)+.34*death+.48*collapse+1.21*down-.15*bounce
 	lean-=.52*carrera
+	lean-=.18*ceder*(1.-death)
 	var torso=rig(Vector2(193,163),z_hip,lean,1.64)
 	bones.torax=torso
 	bones.camisa=rig(Vector2(190,72),torso*Vector2(190,72),lean+.04*sin(t*7.)*(1.-down),1.64)
 	var neck=torso*Vector2(166,60)
 	var turn=lean-.1+.12*sin(t*4.7)*(1.-down)+.38*wound+.15*arm_attack+.19*lower+.10*down
 	turn+=.31*carrera
+	if en_frente: turn+=.31*latigo-.22*wound-.18*ceder
 	var head=rig(Vector2(160,59),neck,turn,1.66)
 	bones.craneo=head
 	var open= (.09+.09*sin(t*7.)+.39*load+.22*arm_attack+.3*wound)*(1.-down)
@@ -262,13 +320,18 @@ func caminante(t:float, id_z:int, z_stride:float, quieto:bool, golpe:float, carg
 			hand=hand.lerp(start+Vector2(-162,-58.+27.*(id_z%4)),.63+.32*gesto)
 			hand=hand.lerp(start+Vector2(-98,121),arm_attack)
 		hand=hand.lerp(start+Vector2(-54+104*swing,47+58*swing),carrera)
-		hand+=Vector2(55,-34)*wound
+		if en_frente:
+			# La mano queda rezagada y cae cuando el torso recupera el equilibrio.
+			hand+=Vector2(-28.,14.)*wound+Vector2(67.,-33. if near else 32.)*latigo+Vector2(-7.,41.)*ceder
+			hand=start+(hand-start).limit_length(191.)
+		else: hand+=Vector2(55,-34)*wound
 		if not near:
 			hand=hand.lerp(start+Vector2(-107,65),death)
 			hand=hand.lerp(Vector2(avance-28,637),down)
 		var elbow=bend(start,hand,95,89,-1.)
 		if near:
 			var flail=smoothstep(.02,.38,muerte)
+			if en_frente and id_z%2==0: flail*=.63
 			var upper_angle=1.44-1.76*flail+.68*down
 			var lower_angle=2.74-3.85*flail+1.06*down
 			var bent=start+Vector2.from_angle(upper_angle)*91

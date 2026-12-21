@@ -137,6 +137,7 @@ func _arma():
 		caja(-10,-10,20,40,INK)
 		caja(-7,-8,14,32,Color("696b75"))
 		caja(-6,-6,4,27,Color("a7a4a2"))
+		if p.en_frente and not h: caja(-9,-7,18,4,Color("444e5c"))
 	if (h!=2 and (p.fase_carga<.35 or p.fase_carga>.42)) or (h==2 and p.fase_carga>.42 and p.fase_carga<.72):
 		capa.draw_set_transform_matrix(base*clip)
 		var lado=9 if pistola or h==2 else 15
@@ -145,10 +146,16 @@ func _arma():
 		caja(-lado+4,-7,4,32,Color("a29a8d"))
 		caja(-lado+2,-12,lado*2-4,5,Color("f2bc62"))
 		caja(-lado,24,lado*2,4,Color("979198"))
+	# La corredera recula respecto a la mano. En el fusil solo viaja el cerrojo.
+	if p.en_frente and h==0 and pistola:
+		tf=tf.translated_local(Vector2(-12*p.cierre,0))
 	pieza(p.arma_id,tf,Color(1.14,1.15,1.22)+Color(.83,.44,.12,0)*fogonazo)
 	# Resalte en el cierre y óptica. El anclaje es el del arma durante toda la recarga.
-	var extremo:Vector2=tf.affine_inverse()*p.muzzle
+	var extremo:Vector2=p.bones.arma.affine_inverse()*p.muzzle
 	capa.draw_set_transform_matrix(base*tf)
+	if p.en_frente and h==0 and not pistola:
+		caja(10,-36,38,10,INK)
+		caja(30-17*p.cierre,-35,15,6,Color("d4b481"))
 	if pistola:
 		caja(extremo.x-43,extremo.y-8,34,4,Color("ffe0b0"))
 		caja(extremo.x-10,extremo.y-17,7,7,Color("fb5037"))
@@ -365,8 +372,8 @@ func zombie(corredor:=false):
 	part("mandibula","",true,Color(1.18,1.19,1.11))
 	if not corredor:
 		capa.draw_set_transform_matrix(base*p.bones.craneo)
-		caja(112,27,19,11,Color("451528"))
-		caja(114,29,12,6,Color("ffc262"))
+		# El ojo ámbar ya está pintado en el atlas. Situar el brillo en la pupila.
+		caja(123,42,3,3,Color("ffe480"))
 	if corredor: _mirada()
 	limb("zarm0",16,Color("142831"),skin)
 	var manga=Color(2.4,.56,.31) if corredor else Color.WHITE

@@ -389,6 +389,20 @@ El jugador pide distinguir a compañeros de una misma clase incluso durante la b
 
 **Verificación.** La prueba automatizada de Aldeas recorre la derrota, el reintento, la carga, las tres zonas y sus líderes. Incluye la cobertura en solitario, el aviso de nivel, la primera mejora, la reparación y la posición tras reforzar. La prueba humana de esta revisión sigue pendiente. El ZIP de D01.3 es anterior a estos cambios.
 
+## D01 · Revisión 02 · Combate del Voluntario · 21 de diciembre de 2026
+
+**Criterio.** El jugador tiene que distinguir la pistola de la Carabina, seguir la bala y distinguir una herida de una baja sin abrir las estadísticas. Se mantiene la defensa automática y se pospone la variedad de rostros.
+
+**Aplicado en el frente.** La muñeca sube con la pistola. La Carabina carga el retroceso en el hombro. El cierre, el fogonazo, el humo y la vaina acompañan el disparo. En el sexto tiro, la mano de apoyo busca el repuesto en el cinturón y lo encaja con la rodilla fija. La recarga sigue siendo una animación dentro del intervalo de tiro. Cada proyectil conserva su salida y, cuando atraviesa un enemigo, el nuevo tramo empieza en el impacto anterior. Las balas, el daño, las compras y el guardado siguen bajo control de la misma simulación.
+
+**Reacción.** El pecho acusa el impacto antes que la cabeza y los brazos. Los heridos flexionan las piernas al recuperar la postura. Los abatidos pierden el apoyo y caen con variaciones en los brazos y el desplazamiento. La barra deja una marca breve de la vida perdida. Con movimiento reducido se omiten el humo, las vainas y los fragmentos y se suaviza la sacudida. Se mantiene el audio anterior. La formación de 50 contra 300 conserva sus hojas de animación.
+
+**Prueba reproducible.** [Vídeo del combate](plan/combate-voluntario.mp4) con dos tramos a media velocidad, grabado en Godot. La prueba [combate.gd](pruebas/combate.gd) recluta una unidad, deja que la horda alcance el muro y compra Apoyo, Pulso firme, Enfoque y Carabina en el paso 1654. No añade monedas ni puntos. En 2020 pasos se registraron 53 disparos, 31 bajas y 11 impactos sobre un segundo enemigo. Comprueba también el cierre de la recarga, el apoyo de la rodilla y la pausa durante una perforación. Está incluida en `& '.\Zona Cero.cmd' --comprobar`. Para jugar sin guardado ni sonido, usar `& '.\Zona Cero.cmd' --primera-linea`. Pulsar Z para acercar la cámara.
+
+**Verificado.** El lanzador completó la batería sin interfaz. Se probaron la campaña de Aldeas, las animaciones y la formación a 800 × 450 y 1280 × 720 con audio desactivado. La prueba del Voluntario dio el mismo número de disparos, bajas y perforaciones al grabar y sin interfaz.
+
+**Pendiente.** Valorar con el jugador si el cambio de arma y el resultado de cada impacto se entienden a velocidad normal. La revisión 03 sobre evolución visual del equipo sigue como propuesta. El ZIP de D01.3 es anterior a estas revisiones.
+
 ## Siguiente trabajo
 
 Comprobar si la primera decisión se entiende jugando sin ayuda y si se aprecia el cambio al volver del árbol. Usar esa experiencia como referencia para las demás clases. D02 abre los árboles y especializaciones por clase. Mantener la identidad de cada arma y comprobar que los proyectiles en vuelo conservan sus propiedades al cambiar de rama. D03 ampliará la Veteranía. Sigue pendiente equilibrar el excedente de monedas al terminar Aldeas.
