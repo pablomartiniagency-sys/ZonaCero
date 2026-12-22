@@ -21,7 +21,11 @@ var archivo: Guardado
 var carga := {}
 var ensayo: Node2D
 var probador: Control
+var campamento_nodo: Node2D
+var mapa_nodo: Node2D
 var btn_mando: Button
+var btn_campamento: Button
+var btn_mapa05: Button
 var explorando := false
 var transicion := 0.0
 var tiempo := 0.0
@@ -42,6 +46,22 @@ func _ready() -> void:
 		set_process_input(false)
 		for hijo in get_children(): hijo.hide()
 		add_child(preload("res://inicio/campo.gd").new())
+		return
+	if "--campamento" in opciones:
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		for hijo in get_children(): hijo.hide()
+		get_window().title = "Zona Cero · Campamento y Constelación"
+		add_child(preload("res://campamento/campamento.gd").new())
+		return
+	if "--mapa05" in opciones:
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		for hijo in get_children(): hijo.hide()
+		get_window().title = "Zona Cero 0.5 · Campaña Completa (12 Zonas)"
+		add_child(preload("res://campamento/mapa_campana.gd").new())
 		return
 	if "--mando" in opciones or "--prueba-mando" in opciones:
 		set_process(false)
@@ -67,9 +87,9 @@ func _ready() -> void:
 	rotulos.draw.connect(_dibujar)
 	var argumentos := OS.get_cmdline_user_args()
 	externa = "--prueba-externa" in argumentos or OS.get_executable_path().get_file().to_lower().begins_with("jugar aldeas")
-	if "--primera-linea" in argumentos:
+	if "--primera-linea" in argumentos or "--oro1000" in argumentos:
 		expedicion=true
-		get_window().title="Zona Cero · El Pinar · Sin guardado"
+		get_window().title="Zona Cero · El Pinar · 1000 monedas (sin guardado)" if "--oro1000" in argumentos else "Zona Cero · El Pinar · Sin guardado"
 	elif "--region" in argumentos:
 		expedicion=true
 		get_window().title="Zona Cero · D01 · Aldeas sin guardado"
@@ -138,6 +158,26 @@ func _ready() -> void:
 	add_child(btn_mando)
 	_preparar_boton(btn_mando)
 	btn_mando.pressed.connect(_abrir_mando)
+	btn_campamento = Button.new()
+	btn_campamento.name = "CampamentoBtn"
+	btn_campamento.text = "Campamento ★"
+	btn_campamento.tooltip_text = "Campamento con hoguera, 5 estaciones clicables y Gran Constelación de 28 estrellas."
+	btn_campamento.position = Vector2(556, 656)
+	btn_campamento.size = Vector2(180, 74)
+	btn_campamento.hide()
+	add_child(btn_campamento)
+	_preparar_boton(btn_campamento)
+	btn_campamento.pressed.connect(_abrir_campamento)
+	btn_mapa05 = Button.new()
+	btn_mapa05.name = "Mapa05Btn"
+	btn_mapa05.text = "12 Zonas · 0.5"
+	btn_mapa05.tooltip_text = "Atlas interactivo 0.5: 4 Regiones, 12 Zonas (1–4 carriles), 12 Jefes hasta La Reina y 24 Lugares."
+	btn_mapa05.position = Vector2(748, 656)
+	btn_mapa05.size = Vector2(180, 74)
+	btn_mapa05.hide()
+	add_child(btn_mapa05)
+	_preparar_boton(btn_mapa05)
+	btn_mapa05.pressed.connect(_abrir_mapa05)
 	_preparar_boton($Horda)
 	$Horda.pressed.connect(probar_centinela if expedicion else probar_horda)
 	_preparar_boton($Ensayo)
@@ -150,8 +190,11 @@ func _ready() -> void:
 	$Jugar.grab_focus()
 	_portada()
 	if "--prueba-expedicion" in argumentos or "--prueba-pinar" in argumentos or "--prueba-arte" in argumentos or "--prueba-guardado" in argumentos or "--prueba-paneles" in argumentos: return
-	if "--primera-linea" in argumentos:
+	if "--primera-linea" in argumentos or "--oro1000" in argumentos:
 		jugar()
+		if "--oro1000" in argumentos:
+			ensayo.reloj.partida.preparar_prueba_1000()
+			ensayo._presentar(0.)
 		ensayo.get_node("Inicio").text="Salir"
 	elif "--reclutas" in argumentos or "--region" in argumentos:
 		_abrir(preload("res://partida/defensa.tscn"), "Carta", $Jugar, "expedicion_pinar")
@@ -202,6 +245,8 @@ func _portada() -> void:
 	$Duelo.position=Vector2(54,656)
 	$Duelo.size=Vector2(272,74)
 	if btn_mando: btn_mando.visible = not explorando and not externa
+	if btn_campamento: btn_campamento.visible = not explorando and not externa
+	if btn_mapa05: btn_mapa05.visible = not explorando and not externa
 	$Ensayo.visible=not explorando and not externa
 	$Ensayo.text="Ver equipo"
 	$Ensayo.tooltip_text="Compara las mejoras sin gastar puntos."
@@ -220,6 +265,10 @@ func jugar() -> void:
 	if archivo:
 		ensayo.vincular(archivo,carga)
 		carga = {}
+	if expedicion and "--prueba-expedicion" not in OS.get_cmdline_user_args():
+		ensayo.reloj.partida.campana_extendida = true
+		if ensayo._informe:
+			ensayo._informe.campana_extendida = true
 
 func probar_duelo() -> void:
 	if ensayo or explorando: return
@@ -235,12 +284,104 @@ func _campo() -> void:
 	add_child(probador)
 
 func _abrir_mando() -> void:
-	if not expedicion or ensayo or explorando or probador or externa: return
+	if not expedicion or ensayo or explorando or probador or campamento_nodo or mapa_nodo or externa: return
 	probador=preload("res://inicio/mando.gd").new()
-	for b in [$Jugar,$Duelo,$Ensayo,$Horda,$Salir,pantalla,visita,volumen,btn_mando]:
+	for b in [$Jugar,$Duelo,$Ensayo,$Horda,$Salir,pantalla,visita,volumen,btn_mando,btn_campamento,btn_mapa05]:
 		if b: b.hide()
 	probador.cerrar.connect(_cerrar_equipo.bind(true),CONNECT_DEFERRED)
 	add_child(probador)
+
+func _abrir_mapa05(partida_prev = null) -> void:
+	if not expedicion or explorando or probador or mapa_nodo or externa: return
+	if campamento_nodo != null:
+		campamento_nodo.queue_free()
+		campamento_nodo = null
+	mapa_nodo = preload("res://campamento/mapa_campana.gd").new()
+	if partida_prev != null:
+		mapa_nodo.vincular_partida(partida_prev, archivo == null)
+	for nodo in get_children():
+		if nodo is CanvasItem: nodo.hide()
+	mapa_nodo.volver.connect(_cerrar_mapa05, CONNECT_DEFERRED)
+	mapa_nodo.abrir_campamento.connect(_abrir_campamento_desde_mapa, CONNECT_DEFERRED)
+	add_child(mapa_nodo)
+
+func _abrir_campamento_desde_mapa(p_ref) -> void:
+	if mapa_nodo != null:
+		mapa_nodo.queue_free()
+		mapa_nodo = null
+	_abrir_campamento(p_ref)
+
+func _cerrar_mapa05() -> void:
+	if mapa_nodo == null: return
+	mapa_nodo.queue_free()
+	mapa_nodo = null
+	for nodo in get_children():
+		if nodo is CanvasItem: nodo.show()
+	_portada()
+	if btn_mapa05: btn_mapa05.grab_focus()
+
+func _abrir_campamento(partida_prev = null) -> void:
+	if not expedicion or explorando or probador or campamento_nodo or externa: return
+	campamento_nodo = preload("res://campamento/campamento.gd").new()
+	if partida_prev != null:
+		campamento_nodo.vincular_partida(partida_prev, archivo == null)
+	for nodo in get_children():
+		if nodo is CanvasItem: nodo.hide()
+	campamento_nodo.volver_inicio.connect(_cerrar_campamento, CONNECT_DEFERRED)
+	campamento_nodo.lanzar_expedicion.connect(_lanzar_desde_campamento, CONNECT_DEFERRED)
+	add_child(campamento_nodo)
+
+func _lanzar_desde_campamento(p_camp) -> void:
+	var est_ej: Dictionary = p_camp.guardar_ejercito(false) if p_camp != null else {}
+	var z_obj: int = p_camp.siguiente_zona_disponible() if p_camp != null else 0
+	if campamento_nodo != null:
+		campamento_nodo.queue_free()
+		campamento_nodo = null
+	_abrir(preload("res://partida/defensa.tscn"), "Carta", $Jugar, "expedicion_pinar")
+	if archivo:
+		ensayo.vincular(archivo, {})
+	ensayo.reloj.partida.cargar_ejercito(est_ej)
+	ensayo.reloj.partida.campana_extendida = true
+	if ensayo._informe:
+		ensayo._informe.campana_extendida = true
+	if z_obj > 0:
+		ensayo.reloj.partida.preparar_zona_mundial(z_obj, false)
+	else:
+		ensayo.reloj.partida.aplicar_bonos_inicio_ronda()
+	ensayo._presentar(0.0)
+	if archivo:
+		ensayo.guardar()
+
+func _ir_a_final_campana(p_batalla) -> void:
+	if ensayo:
+		if archivo:
+			ensayo.guardar()
+			_leer_partida()
+		ensayo.queue_free()
+		remove_child(ensayo)
+		ensayo = null
+	_abrir_mapa05(p_batalla)
+	if mapa_nodo != null:
+		mapa_nodo._abrir_creditos()
+
+func _ir_a_campamento_desde_batalla(p_batalla) -> void:
+	if ensayo:
+		if archivo:
+			ensayo.guardar()
+			_leer_partida()
+		ensayo.queue_free()
+		remove_child(ensayo)
+		ensayo = null
+	_abrir_campamento(p_batalla)
+
+func _cerrar_campamento() -> void:
+	if campamento_nodo == null: return
+	campamento_nodo.queue_free()
+	campamento_nodo = null
+	for nodo in get_children():
+		if nodo is CanvasItem: nodo.show()
+	_portada()
+	if btn_campamento: btn_campamento.grab_focus()
 
 func probar_equipo() -> void:
 	if not expedicion or ensayo or explorando or probador: return
@@ -287,13 +428,17 @@ func _abrir(escena: PackedScene, foco: String, origen: Button, oleada := "") -> 
 	for nodo in get_children():
 		nodo.hide()
 	ensayo.volver.connect(_volver.bind(origen), CONNECT_DEFERRED)
+	if ensayo.has_signal("abrir_campamento"):
+		ensayo.abrir_campamento.connect(_ir_a_campamento_desde_batalla, CONNECT_DEFERRED)
+	if ensayo.has_signal("abrir_final_campana"):
+		ensayo.abrir_final_campana.connect(_ir_a_final_campana, CONNECT_DEFERRED)
 	add_child(ensayo)
 	volumen.position.y = 111
 	volumen.visible = oleada in ["duelo_pinar","expedicion_pinar"]
 	ensayo.get_node(foco).grab_focus()
 
 func _volver(boton: Button) -> void:
-	if "--primera-linea" in OS.get_cmdline_user_args() or "--reclutas" in OS.get_cmdline_user_args() or "--region" in OS.get_cmdline_user_args():
+	if "--primera-linea" in OS.get_cmdline_user_args() or "--oro1000" in OS.get_cmdline_user_args() or "--reclutas" in OS.get_cmdline_user_args() or "--region" in OS.get_cmdline_user_args():
 		get_tree().quit()
 		return
 	if archivo and boton == $Jugar:

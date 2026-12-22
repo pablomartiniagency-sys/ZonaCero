@@ -22,8 +22,10 @@ var _defensores: Array[Dictionary] = []
 var _mejorada := false
 var _compras: Array = []
 const Talentos := preload("res://datos/voluntario.gd")
+const HabClases := preload("res://datos/habilidades_clases.gd")
 var veterania := 0
 var _talentos: Array = []
+var _talentos_clases := {}
 var _expedicion := false
 var _reparaciones := 0
 
@@ -42,16 +44,31 @@ const MaestriaD03 := preload("res://simulacion/maestria.gd")
 const DescD04 := preload("res://simulacion/descubrimiento.gd")
 const AutoD04 := preload("res://simulacion/automatizacion.gd")
 const MandoD06 := preload("res://datos/mando.gd")
+const ConstCamp := preload("res://datos/constelacion_campamento.gd")
+const MejCamp := preload("res://datos/mejoras_campamento.gd")
+const Mundo := preload("res://datos/campana_mundial.gd")
 var progreso:=preload("res://simulacion/progreso.gd").new()
 var armamento := ArmaD02.new()
 var maestria := MaestriaD03.new()
 var descubrimiento := DescD04.new()
 var automatizacion := AutoD04.new()
+var constelacion := ConstCamp.new()
+var campamento := MejCamp.new()
+var mundo := Mundo.new()
+var campana_extendida := false
+var _evento_tipo := ""          # "", "avalancha", "estampida", "muro_carne"
+var _evento_fin := -1
+var _evento_dur := 0
+var _evento_proximo := 180
+var _evento_idx := 0
+var _furia_hasta := -1
+var _ultimo_aliento_usado := false
 var _ejercito_activo := false
 var era_ensayo := -1
-var modo_ensayo := ""          # "", "solo", "asedio6"
+var modo_ensayo := ""          # "", "solo", "asedio6", "libre"
 var espec_ensayo := ""         # "", "rafaga", "perforante", "napalm"
 var clase_ensayo := "voluntario"
+var prueba_libre := false
 var zona := 0
 var previas := []
 var record_inicial := 0
@@ -78,13 +95,31 @@ func voluntarios() -> int:
 			n += 1
 	return n
 
+func _configurar_tramos_zona(z_idx: int) -> void:
+	if not _datos.has("muro"):
+		return
+	var carriles := Region.carriles(z_idx)
+	var frentes: Array = [310, 290, 270]
+	match carriles:
+		2: frentes = [315, 295, 275, 255]
+		3: frentes = [325, 310, 295, 280, 265, 250]
+		4: frentes = [330, 318, 306, 294, 282, 270, 258, 246]
+	if z_idx >= 3:
+		_datos.muro.frente = frentes
+		_tramos.clear()
+		for _i in frentes.size():
+			_tramos.append(_datos.muro.resistencia)
+	else:
+		_tramos.fill(_datos.muro.resistencia)
+
 func siguiente() -> bool:
-	if not _expedicion or not _descanso or zona>=2 or not _parte.get("sellado",false): return false
+	var tope_zona := 11 if campana_extendida else 2
+	if not _expedicion or not _descanso or zona >= tope_zona or not _parte.get("sellado",false): return false
 	previas.append(registro())
 	veterania+=_parte.premio
 	zona+=1
 	_datos.ola=Region.oleada(zona)
-	_datos.lider=Region.GIGANTE if zona==1 else Region.LENADOR
+	_datos.lider=Region.lider_de_zona(zona)
 	_proxima_entrada=1
 	_experiencia+=_dano_util
 	_paso=0
@@ -100,16 +135,22 @@ func siguiente() -> bool:
 	_estado=MARCHA
 	# Los puestos vacíos vuelven a estar disponibles. Los caídos no se trasladan.
 	var vivos:=0
+	var clases_vivas: Array[String] = []
 	for d in _defensores:
-		if d.vida>0 and not d.has("exploradora"): vivos+=1
+		if d.vida>0:
+			var cl: String = str(d.get("clase", "exploradora" if d.has("exploradora") else "voluntario"))
+			if cl == "voluntario": vivos += 1
+			elif campana_extendida and cl != "exploradora": clases_vivas.append(cl)
 	for lista in [_defensores,_detalle,_compras,_enemigos,_balas,_eventos,despliegue.acciones]: lista.clear()
 	_ejemplo={}
 	_heridos={}
-	_tramos.fill(_datos.muro.resistencia)
+	_configurar_tramos_zona(zona)
 	for i in vivos:
 		_incorporar()
 		_defensores[i].siguiente=1+i*floori(float((_datos.mejora if _mejorada else _datos.arma).intervalo)/2.)
 	if not despliegue.reserva.is_empty(): _exploradora()
+	for cl_v in clases_vivas:
+		_incorporar_clase_campana(cl_v)
 	return true
 
 func visitar() -> int:
@@ -155,7 +196,8 @@ func _campana() -> Dictionary:
 	return c
 
 func alistar(id: String) -> bool:
-	if not _expedicion or zona>=2 or not _descanso or not _parte.get("sellado",false): return false
+	var tope_a := 11 if campana_extendida else 2
+	if not _expedicion or zona>=tope_a or not _descanso or not _parte.get("sellado",false): return false
 	var precio := despliegue.precio(id)
 	if precio<0 or _saldo<precio: return false
 	_saldo-=precio
@@ -188,10 +230,49 @@ func construir(id: String) -> bool:
 	obras.append(id)
 	return true
 
+func _gastados_clases() -> int:
+	var total := 0
+	for cl in _talentos_clases:
+		for id in _talentos_clases[cl]:
+			var n := HabClases.ficha_nodo(str(cl), str(id))
+			if not n.is_empty():
+				total += int(n.get("coste", 1))
+	return total
+
 func _puntos() -> int:
 	var puntos := 1 if "academia" in base or (anterior and veterania_inicial>=3) else 0
+	if _expedicion and constelacion.encendidas.size() > 1:
+		puntos += int(constelacion.bonos().puntos_ini)
 	puntos += _nivel()*Talentos.POR_NIVEL
-	return puntos-Talentos.gastados(_talentos)
+	return puntos-Talentos.gastados(_talentos)-_gastados_clases()
+
+func aprender_habilidad_clase(clase: String, id: String) -> bool:
+	if not _expedicion or not en_marcha() or not HabClases.ARBOLES.has(clase):
+		return false
+	if not descubrimiento.es_conocida(clase):
+		return false
+	var lista: Array = _talentos_clases.get(clase, [])
+	if not HabClases.disponible(clase, id, lista):
+		return false
+	var nodo := HabClases.ficha_nodo(clase, id)
+	var coste: int = int(nodo.get("coste", 1))
+	if _puntos() < coste:
+		return false
+	lista.append(id)
+	_talentos_clases[clase] = lista
+	var ef: Dictionary = nodo.efecto
+	var pv_extra: int = int(ef.get("vida", 0))
+	if pv_extra > 0:
+		for d in _defensores:
+			if int(d.vida) > 0 and str(d.get("clase", "exploradora" if d.has("exploradora") else "voluntario")) == clase:
+				d.vida = int(d.vida) + pv_extra
+	var muro_extra: int = int(ef.get("muro_pv", 0))
+	if muro_extra > 0 and not _tramos.is_empty():
+		_datos.muro.resistencia = int(_datos.muro.resistencia) + muro_extra
+		for i in _tramos.size():
+			if _tramos[i] > 0:
+				_tramos[i] += muro_extra
+	return true
 
 func _aprender(id: String) -> bool:
 	if not Talentos.disponible(id,_talentos) or (id!="centinela" and _puntos()<=0): return false
@@ -231,11 +312,21 @@ func _aplicar(id: String, signo: int) -> void:
 		if _tramos[i]>0: _tramos[i]+=bonos[4]
 
 func _reparar() -> bool:
-	if _reparaciones>=3 or _saldo<Talentos.REPARACION or not _tramos.any(func(pv): return pv>0 and pv<_datos.muro.resistencia): return false
-	_saldo -= Talentos.REPARACION
+	var est_b := constelacion.bonos() if (_expedicion and constelacion.encendidas.size() > 1) else {}
+	var cmp_b := campamento.bonos() if (_expedicion and (not campamento.obras.is_empty() or not campamento.doctrina_activa.is_empty())) else {}
+	var max_usos := 3 + int(est_b.get("reparar_usos", 0)) + int(cmp_b.get("reparar_usos", 0))
+	var coste_r := maxi(1, Talentos.REPARACION - int(est_b.get("reparar_desc", 0)) - int(cmp_b.get("reparar_desc", 0)))
+	if _reparaciones >= max_usos or _saldo < coste_r or not _tramos.any(func(pv): return pv>0 and pv<_datos.muro.resistencia): return false
+	_saldo -= coste_r
 	_reparaciones += 1
+	var cura := (12 if "taller" in base else 8) + int(est_b.get("reparar_extra", 0)) + int(cmp_b.get("reparar_extra", 0))
 	for i in _tramos.size():
-		if _tramos[i]>0: _tramos[i] = mini(_datos.muro.resistencia,_tramos[i]+(12 if "taller" in base else 8))
+		if _tramos[i]>0: _tramos[i] = mini(_datos.muro.resistencia,_tramos[i]+cura)
+	var cura_def: int = int(est_b.get("cura_al_reparar", 0))
+	if cura_def > 0:
+		for d in _defensores:
+			if int(d.vida) > 0:
+				d.vida = mini(int(_datos.aliado.vida) + 20, int(d.vida) + cura_def)
 	return true
 
 var _dano_util := 0
@@ -351,12 +442,101 @@ func terminada() -> bool:
 func _anotar(tipo: String, id: int, distancia: int) -> void:
 	_eventos.append({"paso": _paso, "tipo": tipo, "id": id, "distancia": distancia})
 
+func _actualizar_evento_oleada() -> void:
+	if zona < 3 or _duelo != null or not en_marcha():
+		return
+	if not _evento_tipo.is_empty() and _paso >= _evento_fin:
+		_evento_tipo = ""
+		_evento_dur = 0
+		_evento_proximo = _paso + 780 # 13 s de respiro entre eventos especiales
+	if _evento_tipo.is_empty() and _paso >= _evento_proximo:
+		var ciclo: Array = ["avalancha", "estampida"] if zona < 6 else ["muro_carne", "estampida", "avalancha"]
+		var ev: String = str(ciclo[_evento_idx % ciclo.size()])
+		_evento_idx += 1
+		_evento_tipo = ev
+		_evento_dur = 660 if ev == "avalancha" else (540 if ev == "estampida" else 720) # 11s / 9s / 12s
+		_evento_fin = _paso + _evento_dur
+
+func _info_evento_oleada() -> Dictionary:
+	if _evento_tipo.is_empty() or _duelo != null or not en_marcha():
+		return {}
+	var rest := maxi(0, _evento_fin - _paso)
+	match _evento_tipo:
+		"avalancha":
+			return {"tipo": "avalancha", "titulo": "AVALANCHA", "sub": "Oleada masiva", "restante": rest, "duracion": _evento_dur}
+		"estampida":
+			return {"tipo": "estampida", "titulo": "ESTAMPIDA", "sub": "Corredores al frente", "restante": rest, "duracion": _evento_dur}
+		"muro_carne":
+			return {"tipo": "muro_carne", "titulo": "MURO DE CARNE", "sub": "Mutantes en primera línea", "restante": rest, "duracion": _evento_dur}
+	return {}
+
 func _entrada() -> void:
 	if _expedicion and not modo_ensayo.is_empty():
 		_entrada_ensayo()
 		return
 	var ola: Dictionary = _datos.ola
 	if _salidos >= ola.cantidad or _paso < _proxima_entrada:
+		return
+	if zona >= 3:
+		_actualizar_evento_oleada()
+		# Entrada en oleadas masivas multi-carril simultáneas (2, 3 o 4 carriles llenos desde el segundo 0)
+		var rafaga: int = clampi(int(ola.get("rafaga", 2)), 1, 6)
+		if _evento_tipo == "avalancha":
+			rafaga = mini(8, rafaga * 2)
+		elif _evento_tipo == "estampida":
+			rafaga = mini(7, rafaga + 2)
+		elif _evento_tipo == "muro_carne":
+			rafaga = mini(7, rafaga + 2)
+		var tope_vivos := (56 if zona < 6 else (84 if zona < 9 else 120)) + (24 if _evento_tipo == "avalancha" else 0)
+		if _enemigos.size() >= tope_vivos:
+			_proxima_entrada = _paso + 5
+			return
+		var paso_int: int = maxi(4, int(ola.get("intervalo", 8)))
+		if not _evento_tipo.is_empty():
+			paso_int = maxi(3, paso_int - 2)
+		_proxima_entrada = _paso + (paso_int if _salidos < int(ola.get("avanzadilla", 36)) else maxi(3, int(ola.get("pausa", 2)) + 2))
+		var escala_hp := 1.0 + float(zona - 2) * 0.42
+		for r_i in rafaga:
+			if _salidos >= ola.cantidad or _enemigos.size() >= tope_vivos:
+				break
+			var lugar_m: int = ola.distancia + _azar.randi_range(-int(ola.variacion), int(ola.variacion)) + r_i * 20
+			_salidos += 1
+			var tr_m: int = (_salidos - 1 + r_i) % maxi(1, _tramos.size())
+			var tipo_z := Region.tipo_enemigo(ola, _salidos)
+			if _evento_tipo == "estampida" and (r_i % 3 != 2):
+				tipo_z = "corredor"
+			elif _evento_tipo == "muro_carne":
+				tipo_z = "mutante" if r_i < 2 else ("blindado" if r_i == 2 else "caminante")
+			var vida_z := int(round((14.0 + float(zona) * 3.5) * escala_hp))
+			var ficha_z := {"vida": vida_z, "avance": 4 + int(zona >= 9), "golpe": 3, "intervalo": 60, "monedas": 1}
+			var ez := {
+				"id": _salidos, "distancia": lugar_m, "origen": lugar_m,
+				"vida": vida_z, "vida_max": vida_z, "ataque": _paso,
+				"tramo": tr_m, "anterior": lugar_m, "golpe": -1000, "objetivo": "",
+				"tipo": ficha_z,
+			}
+			if tipo_z == "corredor":
+				ez.corredor = true
+				ez.vida = int(round((12.0 + float(zona) * 2.5) * escala_hp))
+				ez.vida_max = ez.vida
+				ez.tipo = {"vida": ez.vida, "avance": 9 + int(zona >= 9) + (2 if _evento_tipo == "estampida" else 0), "golpe": 3, "intervalo": 48, "monedas": 1}
+			elif tipo_z == "blindado":
+				ez.blindado = true
+				ez.vida = int(round((38.0 + float(zona - 2) * 9.0) * escala_hp))
+				ez.vida_max = ez.vida
+				ez.tipo = {"vida": ez.vida, "avance": 4, "golpe": 5, "intervalo": 84, "monedas": 2}
+			elif tipo_z == "mutante":
+				ez.mutante = true
+				ez.vida = int(round((84.0 + float(zona - 5) * 18.0) * escala_hp))
+				ez.vida_max = ez.vida
+				ez.tipo = {"vida": ez.vida, "avance": 3, "golpe": 8, "intervalo": 96, "monedas": 3}
+			else:
+				if _expedicion: Anatomia.iniciar(ez)
+			_enemigos.append(ez)
+			_anotar("entrada", _salidos, lugar_m)
+			if tipo_z == "corredor": _eventos.back().corredor = true
+			elif tipo_z == "blindado": _eventos.back().blindado = true
+			elif tipo_z == "mutante": _eventos.back().mutante = true
 		return
 	if zona:
 		_proxima_entrada=Region.entrada(ola,_salidos+1)
@@ -386,7 +566,33 @@ func _entrada() -> void:
 		z.objetivo = ""
 		if _expedicion: Anatomia.iniciar(z)
 	_anotar("entrada", _salidos, lugar)
-	if zona and Region.rapido(ola,_salidos):
+	if zona >= 3:
+		var tipo_z := Region.tipo_enemigo(ola, _salidos)
+		var ez: Dictionary = _enemigos.back()
+		if tipo_z == "corredor":
+			ez.corredor = true
+			ez.vida = Region.E.CORREDOR.vida + (zona - 2) * 2
+			ez.vida_max = ez.vida
+			var fc: Dictionary = Region.E.CORREDOR.duplicate()
+			fc.vida = ez.vida
+			ez.tipo = fc
+			_eventos.back().corredor = true
+		elif tipo_z == "blindado":
+			ez.blindado = true
+			ez.vida = 34 + (zona - 3) * 6
+			ez.vida_max = ez.vida
+			ez.tipo = {"vida": ez.vida, "avance": 3, "golpe": 5, "intervalo": 84, "monedas": 2}
+			_eventos.back().blindado = true
+		elif tipo_z == "mutante":
+			ez.mutante = true
+			ez.vida = 76 + (zona - 6) * 14
+			ez.vida_max = ez.vida
+			ez.tipo = {"vida": ez.vida, "avance": 2, "golpe": 8, "intervalo": 96, "monedas": 3}
+			_eventos.back().mutante = true
+		else:
+			ez.vida = int(_datos.enemigo.vida) + (zona - 2) * 3
+			ez.vida_max = ez.vida
+	elif zona and Region.rapido(ola,_salidos):
 		var rapido:Dictionary=_enemigos.back()
 		rapido.corredor=true
 		rapido.vida=Region.E.CORREDOR.vida
@@ -397,22 +603,26 @@ func _entrada() -> void:
 func _entrada_ensayo() -> void:
 	if _paso < _proxima_entrada:
 		return
-	var es_asedio := modo_ensayo == "asedio6"
-	var limite_vivos := 42 if es_asedio else 14
+	var es_libre := modo_ensayo == "libre"
+	var n_def := maxi(1, _defensores.size())
+	var es_asedio := modo_ensayo == "asedio6" or (es_libre and n_def >= 4)
+	var limite_vivos := 42 if es_asedio else (24 if (es_libre and n_def >= 2) else 14)
 	if _enemigos.size() >= limite_vivos:
 		_proxima_entrada = _paso + 12
 		return
-	var grupo := 3 if es_asedio else (3 if clase_ensayo == "comando" else (2 if clase_ensayo == "cazador" else 1))
-	var intervalo := 16 if es_asedio else (56 if clase_ensayo == "comando" else (46 if clase_ensayo in ["francotiradora", "cazador"] else 34))
+	var grupo := 3 if es_asedio else (2 if (es_libre and n_def >= 2) else (3 if clase_ensayo == "comando" else (2 if clase_ensayo == "cazador" else 1)))
+	var intervalo := 16 if modo_ensayo == "asedio6" else (22 if es_asedio else (30 if (es_libre and n_def >= 2) else (38 if es_libre else (56 if clase_ensayo == "comando" else (46 if clase_ensayo in ["francotiradora", "cazador"] else 34)))))
 	_proxima_entrada = _paso + intervalo
 	for g in grupo:
 		_salidos += 1
 		var tramo: int = (_salidos + g) % 3
 		var lugar: int = _datos.ola.distancia + _azar.randi_range(-60, 70) + g * 28
 		var tipo_e := 0 # 0 caminante, 1 corredor, 2 blindado
-		if es_asedio:
+		if es_asedio or (es_libre and n_def >= 2):
 			var m := _salidos % 6
 			tipo_e = 2 if m == 0 else (1 if m in [2, 5] else 0)
+		elif es_libre:
+			tipo_e = 1 if _salidos % 4 == 0 else 0
 		else:
 			match clase_ensayo:
 				"exploradora":
@@ -427,20 +637,29 @@ func _entrada_ensayo() -> void:
 					tipo_e = 2 if _salidos % 5 == 0 else (1 if _salidos % 3 == 0 else 0)
 				_:
 					tipo_e = 1 if _salidos % 4 == 0 else 0
-		var mult_esp := (6.2 if not espec_ensayo.is_empty() else 2.2) if es_asedio else (2.4 if not espec_ensayo.is_empty() else 1.0)
-		var vida_e := int(round(96.0 * mult_esp)) if es_asedio else int(round(26.0 * mult_esp))
+		var mult_esp := 1.0
+		if modo_ensayo == "asedio6":
+			mult_esp = 6.2 if not espec_ensayo.is_empty() else 2.2
+		elif es_libre:
+			mult_esp = (0.95 + float(n_def - 1) * 0.42) * (2.2 if not espec_ensayo.is_empty() else 1.0)
+		else:
+			mult_esp = 2.4 if not espec_ensayo.is_empty() else 1.0
+		var base_cam := 96.0 if modo_ensayo == "asedio6" else (34.0 if es_libre else 26.0)
+		var base_cor := 68.0 if modo_ensayo == "asedio6" else (28.0 if es_libre else 24.0)
+		var base_bli := 220.0 if modo_ensayo == "asedio6" else (90.0 if es_libre else 72.0)
+		var vida_e := int(round(base_cam * mult_esp))
 		var ficha_e: Dictionary = _datos.enemigo.duplicate()
 		if tipo_e == 1:
 			ficha_e = Region.E.CORREDOR.duplicate()
-			vida_e = int(round(68.0 * mult_esp)) if es_asedio else int(round(24.0 * mult_esp))
-			ficha_e.avance = 9 if es_asedio else 6
-			ficha_e.golpe = 9 if es_asedio else 5
+			vida_e = int(round(base_cor * mult_esp))
+			ficha_e.avance = 9 if modo_ensayo == "asedio6" else (7 if es_asedio else 6)
+			ficha_e.golpe = 9 if modo_ensayo == "asedio6" else 5
 		elif tipo_e == 2:
-			vida_e = int(round(220.0 * mult_esp)) if es_asedio else int(round(72.0 * mult_esp))
-			ficha_e = {"vida": vida_e, "avance": 4 if es_asedio else 2, "golpe": 16 if es_asedio else 6, "intervalo": 68, "monedas": 4}
+			vida_e = int(round(base_bli * mult_esp))
+			ficha_e = {"vida": vida_e, "avance": 4 if modo_ensayo == "asedio6" else 2, "golpe": 16 if modo_ensayo == "asedio6" else 7, "intervalo": 68, "monedas": 4}
 		else:
-			ficha_e.golpe = 7 if es_asedio else 3
-			ficha_e.avance = 5 if es_asedio else 2
+			ficha_e.golpe = 7 if modo_ensayo == "asedio6" else 3
+			ficha_e.avance = 5 if modo_ensayo == "asedio6" else (3 if es_asedio else 2)
 		var z := {
 			"id": _salidos, "distancia": lugar, "origen": lugar,
 			"vida": vida_e, "vida_max": vida_e, "ataque": _paso,
@@ -473,6 +692,36 @@ func _disparar(tirador: Dictionary) -> void:
 	var proy_t := 5 if clase_t == "cazador" else 1
 	var ignora_blindaje := 100 if clase_t == "francotiradora" else 0
 	var ret_pct := 70
+	var hab_b := {}
+	if _expedicion and _talentos_clases.has(clase_t):
+		hab_b = HabClases.bonos_clase(clase_t, _talentos_clases[clase_t])
+		var d_pct_h: int = int(hab_b.dano_pct)
+		if int(hab_b.intacto_pct) > 0 and not _tramos.is_empty() and not _tramos.has(0):
+			d_pct_h += int(hab_b.intacto_pct)
+		if int(hab_b.brecha_pct) > 0 and _tramos.has(0):
+			d_pct_h += int(hab_b.brecha_pct)
+		if d_pct_h > 0:
+			dano_t = int(round(float(dano_t) * (100.0 + float(d_pct_h)) / 100.0))
+		if int(hab_b.cadencia_pct) > 0:
+			intervalo_t = maxi(6, int(round(float(intervalo_t) * maxf(0.45, (100.0 - float(hab_b.cadencia_pct)) / 100.0))))
+		perf_extra += int(hab_b.perf)
+		proy_t += int(hab_b.postas_extra)
+		if int(hab_b.doble_cada_4) > 0 and (tirador.disparos + 1) % 4 == 0:
+			proy_t += 1
+		if int(hab_b.doble_cada_3) > 0 and (tirador.disparos + 1) % 3 == 0:
+			dano_t *= 2
+		ignora_blindaje = maxi(ignora_blindaje, int(hab_b.ignora_blindaje))
+		if int(hab_b.fuego_dano) > 0:
+			var fd_h: int = int(hab_b.fuego_dano)
+			if int(hab_b.fuego_pct) > 0:
+				fd_h = int(round(float(fd_h) * (100.0 + float(hab_b.fuego_pct)) / 100.0))
+			fuego_d = maxi(fuego_d, fd_h)
+			fuego_p = maxi(fuego_p, int(hab_b.fuego_pasos))
+	if _expedicion and constelacion.encendidas.size() > 1 and not _tramos.is_empty() and _paso % 480 == 0:
+		var reg_m: int = int(constelacion.bonos().muro_regen)
+		if reg_m > 0 and not _tramos.has(0):
+			for i in _tramos.size():
+				_tramos[i] = mini(_datos.muro.resistencia, _tramos[i] + reg_m)
 	if _expedicion and _ejercito_activo:
 		var bonos := maestria.bonos_combate(_clases_desplegadas(), zona + 1, _duelo != null)
 		var ctx := {
@@ -498,14 +747,51 @@ func _disparar(tirador: Dictionary) -> void:
 		proy_t = maxi(proy_t, int(perf_d02.proyectiles))
 		ignora_blindaje = maxi(ignora_blindaje, int(perf_d02.ignora_blindaje_pct))
 		ret_pct = int(perf_d02.retencion_pct)
+	if _expedicion and not mundo.pasivas_recogidas.is_empty():
+		var pb_d := mundo.bonos_pasivas()
+		var dp_p: int = int(pb_d.dano_pct) + (int(pb_d.dano_jefes_pct) if _duelo != null else 0)
+		if dp_p > 0:
+			dano_t = int(round(float(dano_t) * (100.0 + float(dp_p)) / 100.0))
+		if int(pb_d.cadencia_pct) > 0:
+			intervalo_t = maxi(6, int(round(float(intervalo_t) * maxf(0.45, (100.0 - float(pb_d.cadencia_pct)) / 100.0))))
+		perf_extra += int(pb_d.perforacion_extra)
+		if int(pb_d.fuego_pct) > 0 and fuego_d > 0:
+			fuego_d = int(round(float(fuego_d) * (100.0 + float(pb_d.fuego_pct)) / 100.0))
+	if _expedicion and constelacion.encendidas.size() > 1:
+		var eb := constelacion.bonos()
+		var clases_unicas := {}
+		for d_u in _defensores:
+			if int(d_u.vida) > 0:
+				clases_unicas[str(d_u.get("clase", "exploradora" if d_u.has("exploradora") else "voluntario"))] = true
+		var pct_d: int = int(eb.dano_pct) + int(eb.sinergia_clase_pct) * clases_unicas.size()
+		if _paso <= _furia_hasta:
+			pct_d += int(eb.furia_brecha_pct)
+		if pct_d > 0:
+			dano_t = int(round(float(dano_t) * (100.0 + float(pct_d)) / 100.0))
+		var pct_cad: int = int(eb.cadencia_pct)
+		if not _tramos.is_empty() and not _tramos.has(0):
+			pct_cad += int(eb.cadencia_intacto_pct)
+		if pct_cad > 0:
+			intervalo_t = maxi(6, int(round(float(intervalo_t) * maxf(0.45, (100.0 - float(pct_cad)) / 100.0))))
+		if int(eb.perf_cada_4) > 0 and (tirador.disparos + 1) % 4 == 0:
+			perf_extra += int(eb.perf_cada_4)
+		if int(eb.fuego_pct) > 0 and fuego_d > 0:
+			fuego_d = int(round(float(fuego_d) * (100.0 + float(eb.fuego_pct)) / 100.0))
+	if _expedicion and not campamento.doctrina_activa.is_empty():
+		var db := campamento.bonos()
+		if int(db.dano_pct) > 0:
+			dano_t = int(round(float(dano_t) * (100.0 + float(db.dano_pct)) / 100.0))
+		if int(db.perf_cada_4) > 0 and (tirador.disparos + 1) % 4 == 0:
+			perf_extra += int(db.perf_cada_4)
 	_disparos += 1
 	tirador.disparos += 1
 	_detalle[tirador.id-1]["lider" if _duelo else "horda"].disparos += 1
-	# Soldado encadena ráfagas de 3 disparos separados por 7 pasos
+	# Soldado encadena ráfagas de 3 disparos (hasta 4-5 con habilidades) separados por 7 pasos
 	if clase_t == "soldado":
+		var tam_raf := 3 + int(hab_b.get("rafaga_extra", 0))
 		var en_raf: int = int(tirador.get("rafaga", 0))
 		if en_raf <= 0:
-			tirador.rafaga = 2
+			tirador.rafaga = tam_raf - 1
 			tirador.siguiente = _paso + 7
 		elif en_raf == 1:
 			tirador.rafaga = 0
@@ -575,9 +861,16 @@ func _disparar(tirador: Dictionary) -> void:
 			b_dict.objetivo = obj_p.id
 		elif clase_t == "comando":
 			b_dict.granada = true
-			b_dict.radio = 195
+			b_dict.radio = 195 + int(hab_b.get("radio_extra", 0))
 			b_dict.meta_dist = obj_p.distancia
 			b_dict.avance = 22
+		if not hab_b.is_empty():
+			if int(hab_b.marca_pasos) > 0: b_dict.marca_pasos = int(hab_b.marca_pasos)
+			if int(hab_b.freno_pasos) > 0: b_dict.freno_pasos = int(hab_b.freno_pasos)
+			if int(hab_b.corredor_pct) > 0: b_dict.corredor_pct = int(hab_b.corredor_pct)
+			if int(hab_b.blindado_pct) > 0: b_dict.hab_blindado_pct = int(hab_b.blindado_pct)
+			if int(hab_b.herido_pct) > 0: b_dict.herido_pct = int(hab_b.herido_pct)
+			if int(hab_b.cercano_pct) > 0: b_dict.cercano_pct = int(hab_b.cercano_pct)
 		if not tirador.has("exploradora") and clase_t == "voluntario" and "socorro" in _talentos and 2*_tramos.min()<=_datos.muro.resistencia:
 			b_dict.restantes += 1
 		if not tirador.has("exploradora") and clase_t == "voluntario" and "salva" in _talentos and tirador.disparos%4==0:
@@ -652,6 +945,32 @@ func _impactar_victima(bala: Dictionary, victima: Dictionary) -> void:
 		var ign: int = clampi(int(bala.get("ignora_blindaje", 0)), 0, 100)
 		if ign == 0: dmg_real = maxi(1, ceili(float(dmg_real) * 0.5))
 		elif ign < 100: dmg_real = maxi(1, ceili(float(dmg_real) * (50.0 + float(ign) * 0.5) / 100.0))
+	if _expedicion and constelacion.encendidas.size() > 1 and (victima.get("blindado", false) or victima.has("lider")):
+		var bp: int = int(constelacion.bonos().blindado_pct)
+		if bp > 0:
+			dmg_real = int(round(float(dmg_real) * (100.0 + float(bp)) / 100.0))
+	if _expedicion and not campamento.doctrina_activa.is_empty() and (victima.get("blindado", false) or victima.has("lider")):
+		var dp_b: int = int(campamento.bonos().blindado_pct)
+		if dp_b > 0:
+			dmg_real = int(round(float(dmg_real) * (100.0 + float(dp_b)) / 100.0))
+	# Bonos situacionales de habilidades de clase (marca táctica, corredor, blindado, herido, cercano)
+	var extra_pct := 0
+	if int(victima.get("marca_hasta", -1)) >= _paso:
+		extra_pct += 25
+	if bala.has("corredor_pct") and victima.get("corredor", false):
+		extra_pct += int(bala.corredor_pct)
+	if bala.has("hab_blindado_pct") and (victima.get("blindado", false) or victima.has("lider")):
+		extra_pct += int(bala.hab_blindado_pct)
+	if bala.has("herido_pct") and int(victima.vida) < int(victima.get("vida_max", victima.vida)):
+		extra_pct += int(bala.herido_pct)
+	if bala.has("cercano_pct") and int(victima.distancia) <= 520:
+		extra_pct += int(bala.cercano_pct)
+	if extra_pct > 0:
+		dmg_real = int(round(float(dmg_real) * (100.0 + float(extra_pct)) / 100.0))
+	if bala.has("marca_pasos"):
+		victima.marca_hasta = maxi(int(victima.get("marca_hasta", -1)), _paso + int(bala.marca_pasos))
+	if bala.has("freno_pasos"):
+		victima.freno_hasta = maxi(int(victima.get("freno_hasta", -1)), _paso + int(bala.freno_pasos))
 	var efectivo := mini(victima.vida-minimo, dmg_real)
 	if _expedicion and not victima.has("lider") and victima.has("faltan"):
 		parte = Anatomia.apuntar(victima, dmg_real)
@@ -702,11 +1021,25 @@ func _impactar_victima(bala: Dictionary, victima: Dictionary) -> void:
 				if d.vida>0 and not d.has("exploradora"): d.vida=mini(d.vida+5,_datos.aliado.vida)
 			for i in _tramos.size():
 				if _tramos[i]>0: _tramos[i]=mini(_tramos[i]+3,_datos.muro.resistencia)
-		_saldo += int(victima.get("tipo", _datos.enemigo).get("monedas", _datos.enemigo.monedas))
+		var premio_m: int = int(victima.get("tipo", _datos.enemigo).get("monedas", _datos.enemigo.monedas))
+		if _expedicion and (constelacion.encendidas.size() > 1 or not campamento.doctrina_activa.is_empty()):
+			var eb_b := constelacion.bonos()
+			var db_b := campamento.bonos()
+			var pct_m: int = int(eb_b.monedas_pct) + int(db_b.monedas_pct) + (int(eb_b.botin_especiales_pct) if (victima.get("corredor", false) or victima.get("blindado", false)) else 0)
+			if pct_m > 0:
+				premio_m = int(round(float(premio_m) * (100.0 + float(pct_m)) / 100.0))
+			if int(eb_b.monedas_cada_10) > 0 and _bajas % 10 == 0:
+				premio_m += int(eb_b.monedas_cada_10)
+			if int(db_b.cura_10) > 0 and _bajas % 10 == 0:
+				for d in _defensores:
+					if int(d.vida) > 0:
+						d.vida = mini(int(_datos.aliado.vida) + 30, int(d.vida) + int(db_b.cura_10))
+		_saldo += premio_m
 		_anotar("baja", victima.id, victima.distancia)
 		_eventos.back().origen = victima.origen
 		if victima.get("corredor",false): _eventos.back().corredor=true
 		if victima.get("blindado",false): _eventos.back().blindado=true
+		if victima.get("mutante",false): _eventos.back().mutante=true
 		if parte:
 			_eventos.back().faltan = victima.faltan
 			_eventos.back().remate = parte
@@ -727,6 +1060,8 @@ func _avanzar_caminante(z: Dictionary) -> void:
 		destino = _datos.muro.frente[tramo] if protegido else _datos.muro.contacto
 		if not protegido and _defensores[0].vida == 0: destino -= RETRASO_PUESTO
 	var paso_avance: int = Anatomia.avance(z,ficha.avance,_paso) if _expedicion and z.has("faltan") else ficha.avance
+	if int(z.get("freno_hasta", -1)) >= _paso:
+		paso_avance = maxi(1, int(round(float(paso_avance) * 0.62)))
 	z.distancia = maxi(destino, z.distancia - paso_avance)
 	if tramo >= 0:
 		z.objetivo = ("muro" if protegido else "defensor") if z.distancia == destino else ""
@@ -737,11 +1072,16 @@ func _avanzar_caminante(z: Dictionary) -> void:
 	var dano_golpe: int = Anatomia.golpe(z,ficha.golpe) if _expedicion and z.has("faltan") else ficha.golpe
 	if protegido:
 		# No se transfiere el exceso de un golpe al defensor ni a sus vecinos.
-		_tramos[tramo] = maxi(0, _tramos[tramo] - dano_golpe)
+		var dg_muro := dano_golpe
+		if _expedicion and constelacion.encendidas.size() > 1:
+			dg_muro = maxi(1, dg_muro - int(constelacion.bonos().muro_armadura))
+		_tramos[tramo] = maxi(0, _tramos[tramo] - dg_muro)
 		_anotar("golpe_muro", z.id, destino)
 		if z.get("corredor",false): _eventos.back().corredor=true
 		_eventos.back().tramo = tramo
 		if _tramos[tramo] == 0:
+			if _expedicion and constelacion.encendidas.size() > 1 and int(constelacion.bonos().furia_brecha_pct) > 0:
+				_furia_hasta = _paso + 360
 			_anotar("brecha", z.id, destino)
 			_eventos.back().tramo = tramo
 		return
@@ -765,8 +1105,13 @@ func _danar_puesto(dano: int, tramo: int, id: int, destino: int) -> void:
 
 func _ataque_lider() -> void:
 	var z := _duelo.jefe
-	var tramo: int = z.tramo
+	var tramo: int = clampi(int(z.tramo), 0, maxi(0, _tramos.size() - 1))
 	var dano: int = _duelo.ataques[_duelo.indice].dano
+	if _expedicion and constelacion.encendidas.size() > 1 and not _tramos.is_empty() and _paso % 480 == 0:
+		var reg_m: int = int(constelacion.bonos().muro_regen)
+		if reg_m > 0 and not _tramos.has(0):
+			for i in _tramos.size():
+				_tramos[i] = mini(_datos.muro.resistencia, _tramos[i] + reg_m)
 	if _expedicion and _ejercito_activo:
 		var bonos := maestria.bonos_combate(_clases_desplegadas(), zona + 1, true)
 		var red: int = int(bonos.contraataque_red_pct)
@@ -786,8 +1131,9 @@ func _ataque_lider() -> void:
 
 func _actualizar_duelo() -> void:
 	var z := _duelo.jefe
-	var cerca: int = _datos.muro.frente[z.tramo]+125
-	if _tramos[z.tramo] == 0:
+	var tramo_d: int = clampi(int(z.tramo), 0, maxi(0, _tramos.size() - 1))
+	var cerca: int = _datos.muro.frente[tramo_d]+125
+	if _tramos[tramo_d] == 0:
 		cerca = 155 if _defensores[0].vida > 0 else 155-RETRASO_PUESTO
 	if _duelo.preparar(_paso,cerca):
 		_anotar("aviso_lider",_duelo.indice,z.distancia)
@@ -805,6 +1151,11 @@ func avanzar() -> void:
 		for d in _defensores: _disparar(d)
 	# Una vez emitidas, las balas se agotan incluso después de la baja.
 	_resolver_balas()
+	if _expedicion and constelacion.encendidas.size() > 1 and not _tramos.is_empty() and _paso % 480 == 0:
+		var reg_m: int = int(constelacion.bonos().muro_regen)
+		if reg_m > 0 and not _tramos.has(0):
+			for i in _tramos.size():
+				_tramos[i] = mini(_datos.muro.resistencia, _tramos[i] + reg_m)
 	if _expedicion and _ejercito_activo:
 		_procesar_quemaduras()
 		_procesar_automatizacion_campana()
@@ -849,6 +1200,7 @@ func _cerrar_ronda() -> void:
 				premio_lider = int(round(float(premio_lider * (100 + int(bonos_l.premio_lider_pct))) / 100.0))
 		_saldo+=premio_lider
 		maestria.registrar_liberacion(zona + 1)
+		mundo.registrar_victoria_zona(zona)
 	elif _expedicion and not sellado:
 		maestria.registrar_derrota(zona + 1, "der_z%d_p%d" % [zona, _paso])
 	var perdidas := 0 if sellado else _saldo
@@ -868,6 +1220,10 @@ func _cerrar_ronda() -> void:
 		_parte.talentos = _talentos.duplicate()
 		_parte.libres = _puntos()
 	if zona: _parte.zona=zona
+	if zona >= 3:
+		var h_tot_p := Mundo.horda_total_zona(zona)
+		_parte.total_escala = h_tot_p
+		_parte.bajas_escala = h_tot_p if _bajas >= int(_datos.ola.cantidad) else int(round(float(_bajas) * float(h_tot_p) / float(maxi(1, int(_datos.ola.cantidad)))))
 	if sellado: _anotar("sellado",0,0)
 
 func descansar() -> bool:
@@ -891,8 +1247,23 @@ func instantanea() -> Dictionary:
 			salida.eras=true
 			salida.total=_datos.ola.cantidad
 			salida.duracion=_datos.ola.duracion
-			salida.fase="Avanzadilla" if _paso<_datos.ola.inicio else "Oleada mixta"
+			if zona >= 3:
+				var h_tot := Mundo.horda_total_zona(zona)
+				salida.total_escala = h_tot
+				salida.bajas_escala = h_tot if _bajas >= int(_datos.ola.cantidad) else int(round(float(_bajas) * float(h_tot) / float(maxi(1, int(_datos.ola.cantidad)))))
+				var segs_trans := maxf(1.0, float(_paso) / float(HZ))
+				salida.zombis_seg = float(salida.bajas_escala) / segs_trans
+				var ev_inf := _info_evento_oleada()
+				if not ev_inf.is_empty():
+					salida.evento_oleada = ev_inf
+				salida.fase = "Superhorda · 24M" if zona == 11 else ("Superhorda" if zona >= 9 else ("Muro de carne" if zona >= 6 else "Horda multi-carril"))
+				if _paso < _datos.ola.inicio:
+					salida.fase = "Vanguardia %dc" % Region.carriles(zona)
+			else:
+				salida.fase="Avanzadilla" if _paso<_datos.ola.inicio else "Oleada mixta"
 		salida.talentos = _talentos.duplicate()
+		salida.talentos_clases = _talentos_clases.duplicate(true)
+		salida.clases_conocidas = descubrimiento.conocidas.duplicate()
 		salida.puntos = _puntos()
 		salida.veterania = veterania
 		salida.base = base.duplicate()
@@ -958,13 +1329,51 @@ func componentes_campana() -> int:
 	var ganados_campana: int = int(base_c.get("componentes", 0))
 	var gasto_extra := maxi(0, descubrimiento.componentes_gastados() - int(despliegue.hito >= Despliegue.Hito.EXPLORADORA))
 	var gasto_tec := maestria.componentes_gastados(0)
-	return maxi(0, maxi(ganados_campana, maestria.componentes_totales()) - gasto_extra - gasto_tec)
+	var gasto_est := constelacion.componentes_gastados()
+	var gasto_camp := campamento.componentes_gastados()
+	return maxi(0, maxi(ganados_campana, maestria.componentes_totales()) - gasto_extra - gasto_tec - gasto_est - gasto_camp)
+
+func construir_obra_campamento(id: String) -> Dictionary:
+	if not _expedicion:
+		return {"ok": false, "motivo": "Solo disponible en campaña"}
+	var r := campamento.construir_obra(id, componentes_campana())
+	if bool(r.ok):
+		_ejercito_activo = true
+	return r
+
+func desbloquear_doctrina_campamento(id: String) -> Dictionary:
+	if not _expedicion:
+		return {"ok": false, "motivo": "Solo disponible en campaña"}
+	if id in campamento.doctrinas:
+		campamento.elegir_doctrina(id)
+		_ejercito_activo = true
+		return {"ok": true, "motivo": "Equipada gratis"}
+	var r := campamento.desbloquear_doctrina(id, componentes_campana())
+	if bool(r.ok):
+		_ejercito_activo = true
+	return r
 
 func meritos_campana() -> int:
 	sincronizar_ejercito()
 	var base_c := _campana()
 	var ganados: int = maxi(int(base_c.get("meritos", 0)), maestria.meritos_totales())
-	return maxi(0, ganados - maestria.meritos_gastados())
+	return maxi(0, ganados - maestria.meritos_gastados() - constelacion.meritos_gastados())
+
+func encender_estrella_campana(id: String) -> Dictionary:
+	if not _expedicion:
+		return {"ok": false, "motivo": "Solo disponible en campaña"}
+	var r := constelacion.comprar(id, meritos_campana(), componentes_campana())
+	if bool(r.ok):
+		_ejercito_activo = true
+	return r
+
+func reiniciar_estrellas_campana() -> Dictionary:
+	if not _expedicion:
+		return {"devueltas": 0, "meritos": 0, "componentes": 0}
+	var r := constelacion.reembolsar_todo()
+	if int(r.devueltas) > 0:
+		_ejercito_activo = true
+	return r
 
 func _procesar_quemaduras() -> void:
 	for z in _enemigos.duplicate():
@@ -1143,12 +1552,17 @@ func desplegados_clase(clase: String) -> int:
 			cant += 1
 	return cant
 
+const COSTES_PRUEBA_LIBRE := {
+	"voluntario": 31, "exploradora": 80, "cazador": 120,
+	"soldado": 160, "francotiradora": 220, "comando": 280,
+}
+
 func estado_recluta_clase(clase: String) -> Dictionary:
 	var ronda_act := zona + 1
-	var r_min: int = int(DescD04.RONDAS_RECLUTA.get(clase, 1))
+	var r_min: int = 1 if prueba_libre else int(DescD04.RONDAS_RECLUTA.get(clase, 1))
 	var cant := desplegados_clase(clase)
 	var tope := tope_clase_campana(clase)
-	var coste: int = int(_datos.aliado.refuerzo) if (clase == "voluntario" and cant > 0) else AutoD04.precio_recluta(clase, cant)
+	var coste: int = int(COSTES_PRUEBA_LIBRE.get(clase, 100)) if prueba_libre else (int(_datos.aliado.refuerzo) if (clase == "voluntario" and cant > 0) else AutoD04.precio_recluta(clase, cant))
 	if not _expedicion or not descubrimiento.es_conocida(clase):
 		return {"puede": false, "coste": coste, "desplegados": cant, "tope": tope, "ronda_min": r_min, "motivo": "Clase bloqueada"}
 	if preparing_or_ended():
@@ -1206,10 +1620,18 @@ func siguiente_objetivo() -> Dictionary:
 				"tab": 0,
 				"urgente": true,
 			}
+	for obra_id in MejCamp.OBRAS_ORDEN:
+		if bool(campamento.puede_construir_obra(obra_id, comp).ok):
+			return {
+				"titulo": "Mejora el Campamento con Componentes",
+				"detalle": "Tienes %d comp.: construye %s en 3 · Campamento." % [comp, str(MejCamp.OBRAS[obra_id].nombre)],
+				"tab": 2,
+				"urgente": true,
+			}
 	if mer > 0:
 		return {
-			"titulo": "Méritos listos para Veteranía",
-			"detalle": "Tienes %d mérito(s) permanente(s). Invierte en la pestaña 3 · Veteranía." % mer,
+			"titulo": "Méritos listos para la Gran Constelación",
+			"detalle": "Tienes %d mérito(s) permanente(s). Enciende estrellas en el Telescopio del Campamento." % mer,
 			"tab": 2,
 			"urgente": true,
 		}
@@ -1223,8 +1645,8 @@ func siguiente_objetivo() -> Dictionary:
 			"urgente": false,
 		}
 	return {
-		"titulo": "Mejora tu pelotón y fortificación",
-		"detalle": "Usa Monedas en Equipo, Méritos en Veteranía y Componentes en Tecnología.",
+		"titulo": "Mejora tu pelotón y campamento",
+		"detalle": "Usa Monedas en Equipo, Componentes en Campamento y Méritos en la Constelación.",
 		"tab": 1,
 		"urgente": false,
 	}
@@ -1240,13 +1662,147 @@ func fijar_auto_campana(clase: String, activo: bool) -> bool:
 func lugares_reconstruidos() -> int:
 	if era_ensayo >= 0:
 		return [0, 7, 13, 24][clampi(era_ensayo, 0, 3)]
-	# Cada zona liberada aporta 2 lugares (1 al liberar + 1 al liberar la siguiente)
+	var lug_m := mundo.lugares_reconstruidos()
+	var era_c := campamento.nivel_era()
+	if era_c > 0:
+		return maxi(lug_m, [0, 7, 13, 24][era_c])
+	# Cada zona liberada aporta 2 lugares cuando aún no se construyeron mejoras de Era con Componentes
 	var lib := maxi(visitar(), maestria.zonas_liberadas)
 	if lib <= 0:
-		return 0
+		return lug_m
 	if lib >= 12:
 		return 24
-	return mini(24, lib * 2 - 1 + int(progreso.taller or progreso.recogido))
+	return maxi(lug_m, mini(24, lib * 2 - 1 + int(progreso.taller or progreso.recogido)))
+
+func aplicar_bonos_inicio_ronda() -> void:
+	if not _expedicion:
+		return
+	var eb := constelacion.bonos() if constelacion.encendidas.size() > 1 else {}
+	var cb := campamento.bonos() if (not campamento.obras.is_empty() or not campamento.doctrina_activa.is_empty()) else {}
+	var pb := mundo.bonos_pasivas() if not mundo.pasivas_recogidas.is_empty() else {}
+	if eb.is_empty() and cb.is_empty() and pb.is_empty():
+		return
+	var era_c: int = int(cb.get("era", 0))
+	if era_c > 0 and not _tramos.is_empty():
+		var res_era: int = int(MandoD06.ERAS[era_c].resistencia_base)
+		_datos.muro.resistencia = maxi(int(_datos.muro.resistencia), res_era)
+	var mon_extra := int(eb.get("monedas_ini", 0)) + int(cb.get("monedas_ini", 0)) + int(pb.get("monedas_ini", 0))
+	if mon_extra > 0:
+		_saldo += mon_extra
+	if not _tramos.is_empty():
+		var m_pv := int(cb.get("muro_pv", 0))
+		var m_pct := int(eb.get("muro_pct", 0)) + int(pb.get("muro_pct", 0))
+		if m_pv > 0 or m_pct > 0 or era_c > 0:
+			var nueva_r := int(round(float(int(_datos.muro.resistencia) + m_pv) * (100.0 + float(m_pct)) / 100.0))
+			_datos.muro.resistencia = nueva_r
+			_tramos.fill(nueva_r)
+	var v_pct := int(eb.get("vida_pct", 0)) + int(cb.get("vida_pct", 0)) + int(pb.get("vida_pct", 0))
+	if v_pct > 0:
+		_datos.aliado.vida = int(round(float(_datos.aliado.vida) * (100.0 + float(v_pct)) / 100.0))
+		for d in _defensores:
+			d.vida = int(round(float(d.vida) * (100.0 + float(v_pct)) / 100.0))
+	if int(pb.get("voluntario_extra", 0)) > 0 and en_marcha() and voluntarios() < 2:
+		_incorporar()
+
+func preparar_zona_mundial(z_idx: int, peloton_demo: bool = false) -> void:
+	if not _expedicion:
+		return
+	campana_extendida = true
+	zona = clampi(z_idx, 0, 11)
+	if zona > 0:
+		_datos.ola = Region.oleada(zona)
+		_datos.lider = Region.lider_de_zona(zona)
+	_paso = 0
+	_dano_util = 0
+	_reparaciones = 0
+	_ultimo_golpe = -1
+	_bajas = 0
+	_salidos = 0
+	_disparos = 0
+	_duelo = null
+	_parte = {}
+	_evento_tipo = ""
+	_evento_fin = -1
+	_evento_dur = 0
+	_evento_proximo = 120
+	_evento_idx = 0
+	_descanso = false
+	_estado = MARCHA
+	_proxima_entrada = 1
+	for lista in [_defensores, _detalle, _compras, _enemigos, _balas, _eventos]:
+		lista.clear()
+	_ejemplo = {}
+	_heridos = {}
+	var r_idx: int = int(Mundo.zona_info(zona).region)
+	if peloton_demo:
+		era_ensayo = r_idx
+		var res_r: int = int(MandoD06.ERAS[r_idx].resistencia_base)
+		_datos.muro.resistencia = res_r
+	_configurar_tramos_zona(zona)
+	if peloton_demo:
+		descubrimiento.conocidas = EqD02.CLASES.duplicate()
+		_mejorada = true
+		_incorporar()
+		_defensores[0].clase = "voluntario"
+		var extra_clases: Array[String] = []
+		if r_idx >= 0 and zona >= 1: extra_clases.append("exploradora")
+		if r_idx >= 1: extra_clases.append_array(["cazador", "soldado"])
+		if r_idx >= 2: extra_clases.append("francotiradora")
+		if r_idx >= 3: extra_clases.append("comando")
+		for cl in extra_clases:
+			_incorporar_clase_campana(cl)
+		# Escalar vida/daño del pelotón de muestra al nivel natural de cada región para que el combate sea disfrutable
+		var mult_r := 1.0 + float(r_idx) * 0.55
+		for d in _defensores:
+			d.vida = int(round(float(d.vida) * (1.0 + float(r_idx) * 0.8)))
+			if d.has("arma"):
+				d.arma = d.arma.duplicate()
+				d.arma.dano = int(round(float(d.arma.dano) * mult_r))
+		_saldo = 120 + r_idx * 180
+		_experiencia = 66 * (r_idx + 1)
+		_ejercito_activo = true
+	else:
+		_incorporar()
+		_defensores[0].clase = "voluntario"
+	aplicar_bonos_inicio_ronda()
+	# En Pueblos/Ciudades/Metrópolis desplegar inmediatamente la primera oleada corriendo por todos los carriles
+	if zona >= 3:
+		var ini_n := 14 if zona < 6 else (24 if zona < 9 else 38)
+		var ola_z: Dictionary = _datos.ola
+		var escala_hp := 1.0 + float(zona - 2) * 0.42
+		for ki in ini_n:
+			if _salidos >= int(ola_z.cantidad):
+				break
+			_salidos += 1
+			var tr_k: int = ki % maxi(1, _tramos.size())
+			var dist_k: int = 720 + floori(float(ki) / float(maxi(1, _tramos.size()))) * 78 + _azar.randi_range(-24, 24)
+			var tipo_k := Region.tipo_enemigo(ola_z, _salidos)
+			var vida_k := int(round((14.0 + float(zona) * 3.5) * escala_hp))
+			var ficha_k := {"vida": vida_k, "avance": 4 + int(zona >= 9), "golpe": 3, "intervalo": 60, "monedas": 1}
+			var zk := {
+				"id": _salidos, "distancia": dist_k, "origen": 1240,
+				"vida": vida_k, "vida_max": vida_k, "ataque": 0,
+				"tramo": tr_k, "anterior": dist_k, "golpe": -1000, "objetivo": "",
+				"tipo": ficha_k,
+			}
+			if tipo_k == "corredor":
+				zk.corredor = true
+				zk.vida = int(round((12.0 + float(zona) * 2.5) * escala_hp))
+				zk.vida_max = zk.vida
+				zk.tipo = {"vida": zk.vida, "avance": 8 + int(zona >= 9), "golpe": 3, "intervalo": 48, "monedas": 1}
+			elif tipo_k == "blindado":
+				zk.blindado = true
+				zk.vida = int(round((38.0 + float(zona - 2) * 9.0) * escala_hp))
+				zk.vida_max = zk.vida
+				zk.tipo = {"vida": zk.vida, "avance": 4, "golpe": 5, "intervalo": 84, "monedas": 2}
+			elif tipo_k == "mutante":
+				zk.mutante = true
+				zk.vida = int(round((84.0 + float(zona - 5) * 18.0) * escala_hp))
+				zk.vida_max = zk.vida
+				zk.tipo = {"vida": zk.vida, "avance": 3, "golpe": 8, "intervalo": 96, "monedas": 3}
+			else:
+				Anatomia.iniciar(zk)
+			_enemigos.append(zk)
 
 func fijar_era_ensayo(nivel: int) -> void:
 	era_ensayo = clampi(nivel, 0, 3)
@@ -1270,6 +1826,29 @@ func fijar_espec_ensayo(rama: String) -> void:
 			armamento.elegir_rama(cl, rama)
 			if "inicio" not in armamento.espec[cl][rama]:
 				armamento.espec[cl][rama].append("inicio")
+	_ejercito_activo = true
+
+func preparar_prueba_1000() -> void:
+	if not _expedicion:
+		return
+	if preparando():
+		reclutar()
+	prueba_libre = true
+	modo_ensayo = "libre"
+	descubrimiento.conocidas = EqD02.CLASES.duplicate()
+	_defensores.clear()
+	_detalle.clear()
+	_enemigos.clear()
+	_balas.clear()
+	_duelo = null
+	_incorporar()
+	_defensores[0].clase = "voluntario"
+	_saldo = 1000
+	_experiencia = maxi(_experiencia, 66)
+	_descanso = false
+	_parte.clear()
+	_estado = MARCHA
+	_proxima_entrada = _paso + 15
 	_ejercito_activo = true
 
 func probar_clase_sola(clase: String) -> void:
@@ -1372,6 +1951,10 @@ func estado_ejercito() -> Dictionary:
 		"clase_ensayo": clase_ensayo,
 		"espec_ensayo": espec_ensayo,
 		"era_ensayo": era_ensayo,
+		"carriles": Region.carriles(zona),
+		"zona_info": Mundo.zona_info(zona),
+		"region_info": Mundo.region_info(zona),
+		"mundo": mundo.guardar(),
 	}
 
 func guardar_ejercito(pausado_actual: bool) -> Dictionary:
@@ -1385,7 +1968,136 @@ func guardar_ejercito(pausado_actual: bool) -> Dictionary:
 		"maestria": maestria.guardar(),
 		"descubrimiento": descubrimiento.guardar(),
 		"automatizacion": automatizacion.guardar(),
+		"constelacion": constelacion.guardar(),
+		"campamento": campamento.guardar(),
+		"mundo": mundo.guardar(),
 	}
+
+func siguiente_zona_disponible() -> int:
+	for zi in 12:
+		if not mundo.zona_liberada(zi):
+			return zi
+	return 11
+
+func exportar_estado_v6(pausado_actual: bool) -> Dictionary:
+	var duelo_snap := {}
+	if _duelo != null:
+		duelo_snap = {
+			"inicio": _duelo.inicio, "edad": _duelo.edad, "indice": _duelo.indice,
+			"golpe": _duelo.golpe, "objetivo": _duelo.objetivo, "ultimo": _duelo._ultimo,
+			"jefe": _duelo.jefe.duplicate(true),
+		}
+	return {
+		"zona": zona, "paso": _paso, "estado": _estado, "descanso": _descanso,
+		"saldo": _saldo, "experiencia": _experiencia, "dano_util": _dano_util,
+		"bajas": _bajas, "salidos": _salidos, "disparos": _disparos, "fase": _fase,
+		"reparaciones": _reparaciones, "proxima_entrada": _proxima_entrada,
+		"ultimo_golpe": _ultimo_golpe, "faltaron": _faltaron, "mejorada": _mejorada,
+		"veterania": veterania, "veterania_inicial": veterania_inicial,
+		"record_inicial": record_inicial, "anterior": anterior,
+		"resistencia": int(_datos.muro.resistencia) if _datos.has("muro") else 25,
+		"vida_base_aliado": int(_datos.aliado.vida),
+		"tramos": _tramos.duplicate(),
+		"defensores": _defensores.duplicate(true),
+		"detalle": _detalle.duplicate(true),
+		"enemigos": _enemigos.duplicate(true),
+		"balas": _balas.duplicate(true),
+		"duelo": duelo_snap,
+		"parte": _parte.duplicate(true),
+		"talentos": _talentos.duplicate(true),
+		"talentos_clases": _talentos_clases.duplicate(true),
+		"base": base.duplicate(true),
+		"obras": obras.duplicate(true),
+		"despliegue": {
+			"inicial": despliegue.inicial, "hito": despliegue.hito,
+			"reserva": despliegue.reserva.duplicate(true), "acciones": despliegue.acciones.duplicate(true),
+		},
+		"progreso": progreso.inicio(),
+		"recogido": progreso.recogido,
+		"ejercito": guardar_ejercito(pausado_actual),
+	}
+
+func importar_estado_v6(s: Variant) -> bool:
+	if not _expedicion or not s is Dictionary:
+		return false
+	var z_i := int(s.get("zona", -1))
+	if z_i < 0 or z_i > 11:
+		return false
+	campana_extendida = true
+	zona = z_i
+	if zona > 0:
+		_datos.ola = Region.oleada(zona)
+		_datos.lider = Region.lider_de_zona(zona)
+	_configurar_tramos_zona(zona)
+	if _datos.has("muro"):
+		_datos.muro.resistencia = maxi(1, int(s.get("resistencia", _datos.muro.resistencia)))
+	_datos.aliado.vida = maxi(1, int(s.get("vida_base_aliado", _datos.aliado.vida)))
+	_paso = int(s.get("paso", 0))
+	_estado = str(s.get("estado", PREPARACION))
+	_descanso = bool(s.get("descanso", false))
+	_saldo = int(s.get("saldo", 0))
+	_experiencia = int(s.get("experiencia", 0))
+	_dano_util = int(s.get("dano_util", 0))
+	_bajas = int(s.get("bajas", 0))
+	_salidos = int(s.get("salidos", 0))
+	_disparos = int(s.get("disparos", 0))
+	_fase = int(s.get("fase", 0))
+	_reparaciones = int(s.get("reparaciones", 0))
+	_proxima_entrada = int(s.get("proxima_entrada", 1))
+	_ultimo_golpe = int(s.get("ultimo_golpe", -1))
+	_faltaron = int(s.get("faltaron", 0))
+	_mejorada = bool(s.get("mejorada", false))
+	veterania = int(s.get("veterania", 0))
+	veterania_inicial = int(s.get("veterania_inicial", 0))
+	record_inicial = int(s.get("record_inicial", 0))
+	anterior = bool(s.get("anterior", false))
+	_tramos.clear()
+	for tv in s.get("tramos", []):
+		_tramos.append(int(tv))
+	_defensores.clear()
+	for dv in s.get("defensores", []):
+		if dv is Dictionary:
+			_defensores.append(dv.duplicate(true))
+	_detalle = Array(s.get("detalle", [])).duplicate(true)
+	_enemigos.clear()
+	for ev in s.get("enemigos", []):
+		if ev is Dictionary:
+			_enemigos.append(ev.duplicate(true))
+	_balas.clear()
+	for bv in s.get("balas", []):
+		if bv is Dictionary:
+			_balas.append(bv.duplicate(true))
+	var ds: Dictionary = s.get("duelo", {})
+	if not ds.is_empty() and _datos.has("lider"):
+		_duelo = Duelo.new(_datos.lider, int(ds.get("inicio", _paso)), int(ds.get("jefe", {}).get("id", _datos.ola.cantidad + 1)))
+		_duelo.edad = int(ds.get("edad", 0))
+		_duelo.indice = int(ds.get("indice", -1))
+		_duelo.golpe = int(ds.get("golpe", -1))
+		_duelo.objetivo = int(ds.get("objetivo", 0))
+		_duelo._ultimo = bool(ds.get("ultimo", false))
+		if ds.has("jefe") and ds.jefe is Dictionary:
+			_duelo.jefe = ds.jefe.duplicate(true)
+			# Reconectar referencia del jefe en _enemigos si ya aterrizó
+			for i_e in _enemigos.size():
+				if _enemigos[i_e].get("lider", false):
+					_enemigos[i_e] = _duelo.jefe
+	else:
+		_duelo = null
+	_parte = Dictionary(s.get("parte", {})).duplicate(true)
+	_talentos = Array(s.get("talentos", [])).duplicate(true)
+	_talentos_clases = Dictionary(s.get("talentos_clases", {})).duplicate(true)
+	base = Array(s.get("base", [])).duplicate(true)
+	obras = Array(s.get("obras", [])).duplicate(true)
+	var desp_d: Dictionary = s.get("despliegue", {})
+	despliegue.inicial = int(desp_d.get("inicial", 0))
+	despliegue.hito = int(desp_d.get("hito", 0))
+	despliegue.reserva = Array(desp_d.get("reserva", [])).duplicate(true)
+	despliegue.acciones = Array(desp_d.get("acciones", [])).duplicate(true)
+	progreso.cargar(s.get("progreso", {}), maxi(record_inicial, zona + 1), 11)
+	progreso.recogido = bool(s.get("recogido", false))
+	if s.has("ejercito"):
+		cargar_ejercito(s.ejercito)
+	return true
 
 func cargar_ejercito(datos: Variant) -> Dictionary:
 	if not datos is Dictionary or int(datos.get("version", 0)) != 1:
@@ -1396,6 +2108,18 @@ func cargar_ejercito(datos: Variant) -> Dictionary:
 	var au_ok := automatizacion.cargar(datos.get("automatizacion"), armamento, descubrimiento)
 	if not (a_ok and d_ok and m_ok and au_ok):
 		return {"ok": false}
+	if datos.has("constelacion"):
+		constelacion.cargar(datos.get("constelacion"))
+	else:
+		constelacion.reiniciar()
+	if datos.has("campamento"):
+		campamento.cargar(datos.get("campamento"))
+	else:
+		campamento.reiniciar()
+	if datos.has("mundo"):
+		mundo.cargar(datos.get("mundo"))
+	else:
+		mundo.reiniciar()
 	_ejercito_activo = bool(datos.get("activo", false))
 	tranquilo = bool(datos.get("tranquilo", false))
 	return {

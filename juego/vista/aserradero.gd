@@ -2,6 +2,9 @@ extends Node2D
 ## La proyección de la escena deja fuera de la cámara los controles y el marcador.
 const ACCESOS := preload("res://arte/accesos.png")
 const GRANERO=preload("res://arte/aldeas.png")
+const PUEBLOS_FONDO := preload("res://arte/pueblos_fondo.png")
+const CIUDADES_FONDO := preload("res://arte/ciudades_fondo.png")
+const METROPOLIS_FONDO := preload("res://arte/metropolis_fondo.png")
 const LATERAL_FONDO := preload("res://arte/aserradero_lateral_fondo.png")
 const LATERAL_FRENTE := preload("res://arte/aserradero_lateral_frente.png")
 const LATERAL_RECT := Rect2(1780., 221., 689., 376.)
@@ -244,6 +247,45 @@ func _draw() -> void:
 		if pulso > .01:
 			draw_rect(Rect2(LATERAL_RECT.position.x + 114., 412., 200., 166.), Color(1., .16, .02, .18 * pulso * lat))
 	# Vista frontal (siempre en zonas 1-2; en El Pinar aparece al sellar la victoria con la persiana).
+	# En zonas 3-11 (Pueblos, Ciudades, Metrópolis) pintamos el fondo pixel-art propio de la región,
+	# los carriles tácticos (2, 3 o 4) y el foco de entrada derecho que sella la persiana.
+	if zona >= 3:
+		var tex_reg: Texture2D = PUEBLOS_FONDO if zona < 6 else (CIUDADES_FONDO if zona < 9 else METROPOLIS_FONDO)
+		var osc := tinte.darkened(0.08 + _luz * 0.22)
+		draw_texture_rect(tex_reg, Rect2(-140., -120., 2120., 1192.), false, osc)
+		# Iluminación ambiental y efecto climático por región
+		if zona >= 6 and zona < 9 and not _reducido:
+			for ri in 44:
+				var rx := fposmod(float(ri * 139) - t * 240.0, 1740.0) - 60.0
+				var ry := fposmod(float(ri * 97) + t * 520.0, 900.0) - 60.0
+				draw_line(Vector2(rx, ry), Vector2(rx - 10.0, ry + 26.0), Color("8ce3ff2a"), 1.5)
+		elif zona >= 9 and not _reducido:
+			# Rayos de amanecer y fisuras carmesí en Metrópolis / Último Bastión
+			var p_c := 0.14 + 0.08 * sin(t * 2.4)
+			draw_circle(Vector2(1414., 460.), 165., Color(0.95, 0.22, 0.62, p_c * (0.4 + _luz)))
+		# Calzada y líneas horizontales claras de carriles (2 en Pueblos, 3 en Ciudades, 4 en Metrópolis)
+		var n_car := 2 if zona < 6 else (3 if zona < 9 else 4)
+		var y_top := 536. if n_car == 2 else (496. if n_car == 3 else 486.)
+		var y_bot := 710. if n_car == 2 else (732. if n_car == 3 else 736.)
+		# Borde superior sutil de la carretera para enmarcar los carriles
+		draw_rect(Rect2(-60., y_top, 1860., 3.), Color("fff3db22"))
+		for ci in range(1, n_car):
+			var cy := lerpf(y_top, y_bot, float(ci) / float(n_car))
+			for seg in 22:
+				var sx := 20. + float(seg) * 78.
+				draw_rect(Rect2(sx, cy, 42., 3.), Color("fff3db3a"))
+		# Resplandor de amenaza en el foco derecho antes del sellado
+		if not (_persiana.visible and _final >= Sello.CAIDA):
+			var col_foco := Color("ff6e26") if zona < 6 else (Color("48d5ff") if zona < 9 else Color("ff3b9a"))
+			for j in 8:
+				draw_circle(puerta + Vector2(0., -86.), 28. + j * 18., Color(col_foco, (.025 + .032 * _luz + .05 * pulso)))
+		if _reducido or (_persiana.visible and _final >= Sello.CAIDA): return
+		for j in 28:
+			var u := fposmod(t*(.23+.01*(j%12))+sin(j*3.12)*18.,1.)
+			var p := Vector2(puerta.x+24.+sin(j*3.59)*120.-u*85.,puerta.y-u*(140+j%70))
+			var col_p := Color(1.,.56,.12) if zona < 6 else (Color(.4,.88,1.) if zona < 9 else Color(1.,.32,.78))
+			draw_rect(Rect2(p,Vector2(3+j%3,3)),Color(col_p,sin(PI*u)*(.22+.55*_luz)))
+		return
 	if frontal > .001:
 		var puntos := PackedVector2Array()
 		var uv := PackedVector2Array()

@@ -47,6 +47,10 @@ var _contactos := 0
 var _monedas := -1
 var _bajas := 0
 var _total := 0
+var _bajas_escala := 0
+var _total_escala := 0
+var _zombis_seg := 0.0
+var _evento_oleada := {}
 var _fase := ""
 var _cambio := 0
 var _tiempo := 0.
@@ -118,7 +122,8 @@ func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, rep
 	_ofrece_rifle=_zona>0 and estado.campana.descubierta and estado.campana.reserva.is_empty()
 	_aserradero = estado.get("aserradero",false)
 	_duelo = estado.get("duelo",{})
-	if not cambio and _duelo.is_empty() and _ofrece_arma == arma and _ofrece_refuerzo == refuerzo and _segundos == segundos and modo == _modo and _espera == espera and _repeticion == repeticion and _situacion == situacion and fase == _fase and estado.monedas == _monedas and estado.bajas == _bajas and _total == total and _tramos == estado.tramos and _ultimo == estado.ultimo_golpe and contactos == _contactos: return
+	var ev_actual: Dictionary = Dictionary(estado.get("evento_oleada", {}))
+	if not cambio and _duelo.is_empty() and ev_actual == _evento_oleada and _ofrece_arma == arma and _ofrece_refuerzo == refuerzo and _segundos == segundos and modo == _modo and _espera == espera and _repeticion == repeticion and _situacion == situacion and fase == _fase and estado.monedas == _monedas and estado.bajas == _bajas and _total == total and _tramos == estado.tramos and _ultimo == estado.ultimo_golpe and contactos == _contactos: return
 	_ofrece_arma = arma
 	_ofrece_refuerzo = refuerzo
 	_espera = espera
@@ -139,6 +144,10 @@ func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, rep
 	_monedas = estado.monedas
 	_bajas = estado.bajas
 	_total = total
+	_bajas_escala = int(estado.get("bajas_escala", estado.bajas))
+	_total_escala = int(estado.get("total_escala", total))
+	_zombis_seg = float(estado.get("zombis_seg", 0.0))
+	_evento_oleada = Dictionary(estado.get("evento_oleada", {}))
 	_fase = fase
 	queue_redraw()
 
@@ -152,8 +161,13 @@ func _draw() -> void:
 	for i in 48:
 		draw_rect(Rect2(0,i*4,1600,4),Color(.018,.04,.07,.98*pow(1.-i/48.,1.22)))
 	draw_rect(Rect2(48,31,5,64),ORO)
-	draw_string(MONO,Vector2(70,46),"0%d  /  ALDEAS"%(_zona+1),HORIZONTAL_ALIGNMENT_LEFT,-1,20,ORO)
-	draw_string(TITULO,Vector2(67,96),Region.NOMBRES[_zona],HORIZONTAL_ALIGNMENT_LEFT,-1,51 if _zona==2 else 60,MARFIL)
+	var reg_nom: String = str(Region.Mundo.region_info(_zona).nombre).to_upper()
+	draw_string(MONO,Vector2(70,46),"%02d  /  %s" % [_zona+1, reg_nom],HORIZONTAL_ALIGNMENT_LEFT,-1,20,ORO)
+	var nom_z: String = Region.NOMBRES[_zona]
+	var tam_z := 51 if _zona==2 else 60
+	while tam_z > 32 and TITULO.get_string_size(nom_z, HORIZONTAL_ALIGNMENT_LEFT, -1, tam_z).x > 228.0:
+		tam_z -= 2
+	draw_string(TITULO,Vector2(67,94),nom_z,HORIZONTAL_ALIGNMENT_LEFT,232,tam_z,MARFIL)
 	if _duracion:
 		draw_string(MONO,Vector2(312,46),"TIEMPO" if not _duelo.is_empty() else "OLEADA  /  %d s" % _duracion,HORIZONTAL_ALIGNMENT_LEFT,-1,19,ORO)
 		draw_string(TITULO,Vector2(310,96),"%02d:%02d" % [floori(_segundos/60.),_segundos%60],HORIZONTAL_ALIGNMENT_LEFT,-1,58,MARFIL)
@@ -166,7 +180,7 @@ func _draw() -> void:
 		draw_rect(Rect2(510,71,453,20),Color("512433"))
 		draw_rect(Rect2(510,71,ancho,20),Color("e43930"))
 		draw_rect(Rect2(510,71,ancho,5),ROJO)
-		if _zona==2:
+		if _zona in [2, 5, 8, 11]:
 			for umbral in [33,66]:
 				draw_rect(Rect2(508+4.53*umbral,66,5,30),MARFIL)
 		else:
@@ -175,6 +189,7 @@ func _draw() -> void:
 		_oleada()
 	_saldo_y_cartas()
 	if _expedicion and _duelo.is_empty(): _experiencia()
+	if _duelo.is_empty(): _dibujar_banner_evento()
 
 func actualizar_ejercito(est: Dictionary, banner_ausente: String = "") -> void:
 	if est.is_empty():
@@ -210,13 +225,57 @@ func _experiencia() -> void:
 		draw_rect(Rect2(340,164,920,2),MENTA)
 		draw_string(MONO,Vector2(352,187),_banner_ausente,HORIZONTAL_ALIGNMENT_LEFT,896,15,MENTA)
 
+func _dibujar_banner_evento() -> void:
+	if _evento_oleada.is_empty():
+		return
+	var tipo: String = str(_evento_oleada.get("tipo", ""))
+	var titulo: String = str(_evento_oleada.get("titulo", ""))
+	var sub: String = str(_evento_oleada.get("sub", ""))
+	var dur: float = maxf(1.0, float(_evento_oleada.get("duracion", 600)))
+	var rest: float = clampf(float(_evento_oleada.get("restante", 0)) / dur, 0.0, 1.0)
+	var col := Color("ff9c42") if tipo == "avalancha" else (Color("ff4f5e") if tipo == "estampida" else Color("72ff6e"))
+	var rx := 574.0
+	var ry := 206.0 if not _banner_ausente.is_empty() else 170.0
+	var rw := 452.0
+	var rh := 72.0
+	var poly := PackedVector2Array([
+		Vector2(rx, ry), Vector2(rx + rw, ry),
+		Vector2(rx + rw, ry + rh - 12.0), Vector2(rx + rw - 14.0, ry + rh),
+		Vector2(rx, ry + rh)
+	])
+	draw_colored_polygon(poly, Color("101722f0"))
+	draw_rect(Rect2(rx, ry, rw, 3.0), col)
+	draw_rect(Rect2(rx, ry + rh - 4.0, rw * rest, 4.0), col)
+	# Emblema geométrico limpio a la izquierda
+	var ic := Vector2(rx + 42.0, ry + 36.0)
+	if tipo == "estampida":
+		for k in 2:
+			var cx := ic.x - 6.0 + float(k) * 14.0
+			draw_polyline(PackedVector2Array([Vector2(cx + 8, ic.y - 9), Vector2(cx - 2, ic.y), Vector2(cx + 8, ic.y + 9)]), col, 3.5)
+	elif tipo == "muro_carne":
+		draw_circle(ic, 12.0, col)
+		draw_circle(ic + Vector2(-4, -2), 2.5, Color("101722"))
+		draw_circle(ic + Vector2(4, -2), 2.5, Color("101722"))
+		draw_rect(Rect2(ic.x - 4, ic.y + 4, 8, 3), Color("101722"))
+	else:
+		for gx in 3:
+			for gy in 2:
+				draw_rect(Rect2(ic.x - 12.0 + float(gx) * 9.0, ic.y - 8.0 + float(gy) * 9.0, 6.0, 6.0), col)
+	draw_string(TITULO, Vector2(rx + 78.0, ry + 41.0), titulo, HORIZONTAL_ALIGNMENT_CENTER, rw - 102.0, 40, col)
+	draw_string(TEXTO, Vector2(rx + 78.0, ry + 62.0), sub, HORIZONTAL_ALIGNMENT_CENTER, rw - 102.0, 17, MARFIL)
+
 func _oleada() -> void:
-	draw_string(MONO,Vector2(596,53),"BAJAS" if _duracion else "OLEADA  01",HORIZONTAL_ALIGNMENT_LEFT,-1,23,MARFIL)
-	draw_string(TITULO,Vector2(712,59),"%d / %d" % [_bajas,_total],HORIZONTAL_ALIGNMENT_RIGHT,188,39,MARFIL)
+	var es_masiva := _total_escala >= 1000
+	draw_string(MONO,Vector2(576 if es_masiva else 596,53),"HORDA" if es_masiva else ("BAJAS" if _duracion else "OLEADA  01"),HORIZONTAL_ALIGNMENT_LEFT,-1,23,Color("ff88c8") if _total_escala >= 1000000 else MARFIL)
+	var txt_b := "%s / %s" % [Region.Mundo.formato_horda(_bajas_escala), Region.Mundo.formato_horda(_total_escala)] if es_masiva else "%d / %d" % [_bajas,_total]
+	draw_string(TITULO,Vector2(674 if es_masiva else 712,59),txt_b,HORIZONTAL_ALIGNMENT_RIGHT,226 if es_masiva else 188,36 if es_masiva else 39,MARFIL)
 	draw_rect(Rect2(594,70,308,22),Color("0a1525"))
 	if _duracion:
 		draw_rect(Rect2(598,75,300,12),Color("506173"))
-		draw_rect(Rect2(598,75,300.*_bajas/_total,12),MENTA)
+		draw_rect(Rect2(598,75,300.*_bajas/maxi(1,_total),12),Color("e06cff") if _total_escala >= 1000000 else MENTA)
+		if es_masiva and _zombis_seg > 0.1:
+			var ritmo := ("%.1f zombis/s" % _zombis_seg).replace(".", ",") if _zombis_seg < 1000.0 else ("%s z/s" % Region.Mundo.formato_horda(int(round(_zombis_seg))))
+			draw_string(MONO, Vector2(576, 26), ritmo, HORIZONTAL_ALIGNMENT_RIGHT, 324, 14, MENTA)
 	else:
 		var w := 300. / _total
 		for i in _total:
@@ -301,19 +360,40 @@ func _flecha(x: int, color: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(x-13,698),Vector2(x+13,698),Vector2(x,712)]),color)
 
 func _proteccion() -> void:
+	var n_tr := maxi(1, _tramos.size())
 	var suma := 0
 	for pv in _tramos: suma += pv
 	draw_string(MONO,Vector2(48,747),"BARRICADA",HORIZONTAL_ALIGNMENT_LEFT,-1,22,ORO)
-	draw_string(TITULO,Vector2(244,750),"%d / %d" % [suma,_maximo*3],HORIZONTAL_ALIGNMENT_RIGHT,154,40,MARFIL)
-	for i in 3:
-		var x := 48+i*120
-		var pv: int = _tramos[i]
-		var salud := float(pv)/_maximo
-		var tono := MENTA if salud>.6 else ORO if salud>.3 else ROJO
-		draw_rect(Rect2(x,769,110,102),Color("1a2c3c") if pv else Color("3c202a"))
-		draw_rect(Rect2(x,769,110,5),tono)
-		draw_string(MONO,Vector2(x,805),"0%d" % (i+1),HORIZONTAL_ALIGNMENT_CENTER,110,21,Color("c4d2df"))
-		draw_string(TITULO,Vector2(x,850),str(pv) if pv else "Brecha",HORIZONTAL_ALIGNMENT_CENTER,110,44 if pv else 33,tono)
+	draw_string(TITULO,Vector2(244,750),"%d / %d" % [suma,_maximo*n_tr],HORIZONTAL_ALIGNMENT_RIGHT,154,40,MARFIL)
+	if n_tr <= 3:
+		for i in n_tr:
+			var x := 48+i*120
+			var pv: int = _tramos[i]
+			var salud := float(pv)/_maximo
+			var tono := MENTA if salud>.6 else ORO if salud>.3 else ROJO
+			draw_rect(Rect2(x,769,110,102),Color("1a2c3c") if pv else Color("3c202a"))
+			draw_rect(Rect2(x,769,110,5),tono)
+			draw_string(MONO,Vector2(x,805),"0%d" % (i+1),HORIZONTAL_ALIGNMENT_CENTER,110,21,Color("c4d2df"))
+			draw_string(TITULO,Vector2(x,850),str(pv) if pv else "Brecha",HORIZONTAL_ALIGNMENT_CENTER,110,44 if pv else 33,tono)
+	else:
+		var cols := 4 if n_tr != 6 else 3
+		var filas := ceili(float(n_tr) / float(cols))
+		var cw := floori(356.0 / float(cols)) - 6
+		var ch := 102 if filas == 1 else 48
+		for i in n_tr:
+			var cx := 48 + (i % cols) * (cw + 6)
+			var cy := 769 + floori(float(i) / float(cols)) * (ch + 6)
+			var pv: int = _tramos[i]
+			var salud := float(pv) / float(maxi(1, _maximo))
+			var tono := MENTA if salud > .6 else ORO if salud > .3 else ROJO
+			draw_rect(Rect2(cx, cy, cw, ch), Color("1a2c3c") if pv else Color("3c202a"))
+			draw_rect(Rect2(cx, cy, cw, 4), tono)
+			if filas == 1:
+				draw_string(MONO, Vector2(cx, cy + 32), "%02d" % (i + 1), HORIZONTAL_ALIGNMENT_CENTER, cw, 18, Color("c4d2df"))
+				draw_string(TITULO, Vector2(cx, cy + 78), str(pv) if pv else "!", HORIZONTAL_ALIGNMENT_CENTER, cw, 36, tono)
+			else:
+				draw_string(MONO, Vector2(cx + 6, cy + 31), "%02d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, 32, 15, Color("c4d2df"))
+				draw_string(TITULO, Vector2(cx + 34, cy + 35), str(pv) if pv else "!", HORIZONTAL_ALIGNMENT_RIGHT, cw - 40, 28, tono)
 
 func _parte() -> void:
 	if _ofrece_rifle: return
@@ -333,7 +413,9 @@ func _parte() -> void:
 		draw_string(TEXTO,Vector2(1200,826),detalle,HORIZONTAL_ALIGNMENT_LEFT,-1,28,tono)
 		draw_string(TEXTO,Vector2(1200,862),consejo,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MARFIL)
 		return
-	draw_string(MONO,Vector2(1200,738),"CARRIL 01  /  " + _modo.to_upper() if _fase in ["derrota","despejado"] else "CARRIL  01",HORIZONTAL_ALIGNMENT_LEFT,-1,21,ORO)
+	var n_car := Region.carriles(_zona)
+	var car_lbl := "CARRIL  01" if n_car == 1 else "CARRILES  0%d" % n_car
+	draw_string(MONO,Vector2(1200,738),car_lbl + "  /  " + _modo.to_upper() if _fase in ["derrota","despejado"] else car_lbl,HORIZONTAL_ALIGNMENT_LEFT,-1,21,ORO)
 	if _fase not in ["derrota","despejado"]:
 		draw_string(TITULO,Vector2(1199,785),_modo,HORIZONTAL_ALIGNMENT_LEFT,-1,53,MARFIL)
 	if _fase == "preparacion": return
@@ -344,9 +426,13 @@ func _parte() -> void:
 	var texto := "%d en contacto" % _contactos if _contactos else "En pausa" if _fase == "pausa" else "En marcha"
 	if _expedicion and _fase=="en_curso" and not _contactos and not _zona:
 		texto="Brecha abierta" if _tramos.has(0) else "A cubierto"
-	if not _duelo.is_empty(): texto = "Ataque %d de %d" % [_duelo.indice+1,[4,3,6][_zona]] if _duelo.indice >= 0 else "Entrada del líder"
-	if _zona==2 and not _duelo.is_empty() and _duelo.indice>=0:
-		var etapa:=floori(_duelo.indice/2.)
-		texto="Fase %d de 3   ·   "%(etapa+1)+Region.FASES[etapa]
+	if not _duelo.is_empty():
+		var lid_z: Dictionary = Region.lider_de_zona(_zona)
+		var tot_atq: int = lid_z.ataques.size()
+		texto = "Ataque %d de %d" % [_duelo.indice+1, tot_atq] if _duelo.indice >= 0 else "Entrada del líder"
+		if bool(lid_z.get("es_regional", _zona == 2)) and _duelo.indice >= 0:
+			var fases_l: Array = lid_z.get("fases", Region.FASES)
+			var etapa := clampi(floori(float(_duelo.indice) * float(fases_l.size()) / float(maxi(1, tot_atq))), 0, fases_l.size() - 1)
+			texto = "Fase %d de %d   ·   %s" % [etapa + 1, fases_l.size(), str(fases_l[etapa])]
 	draw_string(TEXTO,Vector2(1200,826),texto,HORIZONTAL_ALIGNMENT_LEFT,-1,28,ROJO if _contactos or _tramos.has(0) else MENTA)
 	draw_string(TEXTO,Vector2(1200,862),_situacion,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MARFIL)

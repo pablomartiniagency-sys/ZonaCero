@@ -1,5 +1,8 @@
 extends "res://ensayo/control.gd"
 
+signal abrir_campamento(partida_ref)
+signal abrir_final_campana(partida_ref)
+
 const AusenteD05 := preload("res://simulacion/ausente.gd")
 const EjercitoGuardado := preload("res://datos/ejercito_guardado.gd")
 var _escenario: Node2D
@@ -238,7 +241,7 @@ func _ready() -> void:
 	_btn_ejercito.position = Vector2(48, 172)
 	_btn_ejercito.size = Vector2(276, 44)
 	_btn_ejercito.text = "Centro de Mando   E"
-	_btn_ejercito.tooltip_text = "Clases, Equipo (Monedas), Veteranía (Méritos), Base y Tecnología (Componentes)"
+	_btn_ejercito.tooltip_text = "Clases, Equipo (Monedas) y Campamento (solo Componentes)"
 	_btn_ejercito.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_btn_ejercito.add_theme_font_override("font", preload("res://fuentes/barlow-700.ttf"))
 	_btn_ejercito.add_theme_font_size_override("font_size", 21)
@@ -280,6 +283,7 @@ func _ready() -> void:
 		add_child(_consultas)
 		_consultas.acercar.connect(_zoom)
 		_consultas.aprender.connect(_aprender)
+		_consultas.aprender_clase.connect(_aprender_clase)
 		_consultas.abrir.connect(_abrir_consulta)
 		_consultas.cerrar.connect(_cerrar_consulta)
 	super()
@@ -324,6 +328,15 @@ func _aprender(id: String) -> void:
 	_consultas.actualizar_arbol(reloj.partida.instantanea())
 	guardar()
 
+func _aprender_clase(clase: String, id: String) -> void:
+	if not _consultando() or _consultas.pagina != 1 or reloj.partida.terminada():
+		return
+	if not reloj.partida.aprender_habilidad_clase(clase, id):
+		return
+	_presentar(0.)
+	_consultas.actualizar_arbol(reloj.partida.instantanea())
+	guardar()
+
 func reiniciar() -> void:
 	if _consultando() or _config.has("error"): return
 	var legado := {}
@@ -334,6 +347,10 @@ func reiniciar() -> void:
 	var semilla := SEMILLA
 	var perm_maestria := {}
 	var perm_desc := {}
+	var perm_constelacion := []
+	var perm_campamento := {}
+	var perm_mundo := {}
+	var perm_extendida := false
 	var perm_tranquilo := false
 	var perm_activo := false
 	_banner_ausente = ""
@@ -347,6 +364,10 @@ func reiniciar() -> void:
 		semilla = reloj.semilla_inicial+(1 if s.has("parte") else 0)
 		perm_maestria = reloj.partida.maestria.guardar()
 		perm_desc = reloj.partida.descubrimiento.guardar()
+		perm_constelacion = reloj.partida.constelacion.guardar()
+		perm_campamento = reloj.partida.campamento.guardar()
+		perm_mundo = reloj.partida.mundo.guardar()
+		perm_extendida = reloj.partida.campana_extendida
 		perm_tranquilo = reloj.partida.tranquilo
 		perm_activo = reloj.partida._ejercito_activo
 	if _informe:
@@ -366,9 +387,20 @@ func reiniciar() -> void:
 		reloj.partida.preparar_veterania(rango,edificios)
 		reloj.partida.despliegue.iniciar(hito)
 		reloj.partida.record_inicial=record
-		if not legado.is_empty(): reloj.partida.progreso.cargar(legado,record)
+		if not legado.is_empty(): reloj.partida.progreso.cargar(legado,record,11 if perm_extendida else 2)
 		if not perm_desc.is_empty(): reloj.partida.descubrimiento.cargar(perm_desc)
 		if not perm_maestria.is_empty(): reloj.partida.maestria.cargar(perm_maestria, reloj.partida.descubrimiento.componentes_gastados())
+		if not perm_constelacion.is_empty():
+			reloj.partida.constelacion.cargar(perm_constelacion)
+		if not perm_campamento.is_empty():
+			reloj.partida.campamento.cargar(perm_campamento)
+		if not perm_mundo.is_empty():
+			reloj.partida.mundo.cargar(perm_mundo)
+		reloj.partida.campana_extendida = perm_extendida
+		if _informe:
+			_informe.campana_extendida = perm_extendida
+		if not perm_constelacion.is_empty() or not perm_campamento.is_empty() or not perm_mundo.is_empty():
+			reloj.partida.aplicar_bonos_inicio_ronda()
 		reloj.partida.tranquilo = perm_tranquilo
 		reloj.partida._ejercito_activo = perm_activo
 		_vista.iniciar(semilla,reloj.partida.HZ,_config.ola.cantidad)
@@ -594,15 +626,25 @@ func _accion_final(opcion: String) -> void:
 			if not _informe.parte.sellado:
 				reiniciar()
 				return
+			if reloj.partida.zona == 11 and reloj.partida.campana_extendida:
+				guardar()
+				abrir_final_campana.emit(reloj.partida)
+				return
 			reloj.partida.descansar()
 			_reposo = true
 			_escenario.descansar(true)
 			guardar()
+		"FinalCampana":
+			guardar()
+			abrir_final_campana.emit(reloj.partida)
 		"Resumen":
 			_reposo = false
 			_escenario.descansar(false)
 			guardar()
 		"Revivir": _escenario.repetir_cierre()
+		"Campamento":
+			guardar()
+			abrir_campamento.emit(reloj.partida)
 		"Inicio": volver.emit()
 		"Repetir": reiniciar()
 		"Otra":
@@ -677,6 +719,7 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 		if estado.has("obras"):
 			_informe.actualizar_base(estado.obras)
 			_informe.despliegue(estado.campana,estado.monedas)
+		_informe.campana_extendida = reloj.partida.campana_extendida
 		_informe.actualizar(estado.parte,_escenario._final,_atajo,_escenario._reducido,_reposo)
 		_consultas.situacion(true,_informe.listo)
 		if _archivo and not _recuperando and (not _fin_guardado or (_informe.listo and not _informe_guardado)):

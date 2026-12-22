@@ -19,6 +19,10 @@ if not exist "juego\.godot\uid_cache.bin" (
     start "" /wait "%motor%" --headless --path juego --import
     if errorlevel 1 goto fallo
 )
+if /i "%~1"=="--oro1000" (
+    start "" "%motor%" --path juego --audio-driver Dummy -- --oro1000
+    exit /b 0
+)
 if /i "%~1"=="--primera-linea" (
     start "" "%motor%" --path juego --audio-driver Dummy -- --primera-linea
     exit /b 0
@@ -30,6 +34,14 @@ if /i "%~1"=="--formacion" (
 if /i "%~1"=="--campo" (
     start "" "%motor%" --path juego --audio-driver Dummy -- --campo
     exit /b
+)
+if /i "%~1"=="--campamento" (
+    start "" "%motor%" --path juego --audio-driver Dummy -- --campamento
+    exit /b 0
+)
+if /i "%~1"=="--mapa05" (
+    start "" "%motor%" --path juego --audio-driver Dummy -- --mapa05
+    exit /b 0
 )
 if /i "%~1"=="--mando" (
     start "" "%motor%" --path juego --audio-driver Dummy -- --mando
@@ -69,6 +81,10 @@ if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/d06_mando.gd
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/campana_d.gd
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/campamento_estrellas.gd
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/campana_v05.gd
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/guardado.gd
 if errorlevel 1 exit /b 1

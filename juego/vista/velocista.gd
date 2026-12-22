@@ -1,6 +1,8 @@
 extends Node2D
 const JEFES:=preload("res://arte/jefes.png")
+const REINA:=preload("res://arte/reina_jefe.png")
 const Region:=preload("res://datos/region.gd")
+const Mundo:=preload("res://datos/campana_mundial.gd")
 var zona:=0
 const ATLAS := preload("res://arte/especiales.png")
 const TITULO := preload("res://fuentes/jersey-10-400.ttf")
@@ -53,8 +55,11 @@ func _presentacion(edad: int) -> void:
 	for i in 3:
 		var p := Vector2(560+i*28,41-i*12)
 		draw_line(p,p+Vector2(-61,123),Color(ROJO,op),9.-i*2)
-	_rotulo(["01   /   MINIJEFE","02   /   MINIJEFE","03   /   JEFE REGIONAL"][zona],Vector2(0,53),26,Color(ORO,op),MONO)
-	_rotulo(d.jefe.nombre.to_upper(),Vector2(-3,151),102 if zona==2 else 112,Color(HUESO,op))
+	var info_z: Dictionary = Mundo.zona_info(zona)
+	var es_reg: bool = bool(info_z.lider.get("es_regional", false))
+	var tag_j := "12   /   JEFE FINAL" if zona == 11 else ("%02d   /   JEFE REGIONAL" % (zona + 1) if es_reg else "%02d   /   MINIJEFE" % (zona + 1))
+	_rotulo(tag_j,Vector2(0,53),26,Color(ORO,op),MONO)
+	_rotulo(d.jefe.nombre.to_upper(),Vector2(-3,151),96 if es_reg else 110,Color(HUESO,op))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _impacto(p: Vector2, t: float, zarpazo: bool) -> void:
@@ -79,6 +84,48 @@ func _impacto(p: Vector2, t: float, zarpazo: bool) -> void:
 				draw_line(a,b,Color(HUESO,1.-f),5.)
 
 func _figura(p: Vector2, alto: float, giro: float, fase: int, tinta: Color) -> void:
+	if zona == 11:
+		# La Reina · sprite pixel art dedicado + corona/aura cristalina
+		var h_r := alto * 1.38
+		var sc := h_r / float(REINA.get_height())
+		var bw := float(REINA.get_width()) * sc
+		if not reducido:
+			var pul := 0.16 + 0.08 * sin(float(paso) * 0.14)
+			draw_circle(p + Vector2(0., -h_r * 0.54), h_r * 0.44, Color(0.92, 0.18, 0.62, pul * tinta.a))
+			draw_circle(p + Vector2(-8., -h_r * 0.56), h_r * 0.24, Color(1.0, 0.55, 0.85, pul * 1.1 * tinta.a))
+		draw_set_transform(p, giro, Vector2(sc, sc))
+		draw_texture_rect(REINA, Rect2(-float(REINA.get_width()) * 0.5, -float(REINA.get_height()), float(REINA.get_width()), float(REINA.get_height())), false, tinta)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
+	if zona >= 3:
+		var info_l: Dictionary = Mundo.zona_info(zona).lider
+		var col_l: Color = info_l.get("color", Color("ff8e47"))
+		var es_reg: bool = bool(info_l.get("es_regional", false))
+		var usar_jefe := es_reg or zona in [4, 7, 9, 10]
+		var ancho := 313 if usar_jefe else 362
+		var recorte := Rect2(ancho * fase + 2, 0 if usar_jefe else 725, ancho - 4, 310 if usar_jefe else 360)
+		var h_z := alto * float(info_l.get("escala", 1.2))
+		var tinta_reg := tinta.lerp(Color(col_l.r, col_l.g, col_l.b, tinta.a), 0.34)
+		if not reducido:
+			draw_circle(p + Vector2(0., -h_z * 0.52), h_z * (0.42 if es_reg else 0.32), Color(col_l.r, col_l.g, col_l.b, 0.16 * tinta.a))
+		draw_set_transform(p, giro, Vector2.ONE * h_z / recorte.size.y)
+		draw_texture_rect_region(JEFES if usar_jefe else ATLAS, Rect2(-ancho * 0.5, -recorte.size.y, recorte.size.x, recorte.size.y), recorte, tinta_reg)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		# Rasgos distintivos de los jefes regionales de Pueblos (El Incendiario) y Ciudades (El Alcaide)
+		if zona == 5:
+			# El Incendiario: tanque dorsal y llama activa
+			draw_rect(Rect2(p.x + 26., p.y - h_z * 0.72, 24., 54.), Color("8e3b1f", tinta.a))
+			draw_circle(p + Vector2(-58., -h_z * 0.50), 22. + 6. * sin(float(paso) * 0.3), Color(1.0, 0.45, 0.08, 0.55 * tinta.a))
+			draw_circle(p + Vector2(-66., -h_z * 0.50), 12., Color(1.0, 0.90, 0.35, 0.75 * tinta.a))
+		elif zona == 8:
+			# El Alcaide: escudo antidisturbios y arcos eléctricos cian
+			draw_rect(Rect2(p.x - 66., p.y - h_z * 0.76, 26., h_z * 0.52), Color("243b52", tinta.a))
+			draw_rect(Rect2(p.x - 66., p.y - h_z * 0.76, 26., h_z * 0.52), Color("69dbff", tinta.a), false, 3.0)
+			if not reducido:
+				var arc_a := p + Vector2(-32., -h_z * 0.82)
+				var arc_b := p + Vector2(-78., -h_z * (0.55 + 0.1 * sin(float(paso) * 0.5)))
+				draw_line(arc_a, arc_b, Color("72dcff", 0.85 * tinta.a), 4.0)
+		return
 	if zona:
 		var lenador:=zona==2
 		var ancho:=313 if lenador else 362
@@ -123,8 +170,11 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO,69 if d.objetivo > 155 else 96,0,TAU,48,tono,9.)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		var rotulo: String = ("ÚLTIMO GOLPE  ·  " if d.ultimo else "")+d.ataque.to_upper()
-		if zona==2:
-			rotulo="FASE %d/3   ·   "%(etapa+1)+d.ataque.to_upper()+("   ×2" if doble else "")
+		var info_l2: Dictionary = Mundo.zona_info(zona).lider
+		if bool(info_l2.get("es_regional", false)):
+			var fases_l: Array = info_l2.get("fases", ["FASE 1", "FASE 2", "FASE 3"])
+			var f_idx := clampi(etapa, 0, fases_l.size() - 1)
+			rotulo = "FASE %d/3 · %s   ·   %s%s" % [f_idx + 1, str(fases_l[f_idx]), d.ataque.to_upper(), "   ×2" if doble else ""]
 		var ancho := MONO.get_string_size(rotulo,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x+88
 		draw_set_transform_matrix(global_transform.affine_inverse())
 		var pos := Vector2((1600.-ancho)*.5,176)

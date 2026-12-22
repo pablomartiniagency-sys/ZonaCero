@@ -1,10 +1,9 @@
 extends Control
 ## Centro de Mando unificado (progreso permanente y pelotón).
-## Arquitectura modular preparada para conectarse también al futuro Campamento entre rondas:
-## - Pestaña 0 (por defecto): 1 · Clases y Pelotón (descubrir con Componentes, reclutar con Monedas, Auto, Siguiente objetivo, Laboratorio)
+## - Pestaña 0 (por defecto): 1 · Clases y Pelotón (descubrir con Componentes, reclutar con Monedas, Auto, Siguiente objetivo)
 ## - Pestaña 1: 2 · Equipo y Especialidades (Monedas · +350 % daño y 3 ramas gratuitas)
-## - Pestaña 2: 3 · Veteranía (Méritos permanentes por rondas)
-## - Pestaña 3: 4 · Base y Tecnología (Componentes por liberar zonas · Evolución Refugio -> Mando + 43 tecnologías + Doctrinas)
+## - Pestaña 2: 3 · Campamento (SOLO Componentes · 6 obras físicas + evolución Refugio -> Mando + 4 doctrinas tácticas)
+## La veteranía se sube durante la batalla (H). Los Méritos se invierten en el Telescopio Estelar del Campamento.
 ## Pausa el combate y la automatización mientras permanece abierto.
 
 signal cerrar
@@ -12,9 +11,8 @@ signal cambio_estado
 signal simular_ausencia(segundos: float)
 
 const Eq := preload("res://datos/equipo.gd")
-const Vet := preload("res://datos/veterania.gd")
-const Tec := preload("res://datos/tecnologia.gd")
 const Mando := preload("res://datos/mando.gd")
+const MejCamp := preload("res://datos/mejoras_campamento.gd")
 const Parapeto := preload("res://vista/parapeto.gd")
 const Iconos := preload("res://partida/iconos.gd")
 const RETRATOS := preload("res://arte/equipo.png")
@@ -33,10 +31,8 @@ const NEGRO := Color("0b1724")
 const AZUL := Color("162b3d")
 const BORDE := Color("385265")
 
-const TABS := ["1 · Clases", "2 · Equipo", "3 · Veteranía", "4 · Base y Tec."]
-const SUB_TABS := ["Monedas / Comp.", "Monedas", "Méritos", "Componentes"]
-const RAMAS_TEC := ["base", "sanidad", "balistica", "logistica", "tacticas"]
-const NOMBRES_TEC := {"base": "Base (19)", "sanidad": "Sanidad (6)", "balistica": "Balística (6)", "logistica": "Logística (6)", "tacticas": "Tácticas (6)"}
+const TABS := ["1 · Clases", "2 · Equipo", "3 · Campamento"]
+const SUB_TABS := ["Monedas / Comp.", "Monedas", "Solo Componentes"]
 const ROLES := {
 	"voluntario": "Fuego equilibrado · Hasta 2 en puesto",
 	"exploradora": "Prioriza Corredores rápidos con rifle",
@@ -49,10 +45,8 @@ const ROLES := {
 var partida = null
 var abierto := false
 var es_ensayo := false
-var tab := 0               # 0 Clases, 1 Equipo, 2 Veteranía, 3 Base y Tecnología
+var tab := 0               # 0 Clases, 1 Equipo, 2 Campamento (Solo Componentes)
 var clase_sel := "voluntario"
-var rama_tec := "base"
-var pag_base := 0          # 0 = Niveles 1..12, 1 = 7 Proyectos
 var aviso := ""
 var ultimo_ausente := {}
 var _hover := Vector2(-1, -1)
@@ -102,7 +96,7 @@ func _texto(t: String, x: float, y: float, tam: int, c: Color, f: Font = TEXTO, 
 	draw_string(f, Vector2(x, y), t, HORIZONTAL_ALIGNMENT_CENTER if centrar else HORIZONTAL_ALIGNMENT_LEFT, w, s, c)
 
 func _rect_tab(i: int) -> Rect2:
-	return Rect2(160 + i * 270, 122, 258, 50)
+	return Rect2(160 + i * 356, 122, 344, 50)
 
 func _rect_cerrar() -> Rect2:
 	return Rect2(1260, 122, 180, 50)
@@ -111,7 +105,7 @@ func _input(e: InputEvent) -> void:
 	if not abierto or partida == null:
 		return
 	if e is InputEventMouseMotion:
-		_hover = e.position
+		_hover = get_local_mouse_position()
 		queue_redraw()
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -119,7 +113,7 @@ func _input(e: InputEvent) -> void:
 			cerrar.emit()
 			get_viewport().set_input_as_handled()
 			return
-		elif e.keycode >= KEY_1 and e.keycode <= KEY_4:
+		elif e.keycode >= KEY_1 and e.keycode <= KEY_3:
 			tab = e.keycode - KEY_1
 			aviso = ""
 			queue_redraw()
@@ -129,7 +123,7 @@ func _input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		_clic(e.position)
+		_clic(get_local_mouse_position())
 		get_viewport().set_input_as_handled()
 
 func _clic(pos: Vector2) -> void:
@@ -145,8 +139,7 @@ func _clic(pos: Vector2) -> void:
 	match tab:
 		0: _clic_clases(pos)
 		1: _clic_equipo(pos)
-		2: _clic_veterania(pos)
-		3: _clic_base_tecnologia(pos)
+		2: _clic_base_tecnologia(pos)
 	queue_redraw()
 
 func _clic_selector_clase(pos: Vector2) -> bool:
@@ -296,83 +289,31 @@ func _clic_equipo(pos: Vector2) -> void:
 						aviso = "Necesitas %d monedas o completar el nodo anterior." % c_e
 					return
 
-func _clic_veterania(pos: Vector2) -> void:
-	if _clic_selector_clase(pos):
-		return
-	var ramas: Array = Vet.RAMAS[clase_sel]
-	var est: Dictionary = partida.estado_ejercito()
-	for ri in ramas.size():
-		var rama: Dictionary = ramas[ri]
-		var y := 284 + ri * 144
-		var btn := Rect2(1196, y + 36, 232, 62)
-		if btn.has_point(pos):
-			var nv: int = partida.maestria.nivel_veterania(clase_sel, str(rama.id))
-			if partida.comprar_veterania_campana(clase_sel, str(rama.id)):
-				aviso = "Veteranía permanente subida en %s (%s Nv.%d)." % [Eq.NOMBRES[clase_sel], str(rama.nombre), nv + 1]
-				cambio_estado.emit()
-			elif nv >= 4:
-				aviso = "Esta rama ya está al máximo (4/4)."
-			else:
-				var r_d := Vet.ronda_descubrimiento(clase_sel, nv)
-				var c_m := Vet.coste_nivel(nv)
-				if int(est.ronda_max) < r_d:
-					aviso = "Se descubre al alcanzar la Ronda %d." % r_d
-				else:
-					aviso = "Faltan %d Mérito(s) (cuesta %d; se ganan al completar rondas)." % [maxi(1, c_m - int(est.meritos)), c_m]
-			return
-
 func _clic_base_tecnologia(pos: Vector2) -> void:
-	for i in RAMAS_TEC.size():
-		var r := Rect2(160 + i * 256, 276, 244, 38)
+	# 6 Mejoras físicas del Campamento (solo Componentes)
+	for idx in MejCamp.OBRAS_ORDEN.size():
+		var id: String = MejCamp.OBRAS_ORDEN[idx]
+		var r := Rect2(160 + (idx % 3) * 432, 294 + floori(float(idx) / 3.0) * 124, 416, 112)
 		if r.has_point(pos):
-			rama_tec = RAMAS_TEC[i]
-			aviso = ""
-			return
-	if rama_tec == "base":
-		if Rect2(160, 322, 250, 32).has_point(pos):
-			pag_base = 0
-			return
-		if Rect2(420, 322, 250, 32).has_point(pos):
-			pag_base = 1
-			return
-	var ids := _ids_tec_visibles()
-	var cols := 4
-	var y_ini := 364 if rama_tec == "base" else 326
-	var h_card := 88 if rama_tec == "base" else 98
-	var gap_y := 96 if rama_tec == "base" else 108
-	var est: Dictionary = partida.estado_ejercito()
-	for idx in ids.size():
-		var r := Rect2(160 + (idx % cols) * 320, y_ini + floori(float(idx) / float(cols)) * gap_y, 306, h_card)
-		if r.has_point(pos):
-			var id: String = ids[idx]
-			if partida.investigar_tec_campana(id):
-				aviso = "Tecnología permanente investigada: %s." % str(Tec.NODOS[id].nombre)
+			var res: Dictionary = partida.construir_obra_campamento(id)
+			if bool(res.ok):
+				aviso = "¡Construida obra %s! (-%d Componentes)." % [str(MejCamp.OBRAS[id].nombre), int(res.coste)]
 				cambio_estado.emit()
-			elif id in partida.maestria.tecnologias:
-				aviso = "Esa tecnología ya está investigada."
 			else:
-				var nodo: Dictionary = Tec.NODOS[id]
-				if not partida.maestria.rama_tecnologia_abierta(rama_tec):
-					aviso = "Esta rama se abre al liberar la Zona %d." % int(Tec.ZONA_REQUERIDA[rama_tec])
-				elif not Tec.tiene_requisitos(id, partida.maestria.tecnologias):
-					aviso = "Investiga primero: %s." % ", ".join(nodo.req)
-				else:
-					aviso = "Faltan %d Componente(s) (se ganan al liberar zonas)." % maxi(1, int(nodo.coste) - int(est.componentes))
+				aviso = str(res.get("motivo", "No disponible"))
 			return
-	var docs: Array = partida.maestria.doctrinas_investigadas()
-	for di in docs.size():
-		var rd := Rect2(360 + di * 260, 684, 246, 44)
+	# 4 Doctrinas tácticas del Ingeniero (desbloquear con 1 Comp., cambiar gratis)
+	for di in MejCamp.DOCTRINAS_ORDEN.size():
+		var d_id: String = MejCamp.DOCTRINAS_ORDEN[di]
+		var rd := Rect2(160 + di * 324, 576, 308, 168)
 		if rd.has_point(pos):
-			if partida.elegir_doctrina_campana(str(docs[di])):
-				aviso = "Doctrina activa cambiada gratis a %s." % str(Tec.DOCTRINAS[docs[di]].nombre)
+			var res_d: Dictionary = partida.desbloquear_doctrina_campamento(d_id)
+			if bool(res_d.ok):
+				aviso = "Doctrina activa: %s." % str(MejCamp.DOCTRINAS[d_id].nombre)
 				cambio_estado.emit()
+			else:
+				aviso = str(res_d.get("motivo", "Faltan Componentes"))
 			return
-
-func _nombres_req_tec(reqs: Array) -> String:
-	var out := PackedStringArray()
-	for rid in reqs:
-		out.append(str(Tec.NODOS[rid].nombre) if Tec.NODOS.has(rid) else str(rid))
-	return ", ".join(out)
 
 func _nombres_req_pieza(clase: String, reqs: Array) -> String:
 	var out := PackedStringArray()
@@ -380,17 +321,6 @@ func _nombres_req_pieza(clase: String, reqs: Array) -> String:
 	for rid in reqs:
 		out.append(str(kit[rid].nombre) if kit.has(rid) else str(rid))
 	return ", ".join(out)
-
-func _ids_tec_visibles() -> Array:
-	var todos := Tec.nodos_de_rama(rama_tec)
-	if rama_tec != "base":
-		return todos
-	var out := []
-	for id in todos:
-		var es_rango: bool = Tec.NODOS[id].get("tipo", "") == "rango"
-		if (pag_base == 0 and es_rango) or (pag_base == 1 and not es_rango):
-			out.append(id)
-	return out
 
 func _icono_comp(centro: Vector2) -> void:
 	draw_circle(centro, 10.0, Color("13384d"))
@@ -431,14 +361,14 @@ func _draw() -> void:
 	draw_rect(r_comp, CIELO, false, 1.5)
 	_icono_comp(Vector2(480, 89))
 	_texto("%d Componentes" % int(est.componentes), 500, 87, 19, CIELO, MONO, 256)
-	_texto("Liberar zonas · Clases y Tec.", 500, 105, 13, NUBE, TEXTO, 256)
+	_texto("Liberar zonas · Clases y Camp.", 500, 105, 13, NUBE, TEXTO, 256)
 
 	var r_mer := Rect2(776, 66, 286, 46)
 	draw_rect(r_mer, Color("132433"))
 	draw_rect(r_mer, VERDE, false, 1.5)
 	_icono_merito(Vector2(798, 89))
 	_texto("%d Méritos" % int(est.meritos), 818, 87, 19, VERDE, MONO, 236)
-	_texto("Rondas · Veteranía perm.", 818, 105, 13, NUBE, TEXTO, 236)
+	_texto("Rondas · Gran Constelación", 818, 105, 13, NUBE, TEXTO, 236)
 
 	var r_era := Rect2(1074, 66, 366, 46)
 	draw_rect(r_era, Color("132433"))
@@ -461,7 +391,7 @@ func _draw() -> void:
 		draw_rect(r, PAPEL if act else BORDE, false, 2.0)
 		_texto(TABS[i], r.position.x + 8, r.position.y + 24, 20, NEGRO if act else PAPEL, TEXTO, r.size.x - 16, true)
 		_texto(SUB_TABS[i], r.position.x + 8, r.position.y + 42, 12, Color("132433") if act else NUBE, MONO, r.size.x - 16, true)
-		if (i == 0 and hay_desc) or (i == 2 and mer_disp > 0):
+		if i == 0 and hay_desc:
 			draw_circle(Vector2(r.position.x + r.size.x - 14.0, r.position.y + 14.0), 6.0, ORO if not act else NEGRO)
 
 	var rc := _rect_cerrar()
@@ -473,14 +403,13 @@ func _draw() -> void:
 	match tab:
 		0: _dibujar_clases(est)
 		1: _dibujar_equipo(est)
-		2: _dibujar_veterania(est)
-		3: _dibujar_base_tecnologia(est)
+		2: _dibujar_base_tecnologia(est)
 
 	# Pie de estado + pausa garantizada
 	draw_rect(Rect2(160, 774, 1280, 2), BORDE)
-	var pie_txt := "PAUSA ACTIVA · Las mejoras de este panel son permanentes (H = Habilidades de esta ronda)." if aviso.is_empty() else aviso
+	var pie_txt := "PAUSA ACTIVA · La veteranía/habilidades de combate se suben en partida con H." if aviso.is_empty() else aviso
 	_texto(pie_txt, 160, 814, 19, VERDE if aviso.is_empty() else ORO, TEXTO, 1020)
-	_texto("1–4 Pestañas · E/Esc Combate", 1190, 814, 17, NUBE, MONO, 250, true)
+	_texto("1–3 Pestañas · E/Esc Combate", 1190, 814, 17, NUBE, MONO, 250, true)
 
 func _dibujar_retrato(clase_idx: int, rect: Rect2, oculta: bool = false) -> void:
 	if oculta:
@@ -696,102 +625,64 @@ func _dibujar_equipo(est: Dictionary) -> void:
 		arm.nombre_aspecto_definitivo(clase_sel) if arm.aspecto_definitivo(clase_sel) else "en progreso"
 	], 160, 738, 16, CIELO, MONO, 1280)
 
-func _dibujar_veterania(est: Dictionary) -> void:
-	_dibujar_selector_clase(est)
-	_texto("VETERANÍA PERMANENTE · Méritos disponibles: %d (se ganan al terminar rondas). Cada rama avanza en orden (1, 2, 2 y 3 méritos)." % int(est.meritos),
-		160, 266, 18, VERDE, TEXTO, 1280)
-	var ramas: Array = Vet.RAMAS[clase_sel]
-	var r_max: int = int(est.ronda_max)
-	for ri in ramas.size():
-		var rama: Dictionary = ramas[ri]
-		var y := 284 + ri * 144
-		draw_rect(Rect2(160, y, 1280, 128), Color("112130"))
-		draw_rect(Rect2(160, y, 1280, 128), BORDE, false, 2.0)
-		var nv_actual: int = partida.maestria.nivel_veterania(clase_sel, str(rama.id))
-		_texto("%s (%d/4)" % [str(rama.nombre), nv_actual], 178, y + 32, 24, PAPEL, TITULO, 260)
-		for idx in 4:
-			var rx := Rect2(178 + idx * 252, y + 44, 240, 72)
-			var r_desc := Vet.ronda_descubrimiento(clase_sel, idx)
-			var descubierta := r_max >= r_desc
-			var comprada := idx < nv_actual
-			draw_rect(rx, Color("1f4634") if comprada else (AZUL if descubierta else Color("0d1722")))
-			draw_rect(rx, VERDE if comprada else (ORO if idx == nv_actual and descubierta else BORDE), false, 1.5)
-			if not descubierta:
-				_texto("Oculta", rx.position.x + 8, rx.position.y + 30, 17, NUBE, TEXTO, 224)
-				_texto("Se descubre en Ronda %d" % r_desc, rx.position.x + 8, rx.position.y + 56, 14, NUBE, MONO, 224)
-			else:
-				var f: Dictionary = rama.niveles[idx]
-				_texto("Nv.%d · %s" % [idx + 1, str(f.nombre)], rx.position.x + 8, rx.position.y + 28, 16, PAPEL, TEXTO, 224)
-				_texto("Aprendida ✓" if comprada else "Coste: %d mérito(s)" % Vet.coste_nivel(idx), rx.position.x + 8, rx.position.y + 56, 14, VERDE if comprada else ORO, MONO, 224)
-		var btn := Rect2(1196, y + 36, 232, 62)
-		var puede: bool = nv_actual < 4 and r_max >= Vet.ronda_descubrimiento(clase_sel, nv_actual) and int(est.meritos) >= Vet.coste_nivel(nv_actual)
-		draw_rect(btn, ORO if puede else Color("1c2c3b"))
-		draw_rect(btn, PAPEL if puede else BORDE, false, 2.0)
-		var txt_b := "Completa ✓" if nv_actual >= 4 else ("Subir · %d mér." % Vet.coste_nivel(nv_actual) if puede else ("Ronda %d" % Vet.ronda_descubrimiento(clase_sel, nv_actual) if r_max < Vet.ronda_descubrimiento(clase_sel, nv_actual) else "Falta %d mér." % maxi(1, Vet.coste_nivel(nv_actual) - int(est.meritos))))
-		_texto(txt_b, btn.position.x + 6, btn.position.y + 40, 19, NEGRO if puede else NUBE, TEXTO, btn.size.x - 12, true)
-
 func _dibujar_base_tecnologia(est: Dictionary) -> void:
-	# Franja superior de Base y Rango (preparada para la futura Caja de herramientas del Campamento)
+	# Cabecera limpia: el Campamento se mejora EXCLUSIVAMENTE con Componentes
 	var era: Dictionary = est.era
-	var rango: Dictionary = est.rango
+	var comp: int = int(est.componentes)
 	var fort: Dictionary = est.fortificacion
-	draw_rect(Rect2(160, 190, 1280, 76), Color("112130"))
-	draw_rect(Rect2(160, 190, 1280, 76), era.color_acento, false, 1.5)
-	Parapeto.pintar_era(self, Vector2(214, 258), Vector2(88, 60), 1.0, false, int(era.nivel), 0.0)
-	_texto("ERA: %s (%d/24 lugares) · [%s] %s (%d pts)" % [str(era.nombre).to_upper(), int(est.lugares), str(rango.insignia), str(rango.nombre), int(rango.puntos)], 272, 220, 22, era.color_acento, TITULO, 760)
-	_texto("Tecnología permanente con Componentes (se ganan al liberar zonas). " + str(rango.explicacion), 272, 248, 14, NUBE, TEXTO, 760)
-	var tr_t := PackedStringArray()
-	for tinfo in fort.tramos:
-		tr_t.append("0%d:%d%%" % [int(tinfo.indice) + 1, int(tinfo.pct)])
-	_texto("Fortificación actual: " + " · ".join(tr_t), 1060, 234, 15, VERDE if int(fort.brechas) == 0 else ROJO, MONO, 364, true)
+	draw_rect(Rect2(160, 190, 1280, 72), Color("112130"))
+	draw_rect(Rect2(160, 190, 1280, 72), era.color_acento, false, 1.5)
+	Parapeto.pintar_era(self, Vector2(214, 254), Vector2(84, 56), 1.0, false, int(era.nivel), 0.0)
+	_texto("CAMPAMENTO · ERA %s (%d PV/tramo)" % [str(era.nombre).to_upper(), int(era.resistencia_base)], 272, 220, 24, era.color_acento, TITULO, 720)
+	_texto("Mejora el campamento y sus doctrinas SOLO con Componentes (ganados al liberar zonas). La veteranía se sube en combate (H).", 272, 246, 14, NUBE, TEXTO, 840)
+	_texto("%d Comp. disponibles" % comp, 1140, 232, 18, CIELO, MONO, 280, true)
 
-	for i in RAMAS_TEC.size():
-		var rm: String = RAMAS_TEC[i]
-		var r := Rect2(160 + i * 256, 276, 244, 38)
-		var act := rm == rama_tec
-		var abierta: bool = partida.maestria.rama_tecnologia_abierta(rm)
-		draw_rect(r, CIELO if act else (AZUL if abierta else Color("101b26")))
-		draw_rect(r, PAPEL if act else BORDE, false, 2.0)
-		var suf := "" if abierta else " (Zona %d)" % int(Tec.ZONA_REQUERIDA[rm])
-		_texto(str(NOMBRES_TEC[rm]) + suf, r.position.x + 6, r.position.y + 25, 16, NEGRO if act else (PAPEL if abierta else NUBE), TEXTO, r.size.x - 12, true)
+	# Bloque 1: 6 Mejoras Físicas del Campamento (Caja de herramientas)
+	_texto("CAJA DE HERRAMIENTAS · OBRAS Y EVOLUCIÓN DEL CAMPAMENTO (COMPONENTES)", 160, 284, 15, VERDE, MONO, 1280)
+	for idx in MejCamp.OBRAS_ORDEN.size():
+		var id: String = MejCamp.OBRAS_ORDEN[idx]
+		var info: Dictionary = MejCamp.OBRAS[id]
+		var r := Rect2(160 + (idx % 3) * 432, 294 + floori(float(idx) / 3.0) * 124, 416, 112)
+		var construida: bool = id in partida.campamento.obras
+		var chk: Dictionary = partida.campamento.puede_construir_obra(id, comp)
+		var puede: bool = bool(chk.ok)
+		var hov := r.has_point(_hover)
+		draw_rect(r, Color("1a3f2f") if construida else ((Color("21405a") if hov else Color("193347")) if puede else Color("101b27")))
+		draw_rect(r, VERDE if construida else (CIELO if puede else BORDE), false, 2.0)
+		_texto(str(info.nombre), r.position.x + 12, r.position.y + 30, 21, PAPEL if (construida or puede) else NUBE, TITULO, 392)
+		_texto(str(info.desc), r.position.x + 12, r.position.y + 56, 14, NUBE, TEXTO, 392)
+		var pill := Rect2(r.position.x + 12, r.position.y + 72, 392, 30)
+		draw_rect(pill, VERDE if construida else (CIELO if puede else Color("162330")))
+		_texto(str(chk.motivo), pill.position.x + 6, pill.position.y + 21, 15, NEGRO if (construida or puede) else NUBE, MONO, 380, true)
 
-	if rama_tec == "base":
-		for si in 2:
-			var rs := Rect2(160 + si * 260, 322, 250, 32)
-			draw_rect(rs, ORO if pag_base == si else AZUL)
-			_texto("12 Niveles de Rango" if si == 0 else "7 Proyectos de Base", rs.position.x + 6, rs.position.y + 22, 15, NEGRO if pag_base == si else PAPEL, TEXTO, 238, true)
-
-	var ids := _ids_tec_visibles()
-	var y_ini := 364 if rama_tec == "base" else 326
-	var h_card := 88 if rama_tec == "base" else 98
-	var gap_y := 96 if rama_tec == "base" else 108
-	var abierta_r: bool = partida.maestria.rama_tecnologia_abierta(rama_tec)
-	for idx in ids.size():
-		var id: String = ids[idx]
-		var nodo: Dictionary = Tec.NODOS[id]
-		var r := Rect2(160 + (idx % 4) * 320, y_ini + floori(float(idx) / 4.0) * gap_y, 306, h_card)
-		var inv: bool = id in partida.maestria.tecnologias
-		var req_ok: bool = Tec.tiene_requisitos(id, partida.maestria.tecnologias)
-		var disp: bool = not inv and abierta_r and req_ok and int(est.componentes) >= int(nodo.coste)
-		draw_rect(r, Color("1f4634") if inv else (Color("1e384e") if disp else Color("111d29")))
-		draw_rect(r, VERDE if inv else (CIELO if disp else BORDE), false, 2.0)
-		_texto(str(nodo.nombre), r.position.x + 10, r.position.y + 26, 17, PAPEL if inv or disp else NUBE, TEXTO, 286)
-		var tipo_txt := "Doctrina" if nodo.get("tipo", "") == "doctrina" else ("+1 Rango" if nodo.get("tipo", "") == "rango" else "Proyecto / Mejora")
-		_texto(tipo_txt, r.position.x + 10, r.position.y + 48, 13, CIELO if inv or disp else NUBE, TEXTO, 286)
-		var pie := "INVESTIGADA ✓" if inv else ("Investigar · %d comp." % int(nodo.coste) if disp else ("Libera Zona %d" % int(Tec.ZONA_REQUERIDA[rama_tec]) if not abierta_r else ("Req: " + _nombres_req_tec(nodo.req) if not req_ok else "Faltan %d comp. (%d)" % [maxi(1, int(nodo.coste) - int(est.componentes)), int(nodo.coste)])))
-		_texto(pie, r.position.x + 10, r.position.y + h_card - 14, 13, VERDE if inv else (ORO if disp else NUBE), MONO, 286)
-
-	# Franja de Doctrinas (cambio gratuito)
-	draw_rect(Rect2(160, 676, 1280, 64), Color("112130"))
-	draw_rect(Rect2(160, 676, 1280, 64), CIELO, false, 1.5)
-	_texto("DOCTRINA ACTIVA:", 178, 714, 17, CIELO, MONO, 174)
-	var docs: Array = est.doctrinas
-	if docs.is_empty():
-		_texto("Investiga cualquier doctrina (Sanidad / Balística / Logística / Tácticas) para equiparla gratis.", 360, 714, 17, NUBE, TEXTO, 1060)
-	else:
-		for di in docs.size():
-			var d_id: String = str(docs[di])
-			var rd := Rect2(360 + di * 260, 684, 246, 44)
-			var act := d_id == str(est.doctrina_activa)
-			draw_rect(rd, ORO if act else AZUL)
-			_texto("%s%s" % [str(Tec.DOCTRINAS[d_id].nombre), " ★" if act else ""], rd.position.x + 6, rd.position.y + 29, 17, NEGRO if act else PAPEL, TEXTO, 234, true)
+	# Bloque 2: 4 Doctrinas Tácticas (Ingeniero — desbloquear con 1 Comp., cambiar gratis)
+	_texto("INGENIERO · DOCTRINAS TÁCTICAS (1 COMP. PARA DESBLOQUEAR · CAMBIO GRATUITO)", 160, 566, 15, CIELO, MONO, 1280)
+	for di in MejCamp.DOCTRINAS_ORDEN.size():
+		var d_id: String = MejCamp.DOCTRINAS_ORDEN[di]
+		var d_info: Dictionary = MejCamp.DOCTRINAS[d_id]
+		var rd := Rect2(160 + di * 324, 576, 308, 168)
+		var inv: bool = d_id in partida.campamento.doctrinas
+		var act: bool = partida.campamento.doctrina_activa == d_id
+		var chk_d: Dictionary = partida.campamento.puede_desbloquear_doctrina(d_id, comp)
+		var puede_d: bool = bool(chk_d.ok)
+		var col_d: Color = d_info.color
+		draw_rect(rd, Color("26392c") if act else (Color("183044") if (inv or puede_d) else Color("101b27")))
+		draw_rect(rd, ORO if act else (col_d if (inv or puede_d) else BORDE), false, 2.5 if act else 1.5)
+		_texto(str(d_info.nombre), rd.position.x + 12, rd.position.y + 32, 22, ORO if act else col_d, TITULO, 284)
+		# Descripción en 2-3 líneas limpias
+		var pals := str(d_info.desc).split(" ")
+		var lin := ""
+		var dy := rd.position.y + 58.0
+		for pal in pals:
+			var cand := pal if lin.is_empty() else (lin + " " + pal)
+			if TEXTO.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 282.0:
+				_texto(lin, rd.position.x + 12, dy, 14, PAPEL if (inv or puede_d) else NUBE, TEXTO, 284)
+				dy += 19.0
+				lin = pal
+			else:
+				lin = cand
+		if not lin.is_empty():
+			_texto(lin, rd.position.x + 12, dy, 14, PAPEL if (inv or puede_d) else NUBE, TEXTO, 284)
+		var btn_d := Rect2(rd.position.x + 12, rd.position.y + 122, 284, 34)
+		draw_rect(btn_d, ORO if act else (VERDE if inv else (CIELO if puede_d else Color("162330"))))
+		_texto(str(chk_d.motivo), btn_d.position.x + 6, btn_d.position.y + 23, 15, NEGRO if (act or inv or puede_d) else NUBE, TEXTO, 272, true)

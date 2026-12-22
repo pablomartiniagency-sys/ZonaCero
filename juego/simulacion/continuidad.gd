@@ -29,6 +29,16 @@ func registrar(reloj: Reloj, vista: Dictionary) -> Dictionary:
 		"descanso":sim.en_descanso(), "vista":vista,
 		"estado":JSON.stringify(sim.instantanea()).sha256_text()
 	}
+	if expedicion and sim.campana_extendida:
+		var sim_v6: Dictionary = sim.exportar_estado_v6(reloj.pausado)
+		return {
+			"version": 6, "ronda": config.id, "reglas": reglas,
+			"semilla": reloj.semilla_inicial, "paso": sim.paso_actual(),
+			"fraccion": reloj.fraccion(), "descanso": sim.en_descanso(),
+			"rapido": reloj.rapido, "freno": reloj.freno, "vista": vista,
+			"sim": sim_v6,
+			"estado": JSON.stringify(sim_v6).sha256_text(),
+		}
 	if expedicion:
 		datos.version = 5
 		datos.preparando = sim.preparando()
@@ -55,6 +65,8 @@ func _numero(n: Variant, maximo: int) -> bool:
 func recuperar(datos: Dictionary) -> Dictionary:
 	if not _entero(datos.get("version"), 100000): return {}
 	var antigua: bool = expedicion and datos.version==VERSION
+	if expedicion and int(datos.version) == 6:
+		return _recuperar_v6(datos)
 	var compatible: bool = int(datos.version) in [1,2,3,4,5] if expedicion else datos.version==VERSION
 	if not compatible or datos.get("ronda") != config.id or datos.get("reglas") != reglas:
 		return {"incompatible":true}
@@ -127,6 +139,27 @@ func recuperar(datos: Dictionary) -> Dictionary:
 	# Solo se conservan los gestos recientes para dibujar el primer fotograma.
 	var gestos := sim.extraer_eventos().filter(func(e): return e.paso >= estado.paso - 120)
 	return {"reloj":reloj, "vista":vista, "gestos":gestos, "estado":estado}
+
+func _recuperar_v6(datos: Dictionary) -> Dictionary:
+	if datos.get("ronda") != config.id or datos.get("reglas") != reglas:
+		return {"incompatible": true}
+	if not _entero(datos.get("semilla"), 2147483647) or not _numero(datos.get("fraccion"), 1):
+		return {}
+	if not datos.get("sim") is Dictionary or not datos.get("vista") is Dictionary or not datos.get("estado") is String:
+		return {}
+	if JSON.stringify(datos.sim).sha256_text() != datos.estado:
+		return {}
+	var vista: Dictionary = datos.vista
+	for clave in ["reposo", "reducido", "omitir"]:
+		if not vista.get(clave) is bool: return {}
+	var reloj := Reloj.new(config, int(datos.semilla))
+	var sim := reloj.partida
+	if not sim.importar_estado_v6(datos.sim):
+		return {}
+	reloj.rapido = bool(datos.get("rapido", false))
+	reloj.freno = int(datos.get("freno", 0))
+	reloj.recuperar_fraccion(float(datos.fraccion))
+	return {"reloj": reloj, "vista": vista, "gestos": [], "estado": sim.instantanea()}
 
 func _ronda(reloj: Reloj,datos: Dictionary,version: int) -> bool:
 	var sim:=reloj.partida

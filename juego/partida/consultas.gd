@@ -16,6 +16,8 @@ const NEGRO := Color("0b1724")
 const AZUL := Color("182e40")
 const BORDE := Color("385265")
 const Region=preload("res://datos/region.gd")
+const Eq := preload("res://datos/equipo.gd")
+const RETRATOS := preload("res://arte/equipo.png")
 const PAGINAS := ["Clases","Habilidades","Estadísticas"]
 const TECLAS := {KEY_C:0, KEY_H:1, KEY_D:2, KEY_S:2}
 const FILTROS := ["Todo","Horda","Líder"]
@@ -24,8 +26,11 @@ signal abrir(indice: int)
 signal cerrar
 signal acercar
 signal aprender(id: String)
+signal aprender_clase(clase: String, id: String)
 var arbol := preload("res://partida/constelacion.gd").new()
+var arbol_clase := preload("res://partida/arbol_clase.gd").new()
 var base := preload("res://partida/arbol.gd").new(true)
+var clase_hab := "voluntario"
 var zoom: Button
 var pagina := -1
 var filtro := 0
@@ -42,6 +47,7 @@ var _fin := false
 var _listo := false
 var _accesos: Array[Button] = []
 var _tabs: Array[Button] = []
+var _clases_tabs: Array[Button] = []
 var _filtros: Array[Button] = []
 var _armas: Array[Button] = []
 var _volver: Button
@@ -72,6 +78,15 @@ func _ready() -> void:
 	base.aprender.connect(aprender.emit)
 	add_child(arbol)
 	arbol.aprender.connect(aprender.emit)
+	add_child(arbol_clase)
+	arbol_clase.aprender_clase.connect(aprender_clase.emit)
+	# 6 botones nativos de selector de clase encima de la constelación (nunca tapados por arbol, exactos a cualquier resolución)
+	for ci in Eq.CLASES.size():
+		var cl_id: String = Eq.CLASES[ci]
+		var bc := _boton("ClaseTab%d" % ci, Eq.NOMBRES[cl_id], 188 + ci * 204, 177, 196, 30, _elegir_clase_hab.bind(cl_id), 17)
+		bc.z_index = 6
+		bc.hide()
+		_clases_tabs.append(bc)
 	_mostrar()
 
 func indicar(s: Dictionary) -> void:
@@ -88,7 +103,16 @@ func actualizar_arbol(s: Dictionary) -> void:
 		base.actualizar(s)
 	else:
 		indicar(s)
-		arbol.actualizar(s)
+		var tc_map: Dictionary = _s.get("talentos_clases", {})
+		for ci in _clases_tabs.size():
+			if _clases_tabs[ci].visible:
+				var cl_i: String = Eq.CLASES[ci]
+				var cnt: int = int(_s.talentos.size()) if cl_i == "voluntario" else int(tc_map.get(cl_i, []).size())
+				_clases_tabs[ci].text = "%s (%d)" % [str(Eq.NOMBRES[cl_i]), cnt] if cnt > 0 else str(Eq.NOMBRES[cl_i])
+		if clase_hab == "voluntario":
+			arbol.actualizar(s)
+		else:
+			arbol_clase.configurar(clase_hab, s)
 	queue_redraw()
 
 func _boton(id: String, rotulo: String, x: int, y: int, w: int, h: int, accion: Callable, tam := 28) -> Button:
@@ -167,6 +191,10 @@ func _filtrar(i: int) -> void:
 	filtro = i
 	_mostrar()
 
+func _elegir_clase_hab(cl_id: String) -> void:
+	clase_hab = cl_id
+	_mostrar()
+
 func _mostrar() -> void:
 	var abierto := pagina >= 0
 	mouse_filter = Control.MOUSE_FILTER_STOP if abierto else Control.MOUSE_FILTER_IGNORE
@@ -183,12 +211,31 @@ func _mostrar() -> void:
 	_tabs[1].text = "Base    H" if final_base else "Habilidades    H"
 	base.visible = pagina==1 and final_base
 	if base.visible: base.actualizar(_s)
-	arbol.visible = pagina==1 and _s.has("talentos") and not final_base
+	var conocidas_h: Array = _s.get("clases_conocidas", ["voluntario"])
+	if clase_hab not in conocidas_h:
+		clase_hab = "voluntario"
+	var mostrar_hab := pagina==1 and _s.has("talentos") and not final_base
+	var mostrar_sel_clases := mostrar_hab and conocidas_h.size() > 1
+	var tc_map: Dictionary = _s.get("talentos_clases", {})
+	for ci in _clases_tabs.size():
+		var cl_i: String = Eq.CLASES[ci]
+		var vis_c: bool = mostrar_sel_clases and cl_i in conocidas_h
+		_clases_tabs[ci].visible = vis_c
+		if vis_c:
+			var orden_c: int = conocidas_h.find(cl_i)
+			_clases_tabs[ci].position = Vector2(188 + orden_c * 204, 177)
+			var cnt: int = int(_s.talentos.size()) if cl_i == "voluntario" else int(tc_map.get(cl_i, []).size())
+			_clases_tabs[ci].text = "%s (%d)" % [str(Eq.NOMBRES[cl_i]), cnt] if cnt > 0 else str(Eq.NOMBRES[cl_i])
+			_estilo(_clases_tabs[ci], cl_i == clase_hab)
+	arbol.visible = mostrar_hab and clase_hab == "voluntario"
+	arbol_clase.visible = mostrar_hab and clase_hab != "voluntario"
 	if arbol.visible:
 		arbol.reducido = reducido
 		arbol.actualizar(_s)
+	if arbol_clase.visible:
+		arbol_clase.configurar(clase_hab, _s)
 	for i in 2:
-		_armas[i].visible = pagina == 1 and not arbol.visible and not base.visible
+		_armas[i].visible = pagina == 1 and not arbol.visible and not arbol_clase.visible and not base.visible
 		if pagina == 1: _estilo(_armas[i],arma == i)
 	queue_redraw()
 
@@ -240,7 +287,7 @@ func _draw() -> void:
 	match pagina:
 		0: _clases()
 		1:
-			if not arbol.visible and not base.visible: _habilidades()
+			if not arbol.visible and not arbol_clase.visible and not base.visible: _habilidades()
 		2: _estadisticas()
 	draw_rect(Rect2(188,746,1222,2),BORDE)
 	var estado := "Seguirá en pausa" if _previa else "Al cerrar se reanuda el combate"

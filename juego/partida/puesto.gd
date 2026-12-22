@@ -16,12 +16,16 @@ var _fin := false
 const Frente := preload("res://vista/frente.gd")
 
 func actualizar(estado: Dictionary, eventos: Array) -> void:
+	if _golpes.size() != estado.tramos.size():
+		_golpes.resize(estado.tramos.size())
+		_golpes.fill(-1000)
 	if estado.paso == 0:
 		_golpes.fill(-1000)
 	_fin = estado.estado in ["derrota","despejado"]
 	if not _fin or _reloj < estado.paso: _reloj = estado.paso
 	for e in eventos:
-		if e.tipo == "golpe_muro": _golpes[e.tramo] = e.paso
+		if e.tipo == "golpe_muro" and int(e.tramo) >= 0 and int(e.tramo) < _golpes.size():
+			_golpes[int(e.tramo)] = e.paso
 	var reforzado:bool="sacos" in estado.get("talentos",[])
 	if _vida != estado.tramos or estado.paso == 0 or _maximo != estado.resistencia or _reforzado != reforzado or _frente != estado.frente:
 		_frente = estado.frente
@@ -31,10 +35,22 @@ func actualizar(estado: Dictionary, eventos: Array) -> void:
 		queue_redraw()
 
 func _centro(i: int) -> Vector2:
-	return CENTROS[clampi(i, 0, 2)]
+	var n := _vida.size()
+	if n <= 3:
+		return CENTROS[clampi(i, 0, 2)]
+	# En 2, 3 y 4 carriles (4, 6 y 8 tramos) cada carril tiene su propia línea de cobertura horizontal limpia
+	var n_car := 2 if n <= 4 else (3 if n <= 6 else 4)
+	var car := clampi(floori(float(i) / 2.0), 0, n_car - 1)
+	var sub := i % 2
+	var ys: Array = [586., 676.] if n_car == 2 else ([558., 636., 714.] if n_car == 3 else [532., 592., 652., 712.])
+	return Vector2(416. + float(sub) * 44., float(ys[car]) + (float(sub) - 0.5) * 8.)
 
 func _tam(i:int)->Vector2:
-	return TAMANOS[clampi(i, 0, 2)]
+	var n := _vida.size()
+	if n <= 3:
+		return TAMANOS[clampi(i, 0, 2)]
+	var k := 0.58 if n <= 4 else (0.50 if n <= 6 else 0.44)
+	return Vector2(138. * k, 96. * k)
 
 func activo() -> bool:
 	return not _vida.is_empty()

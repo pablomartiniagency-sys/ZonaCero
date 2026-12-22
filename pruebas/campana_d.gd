@@ -59,11 +59,8 @@ func _probar() -> void:
 	esc._ejercito.queue_redraw()
 	await _cap(dir_cap, "campana_panel_equipo")
 
-	# 3. Revisar pestañas Veteranía (2) y Base y Tecnología (3)
+	# 3. Revisar pestaña Base y Tecnología (2) — sin menú redundante de Veteranía
 	esc._ejercito.tab = 2
-	esc._ejercito.queue_redraw()
-	await process_frame
-	esc._ejercito.tab = 3
 	esc._ejercito.queue_redraw()
 	await _cap(dir_cap, "campana_panel_base_tec")
 
@@ -76,8 +73,13 @@ func _probar() -> void:
 	verificar(esc.reloj.partida.en_descanso(), "Simular +10 min en campaña se detiene automáticamente al llegar al descanso")
 	verificar(not esc._banner_ausente.is_empty(), "Banner de tiempo ausente actualizado")
 
-	# 5. Cerrar panel Ejército y verificar restauración de estado + Era/Rango D06
+	# 5. Cerrar panel Ejército y verificar botón Campamento en el cierre de batalla + Era/Rango D06
 	esc._cerrar_ejercito()
+	esc._escenario.omitir()
+	esc._presentar(0.0)
+	verificar(esc._informe.visible and esc._informe.get_node("Campamento").visible,
+		"El cierre de batalla muestra el botón Campamento ★ para volver al Campamento")
+	await _cap(dir_cap, "campana_cierre_campamento")
 	var est_ej: Dictionary = esc.reloj.partida.estado_ejercito()
 	verificar(int(est_ej.lugares) >= 1 and int(est_ej.componentes) >= 1 and int(est_ej.meritos) >= 2,
 		"Al liberar El Pinar en campaña se registran lugares (%d), componentes (%d) y méritos (%d)" % [int(est_ej.lugares), int(est_ej.componentes), int(est_ej.meritos)])
@@ -156,6 +158,51 @@ func _probar() -> void:
 	esc.reloj.partida.fijar_era_ensayo(3)
 	esc._presentar(0.0)
 	await _cap(dir_cap, "pinar_mando_6clases")
+
+	# 7. Verificar modo libre --oro1000 (1000 monedas y las 6 clases listas para comprar en la barra Unidades)
+	esc.reloj.partida.preparar_prueba_1000()
+	esc._presentar(0.0)
+	verificar(esc.reloj.partida.instantanea().monedas == 1000, "Modo --oro1000 arranca con 1000 monedas exactas")
+	await _cap(dir_cap, "pinar_oro1000_6clases")
+	verificar(esc.reloj.partida.reclutar_clase_campana("cazador", true), "Con 1000 monedas puedes comprar Cazador (120 m)")
+	verificar(esc.reloj.partida.reclutar_clase_campana("francotiradora", true), "Con 1000 monedas puedes comprar Francotiradora (220 m)")
+	verificar(esc.reloj.partida.reclutar_clase_campana("comando", true), "Con 1000 monedas puedes comprar Comando (280 m)")
+	verificar(esc.reloj.partida.instantanea().monedas == 380, "Descuento exacto en modo --oro1000 (1000 - 120 - 220 - 280 = 380)")
+
+	# 8. Árboles de habilidades de las demás clases en H (bolsa común de puntos + botones nativos + vista previa Máxima Categoría)
+	var pts_ini: int = int(esc.reloj.partida.instantanea().puntos)
+	verificar(pts_ini >= 4, "Bolsa común de puntos de ronda disponible (%d pt)" % pts_ini)
+	esc._abrir_consulta(1)
+	verificar(esc._consultas._clases_tabs[2].visible and esc._consultas._clases_tabs[5].visible, "Las 6 pestañas de clase son botones visibles en H")
+	await _cap(dir_cap, "habilidades_voluntario_6tabs")
+	esc._consultas._clases_tabs[2].pressed.emit()
+	verificar(esc._consultas.clase_hab == "cazador" and esc._consultas.arbol_clase.visible, "Pulsar pestaña Cazador abre su constelación")
+	esc._consultas.arbol_clase._btns_estrella[0].pressed.emit()
+	esc._consultas.arbol_clase._btn_aprender.pressed.emit()
+	esc._consultas.arbol_clase._btns_estrella[1].pressed.emit()
+	esc._consultas.arbol_clase._btn_aprender.pressed.emit()
+	verificar(int(esc.reloj.partida.instantanea().puntos) == pts_ini - 2, "Cazador consume exactamente 2 puntos de la bolsa común")
+	esc._consultas.arbol_clase._btns_estrella[9].pressed.emit() # Seleccionar ★ Muralla para ver vista previa Máxima Categoría
+	await _cap(dir_cap, "habilidades_cazador")
+	esc._consultas._clases_tabs[5].pressed.emit()
+	esc._consultas.arbol_clase._btns_estrella[0].pressed.emit()
+	esc._consultas.arbol_clase._btn_aprender.pressed.emit()
+	esc._consultas.arbol_clase._btns_estrella[1].pressed.emit()
+	esc._consultas.arbol_clase._btn_aprender.pressed.emit()
+	verificar(int(esc.reloj.partida.instantanea().puntos) == pts_ini - 4, "Comando consume 2 puntos más de la misma bolsa común")
+	esc._consultas.arbol_clase._btns_estrella[9].pressed.emit() # Seleccionar ★ Titán para ver vista previa Máxima Categoría
+	await _cap(dir_cap, "habilidades_comando")
+	esc._cerrar_consulta()
+	# Comprobar que Cazador con Abanico Amplio dispara 7 postas reales en combate
+	var max_postas := 0
+	for _i in 120:
+		esc.reloj.partida.avanzar()
+		var p_cnt := 0
+		for b in esc.reloj.partida.instantanea().balas:
+			if b.get("posta", false):
+				p_cnt += 1
+		max_postas = maxi(max_postas, p_cnt)
+	verificar(max_postas >= 7, "Cazador con Abanico Amplio dispara 7 postas en combate (%d)" % max_postas)
 
 	print("Prueba Campaña D02–D06 · %d fallos · Combo OK · Tranquilo+Ausente OK · Descubrir OK · 1Clase+Asedio6 OK · Era=%s · Rango=%s" % [
 		errores, str(est_ej.era.nombre), str(est_ej.rango.nombre)

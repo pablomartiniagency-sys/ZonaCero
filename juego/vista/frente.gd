@@ -5,6 +5,9 @@ const Cuadros=preload("res://vista/cuadros.gd")
 const Anatomia=preload("res://simulacion/anatomia.gd")
 const ASERRADERO_FRENTE := preload("res://arte/aserradero_lateral_frente.png")
 const ASERRADERO_RECT := Rect2(1780., 221., 689., 376.)
+const SPR_CORREDOR := preload("res://arte/zombis/corredor_sprite.png")
+const SPR_BLINDADO := preload("res://arte/zombis/blindado_sprite.png")
+const SPR_MUTANTE := preload("res://arte/zombis/mutante_sprite.png")
 var _cuerpo := preload("res://vista/cuerpos.gd").new()
 var _espec := preload("res://vista/especialistas.gd").new()
 var _armas := {}
@@ -212,11 +215,28 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 func _edad(paso: int) -> float:
 	return float(_estado.paso - paso) / _hz + _fin
 
+func _carril_y(tr: int) -> float:
+	var n: int = _estado.tramos.size() if _estado.has("tramos") else 3
+	if n <= 3:
+		return CARRIL_Y[clampi(tr, 0, 2)]
+	var n_car := 2 if n <= 4 else (3 if n <= 6 else 4)
+	var car := clampi(floori(float(tr) / 2.0), 0, n_car - 1)
+	var sub := tr % 2
+	var ys: Array = [662., 752.] if n_car == 2 else ([634., 712., 790.] if n_car == 3 else [608., 668., 728., 788.])
+	return float(ys[car]) + (float(sub) - 0.5) * 14.
+
+func _muro_x(tr: int) -> float:
+	var n: int = _estado.tramos.size() if _estado.has("tramos") else 3
+	if n <= 3:
+		return MURO_CONTACTO[clampi(tr, 0, 2)]
+	return 486. + float(tr % 2) * 26.
+
 func _pie(z: Dictionary) -> Vector2:
 	if z.has("tramo"):
-		var tr: int = clampi(int(z.tramo), 0, 2)
-		var f_muro: float = float(_estado.frente[tr]) if _estado.has("frente") and _estado.frente.size() > tr else [230., 340., 450.][tr]
-		var x_muro: float = MURO_CONTACTO[tr]
+		var n_tr: int = _estado.tramos.size() if _estado.has("tramos") else 3
+		var tr: int = clampi(int(z.tramo), 0, maxi(0, n_tr - 1))
+		var f_muro: float = float(_estado.frente[tr]) if _estado.has("frente") and _estado.frente.size() > tr else [230., 340., 450.][clampi(tr, 0, 2)]
+		var x_muro: float = _muro_x(tr)
 		var x_salida := 1730. if (_estado.get("aserradero", false) and _estado.get("zona", 0) == 0) else 1414.
 		var x: float
 		if z.distancia >= f_muro:
@@ -225,9 +245,9 @@ func _pie(z: Dictionary) -> Vector2:
 		else:
 			var u_b := clampf(z.distancia / maxf(1., f_muro), 0., 1.)
 			x = lerpf(298., x_muro, u_b)
-		var y: float = CARRIL_Y[tr]
+		var y: float = _carril_y(tr)
 		var punto := Vector2(x + ((z.id * 23) % 41) - 18., y + ((z.id * 17) % 15) - 7.)
-		if _estado.get("aserradero", false) and _estado.get("zona", 0) != 0:
+		if _estado.get("aserradero", false) and _estado.get("zona", 0) != 0 and _estado.get("zona", 0) < 3:
 			var u_salida := smoothstep(930., 1190., z.distancia)
 			punto.y = lerpf(punto.y, 592. + (tr - 1) * 14., u_salida)
 		return punto
@@ -249,8 +269,54 @@ func _contraste(id:int) -> void:
 		draw_circle(Vector2.ZERO,178.-i*9.,Color(.018,.034,.09,.036))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
+func _mar_de_zombis() -> void:
+	var z_idx: int = int(_estado.get("zona", 0))
+	if z_idx < 3 or _estado.has("duelo") or _estado.estado != "en_curso":
+		return
+	var tot: int = maxi(1, int(_estado.get("total", 180)))
+	var bajas_act: int = int(_estado.get("bajas", 0))
+	var resto := clampf(1.0 - float(bajas_act) / float(tot), 0.0, 1.0)
+	if resto <= 0.02:
+		return
+	var t := float(_estado.paso) / float(maxi(1, _hz))
+	# Mar de zombis al fondo derecho (horizonte x=1060..1720) a escala táctica para dar sensación de millones sin ensuciar el frente
+	var base_n := 54 if z_idx < 6 else (120 if z_idx < 9 else (180 if z_idx < 11 else 240))
+	var cant := int(round(float(base_n) * (0.28 + 0.72 * resto)))
+	var ojo_col := Color("ff9e3d") if z_idx < 6 else (Color("67ff9e") if z_idx < 9 else Color("ff3b9a"))
+	var sil_lejos := Color("141724c8") if z_idx < 6 else (Color("0d1624d0") if z_idx < 9 else Color("1d0f24d8"))
+	var sil_cerca := Color("24222cd8") if z_idx < 6 else (Color("182433e2") if z_idx < 9 else Color("301830e6"))
+	for i in cant:
+		var prof := float(i) / float(maxi(1, cant - 1))
+		var y := lerpf(602.0, 784.0, prof)
+		var es_corredor := (i * 7) % 5 == 0
+		var es_mutante := z_idx >= 6 and (i * 11) % 19 == 0
+		var vel := (165.0 if es_corredor else (72.0 if es_mutante else 108.0)) * (0.85 + 0.35 * prof)
+		var x := 1740.0 - fposmod(float(i * 197 + (i * i) % 83) + (0.0 if reducido else t * vel), 700.0)
+		if x < 1040.0:
+			continue
+		var dist_norm := clampf((x - 1040.0) / 680.0, 0.0, 1.0)
+		var esc := lerpf(0.46, 0.70, prof) * lerpf(1.0, 0.78, dist_norm) * (1.36 if es_mutante else 1.0)
+		var h := 62.0 * esc
+		var w := (24.0 if es_mutante else 14.0) * esc
+		var fase := 0.0 if reducido else (t * (11.0 if es_corredor else 6.8) + float(i) * 1.37)
+		var bob := absf(sin(fase)) * (5.0 if es_corredor else 2.4) * esc
+		var incl := (-9.0 if es_corredor else -3.5) * esc
+		var col := sil_lejos.lerp(sil_cerca, prof * (1.0 - dist_norm * 0.5))
+		var p := Vector2(roundf(x), roundf(y))
+		var zanc := sin(fase) * (8.0 if es_corredor else 4.5) * esc
+		draw_line(p + Vector2(0, -h * 0.42 - bob), p + Vector2(-zanc, 0), col, 3.0 * esc)
+		draw_line(p + Vector2(0, -h * 0.42 - bob), p + Vector2(zanc, 0), col, 3.0 * esc)
+		var hombro := p + Vector2(incl, -h * 0.78 - bob)
+		draw_line(p + Vector2(0, -h * 0.38 - bob), hombro, col, w * 0.62)
+		draw_line(hombro, hombro + Vector2(-15.0 * esc, 5.0 * esc), col, 2.5 * esc)
+		var cab := hombro + Vector2(-2.0 * esc, -8.0 * esc)
+		draw_circle(cab, (8.0 if es_mutante else 5.5) * esc, col)
+		if es_mutante:
+			draw_rect(Rect2(hombro.x + 2.0 * esc, hombro.y - 9.0 * esc, 7.0 * esc, 5.0 * esc), Color("72ff6ea0"))
+
 func _draw() -> void:
 	if _estado.is_empty(): return
+	_mar_de_zombis()
 	_sangre.dibujar_suelo(self, _estado.paso, _hz, _fin, reducido)
 	if _muro_nodo != null and _muro_nodo.has_method("dibujar_sombras_en"):
 		_muro_nodo.dibujar_sombras_en(self, 76.)
@@ -293,8 +359,9 @@ func _personajes() -> void:
 	for d in _estado.defensores:
 		orden.append({"y": _puesto(d.id).y, "tipo": "def", "dato": d})
 	if _muro_nodo != null and _muro_nodo.has_method("activo") and _muro_nodo.activo():
-		for i in 3:
-			orden.append({"y": CARRIL_Y[i] + 2., "tipo": "muro", "dato": i})
+		var n_m: int = _estado.tramos.size() if _estado.has("tramos") else 3
+		for i in n_m:
+			orden.append({"y": _carril_y(i) + 2., "tipo": "muro", "dato": i})
 	if not reducido:
 		for r in _restos:
 			var u := _edad(r.paso)
@@ -374,13 +441,45 @@ func _infiltrados() -> void:
 	pass
 
 func _altura(z: Dictionary) -> float:
+	if int(_estado.get("zona", 0)) >= 3:
+		var base_m: float = 92. + (z.id % 3) * 3.
+		if z.get("corredor", false): base_m *= 0.94
+		elif z.get("blindado", false): base_m *= 1.10
+		elif z.get("mutante", false): base_m *= 1.48
+		return base_m
 	var alto: float = 146.+z.get("tramo",1)*16.+(z.id%3)*4.
 	if z.get("corredor",false): alto*=.95
 	if z.get("blindado",false): alto*=1.12
 	if _estado.get("aserradero",false): alto *= 1.-.22*smoothstep(1020,1200,z.distancia)
 	return alto
 
+func _dibujar_sprite_especial(capa: Node2D, tex: Texture2D, pie: Vector2, alto: float, fase: float, quieto: bool, golpe: float, herida: float, muerte: float, color: Color, es_corredor: bool, es_mutante: bool) -> void:
+	var sc := alto / float(tex.get_height())
+	var w := float(tex.get_width()) * sc
+	var h := alto
+	var bob := 0.0
+	var giro := 0.0
+	var dx := 0.0
+	if muerte >= 0.0:
+		var u_m := clampf(muerte / (0.48 if es_mutante else 0.36), 0.0, 1.0)
+		giro = (1.35 if es_mutante else 1.50) * u_m
+		dx = (10.0 if es_mutante else 28.0) * u_m
+		bob = -sin(u_m * PI) * (4.0 if es_mutante else 14.0)
+	elif not quieto and not reducido:
+		bob = -absf(sin(fase * (3.8 if es_corredor else 2.2))) * (8.5 if es_corredor else (4.5 if es_mutante else 5.0))
+		giro = sin(fase * (3.8 if es_corredor else 2.2)) * (0.09 if es_corredor else 0.045) - (0.08 if es_corredor else 0.0)
+	elif golpe < 0.25 and not reducido:
+		var g_u := sin(clampf(golpe / 0.25, 0.0, 1.0) * PI)
+		dx = -10.0 * g_u
+		giro = -0.14 * g_u
+	if herida < 0.12 and muerte < 0.0:
+		dx += 6.0 * (1.0 - herida / 0.12)
+	capa.draw_set_transform(pie + Vector2(dx, bob), giro, Vector2.ONE)
+	capa.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, color)
+	capa.draw_set_transform_matrix(Transform2D.IDENTITY)
+
 func _caminante_libre(capa: Node2D, z: Dictionary, muerte: float) -> void:
+	var z_act: int = int(_estado.get("zona", 0))
 	var escala := _altura(z)/467.
 	var golpe := _edad(z.get("golpe",-1000))
 	var quieto: bool = not z.get("objetivo","").is_empty()
@@ -391,24 +490,28 @@ func _caminante_libre(capa: Node2D, z: Dictionary, muerte: float) -> void:
 	var herida := _edad(impacto.get("paso",-100))
 	var fuerza:float=impacto.get("fuerza",1.)
 	if reducido: fuerza*=.42
-	var fondo := smoothstep(1020,1200,z.distancia) if _estado.get("aserradero",false) else 0.
+	var fondo := smoothstep(1020,1200,z.distancia) if (_estado.get("aserradero",false) and z_act < 3) else 0.
 	var tinte:Color=[Color("f3f5f1"),Color("f8eee4"),Color("fff2e6"),Color("edf2ee")][z.id%4]
-	var color := tinte.darkened(fondo*.32+.045*(2.-float(z.get("tramo",1))))
+	var color := tinte.darkened(fondo*.32+(.045*(2.-float(z.get("tramo",1))) if z_act < 3 else 0.0))
 	if herida<.145:
 		var destello := 1.-smoothstep(.012,.145,herida)
 		var luz:=Color(.46,.32,.26,0) if impacto.get("carabina",false) else Color(.78,.28,.16,0)
 		color+=luz*minf(1.,fuerza)*destello
 	color = color.lerp(Color("655861"),smoothstep(.35,1.5,muerte)*.48)
 	color.a = 1.-smoothstep(3.2,4.2,muerte)
-	_cuerpo.colocar(capa,_pie(z),escala,color)
 	var corredor:bool=z.get("corredor",false)
 	var blindado:bool=z.get("blindado",false)
-	var avance:float=(z.origen-z.distancia)*ESCALA/((274. if corredor else 78.)*escala)+z.id*.713
+	var mutante:bool=z.get("mutante",false)
+	var avance:float=(z.origen-z.distancia)*ESCALA/((274. if corredor else 78.)*maxf(0.15, escala))+z.id*.713
 	var derribo_paso: int = z.get("derribo", -1)
 	var derribo_edad: float = _edad(derribo_paso) if derribo_paso >= 0 else 99.
-	if not corredor and not blindado:
+	if z_act >= 3 and (corredor or blindado or mutante):
+		var tex_e: Texture2D = SPR_MUTANTE if mutante else (SPR_BLINDADO if blindado else SPR_CORREDOR)
+		_dibujar_sprite_especial(capa, tex_e, _pie(z), _altura(z), avance, quieto, golpe, herida, muerte, color, corredor, mutante)
+	elif not corredor and not blindado and not mutante:
 		Cuadros.dibujar_caminante(capa,_pie(z),_altura(z),z.id,avance,quieto,golpe,herida,muerte,fuerza,color,reducido,z.get("faltan",0),z.get("heridas",0),derribo_edad,bool(z.get("carabina_mortal",false)))
 	else:
+		_cuerpo.colocar(capa,_pie(z),escala,color)
 		_cuerpo.p.caminante(_estado.paso/60.+z.id*2.7+_fin,z.id,avance,quieto,golpe,carga,herida,muerte,corredor,fuerza)
 		_cuerpo.zombie(corredor)
 		if blindado:
@@ -424,20 +527,34 @@ func _caminante_libre(capa: Node2D, z: Dictionary, muerte: float) -> void:
 			var oy := -alt * (0.45 + float(k % 2) * 0.30) - pulso * 8.0
 			capa.draw_rect(Rect2(roundf(pz.x + ox - 5.), roundf(pz.y + oy - 12.), 10., 14.), Color("ff5c1ad0"))
 			capa.draw_rect(Rect2(roundf(pz.x + ox - 3.), roundf(pz.y + oy - 8.), 6., 8.), Color("ffdf59e8"))
-	if blindado and muerte < 0.:
+	if blindado and muerte < 0. and z_act < 3:
 		capa.draw_set_transform_matrix(Transform2D.IDENTITY)
 		var esc_pos := _pie(z) + Vector2(-8., -_altura(z) - 22.)
 		var sh := PackedVector2Array([esc_pos + Vector2(-9, -7), esc_pos + Vector2(9, -7), esc_pos + Vector2(9, 2), esc_pos + Vector2(0, 10), esc_pos + Vector2(-9, 2)])
 		capa.draw_colored_polygon(sh, Color("20364a"))
 		capa.draw_polyline(sh + PackedVector2Array([sh[0]]), Color("88d2ff"), 2.5)
+	if muerte < 0. and int(z.get("marca_hasta", -1)) >= int(_estado.paso):
+		capa.draw_set_transform_matrix(Transform2D.IDENTITY)
+		var mp := _pie(z) + Vector2(0., -_altura(z) * 0.72)
+		capa.draw_arc(mp, 16. if z_act >= 3 else 20., 0., TAU, 16, Color("ffe266d8"), 2.5)
+	if muerte < 0. and int(z.get("freno_hasta", -1)) >= int(_estado.paso):
+		capa.draw_set_transform_matrix(Transform2D.IDENTITY)
+		var fp := _pie(z) + Vector2(0., -4.)
+		capa.draw_arc(fp, 18. if z_act >= 3 else 24., 0., TAU, 16, Color("72dcffc0"), 2.5)
 	if corredor and muerte<0.:
 		capa.draw_set_transform_matrix(Transform2D.IDENTITY)
-		var encima:=_pie(z)+Vector2(-44 if not quieto else -18,-_altura(z)-14)
-		for j in 2:
-			var centro:=encima+Vector2(14*j,0)
-			var marca:=PackedVector2Array([centro+Vector2(7,-8),centro+Vector2(0,0),centro+Vector2(7,8)])
-			capa.draw_polyline(marca,Color("351619"),9.)
-			capa.draw_polyline(marca,Color("ff9042"),4.5)
+		if not quieto and not reducido:
+			var pc := _pie(z)
+			for st in 3:
+				var sy := pc.y - (18.0 if z_act >= 3 else 34.0) - float(st) * (16.0 if z_act >= 3 else 28.0)
+				capa.draw_line(Vector2(pc.x + 16.0, sy), Vector2(pc.x + 48.0 + float(st) * 8.0, sy), Color("ffaa5566"), 2.0)
+		if z_act < 3:
+			var encima:=_pie(z)+Vector2(-44 if not quieto else -18,-_altura(z)-14)
+			for j in 2:
+				var centro:=encima+Vector2(14*j,0)
+				var marca:=PackedVector2Array([centro+Vector2(7,-8),centro+Vector2(0,0),centro+Vector2(7,8)])
+				capa.draw_polyline(marca,Color("351619"),9.)
+				capa.draw_polyline(marca,Color("ff9042"),4.5)
 
 func _indice_clase(d: Dictionary) -> int:
 	if d.has("clase"):
@@ -448,6 +565,46 @@ func _indice_clase(d: Dictionary) -> int:
 func _puesto(id: int) -> Vector2:
 	var d: Dictionary = _estado.defensores[id - 1]
 	var cl := _indice_clase(d)
+	var z_act: int = int(_estado.get("zona", 0))
+	if z_act >= 3:
+		# Formación horizontal real distribuida en los 2, 3 o 4 carriles (como Río Claro)
+		var n_car := 2 if z_act < 6 else (3 if z_act < 9 else 4)
+		if n_car == 2:
+			match cl:
+				1: return Vector2(142, 662)
+				3: return Vector2(320, 662)
+				4: return Vector2(232, 662)
+				2: return Vector2(160, 752)
+				5: return Vector2(248, 752)
+				_:
+					var pv2 := 0
+					for i in (id - 1):
+						if _indice_clase(_estado.defensores[i]) == 0: pv2 += 1
+					return Vector2(332, 752) if pv2 == 0 else Vector2(142, 752)
+		elif n_car == 3:
+			match cl:
+				4: return Vector2(138, 634)
+				3: return Vector2(320, 634)
+				1: return Vector2(154, 712)
+				5: return Vector2(142, 790)
+				2: return Vector2(322, 790)
+				_:
+					var pv3 := 0
+					for i in (id - 1):
+						if _indice_clase(_estado.defensores[i]) == 0: pv3 += 1
+					return Vector2(330, 712) if pv3 == 0 else Vector2(238, 712)
+		else:
+			match cl:
+				4: return Vector2(150, 608)
+				1: return Vector2(162, 668)
+				3: return Vector2(322, 668)
+				5: return Vector2(150, 788)
+				2: return Vector2(322, 788)
+				_:
+					var pv4 := 0
+					for i in (id - 1):
+						if _indice_clase(_estado.defensores[i]) == 0: pv4 += 1
+					return Vector2(330, 728) if pv4 == 0 else Vector2(174, 728)
 	if cl == 1:
 		return Vector2(184, 434) if _estado.get("eras", false) else Vector2(168, 578)
 	if cl == 2: return Vector2(278, 626)
@@ -466,12 +623,13 @@ func _puesto(id: int) -> Vector2:
 
 func _tam(id: int) -> float:
 	var cl := _indice_clase(_estado.defensores[id - 1])
-	if cl == 1: return .82
-	if cl == 2: return .88
-	if cl == 3: return .82
-	if cl == 4: return .82
-	if cl == 5: return .92
-	return 1. if _puesto(id) == PIES else .91
+	var k_mult := 0.56 if int(_estado.get("zona", 0)) >= 3 else 1.0
+	if cl == 1: return .82 * k_mult
+	if cl == 2: return .88 * k_mult
+	if cl == 3: return .82 * k_mult
+	if cl == 4: return .82 * k_mult
+	if cl == 5: return .92 * k_mult
+	return (1. if _puesto(id) == PIES else .91) * k_mult
 
 
 func _blanco(b: Dictionary) -> Vector2:

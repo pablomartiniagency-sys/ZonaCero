@@ -138,7 +138,7 @@ func _input(event: InputEvent) -> void:
 	if not visible or _estado.is_empty():
 		return
 	if event is InputEventMouseMotion:
-		_hover = event.position
+		_hover = get_local_mouse_position()
 		if ZONA.has_point(_hover):
 			queue_redraw()
 		return
@@ -152,7 +152,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var pos: Vector2 = event.position
+		var pos: Vector2 = get_local_mouse_position()
 		if not ZONA.has_point(pos):
 			return
 		if R_TAB_UNI.has_point(pos):

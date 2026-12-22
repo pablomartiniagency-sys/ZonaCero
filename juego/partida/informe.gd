@@ -22,6 +22,7 @@ var muestra := false
 var descanso := false
 var reducido := false
 var listo := false
+var campana_extendida := false
 var _tono := VERDE
 
 func _ready() -> void:
@@ -29,7 +30,7 @@ func _ready() -> void:
 	z_index = 6
 	size = Vector2(1600,900)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for nombre in ["Principal","Repetir","Inicio","Revivir","Otra","Resumen","Base","Descubrir","Reclutar","Corredores","Avanzar","Visita"]:
+	for nombre in ["Principal","Repetir","Inicio","Campamento","Revivir","Otra","Resumen","Base","Descubrir","Reclutar","Corredores","Avanzar","Visita","FinalCampana"]:
 		var b := Button.new()
 		b.name = nombre
 		b.hide()
@@ -38,7 +39,7 @@ func _ready() -> void:
 		b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		b.add_theme_font_override("font",TEXTO)
 		b.add_theme_font_size_override("font_size",27)
-		var destacado: bool = nombre in ["Principal","Resumen","Base","Descubrir","Reclutar","Avanzar"]
+		var destacado: bool = nombre in ["Principal","Campamento","Resumen","Descubrir","Reclutar","Avanzar","FinalCampana"]
 		for k in ["normal","hover","focus","pressed"]:
 			var estilo := StyleBoxFlat.new()
 			estilo.bg_color = ORO if destacado else Color("192e40")
@@ -99,7 +100,9 @@ func actualizar_base(lista: Array) -> void:
 
 func _boton_base() -> void:
 	var saldo := Base.saldo(parte.veterania+parte.premio,obras)
-	_boton("Base","Mejorar base   ·   %d" % saldo if saldo else "Ver base    H",62 if descanso else 815,753 if descanso else 774,355)
+	var x_b := 48 if (descanso and campana_extendida) else (62 if descanso else 972)
+	var w_b := 210 if (descanso and campana_extendida) else (218 if not descanso else 245)
+	_boton("Base","Bonus ronda · %d" % saldo if saldo else "Bonus H",x_b,753 if descanso else 774,w_b)
 
 func _visita() -> void:
 	if not campana.get("hito",0): return
@@ -111,15 +114,19 @@ func _acciones() -> void:
 	_visita()
 	if parte.has("premio"): _boton_base()
 	if descanso:
-		_boton("Resumen","Ver resumen",838,753,242)
-		_boton("Repetir","R   Repetir",1100,753,212)
-		_boton("Inicio","Esc   Salir" if muestra else "Esc   Inicio",1332,753,202)
+		_boton("Resumen","Ver resumen",590,753,206 if campana_extendida else 220)
+		if parte.has("premio"):
+			_boton("Campamento","Campamento ★",810 if campana_extendida else 830,753,248 if campana_extendida else 250)
+		_boton("Repetir","R   Repetir",1072 if campana_extendida else 1100,753,210 if campana_extendida else 212)
+		_boton("Inicio","Esc   Salir" if muestra else "Esc   Inicio",1296 if campana_extendida else 1332,753,202)
 		$Resumen.grab_focus()
 		if not campana.is_empty(): _oferta()
 		return
-	_boton("Principal","Ir a Piedralba" if parte.sellado and zona==2 else "Ver refuerzos" if parte.sellado and not campana.is_empty() else "Descansar" if parte.sellado else "Repetir derrota" if atajo else "Reintentar",62,774,245)
+	_boton("Principal","Victoria final ★" if parte.sellado and zona==11 else "Ir a Piedralba" if parte.sellado and zona==2 else "Siguiente zona" if parte.sellado and zona>=3 else "Ver refuerzos" if parte.sellado and not campana.is_empty() else "Descansar" if parte.sellado else "Repetir derrota" if atajo else "Reintentar",62,774,245)
 	if parte.sellado: _boton("Repetir","R   Repetir",327,774,178)
 	_boton("Inicio","Esc   Salir" if muestra else "Esc   Inicio",525 if parte.sellado else 327,774,174)
+	if parte.has("premio") and not atajo:
+		_boton("Campamento","Campamento ★",520 if not parte.sellado else 715,774,240)
 	if parte.sellado and not reducido:
 		_boton("Revivir","Ver sellado",882 if atajo else 1202 if parte.has("premio") else 1038,774,245)
 	if atajo:
@@ -212,7 +219,10 @@ func _resultado() -> void:
 	_texto(detalle,62,257,27,NUBE,TEXTO,637)
 	_texto("RESUMEN DE BATALLA",62,322,22,_tono,MONO)
 	draw_rect(Rect2(324,313,375,2),Color("345064"))
-	_dato(62,345,"Infectados" if zona else "Caminantes","%d / %d" % [parte.bajas,parte.total],PAPEL)
+	var b_esc: int = int(parte.get("bajas_escala", parte.bajas))
+	var t_esc: int = int(parte.get("total_escala", parte.total))
+	var txt_inf := "%s / %s" % [Region.Mundo.formato_horda(b_esc), Region.Mundo.formato_horda(t_esc)] if t_esc >= 1000 else "%d / %d" % [parte.bajas, parte.total]
+	_dato(62,345,"Infectados" if zona else "Caminantes",txt_inf,PAPEL)
 	_dato(388,345,"Daño infligido",str(parte.dano),PAPEL)
 	_dato(62,461,"Supervivientes","%d / %d" % [parte.vivos,parte.vivos+parte.caidos],_tono)
 	_dato(388,461,"Saldo al vencer" if parte.sellado else "Monedas perdidas",str(parte.monedas if parte.sellado else parte.perdidas),ORO)
@@ -221,11 +231,9 @@ func _resultado() -> void:
 	draw_rect(Rect2(62,635,637,107),Color("152d36") if parte.sellado else Color("38232b"))
 	draw_rect(Rect2(62,635,5,107),_tono)
 	if parte.has("premio"):
-		var nivel: int = parte.veterania+parte.premio
-		var libres := Base.saldo(nivel,obras)
-		var titulo := "+%d VETERANÍA   /   %d SIN GASTAR" % [parte.premio,libres] if parte.premio else "VETERANÍA MÁXIMA   /   10"
-		_texto(titulo,86,673,23,ORO,MONO)
-		_texto("Elige una obra en Mejorar base o guarda los puntos." if libres else "Base mejorada   ·   %d de 6 obras construidas" % obras.size(),86,718,27,PAPEL,TEXTO,590)
+		var titulo := "CAMPAMENTO LISTO  ·  COMPONENTES Y ESTRELLAS" if parte.sellado else "VUELVE AL CAMPAMENTO PARA REFORZARTE"
+		_texto(titulo,86,673,22,ORO,MONO,590)
+		_texto("Usa Componentes en el Campamento y Méritos en la Constelación.",86,718,24,PAPEL,TEXTO,590)
 		var pista := "Refuerza antes de la brecha."
 		if parte.sellado:
 			pista = Region.LIDERES[zona]+"   +%d monedas"%Despliegue.PREMIO_LIDER
@@ -278,8 +286,18 @@ func _oferta():
 	$Descubrir.hide()
 	$Reclutar.hide()
 	$Corredores.hide()
-	if zona==2: return
-	_boton("Avanzar","Defender "+Region.NOMBRES[zona+1],437,753,379)
+	$FinalCampana.hide()
+	if zona==2 and not campana_extendida: return
+	if zona >= 11:
+		_boton("FinalCampana","Victoria final ★",272,753,304)
+		$FinalCampana.grab_focus()
+		return
+	var x_av := 272 if campana_extendida else 437
+	var w_av := 304 if campana_extendida else 379
+	_boton("Avanzar","Defender "+Region.NOMBRES[zona+1],x_av,753,w_av)
+	if zona >= 2:
+		$Avanzar.grab_focus()
+		return
 	if not campana.descubierta:
 		_boton("Descubrir","Descubrir   ·   1 componente",84,595,456)
 		$Descubrir.grab_focus()
@@ -361,7 +379,35 @@ func _piedralba() -> void:
 	_texto("Fin de la prueba de Aldeas. Puedes invertir la Veteranía en tu base o empezar otra expedición.",65,716,29,PAPEL)
 	_texto("Repetir vuelve a El Pinar con la base y los descubrimientos permanentes.",64,868,24,NUBE)
 
+func _descanso_mundial() -> void:
+	var info_act: Dictionary = Region.Mundo.zona_info(zona)
+	var reg_act: Dictionary = Region.Mundo.region_info(zona)
+	draw_rect(Rect2(0,342,1600,558),TINTA)
+	draw_rect(Rect2(0,342,1600,4),VERDE)
+	if zona >= 11:
+		_texto("ÚLTIMO BASTIÓN   /   CAMPAÑA COMPLETADA",66,403,24,ORO,MONO)
+		_texto("¡La Reina ha caído!",61,484,88,VERDE,TITULO)
+		_texto("El Búnker se transforma en el Centro de Mando · 24/24 lugares reconstruidos.",66,544,28,PAPEL,TEXTO,1460)
+		_texto("Pulsa Victoria final ★ para ver los Créditos y comenzar una Nueva Expedición conservando tu progreso.",66,596,24,NUBE,TEXTO,1460)
+		return
+	var sig_info: Dictionary = Region.Mundo.zona_info(zona + 1)
+	var sig_reg: Dictionary = Region.Mundo.region_info(zona + 1)
+	var tag_r := "%s LIBERADA   /   SIGUIENTE REGIÓN" % str(reg_act.nombre).to_upper() if int(sig_info.region) > int(info_act.region) else "%s   /   DESCANSO ENTRE ZONAS" % str(reg_act.nombre).to_upper()
+	_texto(tag_r,66,403,24,ORO,MONO)
+	_texto("%02d · %s" % [zona + 2, str(sig_info.nombre)],61,484,88,PAPEL,TITULO)
+	_texto("%s · %d %s" % [str(sig_reg.nombre).to_upper(), int(sig_info.carriles), "carril" if int(sig_info.carriles) == 1 else "carriles"],969,425,44,sig_reg.color,TITULO,549,HORIZONTAL_ALIGNMENT_RIGHT)
+	_texto("%d comp.   ·   %d méritos   ·   %d monedas" % [int(campana.get("componentes", 0)), int(campana.get("meritos", 0)), monedas],838,474,26,ORO,TEXTO,680,HORIZONTAL_ALIGNMENT_RIGHT)
+	draw_rect(Rect2(64,518,1472,172),FONDO)
+	draw_rect(Rect2(64,518,6,172),sig_reg.color)
+	_texto("PRÓXIMA DEFENSA: %s (%s)" % [str(sig_info.nombre).to_upper(), str(sig_info.foco)],92,562,24,sig_reg.color,MONO,1400)
+	_texto("Amenaza: %s" % str(sig_info.amenaza),92,606,27,PAPEL,TEXTO,1400)
+	_texto("Líder: %s (%d PV)   ·   Enemigos: %s" % [str(sig_info.lider.nombre), int(sig_info.lider.vida), ", ".join(sig_info.enemigos).capitalize()],92,648,24,NUBE,TEXTO,1400)
+	_texto("Puedes pasar por el Campamento ★ para invertir Componentes/Méritos o pulsar Defender %s para seguir." % str(sig_info.nombre),64,724,23,VERDE,TEXTO,1472)
+
 func _reposo() -> void:
+	if zona >= 2 and campana_extendida:
+		_descanso_mundial()
+		return
 	if zona==2:
 		_piedralba()
 		return
