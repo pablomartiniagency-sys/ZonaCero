@@ -1263,7 +1263,19 @@ func instantanea() -> Dictionary:
 				salida.fase="Avanzadilla" if _paso<_datos.ola.inicio else "Oleada mixta"
 		salida.talentos = _talentos.duplicate()
 		salida.talentos_clases = _talentos_clases.duplicate(true)
-		salida.clases_conocidas = descubrimiento.conocidas.duplicate()
+		var con_vis: Array = descubrimiento.conocidas.duplicate()
+		if despliegue.hito >= Despliegue.Hito.EXPLORADORA and "exploradora" not in con_vis:
+			con_vis.append("exploradora")
+		salida.clases_conocidas = con_vis
+		var eq_vis := {}
+		for cl_v in EqD02.CLASES:
+			eq_vis[cl_v] = {
+				"piezas": armamento.compradas(cl_v).duplicate(),
+				"rama": str(armamento.rama_activa.get(cl_v, "")),
+				"combo": armamento.combo_activo(cl_v),
+				"definitivo": armamento.aspecto_definitivo(cl_v),
+			}
+		salida.equipo_visual = eq_vis
 		salida.puntos = _puntos()
 		salida.veterania = veterania
 		salida.base = base.duplicate()

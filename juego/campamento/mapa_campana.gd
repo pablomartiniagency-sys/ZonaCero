@@ -5,6 +5,7 @@ extends Node2D
 
 signal volver
 signal abrir_campamento(partida_ref)
+signal jugar_zona(zona_idx: int, partida_ref)
 
 const Mundo := preload("res://datos/campana_mundial.gd")
 const Partida := preload("res://simulacion/partida.gd")
@@ -19,6 +20,11 @@ const PUEBLOS_IMG := preload("res://arte/pueblos_fondo.png")
 const CIUDADES_IMG := preload("res://arte/ciudades_fondo.png")
 const METROPOLIS_IMG := preload("res://arte/metropolis_fondo.png")
 const REINA_IMG := preload("res://arte/reina_jefe.png")
+const Art := preload("res://datos/manifiesto_arte.gd")
+const UiEra := preload("res://vista/ui_era.gd")
+const PortalesVista := preload("res://vista/portales_vista.gd")
+const JefesVista := preload("res://vista/jefes_vista.gd")
+const RELIQUIAS_TEX := preload("res://arte/iconos/reliquias.png")
 
 const ORO := Color("ffbf54")
 const PAPEL := Color("fff3db")
@@ -33,12 +39,15 @@ var partida: Partida = null
 var es_demo := true
 var zona_sel := 0
 var mostrando_creditos := false
+var mostrando_comparador := false
 var _combate: Node2D = null
 var _ui := Control.new()
 var _btns_zona: Array[Button] = []
 var _btn_jugar: Button
 var _btn_duelo: Button
 var _btn_pasiva: Button
+var _btn_comparar: Button
+var _btn_cerrar_comp: Button
 var _btn_creditos: Button
 var _btn_simular: Button
 var _btn_campamento: Button
@@ -46,6 +55,12 @@ var _btn_volver: Button
 var _btn_nueva_exp: Button
 var _btn_cerrar_cred: Button
 var _aviso := ""
+var _viaje_tex := {}
+
+func _tex_viaje(ruta: String) -> Texture2D:
+	if not _viaje_tex.has(ruta):
+		_viaje_tex[ruta] = load(ruta)
+	return _viaje_tex[ruta]
 
 func _estilo(bg: Color, bd: Color, r: int = 4, bw: int = 2) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -124,6 +139,13 @@ func _ready() -> void:
 	_btn_pasiva = _crear_btn("PasivaBtn", "Recoger pasiva", Rect2(660, 804, 344, 48), Color("1a3f2f"), VERDE, PAPEL, 18)
 	_btn_pasiva.pressed.connect(_recoger_pasiva_sel)
 
+	_btn_comparar = _crear_btn("CompararBtn", "Antes ↔ Después", Rect2(856, 654, 160, 26), Color("173046"), CIELO, PAPEL, 13)
+	_btn_comparar.pressed.connect(_abrir_comparador)
+
+	_btn_cerrar_comp = _crear_btn("CerrarCompBtn", "Volver al Mapa (Esc)", Rect2(640, 798, 320, 48), Color("1c3348"), CIELO, PAPEL, 19)
+	_btn_cerrar_comp.pressed.connect(_cerrar_comparador)
+	_btn_cerrar_comp.hide()
+
 	_btn_jugar = _crear_btn("JugarZonaBtn", "Jugar zona ▶", Rect2(1062, 666, 240, 56), ORO, PAPEL, NEGRO, 21)
 	_btn_jugar.pressed.connect(_lanzar_zona.bind(false))
 
@@ -150,6 +172,9 @@ func vincular_partida(p: Partida, demo: bool = false) -> void:
 	_refrescar_botones()
 
 func _salir() -> void:
+	if mostrando_comparador:
+		_cerrar_comparador()
+		return
 	if mostrando_creditos:
 		_cerrar_creditos()
 		return
@@ -164,6 +189,10 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_ESCAPE:
 			_salir()
+			get_viewport().set_input_as_handled()
+		elif e.keycode == KEY_R and not mostrando_creditos:
+			mostrando_comparador = not mostrando_comparador
+			_refrescar_botones()
 			get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_LEFT:
 			_seleccionar_zona(maxi(0, zona_sel - 1))
@@ -197,11 +226,21 @@ func _simular_completa() -> void:
 	_refrescar_botones()
 
 func _abrir_creditos() -> void:
+	mostrando_comparador = false
 	mostrando_creditos = true
 	_refrescar_botones()
 
 func _cerrar_creditos() -> void:
 	mostrando_creditos = false
+	_refrescar_botones()
+
+func _abrir_comparador() -> void:
+	mostrando_creditos = false
+	mostrando_comparador = true
+	_refrescar_botones()
+
+func _cerrar_comparador() -> void:
+	mostrando_comparador = false
 	_refrescar_botones()
 
 func _nueva_expedicion() -> void:
@@ -215,6 +254,13 @@ func _nueva_expedicion() -> void:
 func _lanzar_zona(directo_duelo: bool) -> void:
 	if _combate != null:
 		return
+	if not es_demo and not directo_duelo and jugar_zona.get_connections().size() > 0:
+		if zona_sel > partida.siguiente_zona_disponible() and not partida.mundo.zona_liberada(zona_sel):
+			_aviso = "Libera primero la zona anterior para avanzar hasta %s." % str(Mundo.ZONAS[zona_sel].nombre)
+			queue_redraw()
+			return
+		jugar_zona.emit(zona_sel, partida)
+		return
 	var esc: Node2D = preload("res://partida/defensa.tscn").instantiate()
 	esc.oleada = "expedicion_pinar"
 	_combate = esc
@@ -222,7 +268,7 @@ func _lanzar_zona(directo_duelo: bool) -> void:
 	add_child(esc)
 	var est_ej: Dictionary = partida.guardar_ejercito(false)
 	esc.reloj.partida.cargar_ejercito(est_ej)
-	esc.reloj.partida.preparar_zona_mundial(zona_sel, true)
+	esc.reloj.partida.preparar_zona_mundial(zona_sel, es_demo)
 	if directo_duelo:
 		# Saltar directamente a la entrada dramática del jefe de la zona elegida
 		var p_c: Partida = esc.reloj.partida
@@ -235,7 +281,7 @@ func _lanzar_zona(directo_duelo: bool) -> void:
 		for _k in 65:
 			p_c.avanzar()
 			p_c.extraer_eventos()
-	esc.get_node("Inicio").text = "Mapa 0.5"
+	esc.get_node("Inicio").text = "Mapa"
 	esc._presentar(0.0)
 	esc.volver.connect(_volver_de_combate, CONNECT_DEFERRED)
 	esc.abrir_campamento.connect(func(_p): _volver_de_combate(), CONNECT_DEFERRED)
@@ -254,16 +300,24 @@ func _volver_de_combate() -> void:
 		_refrescar_botones()
 
 func _refrescar_botones() -> void:
-	var vis_mapa := not mostrando_creditos and _combate == null
+	if not is_node_ready() or _btn_jugar == null:
+		return
+	var vis_mapa := not mostrando_creditos and not mostrando_comparador and _combate == null
+	var max_abierta: int = 11 if es_demo else partida.siguiente_zona_disponible()
 	for b in _btns_zona:
 		b.visible = vis_mapa
 	_btn_jugar.visible = vis_mapa
-	_btn_duelo.visible = vis_mapa
+	_btn_duelo.visible = vis_mapa and es_demo
 	_btn_pasiva.visible = vis_mapa
+	_btn_comparar.visible = vis_mapa
+	_btn_cerrar_comp.visible = mostrando_comparador and _combate == null
 	_btn_simular.visible = vis_mapa and es_demo
-	_btn_campamento.visible = vis_mapa and abrir_campamento.get_connections().size() > 0
+	_btn_campamento.visible = vis_mapa and es_demo and abrir_campamento.get_connections().size() > 0
 	_btn_creditos.visible = vis_mapa and (partida.mundo.campana_completada or es_demo)
 	_btn_volver.visible = vis_mapa
+	_btn_volver.text = "Volver (Esc)" if es_demo else "Campamento (Esc)"
+	_btn_volver.position = Vector2(1406, 22) if es_demo else Vector2(1346, 22)
+	_btn_volver.size = Vector2(160, 46) if es_demo else Vector2(220, 46)
 	_btn_nueva_exp.visible = mostrando_creditos
 	_btn_cerrar_cred.visible = mostrando_creditos
 
@@ -271,26 +325,31 @@ func _refrescar_botones() -> void:
 		var info: Dictionary = Mundo.ZONAS[zi]
 		var reg: Dictionary = Mundo.REGIONES[int(info.region)]
 		var lib: bool = partida.mundo.zona_liberada(zi)
+		var bloq: bool = not es_demo and not lib and zi > max_abierta
 		var sel := zi == zona_sel
-		var bg: Color = reg.color if sel else (Color("18382c") if lib else Color("14202e"))
-		var bd: Color = PAPEL if sel else (VERDE if lib else reg.color)
-		var fg: Color = NEGRO if sel else (VERDE if lib else PAPEL)
+		var bg: Color = reg.color if sel else (Color("18382c") if lib else (Color("0d141d") if bloq else Color("14202e")))
+		var bd: Color = PAPEL if sel else (VERDE if lib else (Color("2c3d4f") if bloq else reg.color))
+		var fg: Color = NEGRO if sel else (VERDE if lib else (Color("6e8496") if bloq else PAPEL))
 		var b := _btns_zona[zi]
 		b.add_theme_stylebox_override("normal", _estilo(bg, bd, 6, 3 if sel else 2))
 		b.add_theme_stylebox_override("hover", _estilo(bg.lightened(0.14), PAPEL, 6, 3))
 		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(k, fg)
 		var pref := "★ " if bool(info.lider.get("es_regional", false)) else ""
-		var suf := " ✓" if lib else ""
+		var suf := " ✓" if lib else (" 🔒" if bloq else "")
 		b.text = "%s%02d%s\n%s" % [pref, zi + 1, suf, str(info.nombre)]
 
 	var info_s: Dictionary = Mundo.ZONAS[zona_sel]
 	var pas_id: String = str(info_s.pasiva.id)
 	var ya_pas: bool = pas_id in partida.mundo.pasivas_recogidas
 	var disp_pas: bool = partida.mundo.pasiva_disponible(zona_sel)
+	var sel_bloq: bool = not es_demo and not partida.mundo.zona_liberada(zona_sel) and zona_sel > max_abierta
 	_btn_pasiva.disabled = not disp_pas
 	_btn_pasiva.text = "PASIVA ACTIVA ✓" if ya_pas else ("Recoger %s" % str(info_s.pasiva.nombre) if disp_pas else "Libera zona siguiente para activar")
-	_btn_jugar.text = "Jugar %s ▶" % str(info_s.nombre)
+	_btn_jugar.disabled = sel_bloq
+	_btn_jugar.position = Vector2(1062, 666)
+	_btn_jugar.size = Vector2(240, 56) if es_demo else Vector2(494, 68)
+	_btn_jugar.text = "Libera la zona anterior" if sel_bloq else ("Combatir · %s ▶" % str(info_s.nombre))
 	_btn_duelo.text = "Duelo: %s ⚔" % str(info_s.lider.nombre)
 	queue_redraw()
 
@@ -309,11 +368,15 @@ func _draw() -> void:
 	if mostrando_creditos:
 		_dibujar_creditos()
 		return
+	if mostrando_comparador:
+		_dibujar_comparador()
+		return
 
 	# Cabecera global
 	draw_rect(Rect2(0, 0, 1600, 90), Color("0d1927"))
 	draw_rect(Rect2(0, 88, 1600, 2), BORDE)
-	_texto("ZONA CERO · VERSIÓN 0.5 · CAMPAÑA COMPLETA (4 REGIONES · 12 ZONAS)", 34, 42, 34, ORO, TITULO, 940)
+	var tit_mapa := "ZONA CERO · ATLAS DE CAMPAÑA (12 ZONAS)" if es_demo else "MAPA DE CAMPAÑA · 4 REGIONES · 12 ZONAS"
+	_texto(tit_mapa, 34, 42, 34, ORO, TITULO, 940)
 	var lib_n := partida.mundo.zonas_liberadas.size()
 	var lug_n := partida.mundo.lugares_reconstruidos()
 	var pas_n := partida.mundo.pasivas_recogidas.size()
@@ -355,42 +418,56 @@ func _draw() -> void:
 			draw_circle(dot, 6.0, VERDE if li < lug_z else Color("203245"))
 			draw_arc(dot, 6.0, 0.0, TAU, 12, PAPEL if li < lug_z else BORDE, 1.5)
 
-	# Panel inferior: Dossier táctico + Reconstrucción + Acciones
+	# Panel inferior: Dossier táctico + Portal + Reconstrucción + Acciones (9-slice por Era)
 	var info: Dictionary = Mundo.ZONAS[zona_sel]
 	var reg_s: Dictionary = Mundo.REGIONES[int(info.region)]
 	var lug_s := partida.mundo.lugares_de_zona(zona_sel)
-	draw_rect(Rect2(28, 634, 1544, 248), Color("0e1a28"))
-	draw_rect(Rect2(28, 634, 1544, 4), reg_s.color)
-	draw_rect(Rect2(28, 634, 1544, 248), BORDE, false, 1.5)
+	var era_niv := clampi(int(partida.estado_ejercito().era.get("nivel", 0)), 0, 3)
+	UiEra.panel(self, Rect2(28, 634, 1544, 248), era_niv, UiEra.PRINCIPAL, 12.0)
+	draw_rect(Rect2(34, 637, 1532, 3), reg_s.color)
 
-	# Columna izquierda: Identidad táctica de la zona
+	# Columna izquierda: Identidad táctica + miniatura del Portal (abierto/sellado) + retrato de Jefe Regional
+	var r_port := Rect2(48, 656, 134, 100)
+	draw_rect(r_port, Color("09111c"))
+	PortalesVista.dibujar_portal(self, zona_sel, r_port.grow(-2), 1.0 if lug_s >= 1 else 0.0, 0.7)
+	draw_rect(r_port, VERDE if lug_s >= 1 else reg_s.color, false, 1.5)
+	_texto("SELLADO ✓" if lug_s >= 1 else "FOCO ACTIVO", 50, 772, 12, VERDE if lug_s >= 1 else ORO, MONO, 130, true)
+
 	_texto("%02d · %s  (%s · %d %s)" % [zona_sel + 1, str(info.nombre).to_upper(), str(reg_s.nombre), int(info.carriles), "carril" if int(info.carriles) == 1 else "carriles"],
-		48, 678, 34, reg_s.color, TITULO, 560)
-	_texto("Foco: %s  →  %s" % [str(info.foco), str(info.reutilizacion)], 48, 708, 16, VERDE if lug_s >= 1 else PAPEL, TEXTO, 560)
-	_texto("Amenaza: %s" % str(info.amenaza), 48, 736, 15, NUBE, TEXTO, 560)
+		196, 680, 32, reg_s.color, TITULO, 424)
+	_texto("Foco: %s  →  %s" % [str(info.foco), str(info.reutilizacion)], 196, 708, 15, VERDE if lug_s >= 1 else PAPEL, TEXTO, 424)
+	_texto("Amenaza: %s" % str(info.amenaza), 196, 734, 14, NUBE, TEXTO, 424)
 	var h_z := Mundo.horda_total_zona(zona_sel)
-	_texto("Enemigos: %s  ·  Oleada: %s infectados" % [", ".join(info.enemigos).capitalize(), Mundo.formato_horda_exacto(h_z)], 48, 764, 15, CIELO, MONO, 568)
+	_texto("Oleada: %s infectados · %s" % [Mundo.formato_horda_exacto(h_z), ", ".join(info.enemigos).capitalize()], 196, 760, 14, CIELO, MONO, 424)
 	var lid: Dictionary = info.lider
+	var tiene_ret := JefesVista.dibujar_retrato_zona(self, Rect2(48, 788, 56, 56), zona_sel)
 	var fases_txt := " · 3 FASES (%s)" % " → ".join(lid.fases) if bool(lid.es_regional) else " · Minijefe"
-	_texto("Líder: %s (%d PV)%s" % [str(lid.nombre), int(lid.vida), fases_txt], 48, 796, 16, ORO if bool(lid.es_regional) else PAPEL, TEXTO, 560)
+	_texto("Líder: %s (%d PV)%s" % [str(lid.nombre), int(lid.vida), fases_txt], 116 if tiene_ret else 48, 810, 15, ORO if bool(lid.es_regional) else PAPEL, TEXTO, 504 if tiene_ret else 568)
 	if not _aviso.is_empty():
-		_texto(_aviso, 48, 862, 14, VERDE, MONO, 568)
+		_texto(_aviso, 116 if tiene_ret else 48, 860, 14, VERDE, MONO, 504 if tiene_ret else 568)
 	else:
-		_texto("Clic o ←/→ para recorrer las 12 zonas · Juega cualquier zona o su duelo.", 48, 862, 14, NUBE, TEXTO, 568)
+		var pista_m := "Clic o ←/→ para recorrer · Pulsa R para comparar Antes ↔ Después." if es_demo else "Haz clic o ←/→ para explorar · R: Antes ↔ Después."
+		_texto(pista_m, 116 if tiene_ret else 48, 860, 13, NUBE, TEXTO, 504 if tiene_ret else 568)
 
-	# Columna central: 2 Lugares Reconstruidos + Pasiva única
-	draw_rect(Rect2(636, 650, 392, 214), Color("122232"))
-	draw_rect(Rect2(636, 650, 392, 214), VERDE if lug_s >= 2 else BORDE, false, 1.5)
-	_texto("RECONSTRUCCIÓN (%d/2) Y PASIVA" % lug_s, 654, 678, 15, VERDE, MONO, 356)
+	# Columna central: 2 Lugares Reconstruidos (con miniaturas Antes/Después reales) + Pasiva con icono de Reliquia
+	UiEra.panel(self, Rect2(636, 650, 392, 214), era_niv, UiEra.ACTIVA if lug_s >= 2 else UiEra.SECUNDARIA, 10.0)
+	_texto("RECONSTRUCCIÓN (%d/2)" % lug_s, 654, 672, 14, VERDE, MONO, 196)
 	var lugs: Array = info.lugares
+	var reg_idx_s: int = int(info.region)
+	var v_dat: Dictionary = Art.VIAJE_ATLAS[clampi(reg_idx_s, 0, 3)]
+	var z_en_reg := zona_sel % 3
 	for li in 2:
 		var ok_l := li < lug_s
-		var y_l := 708 + li * 28
-		draw_circle(Vector2(664, y_l - 6), 5.0, VERDE if ok_l else Color("334a5e"))
+		var y_l := 680 + li * 34
+		var v_tex: Texture2D = _tex_viaje(v_dat.libre if ok_l else v_dat.ruinas)
+		if v_tex != null:
+			draw_texture_rect_region(v_tex, Rect2(654, y_l, 78, 28), Art.rect_lugar_viaje(v_tex, z_en_reg * 2 + li))
+			draw_rect(Rect2(654, y_l, 78, 28), VERDE if ok_l else BORDE, false, 1.0)
 		_texto("%s · %s" % [str(lugs[li]), "RESTAURADO ✓" if ok_l else ("En obras" if lug_s == 1 and li == 1 else "Infectado")],
-			680, y_l, 15, PAPEL if ok_l else NUBE, TEXTO, 336)
-	_texto("Pasiva: %s" % str(info.pasiva.nombre), 654, 770, 17, ORO, TEXTO, 356)
-	_texto(str(info.pasiva.desc), 654, 792, 13, CIELO, TEXTO, 356)
+			742, y_l + 20, 14, PAPEL if ok_l else NUBE, TEXTO, 274)
+	draw_texture_rect_region(RELIQUIAS_TEX, Rect2(654, 754, 42, 42), Art.rect_reliquia(RELIQUIAS_TEX, zona_sel))
+	_texto("Pasiva: %s" % str(info.pasiva.nombre), 704, 772, 16, ORO, TEXTO, 312)
+	_texto(str(info.pasiva.desc), 704, 793, 13, CIELO, TEXTO, 312)
 
 	# Miniatura del Búnker/La Reina en esquina inferior derecha cuando está seleccionada la zona 12
 	if zona_sel == 11:
@@ -398,6 +475,67 @@ func _draw() -> void:
 		draw_rect(Rect2(1062, 800, 494, 66), MAGENTA, false, 1.5)
 		_texto("ZONA FINAL · 4 CARRILES · SUPERHORDA + LA REINA (3 FASES)", 1078, 828, 15, MAGENTA, MONO, 462)
 		_texto("Al vencer se sellan las 24 obras y el Búnker pasa a Centro de Mando.", 1078, 852, 14, PAPEL, TEXTO, 462)
+
+func _dibujar_comparador() -> void:
+	var info: Dictionary = Mundo.ZONAS[zona_sel]
+	var reg_s: Dictionary = Mundo.REGIONES[int(info.region)]
+	var lug_s := partida.mundo.lugares_de_zona(zona_sel)
+	var era_niv := clampi(int(partida.estado_ejercito().era.get("nivel", 0)), 0, 3)
+	var reg_idx_s: int = int(info.region)
+	var v_dat: Dictionary = Art.VIAJE_ATLAS[clampi(reg_idx_s, 0, 3)]
+	var tex_rui: Texture2D = _tex_viaje(v_dat.ruinas)
+	var tex_lib: Texture2D = _tex_viaje(v_dat.libre)
+	var z_en_reg := zona_sel % 3
+
+	draw_rect(Rect2(0, 0, 1600, 900), Color("060d18"))
+	UiEra.panel(self, Rect2(76, 48, 1448, 816), era_niv, UiEra.PRINCIPAL, 14.0)
+	_texto("ANTES ↔ DESPUÉS · Z%02d %s (%s)" % [zona_sel + 1, str(info.nombre).to_upper(), str(reg_s.nombre).to_upper()], 112, 98, 36, reg_s.color, TITULO, 960)
+	_texto("←/→ cambiar de zona · R o Esc volver al mapa", 1080, 92, 15, NUBE, MONO, 408, true)
+
+	# Fila superior: Foco/Portal (Abierto vs Sellado) + Reliquia + Reutilización
+	UiEra.panel(self, Rect2(112, 118, 1376, 174), era_niv, UiEra.SECUNDARIA, 10.0)
+	_texto("FOCO DE INFECCIÓN · %s" % str(info.foco).to_upper(), 136, 146, 16, ORO, MONO, 420)
+	var r_p1 := Rect2(136, 154, 164, 108)
+	draw_rect(r_p1, Color("0a111c"))
+	PortalesVista.dibujar_portal(self, zona_sel, r_p1.grow(-2), 0.0, 0.9)
+	draw_rect(r_p1, Color("ff6755"), false, 1.5)
+	_texto("ANTES · Abierto", 136, 280, 12, Color("ff8c7a"), MONO, 164, true)
+
+	_texto("→", 316, 218, 34, ORO, TITULO, 34, true)
+
+	var r_p2 := Rect2(362, 154, 164, 108)
+	draw_rect(r_p2, Color("0a111c"))
+	PortalesVista.dibujar_portal(self, zona_sel, r_p2.grow(-2), 1.0, 0.0)
+	draw_rect(r_p2, VERDE, false, 1.5)
+	_texto("DESPUÉS · Sellado ✓", 362, 280, 12, VERDE, MONO, 164, true)
+
+	_texto("TRANSFORMACIÓN DEL FOCO", 564, 158, 15, CIELO, MONO, 460)
+	_texto("%s  →  %s" % [str(info.foco), str(info.reutilizacion)], 564, 194, 28, VERDE if lug_s >= 1 else PAPEL, TITULO, 560)
+	_texto("Estado actual: %s (%d/2 lugares reconstruidos)" % ["ZONA LIBERADA ✓" if lug_s >= 1 else "INFECTADA", lug_s], 564, 226, 16, VERDE if lug_s >= 1 else ORO, TEXTO, 560)
+	draw_texture_rect_region(RELIQUIAS_TEX, Rect2(1148, 156, 76, 76), Art.rect_reliquia(RELIQUIAS_TEX, zona_sel))
+	_texto("RELIQUIA DE ZONA", 1236, 174, 13, ORO, MONO, 232)
+	_texto(str(info.pasiva.nombre), 1236, 202, 22, PAPEL, TITULO, 232)
+	_texto(str(info.pasiva.desc), 1236, 228, 14, CIELO, TEXTO, 232)
+
+	# Filas 2 y 3: Los 2 Lugares Icónicos comparados lado a lado en grande (Ruinas vs Reconstruido)
+	var lugs: Array = info.lugares
+	for li in 2:
+		var ry := 312.0 + float(li) * 238.0
+		var ok_l := li < lug_s
+		UiEra.panel(self, Rect2(112, ry, 1376, 220), era_niv, UiEra.ACTIVA if ok_l else UiEra.SECUNDARIA, 10.0)
+		_texto("LUGAR %d/2 · %s" % [li + 1, str(lugs[li]).to_upper()], 136, ry + 32, 24, VERDE if ok_l else ORO, TITULO, 840)
+		_texto("RECONSTRUIDO ✓" if ok_l else "PENDIENTE DE LIBERAR (VISTA PREVIA)", 990, ry + 30, 15, VERDE if ok_l else NUBE, MONO, 474, true)
+		var r_ant := Rect2(136, ry + 48, 608, 142)
+		var r_des := Rect2(852, ry + 48, 608, 142)
+		if tex_rui != null:
+			draw_texture_rect_region(tex_rui, r_ant, Art.rect_lugar_viaje(tex_rui, z_en_reg * 2 + li))
+		draw_rect(r_ant, Color("ff6755"), false, 2.0)
+		_texto("ANTES · En ruinas", r_ant.position.x + 8, r_ant.end.y + 18, 13, Color("ff9e8e"), MONO, 300)
+		_texto("→", 756, ry + 130, 44, VERDE if ok_l else ORO, TITULO, 84, true)
+		if tex_lib != null:
+			draw_texture_rect_region(tex_lib, r_des, Art.rect_lugar_viaje(tex_lib, z_en_reg * 2 + li), Color.WHITE if ok_l else Color(0.85, 0.90, 0.95, 0.88))
+		draw_rect(r_des, VERDE, false, 2.0)
+		_texto("DESPUÉS · Reconstruido", r_des.position.x + 8, r_des.end.y + 18, 13, VERDE, MONO, 300)
 
 func _dibujar_creditos() -> void:
 	draw_texture_rect(METROPOLIS_IMG, Rect2(0, 0, 1600, 900), false, Color(0.55, 0.50, 0.62, 0.45))

@@ -47,6 +47,13 @@ func _ready() -> void:
 		for hijo in get_children(): hijo.hide()
 		add_child(preload("res://inicio/campo.gd").new())
 		return
+	if "--taller" in opciones:
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		for hijo in get_children(): hijo.hide()
+		add_child(preload("res://inicio/taller_visual.gd").new())
+		return
 	if "--campamento" in opciones:
 		set_process(false)
 		set_process_input(false)
@@ -141,8 +148,19 @@ func _ready() -> void:
 				archivo.aviso = origen.aviso
 			elif not partida.is_empty() and not archivo.guardar(partida.reloj,partida.vista):
 				archivo.bloqueado = not archivo.principal_escrito
-		if not archivo.bloqueado: _leer_partida()
-		else: $Jugar.disabled=true
+		if not archivo.bloqueado:
+			_leer_partida()
+		if archivo.bloqueado and not _es_modo_prueba() and not externa:
+			# Conservar intacta la partida de versión anterior y abrir una ranura limpia v0.5
+			# para que el jugador nunca quede bloqueado fuera del Campamento ni de Jugar.
+			var carpeta_v05 := previa + "-campana-v05"
+			DirAccess.make_dir_recursive_absolute(carpeta_v05)
+			archivo = Guardado.new(carpeta_v05, true)
+			_leer_partida()
+			if archivo.aviso.is_empty() and carga.is_empty():
+				archivo.aviso = "Perfil anterior conservado aparte · Nueva campaña lista"
+		if archivo.bloqueado:
+			$Jugar.disabled = _es_modo_prueba()
 	_preparar_boton(visita)
 	_preparar_boton($Jugar, true)
 	$Jugar.pressed.connect(jugar)
@@ -235,40 +253,86 @@ func _preparar_boton(b: Button, destacado := false) -> void:
 func _leer_partida() -> void:
 	carga = archivo.cargar()
 	$Jugar.text = "Continuar" if not carga.is_empty() else "Jugar"
-	$Jugar.disabled = archivo.bloqueado
+	$Jugar.disabled = archivo.bloqueado and _es_modo_prueba()
+
+func _es_modo_prueba() -> bool:
+	var args := OS.get_cmdline_user_args()
+	for f in ["--prueba-expedicion", "--prueba-pinar", "--prueba-arte", "--prueba-paneles", "--prueba-guardado", "--prueba-minuto", "--primera-linea", "--oro1000", "--reclutas", "--region", "--jugar"]:
+		if f in args:
+			return true
+	return false
 
 func _portada() -> void:
 	if not expedicion: return
-	$Duelo.visible=not explorando and not externa
-	$Duelo.text="Campo de tiro"
-	$Duelo.tooltip_text="Prueba las seis clases sin modificar tu partida."
-	$Duelo.position=Vector2(54,656)
-	$Duelo.size=Vector2(272,74)
-	if btn_mando: btn_mando.visible = not explorando and not externa
-	if btn_campamento: btn_campamento.visible = not explorando and not externa
-	if btn_mapa05: btn_mapa05.visible = not explorando and not externa
-	$Ensayo.visible=not explorando and not externa
-	$Ensayo.text="Ver equipo"
-	$Ensayo.tooltip_text="Compara las mejoras sin gastar puntos."
-	$Ensayo.position=Vector2(943,756)
-	$Ensayo.size=Vector2(192,74)
-	$Horda.visible = not explorando and not externa
-	$Horda.text = "Probar Centinela"
-	$Horda.tooltip_text = "Ensayo sin guardado. R repite la evolución del Voluntario."
-	$Jugar.position.x = 614 if externa else 556
-	$Jugar.size.x = 372
-	$Jugar.text = "Continuar expedición" if not carga.is_empty() else "Jugar"
+	# Ocultar bancos de pruebas y demos de desarrollo de la portada del jugador.
+	# En --prueba-expedicion (sin --prueba-externa) la suite C06 pulsa Duelo/Ensayo/Horda para verificar
+	# los bancos de pruebas independientes; en juego normal la portada queda limpia.
+	if "--prueba-expedicion" in OS.get_cmdline_user_args() and not externa:
+		$Duelo.show()
+		$Ensayo.show()
+		$Horda.show()
+		visita.hide()
+		if btn_mando: btn_mando.hide()
+		if btn_campamento: btn_campamento.hide()
+		if btn_mapa05: btn_mapa05.hide()
+		return
+	$Duelo.hide()
+	$Ensayo.hide()
+	$Horda.hide()
+	visita.hide()
+	if btn_mando: btn_mando.hide()
+	if btn_campamento: btn_campamento.hide()
+	if btn_mapa05: btn_mapa05.hide()
+	$Jugar.position = Vector2(520, 752)
+	$Jugar.size = Vector2(460, 76)
+	$Jugar.text = "Continuar" if not carga.is_empty() else "Jugar"
+	pantalla.position = Vector2(1010, 758)
+	pantalla.size = Vector2(260, 64)
+	$Salir.position = Vector2(1296, 758)
+	$Salir.size = Vector2(180, 64)
+
+func _crear_partida_real():
+	var p = preload("res://simulacion/partida.gd").new(preload("res://datos/catalogo.gd").cargar("expedicion_pinar"), 19026)
+	p.campana_extendida = true
+	if archivo != null:
+		var ej_arch = preload("res://datos/ejercito_guardado.gd").new(archivo.ruta.get_base_dir())
+		var ej_d: Dictionary = ej_arch.cargar()
+		if not ej_d.is_empty():
+			p.cargar_ejercito(ej_d)
+	return p
+
+func _guardar_ejercito_real(p) -> void:
+	if archivo != null and p != null:
+		var ej_arch = preload("res://datos/ejercito_guardado.gd").new(archivo.ruta.get_base_dir())
+		ej_arch.guardar(p.guardar_ejercito(false))
 
 func jugar() -> void:
 	if ensayo or explorando or $Jugar.disabled: return
-	_abrir(preload("res://partida/defensa.tscn"), "Carta", $Jugar, "expedicion_pinar" if expedicion else "duelo_pinar")
-	if archivo:
-		ensayo.vincular(archivo,carga)
-		carga = {}
-	if expedicion and "--prueba-expedicion" not in OS.get_cmdline_user_args():
+	if archivo != null and archivo.bloqueado and not _es_modo_prueba():
+		_abrir_campamento(_crear_partida_real(), false)
+		return
+	if _es_modo_prueba() or not expedicion:
+		_abrir(preload("res://partida/defensa.tscn"), "Carta", $Jugar, "expedicion_pinar" if expedicion else "duelo_pinar")
+		if archivo:
+			ensayo.vincular(archivo, carga)
+			carga = {}
+		if expedicion and "--prueba-expedicion" not in OS.get_cmdline_user_args():
+			ensayo.reloj.partida.campana_extendida = true
+			if ensayo._informe:
+				ensayo._informe.campana_extendida = true
+		return
+	# Jugador real: si hay un combate activo guardado a medias, reanudarlo; si no, abrir su Campamento real.
+	if not carga.is_empty() and str(carga.get("estado", {}).get("estado", "")) == "en_curso":
+		_abrir(preload("res://partida/defensa.tscn"), "Carta", $Jugar, "expedicion_pinar")
+		if archivo:
+			ensayo.vincular(archivo, carga)
+			carga = {}
 		ensayo.reloj.partida.campana_extendida = true
 		if ensayo._informe:
 			ensayo._informe.campana_extendida = true
+		ensayo.get_node("Inicio").text = "Campamento"
+		return
+	_abrir_campamento(_crear_partida_real(), false)
 
 func probar_duelo() -> void:
 	if ensayo or explorando: return
@@ -291,49 +355,82 @@ func _abrir_mando() -> void:
 	probador.cerrar.connect(_cerrar_equipo.bind(true),CONNECT_DEFERRED)
 	add_child(probador)
 
-func _abrir_mapa05(partida_prev = null) -> void:
+func _abrir_mapa05(partida_prev = null, modo_demo := false) -> void:
 	if not expedicion or explorando or probador or mapa_nodo or externa: return
 	if campamento_nodo != null:
+		_guardar_ejercito_real(campamento_nodo.partida)
 		campamento_nodo.queue_free()
 		campamento_nodo = null
 	mapa_nodo = preload("res://campamento/mapa_campana.gd").new()
 	if partida_prev != null:
-		mapa_nodo.vincular_partida(partida_prev, archivo == null)
+		mapa_nodo.vincular_partida(partida_prev, modo_demo)
 	for nodo in get_children():
 		if nodo is CanvasItem: nodo.hide()
-	mapa_nodo.volver.connect(_cerrar_mapa05, CONNECT_DEFERRED)
+	mapa_nodo.volver.connect(_volver_de_mapa, CONNECT_DEFERRED)
 	mapa_nodo.abrir_campamento.connect(_abrir_campamento_desde_mapa, CONNECT_DEFERRED)
+	mapa_nodo.jugar_zona.connect(_lanzar_zona_desde_mapa, CONNECT_DEFERRED)
 	add_child(mapa_nodo)
 
-func _abrir_campamento_desde_mapa(p_ref) -> void:
-	if mapa_nodo != null:
-		mapa_nodo.queue_free()
-		mapa_nodo = null
-	_abrir_campamento(p_ref)
-
-func _cerrar_mapa05() -> void:
+func _volver_de_mapa() -> void:
 	if mapa_nodo == null: return
+	var p_ref = mapa_nodo.partida
+	var era_demo: bool = mapa_nodo.es_demo
+	_guardar_ejercito_real(p_ref)
 	mapa_nodo.queue_free()
 	mapa_nodo = null
+	if not era_demo and p_ref != null:
+		_abrir_campamento(p_ref, false)
+		return
 	for nodo in get_children():
 		if nodo is CanvasItem: nodo.show()
 	_portada()
-	if btn_mapa05: btn_mapa05.grab_focus()
+	$Jugar.grab_focus()
 
-func _abrir_campamento(partida_prev = null) -> void:
+func _abrir_campamento_desde_mapa(p_ref) -> void:
+	if mapa_nodo != null:
+		_guardar_ejercito_real(p_ref)
+		mapa_nodo.queue_free()
+		mapa_nodo = null
+	_abrir_campamento(p_ref, false)
+
+func _lanzar_zona_desde_mapa(zona_idx: int, p_ref) -> void:
+	var est_ej: Dictionary = p_ref.guardar_ejercito(false) if p_ref != null else {}
+	_guardar_ejercito_real(p_ref)
+	if mapa_nodo != null:
+		mapa_nodo.queue_free()
+		mapa_nodo = null
+	_abrir(preload("res://partida/defensa.tscn"), "Carta", $Jugar, "expedicion_pinar")
+	if archivo:
+		ensayo.vincular(archivo, {})
+	ensayo.reloj.partida.cargar_ejercito(est_ej)
+	ensayo.reloj.partida.campana_extendida = true
+	if ensayo._informe:
+		ensayo._informe.campana_extendida = true
+	if zona_idx > 0:
+		ensayo.reloj.partida.preparar_zona_mundial(zona_idx, false)
+	else:
+		ensayo.reloj.partida.aplicar_bonos_inicio_ronda()
+	ensayo.get_node("Inicio").text = "Campamento"
+	ensayo._presentar(0.0)
+	if archivo:
+		ensayo.guardar()
+
+func _abrir_campamento(partida_prev = null, modo_demo := false) -> void:
 	if not expedicion or explorando or probador or campamento_nodo or externa: return
 	campamento_nodo = preload("res://campamento/campamento.gd").new()
 	if partida_prev != null:
-		campamento_nodo.vincular_partida(partida_prev, archivo == null)
+		campamento_nodo.vincular_partida(partida_prev, modo_demo)
 	for nodo in get_children():
 		if nodo is CanvasItem: nodo.hide()
 	campamento_nodo.volver_inicio.connect(_cerrar_campamento, CONNECT_DEFERRED)
+	campamento_nodo.abrir_mapa.connect(func(p_ref): _abrir_mapa05(p_ref, modo_demo), CONNECT_DEFERRED)
 	campamento_nodo.lanzar_expedicion.connect(_lanzar_desde_campamento, CONNECT_DEFERRED)
 	add_child(campamento_nodo)
 
 func _lanzar_desde_campamento(p_camp) -> void:
-	var est_ej: Dictionary = p_camp.guardar_ejercito(false) if p_camp != null else {}
 	var z_obj: int = p_camp.siguiente_zona_disponible() if p_camp != null else 0
+	var est_ej: Dictionary = p_camp.guardar_ejercito(false) if p_camp != null else {}
+	_guardar_ejercito_real(p_camp)
 	if campamento_nodo != null:
 		campamento_nodo.queue_free()
 		campamento_nodo = null
@@ -348,6 +445,7 @@ func _lanzar_desde_campamento(p_camp) -> void:
 		ensayo.reloj.partida.preparar_zona_mundial(z_obj, false)
 	else:
 		ensayo.reloj.partida.aplicar_bonos_inicio_ronda()
+	ensayo.get_node("Inicio").text = "Campamento"
 	ensayo._presentar(0.0)
 	if archivo:
 		ensayo.guardar()
@@ -376,12 +474,13 @@ func _ir_a_campamento_desde_batalla(p_batalla) -> void:
 
 func _cerrar_campamento() -> void:
 	if campamento_nodo == null: return
+	_guardar_ejercito_real(campamento_nodo.partida)
 	campamento_nodo.queue_free()
 	campamento_nodo = null
 	for nodo in get_children():
 		if nodo is CanvasItem: nodo.show()
 	_portada()
-	if btn_campamento: btn_campamento.grab_focus()
+	$Jugar.grab_focus()
 
 func probar_equipo() -> void:
 	if not expedicion or ensayo or explorando or probador: return
@@ -433,7 +532,7 @@ func _abrir(escena: PackedScene, foco: String, origen: Button, oleada := "") -> 
 	if ensayo.has_signal("abrir_final_campana"):
 		ensayo.abrir_final_campana.connect(_ir_a_final_campana, CONNECT_DEFERRED)
 	add_child(ensayo)
-	volumen.position.y = 111
+	volumen.position = Vector2(1232, 166)
 	volumen.visible = oleada in ["duelo_pinar","expedicion_pinar"]
 	ensayo.get_node(foco).grab_focus()
 
@@ -441,16 +540,21 @@ func _volver(boton: Button) -> void:
 	if "--primera-linea" in OS.get_cmdline_user_args() or "--oro1000" in OS.get_cmdline_user_args() or "--reclutas" in OS.get_cmdline_user_args() or "--region" in OS.get_cmdline_user_args():
 		get_tree().quit()
 		return
+	var ir_camp: bool = expedicion and not _es_modo_prueba() and ensayo != null and ensayo.get_node("Inicio").text == "Campamento"
+	var p_post = ensayo.reloj.partida if (ir_camp and ensayo.reloj != null) else null
 	if archivo and boton == $Jugar:
 		if not ensayo.guardar() and not archivo.bloqueado: return
 		_leer_partida()
 	ensayo.queue_free()
 	remove_child(ensayo)
 	ensayo = null
+	volumen.position = Vector2(1230, 32)
+	if ir_camp and p_post != null:
+		_abrir_campamento(p_post, false)
+		return
 	for nodo in get_children():
 		nodo.show()
 	_portada()
-	volumen.position.y = 32
 	boton.grab_focus()
 
 func alternar_visita() -> void:
@@ -536,9 +640,10 @@ func _dibujar() -> void:
 	if not explorando and archivo:
 		_dibujar_guardado()
 		if expedicion and carga.is_empty() and not archivo.bloqueado:
-			rotulos.draw_rect(Rect2(344,636,912,92),Color("0d1826ed"))
-			_centrado("EL PINAR   /   PRIMERA EXPEDICIÓN",MONO,21,671,AMBAR)
-			_centrado("Gana experiencia en combate. Reparte dos puntos por nivel.",BOTON,26,709,MARFIL)
+			rotulos.draw_rect(Rect2(344, 622, 912, 96), Color("0d1826ed"))
+			_centrado("CAMPAÑA   /   4 REGIONES · 12 ZONAS", MONO, 21, 658, AMBAR)
+			var msg_portada := archivo.aviso if not archivo.aviso.is_empty() else "Prepara tu pelotón en el Campamento y libera el valle."
+			_centrado(msg_portada, BOTON, 25, 696, MARFIL)
 	if transicion > .75:
 		rotulos.draw_rect(Rect2(490, 649, 620, 47), Color("0d1826d9"))
 		_centrado("Mueve el ratón o usa las flechas para recorrer la aldea", BOTON, 24, 682, MARFIL)

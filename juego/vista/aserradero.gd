@@ -14,6 +14,7 @@ const ORILLA := [8,212,130,114,293,76,351,85,516,19,705,72,845,82,1016,215,972,2
 const PUERTA := Vector2(1414,516)
 const PUERTA_PINAR := Vector2(2020,516)
 const Sello := preload("res://vista/sellado.gd")
+const PortalesVista := preload("res://vista/portales_vista.gd")
 var _persiana := Sello.new()
 var _descansando := false
 var _transicion := 0.
@@ -251,40 +252,57 @@ func _draw() -> void:
 	# los carriles tácticos (2, 3 o 4) y el foco de entrada derecho que sella la persiana.
 	if zona >= 3:
 		var tex_reg: Texture2D = PUEBLOS_FONDO if zona < 6 else (CIUDADES_FONDO if zona < 9 else METROPOLIS_FONDO)
-		var osc := tinte.darkened(0.08 + _luz * 0.22)
+		var perf_z: Dictionary = PortalesVista.perfil(zona)
+		var col_p_z: Color = perf_z.tinte
+		var osc := tinte.lerp(col_p_z, 0.36).darkened(0.06 + _luz * 0.22)
 		draw_texture_rect(tex_reg, Rect2(-140., -120., 2120., 1192.), false, osc)
-		# Iluminación ambiental y efecto climático por región
-		if zona >= 6 and zona < 9 and not _reducido:
-			for ri in 44:
+		# Iluminación superior propia de la subzona (diferencia las 3 zonas dentro de cada región)
+		draw_rect(Rect2(-140., -80., 2120., 420.), perf_z.luz_sup)
+		# Arquitectura lateral de la región (laterales.png) en los extremos
+		PortalesVista.dibujar_laterales(self, zona, osc.darkened(0.08))
+		# Clima y partículas ambientales por subzona
+		var clima: String = str(perf_z.clima)
+		if clima in ["lluvia", "lluvia_verde", "tormenta_elec"] and not _reducido:
+			var col_ll := Color("76ffbc34") if clima == "lluvia_verde" else (Color("68c8ff3a") if clima == "tormenta_elec" else Color("8ce3ff2a"))
+			for ri in 48:
 				var rx := fposmod(float(ri * 139) - t * 240.0, 1740.0) - 60.0
 				var ry := fposmod(float(ri * 97) + t * 520.0, 900.0) - 60.0
-				draw_line(Vector2(rx, ry), Vector2(rx - 10.0, ry + 26.0), Color("8ce3ff2a"), 1.5)
-		elif zona >= 9 and not _reducido:
-			# Rayos de amanecer y fisuras carmesí en Metrópolis / Último Bastión
-			var p_c := 0.14 + 0.08 * sin(t * 2.4)
-			draw_circle(Vector2(1414., 460.), 165., Color(0.95, 0.22, 0.62, p_c * (0.4 + _luz)))
+				draw_line(Vector2(rx, ry), Vector2(rx - 10.0, ry + 26.0), col_ll, 1.5)
+		elif clima in ["ceniza", "tormenta_fuego", "ceniza_violeta", "carmesi"] and not _reducido:
+			var col_cn := Color("ff8c3a55") if clima in ["ceniza", "tormenta_fuego"] else Color("ff5ec450")
+			for ci_p in 26:
+				var cx_p := fposmod(float(ci_p * 173) - t * 65.0, 1720.0) - 40.0
+				var cy_p := fposmod(float(ci_p * 89) + sin(t * 1.8 + float(ci_p)) * 22.0 + t * 24.0, 620.0) + 40.0
+				draw_rect(Rect2(cx_p, cy_p, 4.0, 4.0), col_cn)
+		elif clima == "niebla" and not _reducido:
+			for ni in 4:
+				draw_rect(Rect2(-80., 360. + float(ni) * 42., 1840., 26.), Color(0.76, 0.85, 0.94, 0.045))
+		# Portal / Foco único de esta zona (Z04..Z12 desde portales_12.png) con boca oscura y sellado real
+		var sellado_u := 0.0
+		if _persiana.visible:
+			sellado_u = clampf((_final - 80.0) / float(Sello.CAIDA - 80), 0.0, 1.0)
+		var rect_portal := Rect2(puerta.x - 216.0, puerta.y - 252.0, 432.0, 324.0)
+		PortalesVista.dibujar_portal(self, zona, rect_portal, sellado_u, _luz + pulso * 0.4, t, osc.lightened(0.08))
 		# Calzada y líneas horizontales claras de carriles (2 en Pueblos, 3 en Ciudades, 4 en Metrópolis)
 		var n_car := 2 if zona < 6 else (3 if zona < 9 else 4)
 		var y_top := 536. if n_car == 2 else (496. if n_car == 3 else 486.)
 		var y_bot := 710. if n_car == 2 else (732. if n_car == 3 else 736.)
-		# Borde superior sutil de la carretera para enmarcar los carriles
 		draw_rect(Rect2(-60., y_top, 1860., 3.), Color("fff3db22"))
 		for ci in range(1, n_car):
 			var cy := lerpf(y_top, y_bot, float(ci) / float(n_car))
 			for seg in 22:
 				var sx := 20. + float(seg) * 78.
 				draw_rect(Rect2(sx, cy, 42., 3.), Color("fff3db3a"))
-		# Resplandor de amenaza en el foco derecho antes del sellado
+		# Resplandor de amenaza y brasas saliendo de la boca antes del sellado
+		var col_foco: Color = perf_z.foco
 		if not (_persiana.visible and _final >= Sello.CAIDA):
-			var col_foco := Color("ff6e26") if zona < 6 else (Color("48d5ff") if zona < 9 else Color("ff3b9a"))
-			for j in 8:
-				draw_circle(puerta + Vector2(0., -86.), 28. + j * 18., Color(col_foco, (.025 + .032 * _luz + .05 * pulso)))
+			for j in 6:
+				draw_circle(puerta + Vector2(0., -74.), 24. + j * 16., Color(col_foco, (.020 + .026 * _luz + .04 * pulso)))
 		if _reducido or (_persiana.visible and _final >= Sello.CAIDA): return
 		for j in 28:
 			var u := fposmod(t*(.23+.01*(j%12))+sin(j*3.12)*18.,1.)
 			var p := Vector2(puerta.x+24.+sin(j*3.59)*120.-u*85.,puerta.y-u*(140+j%70))
-			var col_p := Color(1.,.56,.12) if zona < 6 else (Color(.4,.88,1.) if zona < 9 else Color(1.,.32,.78))
-			draw_rect(Rect2(p,Vector2(3+j%3,3)),Color(col_p,sin(PI*u)*(.22+.55*_luz)))
+			draw_rect(Rect2(p,Vector2(3+j%3,3)),Color(col_foco,sin(PI*u)*(.22+.55*_luz)))
 		return
 	if frontal > .001:
 		var puntos := PackedVector2Array()

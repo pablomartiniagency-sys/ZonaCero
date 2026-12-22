@@ -2,12 +2,15 @@ extends Node2D
 ## Proyección del estado en el escenario. No conoce el reloj ni las reglas.
 const Identidad=preload("res://vista/identidad.gd")
 const Cuadros=preload("res://vista/cuadros.gd")
+const DefEvo=preload("res://vista/defensor_evo.gd")
+const VfxCombate=preload("res://vista/vfx_combate.gd")
 const Anatomia=preload("res://simulacion/anatomia.gd")
 const ASERRADERO_FRENTE := preload("res://arte/aserradero_lateral_frente.png")
 const ASERRADERO_RECT := Rect2(1780., 221., 689., 376.)
-const SPR_CORREDOR := preload("res://arte/zombis/corredor_sprite.png")
-const SPR_BLINDADO := preload("res://arte/zombis/blindado_sprite.png")
-const SPR_MUTANTE := preload("res://arte/zombis/mutante_sprite.png")
+const SPR_ESPECIALES := preload("res://arte/especiales.png")
+const ACC_CORREDOR := preload("res://arte/horda/corredor_acciones.png")
+const ACC_BLINDADO := preload("res://arte/horda/blindado_acciones.png")
+const ACC_MUTANTE := preload("res://arte/horda/mutante_acciones.png")
 var _cuerpo := preload("res://vista/cuerpos.gd").new()
 var _espec := preload("res://vista/especialistas.gd").new()
 var _armas := {}
@@ -453,30 +456,72 @@ func _altura(z: Dictionary) -> float:
 	if _estado.get("aserradero",false): alto *= 1.-.22*smoothstep(1020,1200,z.distancia)
 	return alto
 
-func _dibujar_sprite_especial(capa: Node2D, tex: Texture2D, pie: Vector2, alto: float, fase: float, quieto: bool, golpe: float, herida: float, muerte: float, color: Color, es_corredor: bool, es_mutante: bool) -> void:
-	var sc := alto / float(tex.get_height())
-	var w := float(tex.get_width()) * sc
-	var h := alto
-	var bob := 0.0
-	var giro := 0.0
+func _dibujar_sprite_especial(capa: Node2D, pie: Vector2, alto: float, fase: float, quieto: bool, golpe: float, carga: float, herida: float, muerte: float, color: Color, es_corredor: bool, es_mutante: bool, danado: bool) -> void:
+	# Fase 2: animación real 4f de marcha/carrera (especiales.png) + 4f de ataque/daño/caída/cadáver (horda/*_acciones.png)
+	var fila := 2 if es_mutante else (0 if es_corredor else 1)
+	var acc_tex: Texture2D = ACC_MUTANTE if es_mutante else (ACC_CORREDOR if es_corredor else ACC_BLINDADO)
+	var usar_acc := false
+	var col_idx := 0
 	var dx := 0.0
+	var dy := 0.0
+
 	if muerte >= 0.0:
-		var u_m := clampf(muerte / (0.48 if es_mutante else 0.36), 0.0, 1.0)
-		giro = (1.35 if es_mutante else 1.50) * u_m
-		dx = (10.0 if es_mutante else 28.0) * u_m
-		bob = -sin(u_m * PI) * (4.0 if es_mutante else 14.0)
-	elif not quieto and not reducido:
-		bob = -absf(sin(fase * (3.8 if es_corredor else 2.2))) * (8.5 if es_corredor else (4.5 if es_mutante else 5.0))
-		giro = sin(fase * (3.8 if es_corredor else 2.2)) * (0.09 if es_corredor else 0.045) - (0.08 if es_corredor else 0.0)
-	elif golpe < 0.25 and not reducido:
-		var g_u := sin(clampf(golpe / 0.25, 0.0, 1.0) * PI)
-		dx = -10.0 * g_u
-		giro = -0.14 * g_u
-	if herida < 0.12 and muerte < 0.0:
-		dx += 6.0 * (1.0 - herida / 0.12)
-	capa.draw_set_transform(pie + Vector2(dx, bob), giro, Vector2.ONE)
-	capa.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, color)
-	capa.draw_set_transform_matrix(Transform2D.IDENTITY)
+		usar_acc = true
+		col_idx = 2 if muerte < (0.34 if es_mutante else 0.24) else 3
+		if col_idx == 2:
+			dx = (10.0 if es_mutante else 14.0) * clampf(muerte / 0.24, 0.0, 1.0)
+		else:
+			dx = 16.0 if es_mutante else 22.0
+	elif herida < 0.14 and es_corredor:
+		usar_acc = true
+		col_idx = 2
+		dx = 8.0 * (1.0 - herida / 0.14)
+	elif quieto and (golpe < 0.30 or carga > 0.35):
+		usar_acc = true
+		if es_corredor or es_mutante:
+			col_idx = 1 if golpe < 0.26 else 0
+		else:
+			col_idx = 0 if golpe < 0.28 else 1
+		if golpe < 0.24 and not reducido:
+			dx = -9.0 * sin(clampf(golpe / 0.24, 0.0, 1.0) * PI)
+	elif not es_corredor and not es_mutante and danado:
+		# Blindado con escudo agrietado por debajo del 55 % de vida
+		var f_b := int(floor(absf(fase) * 2.1)) % 4
+		if f_b % 2 == 1:
+			usar_acc = true
+			col_idx = 1
+		else:
+			col_idx = f_b
+	else:
+		var vel_f := 3.6 if es_corredor else (1.8 if es_mutante else 2.2)
+		col_idx = 0 if quieto else (int(floor(absf(fase) * vel_f)) % 4)
+		if herida < 0.12:
+			dx = 5.0 * (1.0 - herida / 0.12)
+
+	var h_draw := alto * (1.22 if usar_acc else 1.18)
+	var w_draw := h_draw
+	var src: Rect2
+	var tex_uso: Texture2D
+	if usar_acc:
+		tex_uso = acc_tex
+		var cw := float(acc_tex.get_width()) / 4.0
+		var ch := float(acc_tex.get_height())
+		src = Rect2(float(col_idx) * cw, 0.0, cw, ch)
+	else:
+		tex_uso = SPR_ESPECIALES
+		var cw := float(SPR_ESPECIALES.get_width()) / 4.0
+		var ch := float(SPR_ESPECIALES.get_height()) / 3.0
+		src = Rect2(float(col_idx) * cw, float(fila) * ch, cw, ch)
+	# Alineado a la línea base de pies (margen suelo 6 % en hojas 4x1 y especiales)
+	var dst := Rect2(pie.x + dx - w_draw * 0.5, pie.y + dy - h_draw * 0.94, w_draw, h_draw)
+	var tint := color
+	if herida < 0.09 and muerte < 0.0:
+		tint = tint.lerp(Color("b6e9ff") if (not es_corredor and not es_mutante) else Color("fff4e0"), 0.55)
+	capa.draw_texture_rect_region(tex_uso, dst, src, tint)
+	# Chispa metálica pixel-art (vfx_combate.png) cuando un Blindado para balas con su escudo
+	if not es_corredor and not es_mutante and herida < 0.14 and muerte < 0.0 and not reducido:
+		var sp := pie + Vector2(-w_draw * 0.22, -alto * 0.56)
+		VfxCombate.chispa_escudo(capa, sp, clampf(herida / 0.14, 0.0, 1.0), 46.0)
 
 func _caminante_libre(capa: Node2D, z: Dictionary, muerte: float) -> void:
 	var z_act: int = int(_estado.get("zona", 0))
@@ -506,8 +551,8 @@ func _caminante_libre(capa: Node2D, z: Dictionary, muerte: float) -> void:
 	var derribo_paso: int = z.get("derribo", -1)
 	var derribo_edad: float = _edad(derribo_paso) if derribo_paso >= 0 else 99.
 	if z_act >= 3 and (corredor or blindado or mutante):
-		var tex_e: Texture2D = SPR_MUTANTE if mutante else (SPR_BLINDADO if blindado else SPR_CORREDOR)
-		_dibujar_sprite_especial(capa, tex_e, _pie(z), _altura(z), avance, quieto, golpe, herida, muerte, color, corredor, mutante)
+		var danado_e: bool = float(z.get("vida", 1)) <= float(z.get("vida_max", 1)) * 0.55
+		_dibujar_sprite_especial(capa, _pie(z), _altura(z), avance, quieto, golpe, carga, herida, muerte, color, corredor, mutante, danado_e)
 	elif not corredor and not blindado and not mutante:
 		Cuadros.dibujar_caminante(capa,_pie(z),_altura(z),z.id,avance,quieto,golpe,herida,muerte,fuerza,color,reducido,z.get("faltan",0),z.get("heridas",0),derribo_edad,bool(z.get("carabina_mortal",false)))
 	else:
@@ -516,17 +561,13 @@ func _caminante_libre(capa: Node2D, z: Dictionary, muerte: float) -> void:
 		_cuerpo.zombie(corredor)
 		if blindado:
 			_cuerpo.coraza()
-	# Llamas pixel art de Napalm / Quemadura (D02) sobre enemigos ardiendo
+	# Llamas pixel art de Napalm / Quemadura (vfx_combate.png 4f) sobre enemigos ardiendo
 	if muerte < 0. and int(z.get("fuego_pasos", 0)) > 0:
 		capa.draw_set_transform_matrix(Transform2D.IDENTITY)
 		var pz := _pie(z)
 		var alt := _altura(z) * (0.35 if Anatomia.arrastra(z.get("faltan", 0)) else 0.72)
-		var pulso := float((_estado.paso + z.id * 7) % 12) / 12.0
-		for k in 3:
-			var ox := float(k - 1) * 14.0 + sin(pulso * TAU + float(k)) * 3.0
-			var oy := -alt * (0.45 + float(k % 2) * 0.30) - pulso * 8.0
-			capa.draw_rect(Rect2(roundf(pz.x + ox - 5.), roundf(pz.y + oy - 12.), 10., 14.), Color("ff5c1ad0"))
-			capa.draw_rect(Rect2(roundf(pz.x + ox - 3.), roundf(pz.y + oy - 8.), 6., 8.), Color("ffdf59e8"))
+		var t_fl := float(_estado.paso) / 60.0 + float(z.id) * 0.19
+		VfxCombate.llama_napalm(capa, pz + Vector2(0.0, -alt * 0.22), t_fl, 42.0 if z_act >= 3 else 54.0)
 	if blindado and muerte < 0. and z_act < 3:
 		capa.draw_set_transform_matrix(Transform2D.IDENTITY)
 		var esc_pos := _pie(z) + Vector2(-8., -_altura(z) - 22.)
@@ -686,6 +727,31 @@ func _gesto(id:int,accion:Vector2):
 	if _protegido(id): _cuerpo.p.cubrir(_cuerpo.p.gesto)
 	if accion.y>0.: _cuerpo.p.vigilar(int(accion.x),accion.y)
 
+func _visual_defensor(d: Dictionary) -> Dictionary:
+	var id: int = int(d.id)
+	var cl := _indice_clase(d)
+	var cl_id: String = str(["voluntario", "exploradora", "cazador", "soldado", "francotiradora", "comando"][clampi(cl, 0, 5)])
+	if not DefEvo.soporta_clase(cl_id):
+		return {"usar": false, "clase_id": cl_id, "evo": "base", "comps": [], "altura": 228.0 * _tam(id), "def_extra": false}
+	var eq_map: Dictionary = _estado.get("equipo_visual", {})
+	var eq_v: Dictionary = eq_map.get(cl_id, {})
+	var tal_vol: Array = _estado.get("talentos", []) if cl == 0 else []
+	var tal_cl: Array = _estado.get("talentos_clases", {}).get(cl_id, []) if cl > 0 else []
+	var evo := DefEvo.resolver_etapa(cl_id, eq_v, tal_vol, tal_cl)
+	var comps := DefEvo.complementos_activos(cl_id, eq_v, tal_vol, tal_cl)
+	var def_flag := bool(eq_v.get("definitivo", false)) or (cl == 0 and "centinela" in tal_vol) or (cl == 1 and "exp_evo" in tal_cl) or (cl == 2 and "caz_evo" in tal_cl) or (cl == 3 and "sol_evo" in tal_cl) or (cl == 4 and "fra_evo" in tal_cl) or (cl == 5 and "com_evo" in tal_cl)
+	var def_extra := def_flag and evo in ["tormenta", "plasma", "infernal"]
+	var vehiculo := DefEvo.resolver_vehiculo(cl_id, eq_v, tal_cl)
+	# Conservar la pose arrodillada aprobada de El Pinar (voluntario_rodilla.png) para el Voluntario inicial
+	# en zona < 3 mientras siga en etapa base con pistola o solo Carabina.
+	var usar := true
+	if cl == 0 and _rodilla(id) and int(_estado.get("zona", 0)) < 3 and evo == "base":
+		var solo_arma1: bool = comps.is_empty() or (comps.size() == 1 and str(comps[0]) == "arma1")
+		if solo_arma1:
+			usar = false
+	var altura := 228.0 * _tam(id)
+	return {"usar": usar, "clase_id": cl_id, "evo": evo, "comps": comps, "altura": altura, "def_extra": def_extra, "vehiculo": vehiculo}
+
 func _preparar_arma(d: Dictionary) -> void:
 	var id: int = d.id
 	var tiro: Dictionary = _tiros.get(id,{})
@@ -727,11 +793,24 @@ func _preparar_arma(d: Dictionary) -> void:
 	if not reducido and cerca==INF and muerte<0. and edad>.8 and herida>.6 and _estado.estado!="derrota":
 		accion=Identidad.gesto(_estado.paso,id)
 	_gesto(id,accion)
-	var usar_cuadros := muerte < 0. and clase <= 2
+	var vis := _visual_defensor(d)
+	var usar_evo: bool = bool(vis.usar)
+	var usar_cuadros := (not usar_evo) and muerte < 0. and clase <= 2
 	var boca_real: Vector2 = _cuerpo.base * _cuerpo.p.muzzle
 	var rayo_real: Vector2 = _cuerpo.p.barrel
 	var vaina_real: Vector2 = _cuerpo.base * _cuerpo.p.shell
-	if usar_cuadros:
+	if usar_evo:
+		var veh_id: String = str(vis.get("vehiculo", ""))
+		var ancla_e: Dictionary
+		if not veh_id.is_empty():
+			ancla_e = DefEvo.anclas_vehiculo(veh_id, _puesto(id), float(vis.altura), edad, t, muerte, reducido)
+		else:
+			ancla_e = DefEvo.anclas_en_mundo(str(vis.clase_id), str(vis.evo), _puesto(id), float(vis.altura),
+				edad, recarga, tiempo_carga, herida, muerte, t, reducido, vis.comps)
+		boca_real = ancla_e.boca
+		rayo_real = ancla_e.dir
+		vaina_real = ancla_e.casquillo
+	elif usar_cuadros:
 		var ancla := Cuadros.anclas_defensor(_puesto(id), _tam(id), clase, _rodilla(id), _protegido(id), rifle, piezas, edad, recarga, tiempo_carga, reducido)
 		boca_real = ancla.boca
 		rayo_real = ancla.dir
@@ -744,9 +823,20 @@ func _preparar_arma(d: Dictionary) -> void:
 		rayo_real = _espec.p.barrel
 		vaina_real = _espec.base * _espec.p.shell
 	_armas[id]={"accion":accion,"cierre":_cuerpo.p.cierre if not rifle else 0.,"boca":boca_real,"rayo":rayo_real,"tiempo":t,
-		"clase":clase,"piezas":piezas,"tiro":edad,"golpe":herida,"muerte":muerte,"rifle":rifle,"cambio":recarga,"angulo":angulo,"intervalo":tiempo_carga,"desde":desde}
+		"clase":clase,"piezas":piezas,"tiro":edad,"golpe":herida,"muerte":muerte,"rifle":rifle,"cambio":recarga,"angulo":angulo,"intervalo":tiempo_carga,"desde":desde,"vis":vis}
 	if not tiro.is_empty() and not tiro.has("salida"):
-		if usar_cuadros:
+		if usar_evo:
+			var veh_id0: String = str(vis.get("vehiculo", ""))
+			var ancla_e0: Dictionary
+			if not veh_id0.is_empty():
+				ancla_e0 = DefEvo.anclas_vehiculo(veh_id0, _puesto(id), float(vis.altura), 0.0, t, -1.0, reducido)
+			else:
+				ancla_e0 = DefEvo.anclas_en_mundo(str(vis.clase_id), str(vis.evo), _puesto(id), float(vis.altura),
+					0.0, false, tiempo_carga, 9.0, -1.0, t, reducido, vis.comps)
+			tiro.salida = ancla_e0.boca
+			tiro.casquillo = ancla_e0.casquillo
+			tiro.dir = ancla_e0.dir
+		elif usar_cuadros:
 			var ancla0 := Cuadros.anclas_defensor(_puesto(id), _tam(id), clase, _rodilla(id), _protegido(id), tiro.carabina and not clase, piezas, 0., false, tiempo_carga, reducido)
 			tiro.salida = ancla0.boca
 			tiro.casquillo = ancla0.casquillo
@@ -775,6 +865,17 @@ func _voluntario(d: Dictionary) -> void:
 	color += Color(.65,-.4,-.4,0)*(1.-smoothstep(0,.28,a.golpe))
 	color.a = 1.-smoothstep(1.,1.6,a.muerte)
 	var fog := (.34 if reducido else 1.)*(1.-smoothstep(.0,.115,a.tiro))
+	var vis: Dictionary = a.get("vis", {})
+	if bool(vis.get("usar", false)):
+		var veh_v: String = str(vis.get("vehiculo", ""))
+		if not veh_v.is_empty():
+			DefEvo.dibujar_vehiculo(_figuras, veh_v, _puesto(id), float(vis.altura),
+				a.tiro, a.tiempo, a.golpe, a.muerte, color, fog, reducido, false)
+		else:
+			DefEvo.dibujar(_figuras, str(vis.clase_id), str(vis.evo), _puesto(id), float(vis.altura),
+				vis.comps, a.tiro, a.cambio, a.intervalo, a.tiempo, a.golpe, a.muerte,
+				color, fog, reducido, bool(vis.get("def_extra", false)), false)
+		return
 	if a.muerte < 0. and int(a.clase) <= 2:
 		Cuadros.dibujar_defensor(_figuras,_puesto(id),_tam(id),a.clase,_rodilla(id),_protegido(id),a.rifle,a.piezas,a.tiro,a.cambio,a.intervalo,a.tiempo,a.golpe,color,fog,reducido)
 		return
@@ -870,14 +971,12 @@ func _panel() -> void:
 		Fuego.estela($Panel,cola,punta,tono_bala)
 	for ex in _explosiones:
 		var u_ex := clampf(_edad(ex.paso) / 0.56, 0., 1.)
-		var r_ex := lerpf(24., 168., sqrt(u_ex))
-		var a_ex := 1. - smoothstep(0.25, 1.0, u_ex)
-		var c_ex: Vector2 = ex.centro
-		$Panel.draw_arc(c_ex, r_ex, 0., TAU, 28, Color(1.0, 0.55, 0.16, a_ex * 0.9), 7. * (1. - u_ex * 0.5))
-		$Panel.draw_circle(c_ex, r_ex * 0.62, Color(1.0, 0.36, 0.08, a_ex * 0.45))
-		$Panel.draw_circle(c_ex, r_ex * 0.34, Color(1.0, 0.90, 0.42, a_ex * 0.78))
+		VfxCombate.explosion($Panel, ex.centro, u_ex, 196.0)
 	for id in _tiros:
-		if _armas.has(id) and _armas[id].tiro<.1: Fuego.boca($Panel,_armas[id],_tiros[id].id,reducido)
+		if _armas.has(id) and _armas[id].tiro < .1:
+			Fuego.boca($Panel, _armas[id], _tiros[id].id, reducido)
+			if not reducido:
+				VfxCombate.fogonazo($Panel, _armas[id].boca, int(_armas[id].clase), 44.0)
 	if not reducido:
 		for v in _vainas: Fuego.residuos($Panel,v,_edad(v.paso))
 	for e in _chispas: Fuego.impacto($Panel,e,_edad(e.paso),reducido)
@@ -887,21 +986,29 @@ func _panel() -> void:
 	if not panel_ensayo:
 		var rojo := 1.-smoothstep(0.,.36,_edad(maxi(_heridas.get(1,-100),_heridas.get(2,-100))))
 		if rojo > 0. and not reducido: $Panel.draw_rect(Rect2(-200,-120,2300,1060),Color(.9,.06,.02,.15*rojo))
+		var horda_densa: bool = int(_estado.get("zona", 0)) >= 3 and _estado.enemigos.size() > 6
 		for z in _estado.enemigos:
 			if z.has("lider") or z.vida <= 0: continue
 			if not _impactos.has(z.id) and z.objetivo.is_empty(): continue
+			# En hordas masivas (zonas 4-12 con >6 enemigos), ocultar barras redundantes de caminantes/corredores
+			# para evitar el apilamiento rojo sobre la barricada; mostrar solo Blindados y Mutantes dañados.
+			var es_mut: bool = z.get("mutante", false)
+			var es_bli: bool = z.get("blindado", false)
+			if horda_densa and not es_mut and not es_bli:
+				continue
 			var arr:bool=Anatomia.arrastra(z.get("faltan",0))
-			var ancho_b := 44. if arr else 52.
-			var pos := _pie(z)-Vector2(ancho_b*.5 + (14. if arr else 0.), (_altura(z)*.38+16.) if arr else _altura(z)+(58. if z.get("corredor",false) else 36.))
-			$Panel.draw_rect(Rect2(roundf(pos.x), roundf(pos.y), ancho_b + 4., 8.), Color("140b14"))
+			var ancho_b := 62. if es_mut else (48. if es_bli else (44. if arr else 52.))
+			var off_y := (_altura(z) * .38 + 16.) if arr else _altura(z) + (18. if horda_densa else (58. if z.get("corredor",false) else 36.))
+			var pos := _pie(z) - Vector2(ancho_b * .5 + (14. if arr else 0.), off_y)
+			$Panel.draw_rect(Rect2(roundf(pos.x), roundf(pos.y), ancho_b + 4., 9. if es_mut else 8.), Color("140b14"))
 			if not reducido and _impactos.has(z.id):
 				var contacto:Dictionary=_impactos[z.id]
 				var resto:=1.-smoothstep(.07,.31,_edad(contacto.paso))
 				if resto>0.:
 					var anterior:float=minf(z.vida_max,z.vida+contacto.dano*resto)
-					$Panel.draw_rect(Rect2(roundf(pos.x+2.), roundf(pos.y+2.), ancho_b*anterior/z.vida_max, 4.), Color("ffe1a3"))
-			var col_vida := Color("7cc4ff") if z.get("blindado", false) else Color("fd7159")
-			$Panel.draw_rect(Rect2(roundf(pos.x+2.), roundf(pos.y+2.), ancho_b*z.vida/z.vida_max, 4.), col_vida)
+					$Panel.draw_rect(Rect2(roundf(pos.x+2.), roundf(pos.y+2.), ancho_b*anterior/z.vida_max, 5. if es_mut else 4.), Color("ffe1a3"))
+			var col_vida := Color("72ff6e") if es_mut else (Color("7cc4ff") if es_bli else Color("fd7159"))
+			$Panel.draw_rect(Rect2(roundf(pos.x+2.), roundf(pos.y+2.), ancho_b*z.vida/z.vida_max, 5. if es_mut else 4.), col_vida)
 		return
 	for i in 44:
 		$Panel.draw_rect(Rect2(0,i*4,1600,4), Color(.024,.043,.08,.97*pow(1.-i/44.,1.3)))

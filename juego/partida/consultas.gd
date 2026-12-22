@@ -90,7 +90,7 @@ func _ready() -> void:
 	_mostrar()
 
 func indicar(s: Dictionary) -> void:
-	var rotulo := "Ronda · Hab.  H" if s.puntos==0 else "Ronda · Hab. +%d" % s.puntos
+	var rotulo := "Habilidades  H" if s.puntos==0 else "Habilidades +%d" % s.puntos
 	var evolucion := preload("res://datos/voluntario.gd").disponible("centinela",s.talentos)
 	if evolucion: rotulo = "Centinela   H"
 	if _accesos[1].text!=rotulo:

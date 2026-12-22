@@ -8,6 +8,8 @@ signal aprender_clase(clase: String, id: String)
 
 const HabClases := preload("res://datos/habilidades_clases.gd")
 const Eq := preload("res://datos/equipo.gd")
+const Art := preload("res://datos/manifiesto_arte.gd")
+const ICONOS_HAB := preload("res://arte/iconos/habilidades_clases_iconos.png")
 const Cuadros := preload("res://vista/cuadros.gd")
 const RETRATOS := preload("res://arte/equipo.png")
 const TITULO := preload("res://fuentes/jersey-10-400.ttf")
@@ -256,7 +258,8 @@ func _draw() -> void:
 		var src := Rect2(float(cidx % 3) * tw, float(cidx / 3) * th, tw, th)
 		draw_texture_rect_region(RETRATOS, Rect2(CENTRO - Vector2(34, 34), Vector2(68, 68)), src, Color.WHITE)
 
-	# Dibujar las 10 estrellas
+	# Dibujar las 10 estrellas con sus iconos pixel art reales (Fase 1)
+	var adv_idx := HabClases.CLASES.find(clase)
 	for i in nodos.size():
 		var n: Dictionary = nodos[i]
 		var id: String = str(n.id)
@@ -266,23 +269,22 @@ func _draw() -> void:
 		var coste: int = int(n.coste)
 		var pagable: bool = disp and puntos >= coste
 		var col_n: Color = HabClases.COLORES_RAMA[int(n.rama)]
-		var rad := 22.0 if i == 9 else 15.0
+		var rad := 26.0 if i == 9 else 21.0
 		var hov_i := i < _btns_estrella.size() and _btns_estrella[i].is_hovered()
 
 		if enc:
-			_estrella(p, rad, ORO, true)
+			draw_circle(p, rad + 6.0, Color(ORO.r, ORO.g, ORO.b, 0.24))
 		elif pagable:
-			draw_arc(p, rad + 5.0 + pulso * 3.0, 0.0, TAU, 24, col_n, 2.5)
-			_estrella(p, rad * 0.92, col_n, false)
-		elif disp:
-			draw_circle(p, rad * 0.78, PANEL)
-			draw_arc(p, rad * 0.78, 0.0, TAU, 20, col_n, 2.0)
-		else:
-			draw_circle(p, rad * 0.65, Color("0f1b28"))
-			draw_arc(p, rad * 0.65, 0.0, TAU, 16, col_n.darkened(0.55), 1.5)
+			draw_arc(p, rad + 4.0 + pulso * 2.5, 0.0, TAU, 24, col_n, 2.5)
+		draw_circle(p, rad, Color("1a2d3f") if (enc or pagable) else Color("0d1825"))
+		if adv_idx >= 0:
+			var ic_s := rad * 1.48
+			var tinta_ic := Color.WHITE if (enc or pagable) else (Color(0.75, 0.82, 0.9, 0.9) if disp else Color(0.45, 0.52, 0.62, 0.65))
+			draw_texture_rect_region(ICONOS_HAB, Rect2(p - Vector2(ic_s, ic_s) * 0.5, Vector2(ic_s, ic_s)), Art.rect_hab_clase(adv_idx, i), tinta_ic)
+		draw_arc(p, rad, 0.0, TAU, 24, ORO if enc else (col_n if disp else col_n.darkened(0.55)), 2.5 if (enc or i == 9) else 1.8)
 
 		if id == elegido or hov_i:
-			draw_arc(p, rad + 9.0, 0.0, TAU, 28, PAPEL, 2.5)
+			draw_arc(p, rad + 7.0, 0.0, TAU, 28, PAPEL, 2.5)
 		_texto(str(n.nombre), p.x - 68, p.y + rad + 18, 13 if i == 9 else 12, PAPEL if (enc or id == elegido) else NUBE, TEXTO, 136, true)
 
 	# Panel derecho: Cabecera + Vista Previa animada (incl. Máxima Categoría) + Ficha de estrella

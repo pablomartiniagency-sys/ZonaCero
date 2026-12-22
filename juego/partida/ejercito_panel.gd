@@ -13,7 +13,14 @@ signal simular_ausencia(segundos: float)
 const Eq := preload("res://datos/equipo.gd")
 const Mando := preload("res://datos/mando.gd")
 const MejCamp := preload("res://datos/mejoras_campamento.gd")
+const Art := preload("res://datos/manifiesto_arte.gd")
+const EQ_ICONOS := preload("res://arte/iconos/equipo_iconos.png")
+const ESP_ICONOS := preload("res://arte/iconos/especialidades_iconos.png")
+const GALONES_TEX := preload("res://arte/iconos/galones.png")
+const COMP_TEX := preload("res://arte/iconos/componente.png")
+const TALLER_TEX := preload("res://arte/escenarios/taller.png")
 const Parapeto := preload("res://vista/parapeto.gd")
+const UiEra := preload("res://vista/ui_era.gd")
 const Iconos := preload("res://partida/iconos.gd")
 const RETRATOS := preload("res://arte/equipo.png")
 const Carta := preload("res://partida/carta.gd")
@@ -53,6 +60,7 @@ var _hover := Vector2(-1, -1)
 
 func _ready() -> void:
 	name = "EjercitoPanel"
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	size = Vector2(1600, 900)
 	z_index = 14
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -198,18 +206,19 @@ func _clic_clases(pos: Vector2) -> void:
 			aviso = ""
 		return
 
-	# Modo tranquilo y Tiempo ausente
+	# Modo tranquilo (y botones de simulación de ausencia solo en modo ensayo)
 	if Rect2(950, 304, 480, 44).has_point(pos):
 		partida.tranquilo = not partida.tranquilo
 		aviso = "Modo tranquilo: %s." % ("ACTIVO (0 daño a barricada y pelotón)" if partida.tranquilo else "INACTIVO (combate normal)")
 		cambio_estado.emit()
 		return
-	if Rect2(950, 360, 234, 42).has_point(pos):
-		simular_ausencia.emit(120.0)
-		return
-	if Rect2(1196, 360, 234, 42).has_point(pos):
-		simular_ausencia.emit(600.0)
-		return
+	if es_ensayo:
+		if Rect2(950, 360, 234, 42).has_point(pos):
+			simular_ausencia.emit(120.0)
+			return
+		if Rect2(1196, 360, 234, 42).has_point(pos):
+			simular_ausencia.emit(600.0)
+			return
 
 	# Controles de laboratorio El Pinar (solo en ensayo sin guardado, como --primera-linea)
 	if es_ensayo:
@@ -342,39 +351,36 @@ func _draw() -> void:
 	var era: Dictionary = est.era
 	var rango: Dictionary = est.rango
 	var acento: Color = era.color_acento
+	var era_niv := clampi(int(era.get("nivel", 0)), 0, 3)
 
 	draw_rect(Rect2(0, 0, 1600, 900), Color("030912d0"))
-	draw_rect(Rect2(130, 52, 1340, 796), NEGRO)
-	draw_rect(Rect2(130, 52, 1340, 5), acento)
-	draw_rect(Rect2(130, 52, 1340, 796), BORDE, false, 2.0)
+	UiEra.panel(self, Rect2(130, 52, 1340, 796), era_niv, UiEra.PRINCIPAL, 14.0)
 
 	# Cabecera: 3 divisas con icono y origen explícito + Era/Rango
 	var r_mon := Rect2(160, 66, 286, 46)
-	draw_rect(r_mon, Color("132433"))
-	draw_rect(r_mon, ORO, false, 1.5)
-	Iconos.pintar(self, Iconos.MONEDA, Vector2(182, 89), 2)
-	_texto("%d Monedas" % int(est.monedas), 202, 87, 19, ORO, MONO, 236)
-	_texto("Combate · Reclutar y Equipo", 202, 105, 13, NUBE, TEXTO, 236)
+	UiEra.panel(self, r_mon, era_niv, UiEra.SECUNDARIA, 8.0)
+	Iconos.pintar(self, Iconos.MONEDA, Vector2(184, 89), 2)
+	_texto("%d Monedas" % int(est.monedas), 204, 87, 19, ORO, MONO, 234)
+	_texto("Combate · Reclutar y Equipo", 204, 105, 13, NUBE, TEXTO, 234)
 
 	var r_comp := Rect2(458, 66, 306, 46)
-	draw_rect(r_comp, Color("132433"))
-	draw_rect(r_comp, CIELO, false, 1.5)
-	_icono_comp(Vector2(480, 89))
-	_texto("%d Componentes" % int(est.componentes), 500, 87, 19, CIELO, MONO, 256)
-	_texto("Liberar zonas · Clases y Camp.", 500, 105, 13, NUBE, TEXTO, 256)
+	UiEra.panel(self, r_comp, era_niv, UiEra.SECUNDARIA, 8.0)
+	draw_texture_rect(COMP_TEX, Rect2(466, 73, 32, 32), false)
+	_texto("%d Componentes" % int(est.componentes), 504, 87, 19, CIELO, MONO, 250)
+	_texto("Liberar zonas · Clases y Camp.", 504, 105, 13, NUBE, TEXTO, 250)
 
 	var r_mer := Rect2(776, 66, 286, 46)
-	draw_rect(r_mer, Color("132433"))
-	draw_rect(r_mer, VERDE, false, 1.5)
-	_icono_merito(Vector2(798, 89))
-	_texto("%d Méritos" % int(est.meritos), 818, 87, 19, VERDE, MONO, 236)
-	_texto("Rondas · Gran Constelación", 818, 105, 13, NUBE, TEXTO, 236)
+	UiEra.panel(self, r_mer, era_niv, UiEra.SECUNDARIA, 8.0)
+	UiEra.icono_merito(self, Rect2(783, 73, 32, 32))
+	_texto("%d Méritos" % int(est.meritos), 820, 87, 19, VERDE, MONO, 234)
+	_texto("Rondas · Gran Constelación", 820, 105, 13, NUBE, TEXTO, 234)
 
 	var r_era := Rect2(1074, 66, 366, 46)
-	draw_rect(r_era, Color("132433"))
-	draw_rect(r_era, acento, false, 1.5)
-	_texto("%s · [%s] %s" % [str(era.nombre).to_upper(), str(rango.insignia), str(rango.nombre)], 1088, 87, 18, acento, MONO, 340)
-	_texto("Ronda %d · Lugares %d/24 · Progreso permanente" % [int(est.ronda), int(est.lugares)], 1088, 105, 13, NUBE, TEXTO, 340)
+	UiEra.panel(self, r_era, era_niv, UiEra.ACTIVA, 8.0)
+	var rg_idx := clampi(int(rango.get("indice", 0)), 0, 7)
+	draw_texture_rect_region(GALONES_TEX, Rect2(1082, 70, 38, 38), Art.rect_galon(GALONES_TEX, rg_idx))
+	_texto("%s · %s" % [str(era.nombre).to_upper(), str(rango.nombre)], 1126, 87, 18, acento, MONO, 304)
+	_texto("Ronda %d · Lugares %d/24 · Progreso permanente" % [int(est.ronda), int(est.lugares)], 1126, 105, 13, NUBE, TEXTO, 304)
 
 	# Pestañas con subtítulo de divisa + aviso de acciones disponibles
 	var comp_disp: int = int(est.componentes)
@@ -499,11 +505,12 @@ func _dibujar_clases(est: Dictionary) -> void:
 	draw_rect(b_tr, VERDE if bool(est.tranquilo) else BORDE, false, 1.5)
 	_texto("Modo tranquilo: %s" % ("ACTIVO (0 daño)" if bool(est.tranquilo) else "INACTIVO (normal)"), b_tr.position.x + 10, b_tr.position.y + 29, 18, NEGRO if bool(est.tranquilo) else PAPEL, TEXTO, 460, true)
 
-	for bi in 2:
-		var rb := Rect2(950 + bi * 246, 360, 234, 42)
-		draw_rect(rb, Color("20384e"))
-		draw_rect(rb, ORO, false, 1.5)
-		_texto("Simular ausencia +2 min" if bi == 0 else "Simular ausencia +10 min", rb.position.x + 6, rb.position.y + 27, 15, PAPEL, TEXTO, 222, true)
+	if es_ensayo:
+		for bi in 2:
+			var rb := Rect2(950 + bi * 246, 360, 234, 42)
+			draw_rect(rb, Color("20384e"))
+			draw_rect(rb, ORO, false, 1.5)
+			_texto("Simular ausencia +2 min" if bi == 0 else "Simular ausencia +10 min", rb.position.x + 6, rb.position.y + 27, 15, PAPEL, TEXTO, 222, true)
 
 	# 3) Bloque Base / Laboratorio El Pinar
 	var era: Dictionary = est.era
@@ -555,26 +562,30 @@ func _dibujar_clases(est: Dictionary) -> void:
 		var pie_e := "Activo: Asedio 6 clases · Blindados reducen 50% salvo Francotiradora" if act6 else ("Activo: 1 clase (%s) · Cierra (E) para ver combate" % Eq.NOMBRES.get(clase_e, "") if modo_e == "solo" else "Elige 1 clase o Asedio 6 clases para probar en El Pinar.")
 		_texto(pie_e, 964, 728, 13, NUBE, TEXTO, 452)
 	else:
-		draw_rect(Rect2(950, 418, 480, 326), Color("112130"))
-		draw_rect(Rect2(950, 418, 480, 326), era.color_acento, false, 2.0)
-		_texto("GUÍA RÁPIDA DE PROGRESO", 968, 446, 16, era.color_acento, MONO, 444)
-		_texto("• Barra inferior (U/B): recluta unidades y repara en vivo.", 968, 480, 15, PAPEL, TEXTO, 444)
-		_texto("• Habilidades (H): mejoras temporales solo de esta ronda.", 968, 510, 15, PAPEL, TEXTO, 444)
-		_texto("• Centro de Mando (E): clases, equipo y progreso permanente.", 968, 540, 15, PAPEL, TEXTO, 444)
-		_texto("• Auto (ON/OFF): gasta SOLO monedas, jamás componentes.", 968, 570, 15, VERDE, TEXTO, 444)
-		draw_rect(Rect2(968, 594, 444, 2), BORDE)
+		draw_rect(Rect2(950, 366, 480, 378), Color("112130"))
+		draw_rect(Rect2(950, 366, 480, 378), era.color_acento, false, 2.0)
+		_texto("GUÍA RÁPIDA DE RECURSOS", 968, 396, 16, era.color_acento, MONO, 444)
+		_texto("• Monedas (oro): reclutan soldados y mejoran Equipo.", 968, 430, 15, ORO, TEXTO, 444)
+		_texto("• Habilidades (H): mejoras temporales de esta batalla.", 968, 460, 15, PAPEL, TEXTO, 444)
+		_texto("• Componentes (azul): nuevas clases y obras de Base.", 968, 490, 15, CIELO, TEXTO, 444)
+		_texto("• Méritos (verde): estrellas permanentes en Campamento.", 968, 520, 15, VERDE, TEXTO, 444)
+		_texto("• Auto (ON/OFF): gasta SOLO monedas, jamás componentes.", 968, 552, 14, NUBE, TEXTO, 444)
+		draw_rect(Rect2(968, 578, 444, 2), BORDE)
 		Parapeto.pintar_era(self, Vector2(1024, 694), Vector2(96, 70), 1.0, false, int(era.nivel), 0.0)
-		_texto("%s · %d/24 lugares" % [str(era.nombre), int(est.lugares)], 1086, 636, 22, PAPEL, TITULO, 326)
-		_texto("Tramos: " + " · ".join(tr_cortos), 1086, 666, 14, VERDE if int(fort.brechas) == 0 else ROJO, MONO, 326)
-		_texto("El daño de combate nunca rebaja tu nivel de Base.", 1086, 696, 14, NUBE, TEXTO, 326)
+		_texto("%s · %d/24 lugares" % [str(era.nombre), int(est.lugares)], 1086, 626, 22, PAPEL, TITULO, 326)
+		_texto("Tramos: " + " · ".join(tr_cortos), 1086, 658, 14, VERDE if int(fort.brechas) == 0 else ROJO, MONO, 326)
+		_texto("El daño de combate nunca rebaja tu nivel de Base.", 1086, 688, 14, NUBE, TEXTO, 326)
 
 func _dibujar_equipo(est: Dictionary) -> void:
+	draw_texture_rect(TALLER_TEX, Rect2(150, 184, 1300, 586), false, Color(0.55, 0.58, 0.65, 0.16))
 	_dibujar_selector_clase(est)
 	var arm = partida.armamento
+	var c_idx := maxi(0, Eq.CLASES.find(clase_sel))
 	var combo_info: Dictionary = Eq.COMBOS[clase_sel]
 	var c_on: bool = arm.combo_activo(clase_sel)
+	draw_texture_rect_region(EQ_ICONOS, Rect2(160, 242, 34, 34), Art.rect_equipo(c_idx, 7))
 	_texto("EQUIPO CON MONEDAS · ◆ Combo %s: %s (%s)" % [str(combo_info.nombre), str(combo_info.desc), "ACTIVO" if c_on else "requiere " + ", ".join(combo_info.piezas)],
-		160, 266, 18, ORO if c_on else CIELO, TEXTO, 1280)
+		202, 266, 18, ORO if c_on else CIELO, TEXTO, 1236)
 	var kit: Dictionary = Eq.KITS[clase_sel]
 	for idx in Eq.PIEZAS.size():
 		var pz: String = Eq.PIEZAS[idx]
@@ -583,14 +594,18 @@ func _dibujar_equipo(est: Dictionary) -> void:
 		var tiene: bool = pz in arm.compradas(clase_sel)
 		var disp: bool = arm.puede_comprar_pieza(clase_sel, pz, int(est.monedas), int(est.ronda))
 		var en_c: bool = pz in combo_info.piezas
-		draw_rect(r, Color("1f4634") if tiene else (Color("20384e") if disp else Color("121f2b")))
+		draw_rect(r, Color("1f4634ee") if tiene else (Color("20384eee") if disp else Color("121f2bee")))
 		draw_rect(r, ORO if en_c else (VERDE if tiene else (CIELO if disp else BORDE)), false, 2.0)
-		_texto("%s%s (+%d%%)" % ["◆ " if en_c else "", str(info.nombre), int(info.dano_pct)], r.position.x + 10, r.position.y + 26, 18, PAPEL if tiene or disp else NUBE, TEXTO, 286)
-		_texto(str(info.desc), r.position.x + 10, r.position.y + 49, 14, NUBE, TEXTO, 286)
+		var ic_r := Rect2(r.position.x + 8, r.position.y + 14, 60, 60)
+		draw_rect(ic_r, Color("0a1420"))
+		draw_texture_rect_region(EQ_ICONOS, ic_r.grow(-2), Art.rect_equipo(c_idx, idx), Color.WHITE if (tiene or disp) else Color(0.62, 0.68, 0.76, 0.85))
+		draw_rect(ic_r, ORO if en_c else BORDE, false, 1.0)
+		_texto("%s%s (+%d%%)" % ["◆ " if en_c else "", str(info.nombre), int(info.dano_pct)], r.position.x + 76, r.position.y + 26, 17, PAPEL if tiene or disp else NUBE, TEXTO, 222)
+		_texto(str(info.desc), r.position.x + 76, r.position.y + 49, 13, NUBE, TEXTO, 222)
 		var coste := Eq.coste_pieza(clase_sel, pz)
 		var r_min := Eq.ronda_pieza(clase_sel, pz)
 		var pie := "EQUIPADA ✓" if tiene else ("Comprar · %d m" % coste if disp else ("Ronda %d · %d m" % [r_min, coste] if int(est.ronda) < r_min else ("Faltan %d m (%d m)" % [maxi(0, coste - int(est.monedas)), coste] if int(est.monedas) < coste else "Req: " + _nombres_req_pieza(clase_sel, info.req))))
-		_texto(pie, r.position.x + 10, r.position.y + 75, 14, VERDE if tiene else (ORO if disp else NUBE), MONO, 286)
+		_texto(pie, r.position.x + 76, r.position.y + 75, 13, VERDE if tiene else (ORO if disp else NUBE), MONO, 222)
 	if not arm.completo(clase_sel):
 		_texto("Completa las 7 piezas de %s (%d/7) para desbloquear Ráfaga, Perforante y Napalm (cambio gratuito)." % [Eq.NOMBRES[clase_sel], arm.compradas(clase_sel).size()],
 			160, 548, 20, NUBE, TEXTO, 1280)
@@ -602,10 +617,12 @@ func _dibujar_equipo(est: Dictionary) -> void:
 			var act: bool = str(arm.rama_activa[clase_sel]) == rm
 			draw_rect(rr, info_r.color if act else AZUL)
 			draw_rect(rr, info_r.color, false, 2.0)
+			draw_texture_rect_region(ESP_ICONOS, Rect2(rr.position.x + 8, rr.position.y + 5, 36, 36), Art.rect_espec(ri, 0))
 			_texto("%s (%d/4)%s" % [str(info_r.nombre), arm.espec[clase_sel][rm].size(), " · ACTIVA" if act else " · Cambiar gratis"],
-				rr.position.x + 8, rr.position.y + 30, 18, NEGRO if act else PAPEL, TEXTO, 396, true)
+				rr.position.x + 48, rr.position.y + 30, 18, NEGRO if act else PAPEL, TEXTO, 356, true)
 		var activa: String = str(arm.rama_activa[clase_sel])
 		if not activa.is_empty():
+			var r_act_i := maxi(0, Eq.RAMAS_ESPEC.find(activa))
 			var tabla: Dictionary = Eq.ESPECIALIDADES[activa].nodos
 			for ni in Eq.ORDEN_ESPEC.size():
 				var nd: String = Eq.ORDEN_ESPEC[ni]
@@ -613,12 +630,15 @@ func _dibujar_equipo(est: Dictionary) -> void:
 				var rn := Rect2(160 + ni * 320, 576, 306, 92)
 				var tn: bool = nd in arm.espec[clase_sel][activa]
 				var dn: bool = arm.puede_comprar_especialidad(clase_sel, nd, int(est.monedas))
-				draw_rect(rn, Color("3c331c") if tn else (Color("1e3447") if dn else Color("121f2b")))
+				draw_rect(rn, Color("3c331cee") if tn else (Color("1e3447ee") if dn else Color("121f2bee")))
 				draw_rect(rn, Eq.ESPECIALIDADES[activa].color if tn or dn else BORDE, false, 2.0)
-				_texto(str(fn.nombre), rn.position.x + 10, rn.position.y + 28, 18, PAPEL if tn or dn else NUBE, TEXTO, 286)
-				_texto(str(fn.desc), rn.position.x + 10, rn.position.y + 52, 14, NUBE, TEXTO, 286)
+				var ic_n := Rect2(rn.position.x + 8, rn.position.y + 16, 60, 60)
+				draw_rect(ic_n, Color("0a1420"))
+				draw_texture_rect_region(ESP_ICONOS, ic_n.grow(-2), Art.rect_espec(r_act_i, ni + 1), Color.WHITE if (tn or dn) else Color(0.62, 0.68, 0.76, 0.85))
+				_texto(str(fn.nombre), rn.position.x + 76, rn.position.y + 28, 17, PAPEL if tn or dn else NUBE, TEXTO, 222)
+				_texto(str(fn.desc), rn.position.x + 76, rn.position.y + 52, 13, NUBE, TEXTO, 222)
 				var pie_n := "INVERTIDA ✓" if tn else ("Mejorar · %d m" % Eq.coste_especialidad(clase_sel, activa, nd) if dn else "Req: " + ", ".join(fn.req))
-				_texto(pie_n, rn.position.x + 10, rn.position.y + 78, 14, ORO if tn or dn else NUBE, MONO, 286)
+				_texto(pie_n, rn.position.x + 76, rn.position.y + 78, 13, ORO if tn or dn else NUBE, MONO, 222)
 	var perf: Dictionary = arm.perfil_disparo(clase_sel, {})
 	_texto("Perfil %s · Daño %d · Cadencia %d pasos · Perforación %d · Fuego %d · Aspecto: %s" % [
 		Eq.NOMBRES[clase_sel], int(perf.dano), int(perf.intervalo), int(perf.perforacion), int(perf.fuego_dano),
@@ -626,18 +646,18 @@ func _dibujar_equipo(est: Dictionary) -> void:
 	], 160, 738, 16, CIELO, MONO, 1280)
 
 func _dibujar_base_tecnologia(est: Dictionary) -> void:
-	# Cabecera limpia: el Campamento se mejora EXCLUSIVAMENTE con Componentes
+	# Cabecera limpia: el Campamento se mejora EXCLUSIVAMENTE con Componentes (skin 9-slice + iconos Fase 6)
 	var era: Dictionary = est.era
+	var era_niv := clampi(int(era.get("nivel", 0)), 0, 3)
 	var comp: int = int(est.componentes)
-	var fort: Dictionary = est.fortificacion
-	draw_rect(Rect2(160, 190, 1280, 72), Color("112130"))
-	draw_rect(Rect2(160, 190, 1280, 72), era.color_acento, false, 1.5)
-	Parapeto.pintar_era(self, Vector2(214, 254), Vector2(84, 56), 1.0, false, int(era.nivel), 0.0)
+	UiEra.panel(self, Rect2(160, 190, 1280, 72), era_niv, UiEra.PRINCIPAL, 10.0)
+	Parapeto.pintar_era(self, Vector2(214, 254), Vector2(84, 56), 1.0, false, era_niv, 0.0)
 	_texto("CAMPAMENTO · ERA %s (%d PV/tramo)" % [str(era.nombre).to_upper(), int(era.resistencia_base)], 272, 220, 24, era.color_acento, TITULO, 720)
 	_texto("Mejora el campamento y sus doctrinas SOLO con Componentes (ganados al liberar zonas). La veteranía se sube en combate (H).", 272, 246, 14, NUBE, TEXTO, 840)
-	_texto("%d Comp. disponibles" % comp, 1140, 232, 18, CIELO, MONO, 280, true)
+	draw_texture_rect(COMP_TEX, Rect2(1148, 210, 32, 32), false)
+	_texto("%d Comp. disponibles" % comp, 1184, 233, 18, CIELO, MONO, 244)
 
-	# Bloque 1: 6 Mejoras Físicas del Campamento (Caja de herramientas)
+	# Bloque 1: 6 Mejoras Físicas del Campamento (Caja de herramientas) con sus 6 iconos pixel-art
 	_texto("CAJA DE HERRAMIENTAS · OBRAS Y EVOLUCIÓN DEL CAMPAMENTO (COMPONENTES)", 160, 284, 15, VERDE, MONO, 1280)
 	for idx in MejCamp.OBRAS_ORDEN.size():
 		var id: String = MejCamp.OBRAS_ORDEN[idx]
@@ -647,15 +667,18 @@ func _dibujar_base_tecnologia(est: Dictionary) -> void:
 		var chk: Dictionary = partida.campamento.puede_construir_obra(id, comp)
 		var puede: bool = bool(chk.ok)
 		var hov := r.has_point(_hover)
-		draw_rect(r, Color("1a3f2f") if construida else ((Color("21405a") if hov else Color("193347")) if puede else Color("101b27")))
-		draw_rect(r, VERDE if construida else (CIELO if puede else BORDE), false, 2.0)
-		_texto(str(info.nombre), r.position.x + 12, r.position.y + 30, 21, PAPEL if (construida or puede) else NUBE, TITULO, 392)
-		_texto(str(info.desc), r.position.x + 12, r.position.y + 56, 14, NUBE, TEXTO, 392)
+		var var_o := UiEra.ACTIVA if construida else (UiEra.PRINCIPAL if puede else UiEra.SECUNDARIA)
+		UiEra.panel(self, r, era_niv, var_o, 10.0, Color.WHITE.lightened(0.08) if (hov and puede) else Color.WHITE)
+		var r_ico := Rect2(r.position.x + 12, r.position.y + 12, 52, 52)
+		draw_rect(r_ico, Color("0a1420"))
+		UiEra.icono_obra(self, r_ico.grow(-2), id, Color.WHITE if (construida or puede) else Color(0.55, 0.62, 0.72, 0.85))
+		_texto(str(info.nombre), r.position.x + 74, r.position.y + 30, 21, PAPEL if (construida or puede) else NUBE, TITULO, 330)
+		_texto(str(info.desc), r.position.x + 74, r.position.y + 54, 14, NUBE, TEXTO, 330)
 		var pill := Rect2(r.position.x + 12, r.position.y + 72, 392, 30)
 		draw_rect(pill, VERDE if construida else (CIELO if puede else Color("162330")))
 		_texto(str(chk.motivo), pill.position.x + 6, pill.position.y + 21, 15, NEGRO if (construida or puede) else NUBE, MONO, 380, true)
 
-	# Bloque 2: 4 Doctrinas Tácticas (Ingeniero — desbloquear con 1 Comp., cambiar gratis)
+	# Bloque 2: 4 Doctrinas Tácticas (Ingeniero — desbloquear con 1 Comp., cambiar gratis) con 4 sellos pixel-art
 	_texto("INGENIERO · DOCTRINAS TÁCTICAS (1 COMP. PARA DESBLOQUEAR · CAMBIO GRATUITO)", 160, 566, 15, CIELO, MONO, 1280)
 	for di in MejCamp.DOCTRINAS_ORDEN.size():
 		var d_id: String = MejCamp.DOCTRINAS_ORDEN[di]
@@ -666,23 +689,26 @@ func _dibujar_base_tecnologia(est: Dictionary) -> void:
 		var chk_d: Dictionary = partida.campamento.puede_desbloquear_doctrina(d_id, comp)
 		var puede_d: bool = bool(chk_d.ok)
 		var col_d: Color = d_info.color
-		draw_rect(rd, Color("26392c") if act else (Color("183044") if (inv or puede_d) else Color("101b27")))
-		draw_rect(rd, ORO if act else (col_d if (inv or puede_d) else BORDE), false, 2.5 if act else 1.5)
-		_texto(str(d_info.nombre), rd.position.x + 12, rd.position.y + 32, 22, ORO if act else col_d, TITULO, 284)
+		var var_d := UiEra.ACTIVA if act else (UiEra.PRINCIPAL if (inv or puede_d) else UiEra.SECUNDARIA)
+		UiEra.panel(self, rd, era_niv, var_d, 10.0)
+		var r_dic := Rect2(rd.position.x + 12, rd.position.y + 10, 44, 44)
+		draw_rect(r_dic, Color("0a1420"))
+		UiEra.icono_doctrina(self, r_dic.grow(-2), d_id, Color.WHITE if (act or inv or puede_d) else Color(0.55, 0.62, 0.72, 0.85))
+		_texto(str(d_info.nombre), rd.position.x + 64, rd.position.y + 38, 22, ORO if act else col_d, TITULO, 232)
 		# Descripción en 2-3 líneas limpias
 		var pals := str(d_info.desc).split(" ")
 		var lin := ""
-		var dy := rd.position.y + 58.0
+		var dy := rd.position.y + 72.0
 		for pal in pals:
 			var cand := pal if lin.is_empty() else (lin + " " + pal)
 			if TEXTO.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 282.0:
 				_texto(lin, rd.position.x + 12, dy, 14, PAPEL if (inv or puede_d) else NUBE, TEXTO, 284)
-				dy += 19.0
+				dy += 18.0
 				lin = pal
 			else:
 				lin = cand
 		if not lin.is_empty():
 			_texto(lin, rd.position.x + 12, dy, 14, PAPEL if (inv or puede_d) else NUBE, TEXTO, 284)
-		var btn_d := Rect2(rd.position.x + 12, rd.position.y + 122, 284, 34)
+		var btn_d := Rect2(rd.position.x + 12, rd.position.y + 124, 284, 34)
 		draw_rect(btn_d, ORO if act else (VERDE if inv else (CIELO if puede_d else Color("162330"))))
 		_texto(str(chk_d.motivo), btn_d.position.x + 6, btn_d.position.y + 23, 15, NEGRO if (act or inv or puede_d) else NUBE, TEXTO, 272, true)

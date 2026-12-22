@@ -35,6 +35,10 @@ if /i "%~1"=="--campo" (
     start "" "%motor%" --path juego --audio-driver Dummy -- --campo
     exit /b
 )
+if /i "%~1"=="--taller" (
+    start "" "%motor%" --path juego --audio-driver Dummy -- --taller
+    exit /b 0
+)
 if /i "%~1"=="--campamento" (
     start "" "%motor%" --path juego --audio-driver Dummy -- --campamento
     exit /b 0
@@ -85,6 +89,8 @@ if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/campamento_estrellas.gd
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/campana_v05.gd
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/validar_sprites.gd
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/guardado.gd
 if errorlevel 1 exit /b 1

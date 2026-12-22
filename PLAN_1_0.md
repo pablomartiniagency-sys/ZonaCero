@@ -2,7 +2,7 @@
 
 Propuesta de trabajo del 19 de diciembre de 2026. Abre [el tablero local](Plan.html) para ver el avance. Este archivo es la fuente de las tareas. Los números corresponden a entregas internas propuestas y no fijan una fecha comercial.
 
-**Punto actual · Versión 0.5 en revisión (`E02`–`E06` implementadas y verificadas en local; `E01` con inventario base pendiente de decisión comercial del propietario).** Campaña completa de 4 regiones y 12 zonas jugables (1→2→3→4 carriles), 4 tipos de enemigos (`Caminante`, `Corredor`, `Blindado`, `Mutante`), 8 minijefes y 4 jefes regionales en 3 fases hasta **La Reina**, reconstrucción completa 24/24 lugares + 12 pasivas + transformación `Búnker → Centro de Mando`, pantalla de Victoria y Créditos, Campamento con hoguera y mejoras solo con Componentes, Gran Constelación de 28 estrellas y Atlas interactivo `--mapa05`. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
+**Punto actual · Versión 0.6 cerrada y verificada en Windows (`0 fallos` en `--comprobar`, `V01`–`V05` cerradas; `E02`–`E06` en revisión pendiente del flujo único de `0.7`; `E01` pendiente de decisión comercial del propietario).** Se ha unificado toda la base visual y técnica de **Zona Cero** (Fases 0–9: manifiesto central `manifiesto_arte.gd`, escaparate `--taller` de 6 pestañas, validador `validar_sprites.gd` con **51 recursos auditados y 327 celdas**, 34 hojas normalizadas de `Incremental`, horda especial animada, 6 clases × 8 evoluciones + 48 complementos anclados + Helicóptero/Tanque, marcos 9-slice de 4 eras e iconografía, 4 Jefes Regionales + 6 Minijefes + 12 Portales con sellado + hoja VFX unificada y correcciones C06). **Siguiente hito activo: `0.7 · Núcleo jugable, escalado, pasillos y árboles H`**, seguido de **`0.8 · Revisión gráfica profunda (Nano Banana) y Base viva`**, **`0.9 · Audio, ajustes, rendimiento 24M, balance y QA`** y **`1.0 · Empaquetado y lanzamiento`**. Para retomar, consulta [la guía de producción](GUIA_DE_PRODUCCION.md). Esta copia del plan en Git es la que se actualiza al cambiar de PC.
 
 ## La partida que queremos entregar
 
@@ -115,37 +115,63 @@ Vencer a La Reina, recorrer las cuatro regiones y ver la reconstrucción complet
 | E05 | Revisión | Mundo | Terminar la reconstrucción | Visitar 12 focos y 24 lugares, comprobar pasivas, rango y cierre de obras. El búnker se convierte en centro de mando tras la victoria. | E04 | 2026-12-22 pruebas/campana_v05.gd |
 | E06 | Revisión | Entrega | Entregar la primera campaña completa | Desde partida limpia se pueden superar 12 zonas, 8 minijefes y 4 jefes regionales. Probar final, créditos, resumen y otra expedición sin duplicar premios. | E05 E01 | 2026-12-22 pruebas/campana_v05.gd |
 
-### 0.7 · Beta jugable
+### 0.6 · Base visual y catálogo unificado
 
-Que otra persona pueda instalar, comprender y terminar el juego con buen rendimiento y sin perder su partida.
-
-| Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
-| --- | --- | --- | --- | --- | --- | --- |
-| F01 | Pendiente | Equilibrio | Medir la duración real | Comparar simulaciones y sesiones de jugadores nuevos. Objetivo de 3 a 6 horas. Registrar primera mejora, desbloqueos, derrotas y estrategias dominantes en normal y tranquilo. | E06 | — |
-| F02 | Pendiente | Interfaz | Cerrar accesibilidad y opciones | Probar volumen, silencio, vibración de cámara, movimiento reducido, escalado de texto, contraste, ventana y pantalla completa a 720p, 1080p y 1440p. | E06 | — |
-| F03 | Pendiente | Rendimiento | Verificar el peor frente | Medir 50 contra 300, última horda y efectos en el ejecutable. Probar el equipo de referencia y otro más modesto. Objetivo propuesto de P95 ≤ 16,67 ms a 1080p en referencia. Fijar mínimos y modos gráficos. | E06 | — |
-| F04 | Pendiente | Calidad | Proteger el progreso | Cargar versiones anteriores, simular cierre inesperado, copia dañada y tiempo ausente prolongado. Comprobar diario, estadísticas y saldos tras volver dos veces. | E06 | — |
-| F05 | Pendiente | Entrega | Completar la beta externa | Preparar una versión privada. Tras autorizar su distribución, recoger pruebas de principio a fin, cerrar fallos bloqueantes y documentar los menores pendientes. | F01 F02 F03 F04 | — |
-
-### 0.9 · Candidata de lanzamiento
-
-Instalar y actualizar desde un entorno de prueba de Steam con los materiales comerciales listos.
+Unificar toda la biblioteca de sprites, anclajes, marcos de eras, jefes, portales, VFX y herramientas de validación (`--taller` y `validar_sprites.gd`) como cimiento estable para construir la jugabilidad de 0.7 y la pasada artística final de 0.8.
 
 | Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
 | --- | --- | --- | --- | --- | --- | --- |
-| G01 | Pendiente | Publicación | Preparar la ficha y los materiales | Descripción, capturas, tráiler de juego real, imágenes de tienda, créditos, soporte e idiomas revisados. Resolver derechos y condiciones comerciales con el propietario. | E01 E06 | — |
-| G02 | Pendiente | Publicación | Probar instalación desde Steam | Con autorización y acceso, configurar la aplicación y distribución privada. En otro PC instalar, arrancar, cerrar, actualizar y recuperar la partida sin editor. | G01 F05 | — |
+| V01 | Cerrada | Arte | Manifiesto, Escaparate y validador | Centralizar recursos en `manifiesto_arte.gd`, abrir `--taller` de 6 pestañas y validar rejillas/transparencias/anclajes automáticamente en `pruebas/validar_sprites.gd`. | D06 | 2026-12-22 pruebas/validar_sprites.gd |
+| V02 | Cerrada | Arte | Defensores, evoluciones y horda especial | Normalizar 34 hojas de `Incremental`, animar `Corredor`/`Blindado`/`Mutante` y cablear 6 clases × 8 evoluciones + 48 complementos anclados + Helicóptero y Tanque (`defensor_evo.gd`). | V01 | 2026-12-22 pruebas/validar_sprites.gd |
+| V03 | Cerrada | Arte | Marcos de 4 eras, iconos y Jefes Regionales | Integrar 9-slice por era (`ui_era.gd`), iconografía de HUD/Obras/Doctrinas/Constelación y los 4 Jefes Regionales en 4 estados + retratos (`jefes_vista.gd`). | V02 | 2026-12-22 pruebas/validar_sprites.gd |
+| V04 | Cerrada | Arte | 12 Portales con sellado, Minijefes y VFX | Integrar los 12 portales sellables (`portales_vista.gd`), laterales, subzonas, comparador `Antes ↔ Después`, 6 Minijefes (`Z04–Z11`) y la hoja unificada `vfx_combate.png`. | V03 | 2026-12-22 pruebas/validar_sprites.gd |
+| V05 | Cerrada | Calidad | Consolidar v0.6 y batería `--comprobar` | Reparar regresión C06 y verificar todas las suites de `& '.\Zona Cero.cmd' --comprobar` en Windows con `0 fallos` (51 recursos, 327 celdas) dejando lista la relación de provisionales para 0.8. | V04 | 2026-12-22 pruebas/validar_sprites.gd |
+
+### 0.7 · Núcleo jugable, escalado, pasillos y árboles H
+
+Definir cómo se juega y se disfruta una partida completa: flujo único sin fricción, curva de escalado económico, diseño táctico de pasillos y salidas hacia la base, y árboles de habilidades `H` al nivel del Voluntario para las seis clases.
+
+| Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| J01 | Pendiente | Interfaz | Flujo único y primeros 3 minutos | Unificar `Portada → Campamento → Mapa → Combate → Campamento` en una sola partida guardada, retirar demos de la portada visible, corregir solapamientos de HUD/Constelación e introducir recursos de forma progresiva. | V05 E06 | — |
+| J02 | Pendiente | Diseño | Bucle divertido y curva de escalado | Definir qué hace divertida cada ronda, cómo escala la economía (monedas/componentes/méritos) de Zona 1 a Zona 12 y verificar que cada compra cambia el ritmo de combate y la tensión con el jefe. | J01 | — |
+| J03 | Pendiente | Campaña | Pasillos, carriles y salidas hacia la base | Diseñar con claridad espacial los pasillos de avance, la boca de salida de zombis desde cada foco/portal y la defensa progresiva hacia la barricada en mapas de 1, 2, 3 y 4 carriles. | J02 | — |
+| J04 | Pendiente | Combate | Árboles `H` de las 5 clases al nivel del Voluntario | Igualar Exploradora, Cazador, Soldado, Francotiradora y Comando a la profundidad de rutas, sinergias, piezas visibles y aspecto definitivo del Voluntario, validando builds distintas en combate real. | J02 | — |
+
+### 0.8 · Revisión gráfica profunda y Base viva
+
+Alcanzar el estándar artístico final con Nano Banana en todo el catálogo visible y convertir el Campamento en una base viva a la que volver tras cada misión.
+
+| Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| K01 | Pendiente | Arte | Sustitución artística Nano Banana de provisionales | Reemplazar con arte pixel-art final los 4 minijefes provisionales (`Acechador`, `Cirujano`, `Coloso`, `Matriarca`), `vfx_combate.png`, los 48 complementos pequeños y los iconos de crecimiento/HUD revisados en `--taller`. | V05 J03 | — |
+| K02 | Pendiente | Arte | Revisión gráfica integral y coherencia de píxel | Unificar densidad de píxel, paletas, siluetas, iluminación y acabados en los 12 escenarios, defensores, horda y jefes, validados en `--taller` y en combate real a 720p y 1080p. | K01 | — |
+| K03 | Pendiente | Mundo | Base / Campamento vivo entre misiones | Construir la base interactiva a la que se regresa tras cada misión con 4 estaciones diferenciadas, personajes vivos y evolución arquitectónica visible conforme se construyen Obras y se avanza de Era. | J01 K02 | — |
+
+### 0.9 · Audio, ajustes, rendimiento 24M, balance y QA
+
+Cerrar audio completo, menú de ajustes, rendimiento sólido en la superhorda de 24M, equilibrio de campaña, caza de bugs y preparación de candidata de lanzamiento.
+
+| Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
+| --- | --- | --- | --- | --- | --- | --- |
+| F01 | Pendiente | Equilibrio | Medir la duración real y ajustar combate | Comparar simulaciones y sesiones de jugadores nuevos (objetivo 3 a 6 horas en normal y tranquilo). Ajustar curvas de daño, horda, jefes y estrategias dominantes en las 12 zonas. | J04 K03 | — |
+| F02 | Pendiente | Interfaz | Audio completo, ajustes y accesibilidad | Incorporar SFX completos y música por región/jefe junto con menú de Ajustes (volumen, silencio, vibración, movimiento reducido, resolución/pantalla completa y gestión de perfiles a 720p, 1080p y 1440p). | J01 | — |
+| F03 | Pendiente | Rendimiento | Verificar el peor frente (24M y 4 carriles) | Medir 50 contra 300, superhorda de 24M en 4 carriles y VFX en el ejecutable. Objetivo P95 ≤ 16,67 ms a 1080p en equipo de referencia y modos gráficos para equipos modestos. | K02 | — |
+| F04 | Pendiente | Calidad | Caza de bugs y blindaje de progreso | Cargar versiones anteriores, simular cierre inesperado, copia dañada y tiempo ausente prolongado. Cerrar todos los bugs bloqueantes y verificar cero duplicaciones al cargar dos veces. | F01 F02 F03 | — |
+| F05 | Pendiente | Entrega | Completar la beta externa | Preparar una versión privada. Tras autorizar su distribución, recoger pruebas de principio a fin, cerrar fallos bloqueantes y documentar los menores pendientes. | F04 | — |
+| G01 | Pendiente | Publicación | Preparar la ficha y los materiales | Descripción, capturas, tráiler de juego real, imágenes de tienda, créditos, soporte e idiomas revisados. Resolver derechos y condiciones comerciales con el propietario. | E01 F05 | — |
+| G02 | Pendiente | Publicación | Probar instalación limpia | En otro PC sin editor (paquete Windows / entorno privado de Steam), instalar, arrancar, cerrar, actualizar y recuperar la partida sin errores. | G01 | — |
 | G03 | Pendiente | Calidad | Ensayar actualización y recuperación | Congelar una candidata identificable, archivar versión y símbolos necesarios, probar actualizaciones y recuperación de versión y guardado. Cero bloqueos o pérdidas conocidos. | G02 | — |
 | G04 | Pendiente | Dirección | Revisar la salida | Comprobar ficha, versión, requisitos vigentes de publicación, revisiones y calendario. Documentar incidencias aceptadas y obtener decisión expresa de lanzamiento. | G03 | — |
 
-### 1.0 · Salida en Steam
+### 1.0 · Empaquetado y lanzamiento
 
-Un jugador puede conseguir el juego, acabarlo y recibir soporte.
+Entregar la versión definitiva con icono propio, créditos, instalable limpio en Windows y soporte tras la publicación aprobada.
 
 | Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
 | --- | --- | --- | --- | --- | --- | --- |
-| H01 | Pendiente | Publicación | Publicar la versión aprobada | Con autorización expresa, publicar la versión identificada. Verificar disponibilidad de la ficha y de la descarga pública. | G04 | — |
-| H02 | Pendiente | Soporte | Verificar la edición pública | Instalar desde la tienda, jugar la apertura y cargar una partida avanzada. Comprobar canal de soporte, registrar incidencias y preparar la primera revisión. | H01 | — |
+| H01 | Pendiente | Publicación | Empaquetar y publicar la versión aprobada | Generar paquete final con `exportar.ps1`, icono ejecutable y créditos, y publicar la versión identificada tras autorización expresa del propietario. | G04 | — |
+| H02 | Pendiente | Soporte | Verificar la edición pública | Instalar la entrega pública, jugar la apertura y cargar una partida avanzada. Comprobar canal de soporte, registrar incidencias y preparar la primera revisión. | H01 | — |
 
 ## Referencias para la migración
 
@@ -212,4 +238,5 @@ Un jugador puede conseguir el juego, acabarlo y recibir soporte.
 - 2026-12-21 · Revisión de D01 en El Pinar. Se sustituye el montón de sacos del soldado por un refuerzo de cada tramo. La madera, las placas y la rotura comparten dibujo con el ensayo de formación. Verificado en los dos planos.
 - 2026-12-21 · Revisión de D01 centrada en un Voluntario. Se cubre desde el reclutamiento, el árbol muestra el destino de las primeras rutas y la carta anticipa cuánta vida recuperará el muro. Comprobada la campaña en dos resoluciones. Pendiente valorar la sesión en juego antes de pasar a D02.
 - 2026-12-21 · D01 · [Revisión 02 del Voluntario](plan/combate-voluntario.mp4). Pistola y Carabina con retroceso diferenciado, recarga a cubierto y continuidad entre los impactos de una misma bala. El caminante reacciona al daño antes de recuperarse o caer. Prueba aislada con un Voluntario incorporada al lanzador. Pendiente valoración del jugador.
-- 2026-12-22 · Versión 0.5 en revisión (`E02`–`E06` implementadas y publicadas en rama `codex/produccion`). Añadidos Campamento con hoguera, Gran Constelación de 28 estrellas + 6 puentes, obras del Campamento exclusivas con Componentes (`mejoras_campamento.gd`), árboles de habilidades de las 6 clases en `H`, campaña continua de 12 zonas y 4 regiones de 1 a 4 carriles (`campana_mundial.gd`, guardado `v6`), fondos pixel art de Pueblos, Ciudades y Metrópolis, sprite de La Reina (`reina_jefe.png`), reconstrucción 24/24 + 12 pasivas + `Búnker → Centro de Mando`, pantalla de Victoria/Créditos, escala panorámica multi-carril, eventos de oleada (`AVALANCHA`, `ESTAMPIDA`, `MURO DE CARNE`) con `zombis/s` y sprites pixel art dedicados de Corredor, Blindado y Mutante. Verificado en `pruebas/campana_v05.gd` y batería de regresión (`0 fallos` a `1280×720` y `800×450`). Pendiente antes de cerrar 0.5: pasada de limpieza UX/flujo único (`Portada → Campamento → Mapa → Combate`) y corrección de solapamientos de HUD detallados en `GUIA_DE_PRODUCCION.md`.
+- 2026-12-22 · Versión 0.5 en revisión (`E02`–`E06` implementadas y publicadas en rama `codex/produccion`). Añadidos Campamento con hoguera, Gran Constelación de 28 estrellas + 6 puentes, obras del Campamento exclusivas con Componentes (`mejoras_campamento.gd`), árboles de habilidades de las 6 clases en `H`, campaña continua de 12 zonas y 4 regiones de 1 a 4 carriles (`campana_mundial.gd`, guardado `v6`), fondos pixel art de Pueblos, Ciudades y Metrópolis, sprite de La Reina (`reina_jefe.png`), reconstrucción 24/24 + 12 pasivas + `Búnker → Centro de Mando`, pantalla de Victoria/Créditos, escala panorámica multi-carril, eventos de oleada (`AVALANCHA`, `ESTAMPIDA`, `MURO DE CARNE`) con `zombis/s` y sprites pixel art dedicados de Corredor, Blindado y Mutante. Verificado en `pruebas/campana_v05.gd` y batería de regresión (`0 fallos` a `1280×720` y `800×450`).
+- 2026-12-22 · **Versión 0.6 cerrada (`V01`–`V05` cerradas) y nueva hoja de ruta aprobada (`0.6 → 0.7 → 0.8 → 0.9 → 1.0`).** Completadas las Fases 0–9 de consolidación visual e infraestructura: manifiesto central (`juego/datos/manifiesto_arte.gd`), Escaparate `--taller` de 6 pestañas (`juego/inicio/taller_visual.gd`), validador `pruebas/validar_sprites.gd` (**51 recursos auditados · 327 celdas OK · 48/48 anclas + 4/4 vehículos**), 34 hojas normalizadas de `Incremental`, horda especial animada, 6 clases × 8 evoluciones + 48 complementos anclados (`defensor_evo.gd`), marcos 9-slice de 4 eras e iconografía (`ui_era.gd`), 4 Jefes Regionales en 4 estados + retratos (`jefes_vista.gd`), 12 Portales con sellado + laterales + comparador `Antes ↔ Después` (`portales_vista.gd`), 6 Minijefes (`Z04–Z11`), hoja VFX unificada (`vfx_combate.gd`) y reparación de la regresión C06. Batería completa `& '.\Zona Cero.cmd' --comprobar` verificada en Windows por el propietario con **`0 fallos`** en todas las suites. Los activos provisionales/scripted (4 minijefes `Acechador`/`Cirujano`/`Coloso`/`Matriarca`, `vfx_combate.png`, complementos pequeños e iconos a refinar) quedan listados explícitamente en `GUIA_DE_PRODUCCION.md` para su sustitución artística con Nano Banana en **0.8**. Se reorganiza el tramo final a petición del jugador: **0.7** (núcleo jugable, escalado, pasillos/salidas y árboles `H`), **0.8** (revisión gráfica profunda + Base viva), **0.9** (audio, ajustes, rendimiento 24M, balance y QA) y **1.0** (empaquetado y lanzamiento).

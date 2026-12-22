@@ -100,8 +100,8 @@ func actualizar_base(lista: Array) -> void:
 
 func _boton_base() -> void:
 	var saldo := Base.saldo(parte.veterania+parte.premio,obras)
-	var x_b := 48 if (descanso and campana_extendida) else (62 if descanso else 972)
-	var w_b := 210 if (descanso and campana_extendida) else (218 if not descanso else 245)
+	var x_b := 48 if descanso else 972
+	var w_b := 210 if descanso else 218
 	_boton("Base","Bonus ronda · %d" % saldo if saldo else "Bonus H",x_b,753 if descanso else 774,w_b)
 
 func _visita() -> void:
@@ -114,11 +114,11 @@ func _acciones() -> void:
 	_visita()
 	if parte.has("premio"): _boton_base()
 	if descanso:
-		_boton("Resumen","Ver resumen",590,753,206 if campana_extendida else 220)
+		_boton("Resumen","Ver resumen",590,753,206)
 		if parte.has("premio"):
-			_boton("Campamento","Campamento ★",810 if campana_extendida else 830,753,248 if campana_extendida else 250)
-		_boton("Repetir","R   Repetir",1072 if campana_extendida else 1100,753,210 if campana_extendida else 212)
-		_boton("Inicio","Esc   Salir" if muestra else "Esc   Inicio",1296 if campana_extendida else 1332,753,202)
+			_boton("Campamento","Campamento ★",810,753,248)
+		_boton("Repetir","R   Repetir",1072,753,210)
+		_boton("Inicio","Esc   Salir" if muestra else "Esc   Inicio",1296,753,202)
 		$Resumen.grab_focus()
 		if not campana.is_empty(): _oferta()
 		return
@@ -292,9 +292,7 @@ func _oferta():
 		_boton("FinalCampana","Victoria final ★",272,753,304)
 		$FinalCampana.grab_focus()
 		return
-	var x_av := 272 if campana_extendida else 437
-	var w_av := 304 if campana_extendida else 379
-	_boton("Avanzar","Defender "+Region.NOMBRES[zona+1],x_av,753,w_av)
+	_boton("Avanzar","Defender "+Region.NOMBRES[zona+1],272,753,304)
 	if zona >= 2:
 		$Avanzar.grab_focus()
 		return

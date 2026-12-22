@@ -8,6 +8,7 @@ extends Node2D
 ## 5. Camioneta de Salida    -> Lanzar expedición a El Pinar llevando todos tus bonos activos
 
 signal volver_inicio
+signal abrir_mapa(partida_ref)
 signal lanzar_expedicion(partida_ref)
 
 const Catalogo := preload("res://datos/catalogo.gd")
@@ -16,6 +17,8 @@ const ConstCamp := preload("res://datos/constelacion_campamento.gd")
 const Eq := preload("res://datos/equipo.gd")
 const Parapeto := preload("res://vista/parapeto.gd")
 const Cuadros := preload("res://vista/cuadros.gd")
+const DefEvo := preload("res://vista/defensor_evo.gd")
+const UiEra := preload("res://vista/ui_era.gd")
 const Iconos := preload("res://partida/iconos.gd")
 
 const FONDO := preload("res://arte/campamento_fondo.png")
@@ -23,6 +26,9 @@ const CAMION := preload("res://arte/biblioteca/estructuras/camion.png")
 const CAJA := preload("res://arte/biblioteca/pinar/caja.png")
 const GENERADOR := preload("res://arte/biblioteca/pinar/generador.png")
 const RETRATOS := preload("res://arte/equipo.png")
+const Art := preload("res://datos/manifiesto_arte.gd")
+const GALONES_TEX := preload("res://arte/iconos/galones.png")
+const COMP_TEX := preload("res://arte/iconos/componente.png")
 
 const TITULO := preload("res://fuentes/jersey-10-400.ttf")
 const TEXTO := preload("res://fuentes/barlow-700.ttf")
@@ -40,7 +46,7 @@ const ESTACIONES := [
 	{
 		"id": "peloton",
 		"tecla": "1",
-		"titulo": "Hoguera y Pelotón",
+		"titulo": "Hoguera · Pelotón",
 		"sub": "Clases y Equipo",
 		"rect": Rect2(600, 625, 390, 200),
 		"cartel": Vector2(795, 616),
@@ -49,35 +55,26 @@ const ESTACIONES := [
 	{
 		"id": "base",
 		"tecla": "2",
-		"titulo": "Caja de herramientas",
-		"sub": "Base · Refugio → Mando",
-		"rect": Rect2(205, 575, 210, 170),
-		"cartel": Vector2(310, 560),
+		"titulo": "Taller · Base",
+		"sub": "Obras y Doctrinas (Comp.)",
+		"rect": Rect2(205, 575, 375, 220),
+		"cartel": Vector2(392, 566),
 		"color": Color("84e7bf"),
 	},
 	{
-		"id": "ingeniero",
-		"tecla": "3",
-		"titulo": "Ingeniero y Generador",
-		"sub": "Tecnología y Doctrinas",
-		"rect": Rect2(425, 650, 165, 165),
-		"cartel": Vector2(508, 636),
-		"color": Color("72dcff"),
-	},
-	{
 		"id": "estrellas",
-		"tecla": "4",
+		"tecla": "3",
 		"titulo": "Telescopio Estelar",
-		"sub": "Gran Constelación (28 ★)",
+		"sub": "Constelación (28 ★)",
 		"rect": Rect2(950, 340, 230, 230),
 		"cartel": Vector2(1065, 330),
 		"color": Color("d39bff"),
 	},
 	{
 		"id": "expedicion",
-		"tecla": "5",
-		"titulo": "Camioneta · Salir",
-		"sub": "Salir a El Pinar",
+		"tecla": "4",
+		"titulo": "Camioneta · Mapa",
+		"sub": "Elegir zona y combatir",
 		"rect": Rect2(1215, 560, 355, 225),
 		"cartel": Vector2(1392, 548),
 		"color": Color("ff8c5a"),
@@ -152,7 +149,10 @@ func abrir_estacion(id: String) -> void:
 		"estrellas":
 			_mapa_estelar.abrir(partida)
 		"expedicion":
-			_lanzar_a_combate()
+			if abrir_mapa.get_connections().size() > 0:
+				abrir_mapa.emit(partida)
+			else:
+				_lanzar_a_combate()
 	queue_redraw()
 
 func _lanzar_a_combate() -> void:
@@ -231,12 +231,9 @@ func _input(e: InputEvent) -> void:
 				abrir_estacion("base")
 				get_viewport().set_input_as_handled()
 			KEY_3:
-				abrir_estacion("ingeniero")
-				get_viewport().set_input_as_handled()
-			KEY_4:
 				abrir_estacion("estrellas")
 				get_viewport().set_input_as_handled()
-			KEY_5, KEY_ENTER:
+			KEY_4, KEY_ENTER:
 				abrir_estacion("expedicion")
 				get_viewport().set_input_as_handled()
 			KEY_ESCAPE:
@@ -283,12 +280,11 @@ func _tiene_alerta(est_id: String, est_ej: Dictionary) -> bool:
 					return true
 			return false
 		"base":
-			for id in preload("res://datos/mejoras_campamento.gd").OBRAS_ORDEN:
+			var mc := preload("res://datos/mejoras_campamento.gd")
+			for id in mc.OBRAS_ORDEN:
 				if bool(partida.campamento.puede_construir_obra(id, comp).ok):
 					return true
-			return false
-		"ingeniero":
-			for id in preload("res://datos/mejoras_campamento.gd").DOCTRINAS_ORDEN:
+			for id in mc.DOCTRINAS_ORDEN:
 				if bool(partida.campamento.puede_desbloquear_doctrina(id, comp).ok):
 					return true
 			return false
@@ -327,36 +323,22 @@ func _draw() -> void:
 		draw_circle(ps, r_s * 2.1, Color("ffe28a30"))
 		draw_circle(ps, r_s, Color("fff3c4"))
 
-	# 3. Estación 2: Caja de herramientas + Barricada de la Era actual junto al porche izquierdo
+	# 3. Estación 2: Taller de Base (Caja + Barricada + Generador integrados junto al porche)
 	var hov_base := _hover_est == "base"
 	if hov_base:
-		draw_circle(Vector2(310, 685), 96.0, Color("84e7bf26"))
+		draw_circle(Vector2(388, 708), 140.0, Color("84e7bf26"))
 	Parapeto.pintar_era(self, Vector2(284, 738), Vector2(106, 78), 1.0, false, int(era.nivel), 0.0)
 	draw_texture_rect(CAJA, Rect2(326, 676, 74, 58), false, Color.WHITE.lightened(0.18) if hov_base else Color.WHITE)
-
-	# 4. Estación 3: Ingeniero + Generador (Tecnología)
-	var hov_ing := _hover_est == "ingeniero"
-	if hov_ing:
-		draw_circle(Vector2(508, 742), 86.0, Color("72dcff28"))
-	draw_texture_rect(GENERADOR, Rect2(448, 692, 118, 96), false, Color.WHITE.lightened(0.18) if hov_ing else Color.WHITE)
-	# Indicador LED parpadeante del generador
+	draw_texture_rect(GENERADOR, Rect2(448, 692, 118, 96), false, Color.WHITE.lightened(0.18) if hov_base else Color.WHITE)
 	draw_circle(Vector2(516, 728), 5.0, CIELO if pulso > 0.3 else Color("2b5870"))
 
-	# 5. Estación 4: Telescopio en la plataforma de vigilancia (arriba derecha)
+	# 5. Estación 4: Telescopio en la plataforma de vigilancia (sprite pixel-art Fase 6)
 	var hov_est := _hover_est == "estrellas"
 	var tel_base := Vector2(1078, 434)
 	if hov_est:
 		draw_circle(tel_base + Vector2(0, -14), 88.0, Color("d39bff2e"))
-	# Trípode y tubo de latón/acero en pixel art nítido
-	draw_line(tel_base + Vector2(-16, 26), tel_base + Vector2(0, -10), Color("263242"), 5.0)
-	draw_line(tel_base + Vector2(16, 26), tel_base + Vector2(0, -10), Color("263242"), 5.0)
-	draw_line(tel_base + Vector2(0, 28), tel_base + Vector2(0, -10), Color("3c4f63"), 4.0)
-	draw_line(tel_base + Vector2(-24, -4), tel_base + Vector2(30, -34), Color("162230"), 14.0)
-	draw_line(tel_base + Vector2(-22, -5), tel_base + Vector2(28, -33), Color("d49a45") if hov_est else Color("b47c34"), 8.0)
-	draw_circle(tel_base + Vector2(30, -34), 7.0, CIELO)
-	draw_circle(tel_base + Vector2(30, -34), 3.5, PAPEL)
-	# Destello estelar sobre el telescopio
-	draw_circle(tel_base + Vector2(40, -44), 4.0 + pulso * 3.0, Color("ffe28a95"))
+	draw_texture_rect(UiEra.TELESCOPIO, Rect2(tel_base.x - 56, tel_base.y - 78, 112, 112), false, Color.WHITE.lightened(0.16) if hov_est else Color.WHITE)
+	draw_circle(tel_base + Vector2(40, -58), 4.0 + pulso * 3.0, Color("ffe28a95"))
 
 	# 6. Estación 5: Camioneta roja lista en el camino de la derecha
 	var hov_exp := _hover_est == "expedicion"
@@ -374,31 +356,27 @@ func _draw() -> void:
 	for li in 6:
 		var frac := 1.0 - float(li) * 0.14
 		draw_circle(fuego, luz_rad * frac, Color(1.0, 0.56 + 0.05 * float(li), 0.16, 0.045))
-	# Soldados ya descubiertos reunidos alrededor de la hoguera (mirando hacia el fuego)
+	# Soldados ya descubiertos reunidos alrededor de la hoguera con su evolución y complementos reales (Fases 3–5)
 	var conocidas: Array = est_ej.conocidas
 	var sitios := [
-		Vector2(688, 774), Vector2(902, 770), Vector2(648, 728),
-		Vector2(944, 730), Vector2(732, 712), Vector2(858, 714),
+		Vector2(674, 774), Vector2(912, 770), Vector2(636, 730),
+		Vector2(948, 732), Vector2(724, 712), Vector2(862, 714),
 	]
 	for idx in mini(conocidas.size(), sitios.size()):
 		var cl: String = str(conocidas[idx])
-		var cidx := Eq.CLASES.find(cl)
 		var p_s: Vector2 = sitios[idx]
 		var bob := sin(_tiempo * 2.2 + float(idx) * 1.4) * 1.5
-		var mirar_izq := p_s.x > fuego.x
-		if cidx <= 2:
-			if mirar_izq:
-				draw_set_transform(Vector2(p_s.x * 2.0, 0.0), 0.0, Vector2(-1.0, 1.0))
-			Cuadros.dibujar_defensor(self, p_s + Vector2(0, bob), 0.72, cidx, false, false, false, [], 9.0, false, 1.0, _tiempo + float(idx), 9.0, Color.WHITE, 0.0, false)
-			if mirar_izq:
-				draw_set_transform_matrix(Transform2D.IDENTITY)
-		else:
-			_espec.identidad = -1
-			_espec.encare = 0.0
-			_espec.colocar(self, p_s + Vector2(0, bob), 0.34, Color.WHITE)
-			_espec.preparar(cidx, _tiempo + float(idx), 9.0, false, 1.0, 0.0, 9.0, -1.0)
-			_espec.pintar(cidx)
-			draw_set_transform_matrix(Transform2D.IDENTITY)
+		var eq_vis := {
+			"piezas": partida.armamento.compradas(cl),
+			"rama": str(partida.armamento.rama_activa.get(cl, "")),
+			"combo": partida.armamento.combo_activo(cl),
+			"definitivo": partida.armamento.aspecto_definitivo(cl),
+		}
+		var tal_cl: Array = partida._talentos_clases.get(cl, [])
+		var evo_id := DefEvo.resolver_etapa(cl, eq_vis, partida._talentos, tal_cl)
+		var comps := DefEvo.complementos_activos(cl, eq_vis, partida._talentos, tal_cl)
+		DefEvo.dibujar(self, cl, evo_id, p_s + Vector2(0, bob), 108.0, comps, 9.0, false, 1.0, _tiempo + float(idx), 9.0, -1.0, Color.WHITE, 0.0, false, bool(eq_vis.definitivo))
+		draw_set_transform_matrix(Transform2D.IDENTITY)
 
 	# Llamas pixel art animadas de la hoguera
 	for f_i in 5:
@@ -417,71 +395,71 @@ func _draw() -> void:
 		var col_ch := Color(1.0, 0.78 - 0.35 * u, 0.25, (1.0 - u) * 0.9)
 		draw_rect(Rect2(roundf(px), roundf(py), float(ch.tam), float(ch.tam)), col_ch)
 
-	# 8. Rótulos diegéticos flotantes y avisos (!) de las 5 estaciones
+	# 8. Rótulos diegéticos flotantes 9-slice por Era y avisos (!) de las estaciones
+	var era_niv := clampi(int(era.nivel), 0, 3)
 	for est in ESTACIONES:
 		var id_e: String = str(est.id)
 		var hov := _hover_est == id_e
 		var col_e: Color = est.color
 		var alerta := _tiene_alerta(id_e, est_ej)
 		var c_pos: Vector2 = est.cartel
-		var rw := 228.0 if hov else 202.0
-		var rh := 50.0 if hov else 44.0
+		var rw := 232.0 if hov else 206.0
+		var rh := 52.0 if hov else 46.0
 		var rc := Rect2(c_pos.x - rw * 0.5, c_pos.y - rh * 0.5, rw, rh)
-		draw_rect(rc, Color("0b1826ee") if not hov else Color("162b40f8"))
-		draw_rect(rc, PAPEL if hov else col_e, false, 2.5 if hov else 1.5)
+		UiEra.panel(self, rc, era_niv, UiEra.ACTIVA if hov else UiEra.PRINCIPAL, 10.0)
 		var tit_e: String = str(est.titulo)
 		var sub_e: String = str(est.sub)
 		if id_e == "expedicion":
 			var z_sig := partida.siguiente_zona_disponible()
 			var z_inf: Dictionary = Partida.Mundo.zona_info(z_sig)
-			tit_e = "Salir → %02d · %s" % [z_sig + 1, str(z_inf.nombre)]
-			sub_e = "%d %s · %s" % [int(z_inf.carriles), "carril" if int(z_inf.carriles) == 1 else "carriles", str(z_inf.lider.nombre)]
-		_texto("[%s] %s" % [str(est.tecla), tit_e], rc.position.x + 8, rc.position.y + 21, 16 if hov else 15, PAPEL if hov else col_e, TEXTO, rw - 16, true)
-		_texto(sub_e, rc.position.x + 8, rc.position.y + (40 if hov else 37), 12, NUBE if not hov else PAPEL, MONO, rw - 16, true)
+			tit_e = "Mapa de Zonas" if abrir_mapa.get_connections().size() > 0 else ("Salir → %02d · %s" % [z_sig + 1, str(z_inf.nombre)])
+			sub_e = "Siguiente: %02d · %s" % [z_sig + 1, str(z_inf.nombre)]
+		_texto("[%s] %s" % [str(est.tecla), tit_e], rc.position.x + 10, rc.position.y + 22, 16 if hov else 15, PAPEL if hov else col_e, TEXTO, rw - 20, true)
+		_texto(sub_e, rc.position.x + 10, rc.position.y + (41 if hov else 38), 12, NUBE if not hov else PAPEL, MONO, rw - 20, true)
 		if alerta:
 			var bp := Vector2(rc.end.x - 4.0, rc.position.y + 4.0)
-			draw_circle(bp, 11.0 + pulso * 2.0, ORO)
-			_texto("!", bp.x - 6, bp.y + 5, 16, NEGRO, TEXTO, 12, true)
+			draw_circle(bp, 12.0 + pulso * 2.0, Color("ffbf5440"))
+			UiEra.icono_hud(self, Rect2(bp.x - 11.0, bp.y - 11.0, 22.0, 22.0), UiEra.HUD_ALERTA)
 
-	# 9. Barra superior de divisas y Era/Rango
+	# 9. Barra superior de divisas y Era/Rango (skin 9-slice por Era + iconos reales)
 	draw_rect(Rect2(0, 0, 1600, 82), Color("07111ce8"))
 	draw_rect(Rect2(0, 80, 1600, 2), acento)
-	_texto("CAMPAMENTO · %s" % str(era.nombre).to_upper(), 24, 42, 32, acento, TITULO, 340)
-	_texto("[%s] %s · %d/24 lugares" % [str(rango.insignia), str(rango.nombre), int(est_ej.lugares)], 24, 66, 14, NUBE, MONO, 340)
+	var rg_idx := clampi(int(rango.get("indice", 0)), 0, 7)
+	draw_texture_rect_region(GALONES_TEX, Rect2(18, 16, 48, 48), Art.rect_galon(GALONES_TEX, rg_idx))
+	_texto("CAMPAMENTO · %s" % str(era.nombre).to_upper(), 76, 42, 30, acento, TITULO, 300)
+	_texto("%s · %d/24 lugares" % [str(rango.nombre), int(est_ej.lugares)], 76, 66, 14, NUBE, MONO, 300)
 
-	# Pastillas de divisas
+	# Pastillas de divisas con marco 9-slice de Era
 	var r_m := Rect2(390, 16, 200, 50)
-	draw_rect(r_m, Color("112131"))
-	draw_rect(r_m, ORO, false, 1.5)
-	Iconos.pintar(self, Iconos.MONEDA, Vector2(412, 41), 2)
-	_texto("%d Monedas" % int(est_ej.monedas), 432, 39, 18, ORO, MONO, 150)
-	_texto("Equipo y reclutas", 432, 57, 12, NUBE, TEXTO, 150)
+	UiEra.panel(self, r_m, era_niv, UiEra.SECUNDARIA, 8.0)
+	Iconos.pintar(self, Iconos.MONEDA, Vector2(414, 41), 2)
+	_texto("%d Monedas" % int(est_ej.monedas), 434, 39, 18, ORO, MONO, 148)
+	_texto("Equipo y reclutas", 434, 57, 12, NUBE, TEXTO, 148)
 
 	var r_c := Rect2(604, 16, 220, 50)
-	draw_rect(r_c, Color("112131"))
-	draw_rect(r_c, CIELO, false, 1.5)
-	_texto("%d Componentes" % int(est_ej.componentes), 618, 39, 18, CIELO, MONO, 194)
-	_texto("Clases y Campamento", 618, 57, 12, NUBE, TEXTO, 194)
+	UiEra.panel(self, r_c, era_niv, UiEra.SECUNDARIA, 8.0)
+	draw_texture_rect(COMP_TEX, Rect2(612, 24, 32, 32), false)
+	_texto("%d Componentes" % int(est_ej.componentes), 648, 39, 18, CIELO, MONO, 168)
+	_texto("Clases y Campamento", 648, 57, 12, NUBE, TEXTO, 168)
 
 	var r_me := Rect2(838, 16, 210, 50)
-	draw_rect(r_me, Color("112131"))
-	draw_rect(r_me, VERDE, false, 1.5)
-	_texto("%d Méritos" % int(est_ej.meritos), 852, 39, 18, VERDE, MONO, 184)
-	_texto("Gran Constelación", 852, 57, 12, NUBE, TEXTO, 184)
+	UiEra.panel(self, r_me, era_niv, UiEra.SECUNDARIA, 8.0)
+	UiEra.icono_merito(self, Rect2(845, 24, 32, 32))
+	_texto("%d Méritos" % int(est_ej.meritos), 881, 39, 18, VERDE, MONO, 158)
+	_texto("Gran Constelación", 881, 57, 12, NUBE, TEXTO, 158)
 
-	var r_st := Rect2(1062, 16, 200, 50)
-	draw_rect(r_st, Color("112131"))
-	draw_rect(r_st, Color("d39bff"), false, 1.5)
-	_texto("★ %d / %d Estrellas" % [constel.encendidas.size(), ConstCamp.ESTRELLAS.size()], 1074, 39, 17, Color("e6c8ff"), MONO, 178)
-	_texto("Pulsa Telescopio (4)", 1074, 57, 12, NUBE, TEXTO, 178)
+	var r_st := Rect2(1062, 16, 210, 50)
+	UiEra.panel(self, r_st, era_niv, UiEra.SECUNDARIA, 8.0)
+	UiEra.icono_estrella(self, Rect2(1069, 24, 32, 32), "mayor")
+	_texto("%d / %d Estrellas" % [constel.encendidas.size(), ConstCamp.ESTRELLAS.size()], 1105, 39, 17, Color("e6c8ff"), MONO, 158)
+	_texto("Pulsa Telescopio (3)", 1105, 57, 12, NUBE, TEXTO, 158)
 
 	var r_salir := Rect2(1386, 18, 192, 46)
-	draw_rect(r_salir, Color("1c2f42"))
-	draw_rect(r_salir, BORDE, false, 1.5)
+	UiEra.panel(self, r_salir, era_niv, UiEra.PRINCIPAL, 8.0)
 	_texto("Inicio  (Esc)", r_salir.position.x + 6, r_salir.position.y + 30, 18, PAPEL, TEXTO, r_salir.size.x - 12, true)
 
 	# 10. Franja inferior de guía / estado
 	draw_rect(Rect2(0, 854, 1600, 46), Color("07111ce8"))
 	draw_rect(Rect2(0, 854, 1600, 2), BORDE)
-	var pie := _aviso if not _aviso.is_empty() else "Haz clic en el campamento o pulsa 1–5 · 1 Pelotón · 2 Base · 3 Tecnología · 4 Constelación ★ · 5 Salir a combatir"
+	var pie := _aviso if not _aviso.is_empty() else "Haz clic en el campamento o pulsa 1–4 · 1 Pelotón · 2 Taller de Base · 3 Constelación ★ · 4 Mapa de Zonas"
 	_texto(pie, 24, 884, 16, ORO if not _aviso.is_empty() else NUBE, MONO, 1552, true)

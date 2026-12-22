@@ -1,6 +1,7 @@
 extends Node2D
 const JEFES:=preload("res://arte/jefes.png")
 const REINA:=preload("res://arte/reina_jefe.png")
+const JefesVista:=preload("res://vista/jefes_vista.gd")
 const Region:=preload("res://datos/region.gd")
 const Mundo:=preload("res://datos/campana_mundial.gd")
 var zona:=0
@@ -158,6 +159,9 @@ func _draw() -> void:
 	var objetivo := Vector2(214,643) if d.objetivo == 155 else Vector2(102,580)
 	if d.objetivo > 155:
 		objetivo = Vector2(304.+.91*(d.objetivo-125)-96,614.)
+	var reg_idx := JefesVista.indice_regional(zona)
+	var mini_idx := JefesVista.indice_minijefe(zona)
+	var usa_hoja_jefe := reg_idx >= 0 or mini_idx >= 0
 	var aviso: bool = d.indice >= 0 and t < 0.
 	if aviso:
 		var tono := ROJO if d.ultimo or doble or etapa==2 else ORO
@@ -190,6 +194,7 @@ func _draw() -> void:
 	var op := smoothstep(19,43,edad)
 	var luz := 1.-smoothstep(0.,12.,paso-herida+final)
 	var color := Color(.89+.95*luz,.92+.43*luz,.94+.15*luz,op)
+	var modo_reg := JefesVista.MARCHA
 	if edad < d.salida:
 		color = Color(.39,.20,.21,op)
 		if edad > 23:
@@ -200,22 +205,32 @@ func _draw() -> void:
 		fase = int(edad/5.)%4
 		giro = -.18*sin(vuelo*PI)
 		pies.y -= 127.*4.*vuelo*(1.-vuelo)
+		modo_reg = JefesVista.MARCHA
 	elif t > -40. and t < -16.:
 		fase = 3
-		giro = .12*smoothstep(-40,-20,t)
-		pies.y += 14.*smoothstep(-40,-18,t)
+		giro = .06*smoothstep(-40,-20,t) if usa_hoja_jefe else .12*smoothstep(-40,-20,t)
+		pies.y += (8. if usa_hoja_jefe else 14.)*smoothstep(-40,-18,t)
+		modo_reg = JefesVista.TELEGRAFIA
 	elif estocada:
 		fase = 2 if t < -5. else 0
-		giro = -.29 if t < 4. else -.13
+		giro = (-.10 if t < 4. else -.04) if usa_hoja_jefe else (-.29 if t < 4. else -.13)
 		if doble and t >= 3.: fase = 2
-		pies.y -= 48.*sin(PI*clampf((t+16.)/16.,0.,1.))
+		pies.y -= (32. if usa_hoja_jefe else 48.)*sin(PI*clampf((t+16.)/16.,0.,1.))
+		modo_reg = JefesVista.ATAQUE
 	elif t > 10. and t < 43.:
-		fase = 3
-		pies.y -= 74.*sin(PI*(t-10.)/33.)
+		fase = int(edad/6.)%4 if usa_hoja_jefe else 3
+		pies.y -= (48. if usa_hoja_jefe else 74.)*sin(PI*(t-10.)/33.)
+		modo_reg = JefesVista.MARCHA
 	else:
-		giro = .042*sin(edad*.12)+.105*luz
+		giro = .03*sin(edad*.12)+.07*luz if usa_hoja_jefe else .042*sin(edad*.12)+.105*luz
 		alto += 5.*sin(edad*.15)
-		if edad >= d.aterrizaje and edad < d.aterrizaje+15: fase = 3
+		fase = int(edad/9.)%4 if usa_hoja_jefe else (3 if (edad >= d.aterrizaje and edad < d.aterrizaje+15) else 1)
+		if reg_idx >= 0:
+			var hp_frac := float(z.vida) / float(maxi(1, z.vida_max))
+			if (edad >= d.aterrizaje and edad < d.aterrizaje + 26) or (hp_frac <= 0.34) or (aviso and t <= -40.):
+				modo_reg = JefesVista.FASE if (hp_frac <= 0.34 or (edad >= d.aterrizaje and edad < d.aterrizaje + 26)) else JefesVista.TELEGRAFIA
+		elif mini_idx >= 0 and aviso:
+			modo_reg = JefesVista.TELEGRAFIA
 	if zona==2 and not victoria and edad>=d.aterrizaje:
 		if etapa==2:
 			color.g*=.65
@@ -234,21 +249,41 @@ func _draw() -> void:
 		var caida := smoothstep(11.,42.,final)
 		var golpe := sin(PI*smoothstep(42.,55.,final))
 		var impulso := sin(PI*smoothstep(0.,32.,final))
-		fase = 3 if final < 11. else 1
-		giro = .26*impulso+1.54*caida-.09*golpe
-		pies.x += 35.*impulso+115.*caida+11.*smoothstep(42.,55.,final)
-		pies.y -= 64.*caida+27.*impulso+15.*golpe
-		color.a *= 1.-smoothstep(78.,117.,final)
+		if usa_hoja_jefe:
+			modo_reg = JefesVista.DERROTA if final >= 16. else JefesVista.FASE
+			giro = .12 * impulso * (1. - caida)
+			pies.x += 22. * impulso + 48. * caida
+			pies.y -= 18. * impulso * (1. - caida)
+			color.a *= 1. - smoothstep(82., 122., final)
+		else:
+			fase = 3 if final < 11. else 1
+			giro = .26*impulso+1.54*caida-.09*golpe
+			pies.x += 35.*impulso+115.*caida+11.*smoothstep(42.,55.,final)
+			pies.y -= 64.*caida+27.*impulso+15.*golpe
+			color.a *= 1.-smoothstep(78.,117.,final)
 	draw_set_transform(Vector2(pies.x,piso),0.,Vector2(1.,.13))
 	for j in 6: draw_circle(Vector2.ZERO,(154-j*14)*alto/326.,Color(.018,.012,.04,.3*color.a))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	var t_anim := float(paso) / 60.0 + final / 60.0
 	if not reducido and ((vuelo > 0. and vuelo < 1.) or estocada) and not victoria:
 		for i in 20:
 			var a := pies+Vector2(i*21%128,-(55+i*43%215)*alto/326.)
 			draw_line(a,a+Vector2(75+i*37%307,-12.),Color(ORO if i%3 else ROJO,.36),2.+i%5)
 		for j in [3,2,1]:
-			_figura(pies+Vector2(49*j,-3*j),alto,giro,fase,Color(1.,.28,.12,.31-.07*j))
-	_figura(pies,alto,giro,fase,color)
+			if reg_idx >= 0:
+				JefesVista.dibujar(self, reg_idx, pies+Vector2(49*j,-3*j), alto * float(Mundo.zona_info(zona).lider.get("escala", 1.24)) * 0.92, giro, modo_reg, fase, etapa, t_anim, Color(1.,.28,.12,.26-.06*j), true)
+			elif mini_idx >= 0:
+				JefesVista.dibujar_minijefe(self, mini_idx, pies+Vector2(49*j,-3*j), alto * float(Mundo.zona_info(zona).lider.get("escala", 1.20)) * 0.90, giro, modo_reg, t_anim, Color(1.,.28,.12,.24-.06*j), true)
+			else:
+				_figura(pies+Vector2(49*j,-3*j),alto,giro,fase,Color(1.,.28,.12,.31-.07*j))
+	if reg_idx >= 0:
+		var esc_reg: float = float(Mundo.zona_info(zona).lider.get("escala", 1.24))
+		JefesVista.dibujar(self, reg_idx, pies, alto * esc_reg * 0.92, giro, modo_reg, fase, etapa, t_anim, color, reducido)
+	elif mini_idx >= 0:
+		var esc_m: float = float(Mundo.zona_info(zona).lider.get("escala", 1.20))
+		JefesVista.dibujar_minijefe(self, mini_idx, pies, alto * esc_m * 0.90, giro, modo_reg, t_anim, color, reducido)
+	else:
+		_figura(pies,alto,giro,fase,color)
 	_impacto(Vector2(1068,613),edad-d.aterrizaje,false)
 	_impacto(objetivo,t,doble)
 	if zona==2 and doble: _impacto(objetivo,t-16.,false)

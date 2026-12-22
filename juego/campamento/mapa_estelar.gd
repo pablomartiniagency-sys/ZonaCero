@@ -7,6 +7,8 @@ signal cerrar
 signal cambio_estrellas
 
 const ConstCamp := preload("res://datos/constelacion_campamento.gd")
+const UiEra := preload("res://vista/ui_era.gd")
+const COMP_TEX := preload("res://arte/iconos/componente.png")
 const TITULO := preload("res://fuentes/jersey-10-400.ttf")
 const TEXTO := preload("res://fuentes/barlow-700.ttf")
 const MONO := preload("res://fuentes/ibm-plex-mono-600.ttf")
@@ -37,6 +39,7 @@ var _fondo_estrellas: Array[Dictionary] = []
 
 func _ready() -> void:
 	name = "MapaEstelar"
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	size = Vector2(1600, 900)
 	z_index = 16
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -237,16 +240,16 @@ func _draw() -> void:
 	var constel = partida.constelacion
 	var mer_disp: int = partida.meritos_campana()
 	var comp_disp: int = partida.componentes_campana()
+	var era_niv: int = clampi(int(partida.estado_ejercito().era.get("nivel", 0)), 0, 3)
 
-	# Fondo completo nocturno opaco (sin traspasar HUD del Campamento)
-	draw_rect(Rect2(0, 0, 1600, 900), Color("050b14fc"))
+	# Fondo completo nocturno 100 % opaco (sin traspasar HUD del Campamento)
+	draw_rect(Rect2(0, 0, 1600, 900), Color("050b14"))
 
 	# Cabecera
 	_texto("GRAN CONSTELACIÓN DEL CAMPAMENTO", 24, 48, 34, ORO, TITULO, 540)
 	_texto("Arrastra para explorar · Rueda para zoom · Clic 2 veces para encender · %d / %d estrellas" % [constel.encendidas.size(), ConstCamp.ESTRELLAS.size()], 540, 44, 16, NUBE, TEXTO, 820)
 	var r_cerrar := Rect2(1386, 16, 194, 44)
-	draw_rect(r_cerrar, Color("24394d"))
-	draw_rect(r_cerrar, PAPEL, false, 2.0)
+	UiEra.panel(self, r_cerrar, era_niv, UiEra.PRINCIPAL, 8.0)
 	_texto("Campamento  (Esc)", r_cerrar.position.x + 6, r_cerrar.position.y + 29, 18, PAPEL, TEXTO, r_cerrar.size.x - 12, true)
 
 	# Lienzo estelar (con recorte visual suave mediante bordes)
@@ -277,7 +280,7 @@ func _draw() -> void:
 		["NORTE · FUEGO", Vector2(0, -540), ConstCamp.COLORES_RAMA.fuego],
 		["OESTE · MURO", Vector2(-575, -62), ConstCamp.COLORES_RAMA.muro],
 		["ESTE · SUMINISTROS", Vector2(575, -62), ConstCamp.COLORES_RAMA.suministros],
-		["SUR · PELOTÓN", Vector2(0, 560), ConstCamp.COLORES_RAMA.peloton],
+		["SUR · PELOTÓN", Vector2(0, 622), ConstCamp.COLORES_RAMA.peloton],
 	]
 	for rq in rotulos_q:
 		var pr := _a_pantalla(rq[1])
@@ -316,7 +319,7 @@ func _draw() -> void:
 			var col_off := Color("7b5aa648") if es_puente else Color("3b587555")
 			draw_line(pa, pb, col_off, 1.5)
 
-	# Dibujar las 29 estrellas
+	# Dibujar las 29 estrellas con los 5 sprites pixel-art de Fase 6 (hoguera, menor, mayor, puente, omega)
 	for id in ConstCamp.ESTRELLAS:
 		var info: Dictionary = ConstCamp.ESTRELLAS[id]
 		var p := _a_pantalla(info.pos)
@@ -325,27 +328,32 @@ func _draw() -> void:
 		var enc: bool = constel.esta_encendida(id)
 		var chk: Dictionary = constel.puede_comprar(id, mer_disp, comp_disp)
 		var alc: bool = constel.es_alcanzable(id)
-		var col_r: Color = ConstCamp.COLORES_RAMA[str(info.rama)]
+		var rama_s: String = str(info.rama)
+		var col_r: Color = ConstCamp.COLORES_RAMA[rama_s]
 		var es_mayor: bool = bool(info.get("mayor", false))
 		var es_sup: bool = bool(info.get("suprema", false))
-		var rad := (19.0 if es_sup else (15.0 if es_mayor else 11.0)) * clampf(cam_zoom * 1.25, 0.72, 1.35)
+		var tipo_st := "hoguera" if id == "E0" else ("omega" if es_sup else ("puente" if rama_s == "puente" else ("mayor" if es_mayor else "menor")))
+		var rad := (22.0 if es_sup else (17.5 if es_mayor else 13.5)) * clampf(cam_zoom * 1.25, 0.72, 1.35)
 		var pulso := 0.5 + 0.5 * sin(_tiempo * 3.8 + p.x * 0.02)
+		var tam_sp := rad * 2.85
+		var r_sp := Rect2(p.x - tam_sp * 0.5, p.y - tam_sp * 0.5, tam_sp, tam_sp)
 
 		if enc:
-			_dibujar_estrella_forma(p, rad, ORO if not es_sup else PAPEL, 1.0 + 0.25 * pulso)
+			draw_circle(p, rad * 2.05, Color(ORO.r, ORO.g, ORO.b, 0.16 + 0.07 * pulso))
+			draw_circle(p, rad * 1.15, Color(1.0, 0.90, 0.55, 0.28 + 0.10 * pulso))
+			UiEra.icono_estrella(self, r_sp, tipo_st, Color.WHITE if es_sup or id == "E0" else Color("fff0b8"))
 		elif bool(chk.ok):
-			draw_arc(p, rad + 5.0 + pulso * 3.0, 0.0, TAU, 24, col_r, 2.5)
-			_dibujar_estrella_forma(p, rad * 0.92, col_r, 0.7)
+			draw_circle(p, rad * 1.65, Color(col_r.r, col_r.g, col_r.b, 0.16 + 0.08 * pulso))
+			draw_arc(p, rad + 4.5 + pulso * 2.5, 0.0, TAU, 24, col_r, 2.2)
+			UiEra.icono_estrella(self, r_sp, tipo_st, col_r.lightened(0.25))
 		elif alc:
-			draw_arc(p, rad + 4.0, 0.0, TAU, 20, Color("8da6ba80"), 1.8)
-			draw_circle(p, rad * 0.65, Color("192d40"))
-			draw_arc(p, rad * 0.65, 0.0, TAU, 16, col_r.darkened(0.25), 2.0)
+			draw_arc(p, rad + 3.0, 0.0, TAU, 20, Color("8da6ba60"), 1.5)
+			UiEra.icono_estrella(self, r_sp.grow(-rad * 0.15), tipo_st, Color(col_r.r * 0.65, col_r.g * 0.65, col_r.b * 0.75, 0.85))
 		else:
-			draw_circle(p, rad * 0.52, Color("101d2c"))
-			draw_arc(p, rad * 0.52, 0.0, TAU, 14, col_r.darkened(0.55), 1.5)
+			UiEra.icono_estrella(self, r_sp.grow(-rad * 0.28), tipo_st, Color(0.28, 0.36, 0.48, 0.62))
 
 		if id == _seleccion_id or id == _hover_id:
-			draw_arc(p, rad + 9.0, 0.0, TAU, 28, PAPEL, 2.5)
+			draw_arc(p, rad + 8.5, 0.0, TAU, 28, PAPEL, 2.5)
 		if cam_zoom >= 0.56 or es_mayor or id == _seleccion_id or id == _hover_id:
 			_texto(str(info.nombre), p.x - 74, p.y + rad + 18, 12 if not es_mayor else 13, PAPEL if (enc or id == _seleccion_id) else NUBE, TEXTO, 148, true)
 
@@ -354,25 +362,23 @@ func _draw() -> void:
 	# Controles de zoom + Leyenda en esquina inferior del lienzo
 	for bi in 3:
 		var rb := Rect2(36, 822, 42, 38) if bi == 0 else (Rect2(84, 822, 42, 38) if bi == 1 else Rect2(134, 822, 118, 38))
-		draw_rect(rb, Color("15283a"))
-		draw_rect(rb, BORDE, false, 1.5)
+		UiEra.panel(self, rb, era_niv, UiEra.SECUNDARIA, 6.0)
 		_texto(["+", "−", "Centrar (C)"][bi], rb.position.x + 2, rb.position.y + 26, 17 if bi < 2 else 15, PAPEL, TEXTO, rb.size.x - 4, true)
-	_texto("★ Dorada: Encendida   ·   Anillo brillante: Lista para comprar   ·   Línea violeta: Puente entre ramas", 270, 847, 14, NUBE, MONO, 886)
+	_texto("★ Dorada: Encendida   ·   Anillo brillante: Lista para comprar   ·   Cristal violeta: Puente entre ramas", 270, 847, 14, NUBE, MONO, 886)
 
-	# Panel Inspector derecho
-	draw_rect(INSPECTOR, PANEL)
-	draw_rect(INSPECTOR, BORDE, false, 2.0)
+	# Panel Inspector derecho (skin 9-slice de Era)
+	UiEra.panel(self, INSPECTOR, era_niv, UiEra.PRINCIPAL, 12.0)
 
-	# Divisas disponibles
-	draw_rect(Rect2(1208, 90, 170, 54), Color("122434"))
-	draw_rect(Rect2(1208, 90, 170, 54), VERDE, false, 1.5)
-	_texto("%d Méritos" % mer_disp, 1218, 116, 20, VERDE, MONO, 150)
-	_texto("Ganados en rondas", 1218, 136, 12, NUBE, TEXTO, 150)
+	# Divisas disponibles con iconos reales
+	UiEra.panel(self, Rect2(1208, 90, 170, 54), era_niv, UiEra.SECUNDARIA, 8.0)
+	UiEra.icono_merito(self, Rect2(1214, 99, 32, 32))
+	_texto("%d Méritos" % mer_disp, 1250, 116, 18, VERDE, MONO, 122)
+	_texto("De rondas", 1250, 136, 12, NUBE, TEXTO, 122)
 
-	draw_rect(Rect2(1390, 90, 170, 54), Color("122434"))
-	draw_rect(Rect2(1390, 90, 170, 54), CIELO, false, 1.5)
-	_texto("%d Comp." % comp_disp, 1400, 116, 20, CIELO, MONO, 150)
-	_texto("Liberar zonas", 1400, 136, 12, NUBE, TEXTO, 150)
+	UiEra.panel(self, Rect2(1390, 90, 170, 54), era_niv, UiEra.SECUNDARIA, 8.0)
+	draw_texture_rect(COMP_TEX, Rect2(1396, 99, 32, 32), false)
+	_texto("%d Comp." % comp_disp, 1432, 116, 18, CIELO, MONO, 122)
+	_texto("De zonas", 1432, 136, 12, NUBE, TEXTO, 122)
 
 	# Ficha de la estrella seleccionada
 	var sel_id := _seleccion_id if ConstCamp.ESTRELLAS.has(_seleccion_id) else "E0"
@@ -380,10 +386,11 @@ func _draw() -> void:
 	var s_col: Color = ConstCamp.COLORES_RAMA[str(s_info.rama)]
 	var s_chk: Dictionary = constel.puede_comprar(sel_id, mer_disp, comp_disp)
 	var s_enc: bool = constel.esta_encendida(sel_id)
-	draw_rect(Rect2(1208, 162, 352, 246), Color("112131"))
-	draw_rect(Rect2(1208, 162, 352, 246), s_col, false, 2.0)
-	_texto(str(ConstCamp.NOMBRES_RAMA[str(s_info.rama)]).to_upper(), 1224, 190, 14, s_col, MONO, 320)
-	_texto(str(s_info.nombre), 1224, 226, 28, PAPEL, TITULO, 320)
+	var sel_tipo := "hoguera" if sel_id == "E0" else ("omega" if bool(s_info.get("suprema", false)) else ("puente" if str(s_info.rama) == "puente" else ("mayor" if bool(s_info.get("mayor", false)) else "menor")))
+	UiEra.panel(self, Rect2(1208, 162, 352, 246), era_niv, UiEra.ACTIVA if s_enc else UiEra.SECUNDARIA, 10.0)
+	UiEra.icono_estrella(self, Rect2(1502, 174, 44, 44), sel_tipo, Color.WHITE if s_enc else s_col)
+	_texto(str(ConstCamp.NOMBRES_RAMA[str(s_info.rama)]).to_upper(), 1224, 190, 14, s_col, MONO, 270)
+	_texto(str(s_info.nombre), 1224, 226, 28, PAPEL, TITULO, 270)
 	# Descripción en líneas limpias
 	var palabras := str(s_info.desc).split(" ")
 	var linea := ""
@@ -417,8 +424,7 @@ func _draw() -> void:
 		_texto(_aviso, 1208, 502, 15, ORO, TEXTO, 352)
 
 	# Resumen de bonos activos acumulados
-	draw_rect(Rect2(1208, 518, 352, 260), Color("0f1d2b"))
-	draw_rect(Rect2(1208, 518, 352, 260), BORDE, false, 1.5)
+	UiEra.panel(self, Rect2(1208, 518, 352, 260), era_niv, UiEra.SECUNDARIA, 10.0)
 	_texto("BONOS ESTELARES ACTIVOS", 1224, 544, 15, CIELO, MONO, 320)
 	var eb: Dictionary = constel.bonos()
 	var resumen := []
@@ -437,7 +443,9 @@ func _draw() -> void:
 	if int(eb.cura_al_reparar) > 0: resumen.append("Reparar cura +%d PV al pelotón" % int(eb.cura_al_reparar))
 	if int(eb.furia_brecha_pct) > 0: resumen.append("+%d %% daño 6 s tras brecha" % int(eb.furia_brecha_pct))
 	if resumen.is_empty():
-		_texto("Enciende estrellas conectadas a La Hoguera para activar bonos permanentes.", 1224, 580, 15, NUBE, TEXTO, 320)
+		_texto("Enciende estrellas conectadas a", 1224, 576, 15, NUBE, TEXTO, 320)
+		_texto("La Hoguera para activar bonos", 1224, 598, 15, NUBE, TEXTO, 320)
+		_texto("permanentes en tus batallas.", 1224, 620, 15, NUBE, TEXTO, 320)
 	else:
 		for idx in mini(resumen.size(), 9):
 			_texto("★ " + str(resumen[idx]), 1224, 574 + idx * 22, 14, PAPEL, TEXTO, 320)

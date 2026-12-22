@@ -28,7 +28,13 @@ var _paso_mejora := -1
 var _aprendidas: Array = []
 const Talentos=preload("res://datos/voluntario.gd")
 const MandoD06 := preload("res://datos/mando.gd")
+const Art := preload("res://datos/manifiesto_arte.gd")
+const UiEra := preload("res://vista/ui_era.gd")
+const JefesVista := preload("res://vista/jefes_vista.gd")
+const GALONES_TEX := preload("res://arte/iconos/galones.png")
 var _rango := 0
+var _era_nivel := 0
+var _rango_idx := 0
 var _era_texto := ""
 var _rango_texto := ""
 var _era_color := Color("ffbf54")
@@ -151,6 +157,9 @@ func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, rep
 	_fase = fase
 	queue_redraw()
 
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
 func _process(delta: float) -> void:
 	if _tiempo > 0. and _fase != "pausa":
 		_tiempo = maxf(0.,_tiempo-delta)
@@ -169,22 +178,36 @@ func _draw() -> void:
 		tam_z -= 2
 	draw_string(TITULO,Vector2(67,94),nom_z,HORIZONTAL_ALIGNMENT_LEFT,232,tam_z,MARFIL)
 	if _duracion:
-		draw_string(MONO,Vector2(312,46),"TIEMPO" if not _duelo.is_empty() else "OLEADA  /  %d s" % _duracion,HORIZONTAL_ALIGNMENT_LEFT,-1,19,ORO)
+		UiEra.icono_hud(self, Rect2(310, 27, 22, 22), UiEra.HUD_RELOJ)
+		draw_string(MONO,Vector2(336,46),"TIEMPO" if not _duelo.is_empty() else "OLEADA  /  %d s" % _duracion,HORIZONTAL_ALIGNMENT_LEFT,-1,19,ORO)
 		draw_string(TITULO,Vector2(310,96),"%02d:%02d" % [floori(_segundos/60.),_segundos%60],HORIZONTAL_ALIGNMENT_LEFT,-1,58,MARFIL)
 	if not _duelo.is_empty():
 		var jefe: Dictionary = _duelo.jefe
-		draw_string(MONO,Vector2(508,49),jefe.nombre.to_upper(),HORIZONTAL_ALIGNMENT_LEFT,-1,24,ROJO)
-		draw_string(TITULO,Vector2(757,54),"%d / %d PV" % [jefe.vida,jefe.vida_max],HORIZONTAL_ALIGNMENT_RIGHT,205,36,MARFIL)
-		draw_rect(Rect2(505,66,463,30),Color("190e1c"))
-		var ancho: float = 453.*jefe.vida/jefe.vida_max
-		draw_rect(Rect2(510,71,453,20),Color("512433"))
-		draw_rect(Rect2(510,71,ancho,20),Color("e43930"))
-		draw_rect(Rect2(510,71,ancho,5),ROJO)
-		if _zona in [2, 5, 8, 11]:
+		var reg_j := JefesVista.indice_regional(_zona)
+		var col_j: Color = JefesVista.color_jefe_zona(_zona)
+		UiEra.panel(self, Rect2(442, 20, 540, 84), _era_nivel, UiEra.PELIGRO, 10.0)
+		if not JefesVista.dibujar_retrato_zona(self, Rect2(452, 30, 64, 64), _zona):
+			UiEra.panel(self, Rect2(454, 32, 60, 60), _era_nivel, UiEra.SECUNDARIA, 6.0)
+			UiEra.icono_hud(self, Rect2(466, 44, 36, 36), UiEra.HUD_CALAVERA, ROJO)
+		var bx := 526.0
+		var bw := 442.0
+		var hp_f := float(jefe.vida) / float(maxi(1, jefe.vida_max))
+		var fase_tag := ""
+		if reg_j >= 0:
+			var f_num := 3 if hp_f <= 0.34 else (2 if hp_f <= 0.67 else 1)
+			fase_tag = " · F%d/3" % f_num
+		draw_string(MONO,Vector2(bx,49),jefe.nombre.to_upper() + fase_tag,HORIZONTAL_ALIGNMENT_LEFT,260,22,col_j)
+		draw_string(TITULO,Vector2(bx + 232.0,54),"%d / %d PV" % [jefe.vida,jefe.vida_max],HORIZONTAL_ALIGNMENT_RIGHT,210,34,MARFIL)
+		draw_rect(Rect2(bx,64,bw,28),Color("190e1c"))
+		var ancho: float = (bw - 8.0) * hp_f
+		draw_rect(Rect2(bx + 4.0,68,bw - 8.0,20),Color("461d2b"))
+		draw_rect(Rect2(bx + 4.0,68,ancho,20),col_j.darkened(0.15) if reg_j >= 0 else Color("e43930"))
+		draw_rect(Rect2(bx + 4.0,68,ancho,5),col_j.lightened(0.25) if reg_j >= 0 else ROJO)
+		if reg_j >= 0:
 			for umbral in [33,66]:
-				draw_rect(Rect2(508+4.53*umbral,66,5,30),MARFIL)
+				draw_rect(Rect2(bx + 4.0 + (bw - 8.0) * float(umbral) / 100.0 - 2.0, 64, 4, 28), MARFIL)
 		else:
-			for i in range(1,10): draw_rect(Rect2(510+45.3*i,71,2,20),Color("1a0a1788"))
+			for i in range(1,10): draw_rect(Rect2(bx + 4.0 + (bw - 8.0) * 0.1 * float(i), 68, 2, 20), Color("1a0a1788"))
 	else:
 		_oleada()
 	_saldo_y_cartas()
@@ -197,33 +220,41 @@ func actualizar_ejercito(est: Dictionary, banner_ausente: String = "") -> void:
 	var era: Dictionary = est.era
 	var rg: Dictionary = est.rango
 	var nt := "%s · %d/24" % [str(era.nombre).to_upper(), int(est.lugares)]
-	var nr := "[%s] %s · %d C · %d M" % [str(rg.insignia), str(rg.nombre), int(est.componentes), int(est.meritos)]
+	var nr := "%s · %d C · %d M" % [str(rg.nombre), int(est.componentes), int(est.meritos)]
 	var tr: bool = bool(est.tranquilo)
-	if nt != _era_texto or nr != _rango_texto or tr != _tranquilo or banner_ausente != _banner_ausente:
+	var eniv := clampi(int(era.get("nivel", 0)), 0, 3)
+	var ridx := clampi(int(rg.get("indice", 0)), 0, 7)
+	if nt != _era_texto or nr != _rango_texto or tr != _tranquilo or banner_ausente != _banner_ausente or eniv != _era_nivel or ridx != _rango_idx:
 		_era_texto = nt
 		_rango_texto = nr
+		_era_nivel = eniv
+		_rango_idx = ridx
 		_era_color = era.color_acento
 		_tranquilo = tr
 		_banner_ausente = banner_ausente
 		queue_redraw()
 
 func _experiencia() -> void:
-	draw_rect(Rect2(700,102,446,55),Color("0c1a2bee"))
-	draw_string(MONO,Vector2(717,130),"NV. %d" % _nivel,HORIZONTAL_ALIGNMENT_LEFT,84,21,ORO)
+	UiEra.panel(self, Rect2(700, 102, 446, 55), _era_nivel, UiEra.PRINCIPAL, 10.0)
+	UiEra.icono_xp(self, Rect2(709, 109, 24, 24))
+	draw_string(MONO,Vector2(736,130),"NV. %d" % _nivel,HORIZONTAL_ALIGNMENT_LEFT,80,20,ORO)
 	var rotulo := "%d / %d XP" % [_xp,_proxima] if _proxima else "NIVEL MÁXIMO"
-	draw_string(MONO,Vector2(802,130),rotulo,HORIZONTAL_ALIGNMENT_RIGHT,181,20,MARFIL)
-	draw_string(MONO,Vector2(993,130),"%d PT" % _puntos,HORIZONTAL_ALIGNMENT_RIGHT,132,21,ORO if _puntos else MENTA)
+	draw_string(MONO,Vector2(816,130),rotulo,HORIZONTAL_ALIGNMENT_RIGHT,172,19,MARFIL)
+	draw_string(MONO,Vector2(996,130),"%d PT" % _puntos,HORIZONTAL_ALIGNMENT_RIGHT,130,20,ORO if _puntos else MENTA)
 	draw_rect(Rect2(717,140,408,6),Color("405679"))
 	draw_rect(Rect2(717,140,408.*_xp/_proxima if _proxima else 408.,6),ORO)
 	if not _era_texto.is_empty():
-		draw_rect(Rect2(1160,102,394,55),Color("0c1a2bee"))
-		draw_rect(Rect2(1160,102,394,3),_era_color)
-		draw_string(MONO,Vector2(1172,126),_era_texto + (" · TRANQUILO" if _tranquilo else ""),HORIZONTAL_ALIGNMENT_LEFT,372,16,_era_color)
-		draw_string(MONO,Vector2(1172,148),_rango_texto,HORIZONTAL_ALIGNMENT_LEFT,372,15,MARFIL)
+		UiEra.panel(self, Rect2(1160, 102, 394, 55), _era_nivel, UiEra.ACTIVA if _tranquilo else UiEra.PRINCIPAL, 10.0)
+		draw_texture_rect_region(GALONES_TEX, Rect2(1168, 109, 40, 40), Art.rect_galon(GALONES_TEX, _rango_idx))
+		var tx_era := _era_texto + (" · PAZ" if _tranquilo else "")
+		draw_string(MONO,Vector2(1214,126),tx_era,HORIZONTAL_ALIGNMENT_LEFT,306,16,_era_color)
+		if _tranquilo:
+			UiEra.icono_hud(self, Rect2(1524, 110, 20, 20), UiEra.HUD_ESCUDO_PAZ)
+		draw_string(MONO,Vector2(1214,148),_rango_texto,HORIZONTAL_ALIGNMENT_LEFT,330,15,MARFIL)
 	if not _banner_ausente.is_empty():
-		draw_rect(Rect2(340,164,920,34),Color("0d2336ee"))
-		draw_rect(Rect2(340,164,920,2),MENTA)
-		draw_string(MONO,Vector2(352,187),_banner_ausente,HORIZONTAL_ALIGNMENT_LEFT,896,15,MENTA)
+		UiEra.panel(self, Rect2(340, 164, 920, 34), _era_nivel, UiEra.SECUNDARIA, 8.0)
+		draw_rect(Rect2(344,166,912,2),MENTA)
+		draw_string(MONO,Vector2(354,187),_banner_ausente,HORIZONTAL_ALIGNMENT_LEFT,892,15,MENTA)
 
 func _dibujar_banner_evento() -> void:
 	if _evento_oleada.is_empty():
@@ -238,38 +269,21 @@ func _dibujar_banner_evento() -> void:
 	var ry := 206.0 if not _banner_ausente.is_empty() else 170.0
 	var rw := 452.0
 	var rh := 72.0
-	var poly := PackedVector2Array([
-		Vector2(rx, ry), Vector2(rx + rw, ry),
-		Vector2(rx + rw, ry + rh - 12.0), Vector2(rx + rw - 14.0, ry + rh),
-		Vector2(rx, ry + rh)
-	])
-	draw_colored_polygon(poly, Color("101722f0"))
-	draw_rect(Rect2(rx, ry, rw, 3.0), col)
-	draw_rect(Rect2(rx, ry + rh - 4.0, rw * rest, 4.0), col)
-	# Emblema geométrico limpio a la izquierda
-	var ic := Vector2(rx + 42.0, ry + 36.0)
-	if tipo == "estampida":
-		for k in 2:
-			var cx := ic.x - 6.0 + float(k) * 14.0
-			draw_polyline(PackedVector2Array([Vector2(cx + 8, ic.y - 9), Vector2(cx - 2, ic.y), Vector2(cx + 8, ic.y + 9)]), col, 3.5)
-	elif tipo == "muro_carne":
-		draw_circle(ic, 12.0, col)
-		draw_circle(ic + Vector2(-4, -2), 2.5, Color("101722"))
-		draw_circle(ic + Vector2(4, -2), 2.5, Color("101722"))
-		draw_rect(Rect2(ic.x - 4, ic.y + 4, 8, 3), Color("101722"))
-	else:
-		for gx in 3:
-			for gy in 2:
-				draw_rect(Rect2(ic.x - 12.0 + float(gx) * 9.0, ic.y - 8.0 + float(gy) * 9.0, 6.0, 6.0), col)
-	draw_string(TITULO, Vector2(rx + 78.0, ry + 41.0), titulo, HORIZONTAL_ALIGNMENT_CENTER, rw - 102.0, 40, col)
-	draw_string(TEXTO, Vector2(rx + 78.0, ry + 62.0), sub, HORIZONTAL_ALIGNMENT_CENTER, rw - 102.0, 17, MARFIL)
+	UiEra.panel(self, Rect2(rx, ry, rw, rh), _era_nivel, UiEra.PELIGRO if tipo == "estampida" else UiEra.ACTIVA, 12.0)
+	draw_rect(Rect2(rx + 6.0, ry + 3.0, rw - 12.0, 3.0), col)
+	draw_rect(Rect2(rx + 6.0, ry + rh - 7.0, (rw - 12.0) * rest, 4.0), col)
+	# Emblema pixel-art dedicado de evento (Fase 6)
+	UiEra.icono_evento(self, Rect2(rx + 18.0, ry + 11.0, 50.0, 50.0), tipo)
+	draw_string(TITULO, Vector2(rx + 78.0, ry + 41.0), titulo, HORIZONTAL_ALIGNMENT_CENTER, rw - 96.0, 40, col)
+	draw_string(TEXTO, Vector2(rx + 78.0, ry + 62.0), sub, HORIZONTAL_ALIGNMENT_CENTER, rw - 96.0, 17, MARFIL)
 
 func _oleada() -> void:
 	var es_masiva := _total_escala >= 1000
-	draw_string(MONO,Vector2(576 if es_masiva else 596,53),"HORDA" if es_masiva else ("BAJAS" if _duracion else "OLEADA  01"),HORIZONTAL_ALIGNMENT_LEFT,-1,23,Color("ff88c8") if _total_escala >= 1000000 else MARFIL)
+	UiEra.icono_hud(self, Rect2(562 if es_masiva else 570, 34, 22, 22), UiEra.HUD_CALAVERA)
+	draw_string(MONO,Vector2(588 if es_masiva else 598,53),"HORDA" if es_masiva else ("BAJAS" if _duracion else "OLEADA  01"),HORIZONTAL_ALIGNMENT_LEFT,-1,23,Color("ff88c8") if _total_escala >= 1000000 else MARFIL)
 	var txt_b := "%s / %s" % [Region.Mundo.formato_horda(_bajas_escala), Region.Mundo.formato_horda(_total_escala)] if es_masiva else "%d / %d" % [_bajas,_total]
 	draw_string(TITULO,Vector2(674 if es_masiva else 712,59),txt_b,HORIZONTAL_ALIGNMENT_RIGHT,226 if es_masiva else 188,36 if es_masiva else 39,MARFIL)
-	draw_rect(Rect2(594,70,308,22),Color("0a1525"))
+	UiEra.panel(self, Rect2(592, 68, 312, 26), _era_nivel, UiEra.SECUNDARIA, 6.0)
 	if _duracion:
 		draw_rect(Rect2(598,75,300,12),Color("506173"))
 		draw_rect(Rect2(598,75,300.*_bajas/maxi(1,_total),12),Color("e06cff") if _total_escala >= 1000000 else MENTA)
@@ -371,8 +385,8 @@ func _proteccion() -> void:
 			var pv: int = _tramos[i]
 			var salud := float(pv)/_maximo
 			var tono := MENTA if salud>.6 else ORO if salud>.3 else ROJO
-			draw_rect(Rect2(x,769,110,102),Color("1a2c3c") if pv else Color("3c202a"))
-			draw_rect(Rect2(x,769,110,5),tono)
+			UiEra.panel(self, Rect2(x, 769, 110, 102), _era_nivel, UiEra.SECUNDARIA if pv else UiEra.PELIGRO, 8.0)
+			draw_rect(Rect2(x + 5, 773, 100, 4), tono)
 			draw_string(MONO,Vector2(x,805),"0%d" % (i+1),HORIZONTAL_ALIGNMENT_CENTER,110,21,Color("c4d2df"))
 			draw_string(TITULO,Vector2(x,850),str(pv) if pv else "Brecha",HORIZONTAL_ALIGNMENT_CENTER,110,44 if pv else 33,tono)
 	else:
@@ -386,8 +400,8 @@ func _proteccion() -> void:
 			var pv: int = _tramos[i]
 			var salud := float(pv) / float(maxi(1, _maximo))
 			var tono := MENTA if salud > .6 else ORO if salud > .3 else ROJO
-			draw_rect(Rect2(cx, cy, cw, ch), Color("1a2c3c") if pv else Color("3c202a"))
-			draw_rect(Rect2(cx, cy, cw, 4), tono)
+			UiEra.panel(self, Rect2(cx, cy, cw, ch), _era_nivel, UiEra.SECUNDARIA if pv else UiEra.PELIGRO, 7.0)
+			draw_rect(Rect2(cx + 4, cy + 3, cw - 8, 3), tono)
 			if filas == 1:
 				draw_string(MONO, Vector2(cx, cy + 32), "%02d" % (i + 1), HORIZONTAL_ALIGNMENT_CENTER, cw, 18, Color("c4d2df"))
 				draw_string(TITULO, Vector2(cx, cy + 78), str(pv) if pv else "!", HORIZONTAL_ALIGNMENT_CENTER, cw, 36, tono)

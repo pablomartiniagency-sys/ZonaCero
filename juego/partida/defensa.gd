@@ -43,7 +43,8 @@ func _abrir_ejercito(tab_ini: int = -1) -> void:
 	reloj.partida.automatizacion.abrir_panel("ejercito")
 	process_mode = Node.PROCESS_MODE_DISABLED
 	if _escenario: _escenario.suspender_sonido(true)
-	_ejercito.abrir_panel(reloj.partida, tab_ini, _archivo == null)
+	var modo_lab: bool = "--primera-linea" in OS.get_cmdline_user_args() or "--oro1000" in OS.get_cmdline_user_args()
+	_ejercito.abrir_panel(reloj.partida, tab_ini, modo_lab)
 	guardar()
 
 func _cerrar_ejercito() -> void:
@@ -700,7 +701,7 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 		$Marcador.actualizar_ejercito(est_ej, _banner_ausente)
 		$Puesto.fijar_era(int(est_ej.era.nivel), est_ej.era.color_acento)
 		var pend: int = int(est_ej.get("pendientes", 0))
-		_btn_ejercito.text = "Centro de Mando (+%d)  E" % pend if pend > 0 else "Centro de Mando   E"
+		_btn_ejercito.text = "Pelotón / Base (+%d)  E" % pend if pend > 0 else "Pelotón / Base   E"
 		if _barra_tactica:
 			_barra_tactica.actualizar(estado, est_ej)
 	_rifle.visible = estado.has("zona") and reloj.partida.en_marcha() and estado.campana.descubierta and estado.campana.reserva.is_empty()
