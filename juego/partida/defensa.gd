@@ -7,6 +7,7 @@ var _rifle := Button.new()
 var _regreso := Button.new()
 var _btn_ejercito := Button.new()
 var _ejercito: Control
+var _barra_tactica: Control
 var _ej_archivo: RefCounted
 var _banner_ausente := ""
 var _pausa_ejercito := false
@@ -56,6 +57,46 @@ func _cerrar_ejercito() -> void:
 func _cambio_ejercito() -> void:
 	_presentar(0.)
 	guardar()
+
+func _reclutar_desde_barra(clase: String) -> void:
+	if _consultando() or not reloj or not reloj.repeticion.is_empty():
+		return
+	if reloj.partida.reclutar_clase_campana(clase, true):
+		_presentar(0.)
+		guardar()
+
+func _auto_desde_barra(clase: String) -> void:
+	if _consultando() or not reloj:
+		return
+	var est_ej: Dictionary = reloj.partida.estado_ejercito()
+	var nuevo := not bool(est_ej.auto_reclutar.get(clase, false))
+	reloj.partida.fijar_auto_campana(clase, nuevo)
+	_presentar(0.)
+	guardar()
+
+func _reparar_desde_barra() -> void:
+	comprar("carabina")
+
+func _sincronizar_botones_barra(_tab: int = 0) -> void:
+	if not _barra_tactica:
+		return
+	if _barra_tactica.visible:
+		$Carabina.modulate.a = 0.0
+		$Carabina.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		$Refuerzo.modulate.a = 0.0
+		var rv: Rect2 = _barra_tactica.rect_boton_voluntario()
+		if rv.size.x > 10.0:
+			$Refuerzo.position = rv.position
+			$Refuerzo.size = rv.size
+			$Refuerzo.z_index = 4
+			$Refuerzo.mouse_filter = Control.MOUSE_FILTER_STOP
+		else:
+			$Refuerzo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	else:
+		$Carabina.modulate.a = 1.0
+		$Carabina.mouse_filter = Control.MOUSE_FILTER_STOP
+		$Refuerzo.modulate.a = 1.0
+		$Refuerzo.mouse_filter = Control.MOUSE_FILTER_STOP
 
 func _simular_ausencia_en_campana(segundos: float) -> void:
 	if not reloj or not _ejercito: return
@@ -194,13 +235,13 @@ func _ready() -> void:
 	add_child(_regreso)
 	_btn_ejercito.name = "EjercitoBtn"
 	_btn_ejercito.z_index = 11
-	_btn_ejercito.position = Vector2(48, 174)
-	_btn_ejercito.size = Vector2(246, 46)
-	_btn_ejercito.text = "Ejército · Base   E"
-	_btn_ejercito.tooltip_text = "Equipo (D02), Veteranía y Tecnología (D03), Clases/Auto (D04), Ausencia (D05) y Mando (D06)"
+	_btn_ejercito.position = Vector2(48, 172)
+	_btn_ejercito.size = Vector2(276, 44)
+	_btn_ejercito.text = "Centro de Mando   E"
+	_btn_ejercito.tooltip_text = "Clases, Equipo (Monedas), Veteranía (Méritos), Base y Tecnología (Componentes)"
 	_btn_ejercito.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_btn_ejercito.add_theme_font_override("font", preload("res://fuentes/barlow-700.ttf"))
-	_btn_ejercito.add_theme_font_size_override("font_size", 22)
+	_btn_ejercito.add_theme_font_size_override("font_size", 21)
 	for clave in ["normal", "hover", "pressed", "focus"]:
 		var st := StyleBoxFlat.new()
 		st.bg_color = Color("132a3e") if clave == "normal" else Color("1f425e")
@@ -219,6 +260,14 @@ func _ready() -> void:
 		_ejercito.cerrar.connect(_cerrar_ejercito)
 		_ejercito.cambio_estado.connect(_cambio_ejercito)
 		_ejercito.simular_ausencia.connect(_simular_ausencia_en_campana)
+		_barra_tactica = preload("res://partida/barra_tactica.gd").new()
+		add_child(_barra_tactica)
+		_barra_tactica.reclutar_clase.connect(_reclutar_desde_barra)
+		_barra_tactica.alternar_auto.connect(_auto_desde_barra)
+		_barra_tactica.reparar_barricada.connect(_reparar_desde_barra)
+		_barra_tactica.abrir_descubrimiento.connect(_abrir_ejercito.bind(0))
+		_barra_tactica.cambio_tab.connect(_sincronizar_botones_barra)
+		_barra_tactica.hide()
 	if oleada in ["duelo_pinar","expedicion_pinar"]:
 		$Fondo.material = $Fondo.material.duplicate()
 		_escenario = preload("res://vista/aserradero.gd").new()
@@ -608,6 +657,10 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 		var est_ej: Dictionary = reloj.partida.estado_ejercito()
 		$Marcador.actualizar_ejercito(est_ej, _banner_ausente)
 		$Puesto.fijar_era(int(est_ej.era.nivel), est_ej.era.color_acento)
+		var pend: int = int(est_ej.get("pendientes", 0))
+		_btn_ejercito.text = "Centro de Mando (+%d)  E" % pend if pend > 0 else "Centro de Mando   E"
+		if _barra_tactica:
+			_barra_tactica.actualizar(estado, est_ej)
 	_rifle.visible = estado.has("zona") and reloj.partida.en_marcha() and estado.campana.descubierta and estado.campana.reserva.is_empty()
 	if _rifle.visible:
 		var falta:int=reloj.partida.Despliegue.COSTE-estado.monedas
@@ -616,6 +669,7 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 	if _archivo and not _recuperando and reloj.partida.en_marcha() and estado.paso >= _siguiente:
 		guardar()
 	if _informe and estado.has("parte"):
+		if _barra_tactica: _barra_tactica.hide()
 		if not _informe.visible:
 			for boton in [$Carta,$Refuerzo,$Carabina,$Pausa,$Repetir,$Inicio,$Marcador]:
 				boton.hide()
@@ -630,6 +684,11 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 			_informe_guardado = _informe.listo
 			guardar()
 		return
+	if _informe and _informe.visible:
+		_informe.reiniciar()
+		_reposo = false
+		$Marcador.show()
+		$Inicio.show()
 	if _consultas:
 		_consultas.situacion(false,false)
 		if estado.has("puntos"): _consultas.indicar(estado)
@@ -646,6 +705,9 @@ func _actualizar_interfaz(estado: Dictionary, eventos: Array) -> void:
 	if opciones:
 		$Carabina.actualizar(estado)
 		$Refuerzo.actualizar(estado)
+	if _barra_tactica:
+		_barra_tactica.visible = opciones
+		_sincronizar_botones_barra(_barra_tactica.tab)
 	$Puesto.set_process(not reloj.pausado)
 	$Puesto.actualizar(estado, eventos)
 	$Cambiar.visible = $Comparar.visible

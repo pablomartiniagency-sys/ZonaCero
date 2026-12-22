@@ -34,17 +34,23 @@ func _probar() -> void:
 	await process_frame
 
 	# 1. Reclutar primer Voluntario en campaña real y avanzar 5 s
-	verificar(esc.get_node("EjercitoBtn").visible, "Botón Ejército · Base (E) visible desde la campaña")
+	verificar(esc.get_node("EjercitoBtn").visible, "Botón Centro de Mando (E) visible desde la campaña")
 	esc.reclutar()
 	for _i in 300:
 		esc.reloj.partida.avanzar()
 	esc._presentar(0.0)
+	verificar(esc._barra_tactica != null and esc._barra_tactica.visible, "Barra táctica [Unidades | Defensas] visible en combate")
 	await _cap(dir_cap, "campana_hud_d06")
+	esc._barra_tactica.cambiar_tab(1)
+	await _cap(dir_cap, "campana_barra_defensas")
+	esc._barra_tactica.cambiar_tab(0)
 
-	# 2. Abrir panel Ejército (pausa combate + automatización) y comprar trío inicial D02 (8 monedas)
+	# 2. Abrir Centro de Mando (abre en Tab 0: 1 · Clases) y comprar trío inicial D02 en Tab 1 (Equipo)
 	var saldo_antes: int = esc.reloj.partida.instantanea().monedas
 	esc._abrir_ejercito(0)
-	verificar(esc.reloj.pausado and esc._ejercito.abierto, "Abrir Ejército pausa el combate")
+	verificar(esc.reloj.pausado and esc._ejercito.abierto and esc._ejercito.tab == 0, "Abrir Centro de Mando pausa el combate y abre en 1 · Clases")
+	await _cap(dir_cap, "campana_panel_clases_auto")
+	esc._ejercito.tab = 1
 	verificar(esc.reloj.partida.comprar_pieza_campana("voluntario", "arma1"), "Compra Carabina D02 en campaña (3 m)")
 	verificar(esc.reloj.partida.comprar_pieza_campana("voluntario", "armadura"), "Compra Chaleco civil D02 en campaña (3 m)")
 	verificar(esc.reloj.partida.comprar_pieza_campana("voluntario", "punteria"), "Compra Punto rojo D02 en campaña (2 m)")
@@ -53,37 +59,15 @@ func _probar() -> void:
 	esc._ejercito.queue_redraw()
 	await _cap(dir_cap, "campana_panel_equipo")
 
-	# 3. Revisar pestañas Veteranía (1), Tecnología (2) y Clases/Auto/Ausente (3)
-	esc._ejercito.tab = 1
-	esc._ejercito.queue_redraw()
-	await process_frame
+	# 3. Revisar pestañas Veteranía (2) y Base y Tecnología (3)
 	esc._ejercito.tab = 2
 	esc._ejercito.queue_redraw()
 	await process_frame
 	esc._ejercito.tab = 3
 	esc._ejercito.queue_redraw()
-	await _cap(dir_cap, "campana_panel_clases_auto")
+	await _cap(dir_cap, "campana_panel_base_tec")
 
-	# 3b. Probar en El Pinar 2.5D las eras Operaciones y Mando con las 6 clases y Napalm (solo ensayo sin archivo)
-	esc._cerrar_ejercito()
-	esc.reloj.partida.era_ensayo = 2
-	esc.reloj.partida.desplegar_peloton_ensayo()
-	for _i in 90:
-		esc.reloj.partida.avanzar()
-	esc._presentar(0.0)
-	await _cap(dir_cap, "pinar_operaciones_6clases")
-	esc.reloj.partida.era_ensayo = 3
-	esc.reloj.partida._tramos[0] = 8
-	esc.reloj.partida._tramos[1] = 4
-	esc.reloj.partida._tramos[2] = 14
-	esc._presentar(0.0)
-	await _cap(dir_cap, "pinar_mando_6clases")
-	esc.reloj.partida.era_ensayo = -1
-	esc.reloj.partida._tramos.fill(14)
-	esc.reloj.partida.descubrimiento.conocidas = ["voluntario"]
-	esc._abrir_ejercito(3)
-
-	# 4. Activar Modo tranquilo (D05) y simular +10 min de ausencia dentro de la campaña
+	# 4. Activar Modo tranquilo (D05) y simular +10 min de ausencia dentro de la campaña normal
 	esc.reloj.partida.tranquilo = true
 	var vida_ini: int = esc.reloj.partida.instantanea().vida
 	esc._simular_ausencia_en_campana(600.0)
@@ -102,8 +86,79 @@ func _probar() -> void:
 	var r_desc: Dictionary = esc.reloj.partida.descubrir_clase_campana()
 	verificar(r_desc.ok and r_desc.clase == "exploradora" and esc.reloj.partida.instantanea().monedas == mon_prev,
 		"Descubrir Exploradora en campaña gasta 1 componente y 0 monedas")
+	# Verificar compra inmediata de Exploradora en modo pausa sin tener que salir/esperar pasos lógicos
+	esc.reloj.partida.probar_clase_sola("voluntario")
+	esc.reloj.partida.descubrimiento.conocidas = ["voluntario"]
+	esc.reloj.partida.despliegue.hito = 0
+	esc.reloj.partida._saldo = 200
+	esc.reloj.partida.maestria.registrar_liberacion(2)
+	var r_desc2: Dictionary = esc.reloj.partida.descubrir_clase_campana()
+	esc.reloj.partida.descubrimiento.ms_ultimo_descubrimiento -= 400
+	var rec_ok: bool = esc.reloj.partida.reclutar_clase_campana("exploradora", true)
+	verificar(r_desc2.ok and r_desc2.clase == "exploradora" and rec_ok and esc.reloj.partida.desplegados_clase("exploradora") == 1,
+		"Tras descubrir Exploradora en pausa se puede reclutar inmediatamente con 160 monedas")
+	esc._presentar(0.0)
+	await _cap(dir_cap, "campana_barra_2clases")
 
-	print("Prueba Campaña D02–D06 · %d fallos · Combo OK · Tranquilo+Ausente OK · Descubrir OK · Era=%s · Rango=%s" % [
+	# 6. Ensayo El Pinar: probar 1 clase sola (Cazador 5 postas, Francotiradora anti-blindado, Comando granada AoE)
+	# y Asedio 6 clases (Caminantes + Corredores + Blindados llegando a golpear las defensas de Operaciones/Mando)
+	esc.reloj.partida.tranquilo = false
+	esc.reloj.partida.probar_clase_sola("cazador")
+	var postas_vistas := 0
+	for _i in 180:
+		esc.reloj.partida.avanzar()
+		for b in esc.reloj.partida.instantanea().balas:
+			if b.get("posta", false):
+				postas_vistas += 1
+	verificar(postas_vistas >= 5, "Cazador en ensayo 1 clase dispara abanico de postas (%d)" % postas_vistas)
+	esc._presentar(0.0)
+	await _cap(dir_cap, "pinar_solo_cazador")
+
+	esc.reloj.partida.probar_clase_sola("comando")
+	var explosiones_vistas := 0
+	for _i in 260:
+		esc.reloj.partida.avanzar()
+		for ev in esc.reloj.partida.extraer_eventos():
+			if ev.tipo == "explosion":
+				explosiones_vistas += 1
+	verificar(explosiones_vistas >= 1, "Comando en ensayo 1 clase detona granadas en área (%d)" % explosiones_vistas)
+
+	esc.reloj.partida.fijar_era_ensayo(2)
+	esc.reloj.partida.fijar_espec_ensayo("napalm")
+	esc.reloj.partida.desplegar_peloton_ensayo()
+	var vio_blindado := false
+	var vio_corredor := false
+	var vio_golpe_muro := false
+	var vio_explosion := false
+	for _i in 460:
+		esc.reloj.partida.avanzar()
+		if _i >= 210 and _i <= 240:
+			esc._presentar(1.0 / 60.0)
+			if _i == 236:
+				await _cap(dir_cap, "pinar_operaciones_6clases")
+		elif _i >= 430:
+			esc._presentar(1.0 / 60.0)
+		else:
+			for ev in esc.reloj.partida.extraer_eventos():
+				if ev.get("blindado", false): vio_blindado = true
+				if ev.get("corredor", false): vio_corredor = true
+				if ev.tipo == "golpe_muro": vio_golpe_muro = true
+				if ev.tipo == "explosion": vio_explosion = true
+	if not vio_golpe_muro:
+		var tr_chk: Array = esc.reloj.partida.instantanea().tramos
+		var res_chk: int = int(esc.reloj.partida.instantanea().resistencia)
+		for tv in tr_chk:
+			if int(tv) < res_chk:
+				vio_golpe_muro = true
+	verificar(vio_blindado and vio_corredor, "Asedio 6 clases genera mezcla real de Caminantes, Corredores y Blindados")
+	verificar(vio_explosion, "Comando detona granadas en área durante Asedio 6 clases")
+	verificar(vio_golpe_muro, "En Asedio 6 clases los zombis aguantan y atacan realmente las defensas")
+	esc.reloj.partida.fijar_era_ensayo(3)
+	esc._presentar(0.0)
+	await _cap(dir_cap, "pinar_mando_6clases")
+
+	print("Prueba Campaña D02–D06 · %d fallos · Combo OK · Tranquilo+Ausente OK · Descubrir OK · 1Clase+Asedio6 OK · Era=%s · Rango=%s" % [
 		errores, str(est_ej.era.nombre), str(est_ej.rango.nombre)
 	])
+	esc.free()
 	quit(0 if errores == 0 else 1)

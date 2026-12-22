@@ -49,6 +49,9 @@ var descubrimiento := DescD04.new()
 var automatizacion := AutoD04.new()
 var _ejercito_activo := false
 var era_ensayo := -1
+var modo_ensayo := ""          # "", "solo", "asedio6"
+var espec_ensayo := ""         # "", "rafaga", "perforante", "napalm"
+var clase_ensayo := "voluntario"
 var zona := 0
 var previas := []
 var record_inicial := 0
@@ -69,7 +72,11 @@ func _exploradora() -> void:
 	_anotar("recluta",d.id,0)
 
 func voluntarios() -> int:
-	return _defensores.size()-int(_defensores.any(func(d): return d.has("exploradora")))
+	var n := 0
+	for d in _defensores:
+		if str(d.get("clase", "exploradora" if d.has("exploradora") else "voluntario")) == "voluntario":
+			n += 1
+	return n
 
 func siguiente() -> bool:
 	if not _expedicion or not _descanso or zona>=2 or not _parte.get("sellado",false): return false
@@ -345,6 +352,9 @@ func _anotar(tipo: String, id: int, distancia: int) -> void:
 	_eventos.append({"paso": _paso, "tipo": tipo, "id": id, "distancia": distancia})
 
 func _entrada() -> void:
+	if _expedicion and not modo_ensayo.is_empty():
+		_entrada_ensayo()
+		return
 	var ola: Dictionary = _datos.ola
 	if _salidos >= ola.cantidad or _paso < _proxima_entrada:
 		return
@@ -384,6 +394,72 @@ func _entrada() -> void:
 		rapido.tipo=Region.E.CORREDOR
 		_eventos.back().corredor=true
 
+func _entrada_ensayo() -> void:
+	if _paso < _proxima_entrada:
+		return
+	var es_asedio := modo_ensayo == "asedio6"
+	var limite_vivos := 42 if es_asedio else 14
+	if _enemigos.size() >= limite_vivos:
+		_proxima_entrada = _paso + 12
+		return
+	var grupo := 3 if es_asedio else (3 if clase_ensayo == "comando" else (2 if clase_ensayo == "cazador" else 1))
+	var intervalo := 16 if es_asedio else (56 if clase_ensayo == "comando" else (46 if clase_ensayo in ["francotiradora", "cazador"] else 34))
+	_proxima_entrada = _paso + intervalo
+	for g in grupo:
+		_salidos += 1
+		var tramo: int = (_salidos + g) % 3
+		var lugar: int = _datos.ola.distancia + _azar.randi_range(-60, 70) + g * 28
+		var tipo_e := 0 # 0 caminante, 1 corredor, 2 blindado
+		if es_asedio:
+			var m := _salidos % 6
+			tipo_e = 2 if m == 0 else (1 if m in [2, 5] else 0)
+		else:
+			match clase_ensayo:
+				"exploradora":
+					tipo_e = 1 if _salidos % 2 == 0 else 0
+				"francotiradora":
+					tipo_e = 2 if _salidos % 2 == 0 else 0
+				"comando":
+					tipo_e = 2 if _salidos % 4 == 0 else 0
+				"cazador":
+					tipo_e = 1 if _salidos % 3 == 0 else 0
+				"soldado":
+					tipo_e = 2 if _salidos % 5 == 0 else (1 if _salidos % 3 == 0 else 0)
+				_:
+					tipo_e = 1 if _salidos % 4 == 0 else 0
+		var mult_esp := (6.2 if not espec_ensayo.is_empty() else 2.2) if es_asedio else (2.4 if not espec_ensayo.is_empty() else 1.0)
+		var vida_e := int(round(96.0 * mult_esp)) if es_asedio else int(round(26.0 * mult_esp))
+		var ficha_e: Dictionary = _datos.enemigo.duplicate()
+		if tipo_e == 1:
+			ficha_e = Region.E.CORREDOR.duplicate()
+			vida_e = int(round(68.0 * mult_esp)) if es_asedio else int(round(24.0 * mult_esp))
+			ficha_e.avance = 9 if es_asedio else 6
+			ficha_e.golpe = 9 if es_asedio else 5
+		elif tipo_e == 2:
+			vida_e = int(round(220.0 * mult_esp)) if es_asedio else int(round(72.0 * mult_esp))
+			ficha_e = {"vida": vida_e, "avance": 4 if es_asedio else 2, "golpe": 16 if es_asedio else 6, "intervalo": 68, "monedas": 4}
+		else:
+			ficha_e.golpe = 7 if es_asedio else 3
+			ficha_e.avance = 5 if es_asedio else 2
+		var z := {
+			"id": _salidos, "distancia": lugar, "origen": lugar,
+			"vida": vida_e, "vida_max": vida_e, "ataque": _paso,
+			"tramo": tramo, "anterior": lugar, "golpe": -1000, "objetivo": "",
+			"tipo": ficha_e,
+		}
+		if tipo_e == 1:
+			z.corredor = true
+		elif tipo_e == 2:
+			z.blindado = true
+		else:
+			Anatomia.iniciar(z)
+		_enemigos.append(z)
+		_anotar("entrada", _salidos, lugar)
+		if tipo_e == 1:
+			_eventos.back().corredor = true
+		elif tipo_e == 2:
+			_eventos.back().blindado = true
+
 func _disparar(tirador: Dictionary) -> void:
 	if tirador.vida <= 0 or _paso < tirador.siguiente or _enemigos.is_empty(): return
 	var arma: Dictionary = tirador.get("arma",_datos.mejora if _mejorada else _datos.arma)
@@ -394,12 +470,15 @@ func _disparar(tirador: Dictionary) -> void:
 	var fuego_d := 0
 	var fuego_p := 0
 	var rama_t := ""
+	var proy_t := 5 if clase_t == "cazador" else 1
+	var ignora_blindaje := 100 if clase_t == "francotiradora" else 0
+	var ret_pct := 70
 	if _expedicion and _ejercito_activo:
 		var bonos := maestria.bonos_combate(_clases_desplegadas(), zona + 1, _duelo != null)
 		var ctx := {
 			"horda_final": _salidos >= int(float(_datos.ola.cantidad) * 0.8),
 			"lider": _duelo != null,
-			"carriles": 1,
+			"carriles": 3 if not modo_ensayo.is_empty() else 1,
 			"bono_dano_pct": int(bonos.dano_pct),
 			"bono_perf": int(bonos.perf),
 			"bono_fuego_pct": int(bonos.fuego_pct),
@@ -416,51 +495,134 @@ func _disparar(tirador: Dictionary) -> void:
 		fuego_d = int(perf_d02.fuego_dano)
 		fuego_p = int(perf_d02.fuego_pasos)
 		rama_t = str(perf_d02.rama)
+		proy_t = maxi(proy_t, int(perf_d02.proyectiles))
+		ignora_blindaje = maxi(ignora_blindaje, int(perf_d02.ignora_blindaje_pct))
+		ret_pct = int(perf_d02.retencion_pct)
 	_disparos += 1
 	tirador.disparos += 1
 	_detalle[tirador.id-1]["lider" if _duelo else "horda"].disparos += 1
-	tirador.siguiente = _paso + intervalo_t
+	# Soldado encadena ráfagas de 3 disparos separados por 7 pasos
+	if clase_t == "soldado":
+		var en_raf: int = int(tirador.get("rafaga", 0))
+		if en_raf <= 0:
+			tirador.rafaga = 2
+			tirador.siguiente = _paso + 7
+		elif en_raf == 1:
+			tirador.rafaga = 0
+			tirador.siguiente = _paso + intervalo_t
+		else:
+			tirador.rafaga = en_raf - 1
+			tirador.siguiente = _paso + 7
+	else:
+		tirador.siguiente = _paso + intervalo_t
+	# Elegir blanco principal según el rol real de la clase
+	var blanco: Dictionary = _enemigos[0]
+	if not _tramos.is_empty():
+		if clase_t == "comando":
+			var mejor_g := -1
+			for z in _enemigos:
+				var cuenta := 0
+				for o in _enemigos:
+					if abs(int(o.distancia) - int(z.distancia)) <= 190:
+						cuenta += 1
+				if cuenta > mejor_g or (cuenta == mejor_g and z.distancia < blanco.distancia):
+					mejor_g = cuenta
+					blanco = z
+		elif clase_t == "francotiradora":
+			for z in _enemigos:
+				if z.get("blindado", false) != blanco.get("blindado", false):
+					if z.get("blindado", false): blanco = z
+				elif z.get("blindado", false):
+					if z.vida > blanco.vida or (z.vida == blanco.vida and z.distancia < blanco.distancia): blanco = z
+				elif z.distancia < blanco.distancia: blanco = z
+		else:
+			for z in _enemigos:
+				if tirador.get("prioridad",false) and z.get("corredor",false)!=blanco.get("corredor",false):
+					if z.get("corredor",false): blanco=z
+				elif tirador.get("prioridad",false) and z.get("corredor",false):
+					# Reserva el disparo de precisión para un corredor entero.
+					if z.vida>blanco.vida or (z.vida==blanco.vida and z.distancia>blanco.distancia): blanco=z
+				elif z.distancia < blanco.distancia: blanco = z
 	# El equipo se aplica al emitir el proyectil, nunca a los que ya están en vuelo.
 	var origen := 0 if tirador.id == 1 else -RETRASO_PUESTO
-	_balas.append({"id": _disparos, "tirador": tirador.id, "carabina": _mejorada, "distancia": origen, "origen": origen, "dano": dano_t,
-		"avance": arma.avance, "restantes": 1+arma.get("perforacion",0)+perf_extra, "tocados": []})
-	if fuego_d > 0 and fuego_p > 0:
-		_balas.back().fuego_dano = fuego_d
-		_balas.back().fuego_pasos = fuego_p
-	if not rama_t.is_empty():
-		_balas.back().rama = rama_t
-	if not tirador.has("exploradora") and "socorro" in _talentos and 2*_tramos.min()<=_datos.muro.resistencia:
-		_balas.back().restantes += 1
-	if not tirador.has("exploradora") and "salva" in _talentos and tirador.disparos%4==0: _balas.back().dano *= 2
-	if not tirador.has("exploradora") and "esquirlas" in _talentos:
-		_balas.back().restantes += 1
-		_balas.back().fragmenta = true
-	if not _tramos.is_empty():
-		var blanco := _enemigos[0]
-		for z in _enemigos:
-			if tirador.get("prioridad",false) and z.get("corredor",false)!=blanco.get("corredor",false):
-				if z.get("corredor",false): blanco=z
-			elif tirador.get("prioridad",false) and z.get("corredor",false):
-				# Reserva el disparo de precisión para un corredor entero.
-				if z.vida>blanco.vida or (z.vida==blanco.vida and z.distancia>blanco.distancia): blanco=z
-			elif z.distancia < blanco.distancia: blanco = z
-		if tirador.get("exploradora",false):
-			_balas.back().exploradora=true
-			if tirador.prioridad and blanco.get("corredor",false):
-				_balas.back().objetivo=blanco.id
-		_balas.back().tramo = blanco.tramo
-		_balas.back().alcance = blanco.distancia
-		if _duelo: _balas.back().lider = true
-	_anotar("tiro", _disparos, origen)
-	_eventos.back().tirador = tirador.id
-	_eventos.back().carabina = _mejorada
-	if _balas.back().has("objetivo"): _eventos.back().objetivo=_balas.back().objetivo
+	var cercanos := _enemigos.duplicate()
+	if proy_t > 1:
+		cercanos.sort_custom(func(a, b): return a.distancia < b.distancia)
+	for pi in proy_t:
+		var obj_p: Dictionary = cercanos[pi % mini(cercanos.size(), 5)] if (proy_t > 1 and not cercanos.is_empty()) else blanco
+		var bid := _disparos if pi == 0 else (_disparos * 100 + pi)
+		var b_dict := {
+			"id": bid, "tirador": tirador.id, "carabina": _mejorada, "distancia": origen, "origen": origen,
+			"dano": dano_t, "avance": arma.avance, "restantes": 1+arma.get("perforacion",0)+perf_extra, "tocados": []
+		}
+		if fuego_d > 0 and fuego_p > 0:
+			b_dict.fuego_dano = fuego_d
+			b_dict.fuego_pasos = fuego_p
+		if not rama_t.is_empty():
+			b_dict.rama = rama_t
+		if ignora_blindaje > 0:
+			b_dict.ignora_blindaje = ignora_blindaje
+		if ret_pct != 70:
+			b_dict.ret_pct = ret_pct
+		if clase_t == "cazador":
+			b_dict.posta = true
+			b_dict.indice = pi
+			b_dict.objetivo = obj_p.id
+		elif clase_t == "soldado":
+			b_dict.rafaga_soldado = true
+		elif clase_t == "francotiradora":
+			b_dict.francotiradora = true
+			b_dict.objetivo = obj_p.id
+		elif clase_t == "comando":
+			b_dict.granada = true
+			b_dict.radio = 195
+			b_dict.meta_dist = obj_p.distancia
+			b_dict.avance = 22
+		if not tirador.has("exploradora") and clase_t == "voluntario" and "socorro" in _talentos and 2*_tramos.min()<=_datos.muro.resistencia:
+			b_dict.restantes += 1
+		if not tirador.has("exploradora") and clase_t == "voluntario" and "salva" in _talentos and tirador.disparos%4==0:
+			b_dict.dano *= 2
+		if not tirador.has("exploradora") and clase_t == "voluntario" and "esquirlas" in _talentos:
+			b_dict.restantes += 1
+			b_dict.fragmenta = true
+		if not _tramos.is_empty():
+			if tirador.get("exploradora",false):
+				b_dict.exploradora=true
+				if tirador.prioridad and obj_p.get("corredor",false):
+					b_dict.objetivo=obj_p.id
+			b_dict.tramo = obj_p.tramo
+			b_dict.alcance = obj_p.distancia
+			if _duelo: b_dict.lider = true
+		_balas.append(b_dict)
+		if pi == 0:
+			_anotar("tiro", bid, origen)
+			_eventos.back().tirador = tirador.id
+			_eventos.back().carabina = _mejorada
+			if clase_t != "voluntario": _eventos.back().clase = clase_t
+			if b_dict.has("objetivo"): _eventos.back().objetivo = b_dict.objetivo
 
 func _resolver_balas() -> void:
 	# Orden estable de disparo. Una bala cruza al primer adversario en su tramo.
 	var pendientes: Array[Dictionary] = []
 	for bala in _balas:
 		var hasta: int = bala.distancia + bala.avance
+		if bala.get("granada", false):
+			var meta_d: int = int(bala.get("meta_dist", bala.get("alcance", 600)))
+			if hasta < meta_d and hasta < _datos.ola.distancia + _datos.ola.variacion:
+				bala.distancia = hasta
+				pendientes.append(bala)
+				continue
+			# Explosión en área del Comando
+			var centro_d := mini(hasta, meta_d)
+			var radio_g: int = int(bala.get("radio", 195))
+			_anotar("explosion", bala.id, centro_d)
+			_eventos.back().tramo = bala.get("tramo", 1)
+			_eventos.back().rama = bala.get("rama", "")
+			for z in _enemigos.duplicate():
+				if abs(int(z.distancia) - centro_d) > radio_g:
+					continue
+				_impactar_victima(bala, z)
+			continue
 		while bala.restantes > 0:
 			var victima: Dictionary = {}
 			for z in _enemigos:
@@ -471,76 +633,89 @@ func _resolver_balas() -> void:
 			if victima.is_empty(): break
 			bala.tocados.append(victima.id)
 			bala.restantes -= 1
-			var minimo := _duelo.minimo() if zona and _duelo else 0
-			var parte := 0
-			var amputado := false
-			var efectivo := mini(victima.vida-minimo,bala.dano)
-			if _expedicion and not victima.has("lider"):
-				parte = Anatomia.apuntar(victima,bala.dano)
-				amputado = Anatomia.golpear(victima,parte,bala.dano,_paso)
-				if Anatomia.muerto(victima.faltan):
-					efectivo = victima.vida
-				else:
-					efectivo = mini(maxi(0,victima.vida-1),bala.dano)
-			if bala.get("fragmenta",false): bala.dano += 4
-			_dano_util += efectivo
-			_defensores[bala.tirador-1].dano += efectivo
-			victima.vida -= efectivo
-			var fila: Dictionary = _detalle[bala.tirador-1]["lider" if victima.has("lider") else "horda"]
-			fila.impactos += 1
-			fila.dano += efectivo
-			if victima.vida == 0: fila.bajas += 1
-			if not victima.has("lider"):
-				_registrar_caminante(victima.id,bala.tirador,efectivo,victima.vida == 0)
-			if victima.vida > 0 and bala.has("fuego_dano") and int(bala.fuego_pasos) > 0:
-				victima.fuego_dano = maxi(int(victima.get("fuego_dano", 0)), int(bala.fuego_dano))
-				victima.fuego_pasos = maxi(int(victima.get("fuego_pasos", 0)), int(bala.fuego_pasos))
-				if int(victima.get("fuego_tic", 0)) <= 0:
-					victima.fuego_tic = 30
-					victima.fuego_tirador = bala.tirador
-			_anotar("impacto", victima.id, victima.distancia)
-			_eventos.back().bala = bala.id
-			if bala.get("exploradora",false): _eventos.back().exploradora=true
-			if victima.get("corredor",false): _eventos.back().corredor=true
-			_eventos.back().carabina = bala.carabina
-			_eventos.back().lider = victima.has("lider")
-			if victima.has("tramo"): _eventos.back().tramo = victima.tramo
-			_eventos.back().dano = efectivo
-			_eventos.back().restantes = bala.restantes
-			if parte:
-				_eventos.back().parte = parte
-				_eventos.back().amputado = amputado
-				_eventos.back().faltan = victima.faltan
-				_eventos.back().heridas = victima.heridas
-			if victima.vida == 0 and victima.has("lider"):
-				_enemigos.erase(victima)
-				_anotar("abatido",victima.id,victima.distancia)
-			elif victima.vida == 0:
-				_bajas += 1
-				if "socorro" in _talentos and _bajas%10==0:
-					for d in _defensores:
-						if d.vida>0 and not d.has("exploradora"): d.vida=mini(d.vida+5,_datos.aliado.vida)
-					for i in _tramos.size():
-						if _tramos[i]>0: _tramos[i]=mini(_tramos[i]+3,_datos.muro.resistencia)
-				_saldo += _datos.enemigo.monedas
-				_anotar("baja", victima.id, victima.distancia)
-				_eventos.back().origen = victima.origen
-				if victima.get("corredor",false): _eventos.back().corredor=true
-				if parte:
-					_eventos.back().faltan = victima.faltan
-					_eventos.back().remate = parte
-					_eventos.back().amputado = amputado
-				if victima.has("tramo"):
-					_eventos.back().tramo = victima.tramo
-					_eventos.back().golpe = victima.golpe
-					_eventos.back().objetivo = victima.objetivo
-				_enemigos.erase(victima)
+			_impactar_victima(bala, victima)
 		if bala.restantes == 0: continue
 		if hasta < _datos.ola.distancia + _datos.ola.variacion:
 			bala.distancia = hasta
 			pendientes.append(bala)
 		else: _anotar("fin_bala", bala.id, hasta)
 	_balas = pendientes
+
+func _impactar_victima(bala: Dictionary, victima: Dictionary) -> void:
+	if int(victima.vida) <= 0: return
+	var minimo := _duelo.minimo() if zona and _duelo else 0
+	var parte := 0
+	var amputado := false
+	var dmg_real: int = int(bala.dano)
+	# Coraza de Blindado: reduce 50 % el daño si el proyectil no ignora blindaje
+	if victima.get("blindado", false):
+		var ign: int = clampi(int(bala.get("ignora_blindaje", 0)), 0, 100)
+		if ign == 0: dmg_real = maxi(1, ceili(float(dmg_real) * 0.5))
+		elif ign < 100: dmg_real = maxi(1, ceili(float(dmg_real) * (50.0 + float(ign) * 0.5) / 100.0))
+	var efectivo := mini(victima.vida-minimo, dmg_real)
+	if _expedicion and not victima.has("lider") and victima.has("faltan"):
+		parte = Anatomia.apuntar(victima, dmg_real)
+		amputado = Anatomia.golpear(victima, parte, dmg_real, _paso)
+		if Anatomia.muerto(victima.faltan):
+			efectivo = victima.vida
+		else:
+			efectivo = mini(maxi(0, victima.vida - 1), dmg_real)
+	if bala.get("fragmenta",false): bala.dano += 4
+	_dano_util += efectivo
+	_defensores[bala.tirador-1].dano += efectivo
+	victima.vida -= efectivo
+	var fila: Dictionary = _detalle[bala.tirador-1]["lider" if victima.has("lider") else "horda"]
+	fila.impactos += 1
+	fila.dano += efectivo
+	if victima.vida == 0: fila.bajas += 1
+	if not victima.has("lider"):
+		_registrar_caminante(victima.id,bala.tirador,efectivo,victima.vida == 0)
+	if victima.vida > 0 and bala.has("fuego_dano") and int(bala.fuego_pasos) > 0:
+		victima.fuego_dano = maxi(int(victima.get("fuego_dano", 0)), int(bala.fuego_dano))
+		victima.fuego_pasos = maxi(int(victima.get("fuego_pasos", 0)), int(bala.fuego_pasos))
+		if int(victima.get("fuego_tic", 0)) <= 0:
+			victima.fuego_tic = 30
+			victima.fuego_tirador = bala.tirador
+	_anotar("impacto", victima.id, victima.distancia)
+	_eventos.back().bala = bala.id
+	if bala.get("exploradora",false): _eventos.back().exploradora=true
+	if bala.get("francotiradora",false): _eventos.back().francotiradora=true
+	if victima.get("corredor",false): _eventos.back().corredor=true
+	if victima.get("blindado",false): _eventos.back().blindado=true
+	_eventos.back().carabina = bala.carabina
+	_eventos.back().lider = victima.has("lider")
+	if victima.has("tramo"): _eventos.back().tramo = victima.tramo
+	_eventos.back().dano = efectivo
+	_eventos.back().restantes = bala.restantes
+	if parte:
+		_eventos.back().parte = parte
+		_eventos.back().amputado = amputado
+		_eventos.back().faltan = victima.faltan
+		_eventos.back().heridas = victima.heridas
+	if victima.vida == 0 and victima.has("lider"):
+		_enemigos.erase(victima)
+		_anotar("abatido",victima.id,victima.distancia)
+	elif victima.vida == 0:
+		_bajas += 1
+		if "socorro" in _talentos and _bajas%10==0:
+			for d in _defensores:
+				if d.vida>0 and not d.has("exploradora"): d.vida=mini(d.vida+5,_datos.aliado.vida)
+			for i in _tramos.size():
+				if _tramos[i]>0: _tramos[i]=mini(_tramos[i]+3,_datos.muro.resistencia)
+		_saldo += int(victima.get("tipo", _datos.enemigo).get("monedas", _datos.enemigo.monedas))
+		_anotar("baja", victima.id, victima.distancia)
+		_eventos.back().origen = victima.origen
+		if victima.get("corredor",false): _eventos.back().corredor=true
+		if victima.get("blindado",false): _eventos.back().blindado=true
+		if parte:
+			_eventos.back().faltan = victima.faltan
+			_eventos.back().remate = parte
+			_eventos.back().amputado = amputado
+		if victima.has("tramo"):
+			_eventos.back().tramo = victima.tramo
+			_eventos.back().golpe = victima.golpe
+			_eventos.back().objetivo = victima.objetivo
+		_enemigos.erase(victima)
 
 func _avanzar_caminante(z: Dictionary) -> void:
 	var ficha:Dictionary=z.get("tipo",_datos.enemigo)
@@ -640,13 +815,13 @@ func avanzar() -> void:
 			if _vida == 0: break
 			_avanzar_caminante(z)
 	# Al despejar la oleada, cerrar los proyectiles sin blanco en el mismo paso.
-	if _vida > 0 and _bajas == _datos.ola.cantidad and (not _duelo or _duelo.jefe.vida == 0):
+	if modo_ensayo.is_empty() and _vida > 0 and _bajas == _datos.ola.cantidad and (not _duelo or _duelo.jefe.vida == 0):
 		for bala in _balas: _anotar("fin_bala", bala.id, bala.distancia)
 		_balas.clear()
 	if _balas.is_empty():
 		if _vida == 0:
 			_estado = DERROTA
-		elif _bajas == _datos.ola.cantidad and _paso >= _datos.ola.get("duracion", 0):
+		elif modo_ensayo.is_empty() and _bajas == _datos.ola.cantidad and _paso >= _datos.ola.get("duracion", 0):
 			if not _datos.has("lider"):
 				_estado = VICTORIA
 			elif not _duelo:
@@ -816,8 +991,12 @@ func _procesar_quemaduras() -> void:
 				_anotar("abatido", z.id, z.distancia)
 			else:
 				_bajas += 1
-				_saldo += _datos.enemigo.monedas
+				_saldo += int(z.get("tipo", _datos.enemigo).get("monedas", _datos.enemigo.monedas))
 				_anotar("baja", z.id, z.distancia)
+				_eventos.back().origen = z.origen
+				if z.get("corredor", false): _eventos.back().corredor = true
+				if z.get("blindado", false): _eventos.back().blindado = true
+				if z.has("tramo"): _eventos.back().tramo = z.tramo
 				_enemigos.erase(z)
 
 func _procesar_automatizacion_campana() -> void:
@@ -954,24 +1133,101 @@ func descubrir_clase_campana() -> Dictionary:
 		despliegue.hito = Despliegue.Hito.EXPLORADORA
 	return r
 
-func reclutar_clase_campana(clase: String) -> bool:
-	if not _expedicion or not descubrimiento.puede_reclutar_en_ronda(clase, zona + 1):
-		return false
-	if descubrimiento.bloqueado_por_doble_clic(clase, _paso):
-		return false
+func tope_clase_campana(clase: String) -> int:
+	return 2 if clase == "voluntario" else 1
+
+func desplegados_clase(clase: String) -> int:
 	var cant := 0
 	for d in _defensores:
-		if str(d.get("clase", "exploradora" if d.has("exploradora") else "voluntario")) == clase:
+		if int(d.vida) > 0 and str(d.get("clase", "exploradora" if d.has("exploradora") else "voluntario")) == clase:
 			cant += 1
-	if clase == "voluntario" and voluntarios() >= 2:
-		return false
-	var coste := AutoD04.precio_recluta(clase, cant)
+	return cant
+
+func estado_recluta_clase(clase: String) -> Dictionary:
+	var ronda_act := zona + 1
+	var r_min: int = int(DescD04.RONDAS_RECLUTA.get(clase, 1))
+	var cant := desplegados_clase(clase)
+	var tope := tope_clase_campana(clase)
+	var coste: int = int(_datos.aliado.refuerzo) if (clase == "voluntario" and cant > 0) else AutoD04.precio_recluta(clase, cant)
+	if not _expedicion or not descubrimiento.es_conocida(clase):
+		return {"puede": false, "coste": coste, "desplegados": cant, "tope": tope, "ronda_min": r_min, "motivo": "Clase bloqueada"}
+	if preparing_or_ended():
+		return {"puede": false, "coste": coste, "desplegados": cant, "tope": tope, "ronda_min": r_min, "motivo": "Disponible al iniciar combate"}
+	if cant >= tope:
+		return {"puede": false, "coste": coste, "desplegados": cant, "tope": tope, "ronda_min": r_min, "motivo": "Al tope (%d/%d)" % [cant, tope]}
+	if ronda_act < r_min:
+		return {"puede": false, "coste": coste, "desplegados": cant, "tope": tope, "ronda_min": r_min, "motivo": "Disponible en Ronda %d" % r_min}
 	if _saldo < coste:
+		return {"puede": false, "coste": coste, "desplegados": cant, "tope": tope, "ronda_min": r_min, "motivo": "Faltan %d m" % (coste - _saldo)}
+	return {"puede": true, "coste": coste, "desplegados": cant, "tope": tope, "ronda_min": r_min, "motivo": "Reclutar · %d m" % coste}
+
+func preparing_or_ended() -> bool:
+	return not en_marcha()
+
+func reclutar_clase_campana(clase: String, desde_ui: bool = false) -> bool:
+	if not _expedicion:
 		return false
-	_saldo -= coste
+	if desde_ui:
+		if descubrimiento.bloqueado_por_doble_clic_ui(clase):
+			return false
+	else:
+		if descubrimiento.bloqueado_por_doble_clic(clase, _paso):
+			return false
+	var info := estado_recluta_clase(clase)
+	if not bool(info.puede):
+		return false
+	if clase == "voluntario" and voluntarios() == 1 and int(info.coste) == int(_datos.aliado.refuerzo):
+		return invertir("refuerzo")
+	_saldo -= int(info.coste)
 	_ejercito_activo = true
 	_incorporar_clase_campana(clase)
 	return true
+
+func siguiente_objetivo() -> Dictionary:
+	sincronizar_ejercito()
+	var comp := componentes_campana()
+	var mer := meritos_campana()
+	var sig_c := descubrimiento.siguiente_por_descubrir()
+	if not sig_c.is_empty():
+		var coste_c: int = int(DescD04.COSTES[sig_c])
+		if comp >= coste_c:
+			return {
+				"titulo": "Nueva clase lista para descubrir",
+				"detalle": "Tienes %d comp.: desbloquea la clase 0%d manualmente (coste %d comp.)." % [comp, descubrimiento.conocidas.size() + 1, coste_c],
+				"tab": 0,
+				"urgente": true,
+			}
+	for cl in descubrimiento.conocidas:
+		var info := estado_recluta_clase(cl)
+		if bool(info.puede) and cl != "voluntario":
+			return {
+				"titulo": "Despliega a %s" % EqD02.NOMBRES[cl],
+				"detalle": "Tienes %d monedas: recluta a %s (%d m) aquí o desde la barra Unidades." % [_saldo, EqD02.NOMBRES[cl], int(info.coste)],
+				"tab": 0,
+				"urgente": true,
+			}
+	if mer > 0:
+		return {
+			"titulo": "Méritos listos para Veteranía",
+			"detalle": "Tienes %d mérito(s) permanente(s). Invierte en la pestaña 3 · Veteranía." % mer,
+			"tab": 2,
+			"urgente": true,
+		}
+	if not sig_c.is_empty():
+		var coste_c2: int = int(DescD04.COSTES[sig_c])
+		var falta_c := maxi(1, coste_c2 - comp)
+		return {
+			"titulo": "Siguiente meta: descubrir clase 0%d" % (descubrimiento.conocidas.size() + 1),
+			"detalle": "Necesitas %d comp. más (%d/%d). Los Componentes se ganan al liberar zonas." % [falta_c, comp, coste_c2],
+			"tab": 0,
+			"urgente": false,
+		}
+	return {
+		"titulo": "Mejora tu pelotón y fortificación",
+		"detalle": "Usa Monedas en Equipo, Méritos en Veteranía y Componentes en Tecnología.",
+		"tab": 1,
+		"urgente": false,
+	}
 
 func fijar_auto_campana(clase: String, activo: bool) -> bool:
 	if not _expedicion:
@@ -992,26 +1248,86 @@ func lugares_reconstruidos() -> int:
 		return 24
 	return mini(24, lib * 2 - 1 + int(progreso.taller or progreso.recogido))
 
+func fijar_era_ensayo(nivel: int) -> void:
+	era_ensayo = clampi(nivel, 0, 3)
+	var era := MandoD06.era_por_lugares(lugares_reconstruidos())
+	var nueva_res := int(era.resistencia_base)
+	var prev_res := maxi(1, int(_datos.muro.resistencia))
+	_datos.muro.resistencia = nueva_res
+	for i in _tramos.size():
+		if _tramos[i] > 0:
+			_tramos[i] = clampi(int(round(float(_tramos[i]) * float(nueva_res) / float(prev_res))), 1, nueva_res)
+
+func fijar_espec_ensayo(rama: String) -> void:
+	espec_ensayo = rama
+	for cl in EqD02.CLASES:
+		if rama.is_empty():
+			armamento.rama_activa[cl] = ""
+		else:
+			for pz in EqD02.PIEZAS:
+				if pz not in armamento.compradas(cl):
+					armamento.piezas[cl].append(pz)
+			armamento.elegir_rama(cl, rama)
+			if "inicio" not in armamento.espec[cl][rama]:
+				armamento.espec[cl][rama].append("inicio")
+	_ejercito_activo = true
+
+func probar_clase_sola(clase: String) -> void:
+	if not _expedicion or clase not in EqD02.CLASES:
+		return
+	if preparando():
+		reclutar()
+	modo_ensayo = "solo"
+	clase_ensayo = clase
+	descubrimiento.conocidas = EqD02.CLASES.duplicate()
+	_defensores.clear()
+	_detalle.clear()
+	_balas.clear()
+	_enemigos.clear()
+	_duelo = null
+	_descanso = false
+	_parte.clear()
+	_estado = MARCHA
+	_proxima_entrada = _paso + 12
+	if era_ensayo >= 0:
+		fijar_era_ensayo(era_ensayo)
+	_tramos.fill(_datos.muro.resistencia)
+	if clase == "voluntario":
+		_incorporar()
+		_defensores[0].clase = "voluntario"
+	else:
+		_incorporar_clase_campana(clase)
+	_ejercito_activo = true
+
 func desplegar_peloton_ensayo() -> void:
 	if not _expedicion:
 		return
 	if preparando():
 		reclutar()
+	modo_ensayo = "asedio6"
+	clase_ensayo = "voluntario"
 	descubrimiento.conocidas = EqD02.CLASES.duplicate()
-	var presentes := {}
-	for d in _defensores:
-		presentes[str(d.get("clase", "exploradora" if d.has("exploradora") else "voluntario"))] = true
-	for cl in EqD02.CLASES:
-		if not presentes.has(cl):
-			_incorporar_clase_campana(cl)
-	# Equipar Voluntario con Napalm para ver llamas pixel art y estelas en El Pinar
-	for pz in EqD02.PIEZAS:
-		if pz not in armamento.compradas("voluntario"):
-			armamento.piezas["voluntario"].append(pz)
+	_defensores.clear()
+	_detalle.clear()
+	_balas.clear()
+	_enemigos.clear()
+	_duelo = null
+	_descanso = false
+	_parte.clear()
+	_estado = MARCHA
+	_proxima_entrada = _paso + 8
+	if era_ensayo < 0:
+		era_ensayo = 2
+	fijar_era_ensayo(era_ensayo)
+	_tramos.fill(_datos.muro.resistencia)
+	_incorporar()
+	_defensores[0].clase = "voluntario"
+	for cl in ["exploradora", "cazador", "soldado", "francotiradora", "comando"]:
+		_incorporar_clase_campana(cl)
+	# Dar a los 6 un ritmo y daño base equilibrados para el Asedio (con opción de activar Ráfaga/Perforante/Napalm)
 	_mejorada = true
-	armamento.elegir_rama("voluntario", "napalm")
-	if "inicio" not in armamento.espec["voluntario"]["napalm"]:
-		armamento.espec["voluntario"]["napalm"].append("inicio")
+	if not espec_ensayo.is_empty():
+		fijar_espec_ensayo(espec_ensayo)
 	_ejercito_activo = true
 
 func estado_ejercito() -> Dictionary:
@@ -1021,6 +1337,15 @@ func estado_ejercito() -> Dictionary:
 	var era := MandoD06.era_por_lugares(lugares)
 	var rango := MandoD06.rango_por_puntos(pts_rango)
 	var fort := MandoD06.estado_fortificacion(lugares, _tramos, _datos.muro.resistencia if _datos.has("muro") else 25)
+	var reclutas_info := {}
+	for cl in descubrimiento.conocidas:
+		reclutas_info[cl] = estado_recluta_clase(cl)
+	var aviso_n := 0
+	var sig_c_n := descubrimiento.siguiente_por_descubrir()
+	if not sig_c_n.is_empty() and componentes_campana() >= int(DescD04.COSTES[sig_c_n]):
+		aviso_n += 1
+	if meritos_campana() > 0:
+		aviso_n += 1
 	return {
 		"activo": _ejercito_activo,
 		"monedas": _saldo,
@@ -1036,10 +1361,17 @@ func estado_ejercito() -> Dictionary:
 		"fortificacion": fort,
 		"conocidas": descubrimiento.conocidas.duplicate(),
 		"panel_clases": descubrimiento.vista_panel_clases(),
+		"reclutas_info": reclutas_info,
+		"siguiente_objetivo": siguiente_objetivo(),
+		"pendientes": aviso_n,
 		"doctrina_activa": maestria.doctrina_activa,
 		"doctrinas": maestria.doctrinas_investigadas(),
 		"auto_reclutar": automatizacion.auto_reclutar.duplicate(true),
 		"encargos": automatizacion.encargos.duplicate(true),
+		"modo_ensayo": modo_ensayo,
+		"clase_ensayo": clase_ensayo,
+		"espec_ensayo": espec_ensayo,
+		"era_ensayo": era_ensayo,
 	}
 
 func guardar_ejercito(pausado_actual: bool) -> Dictionary:

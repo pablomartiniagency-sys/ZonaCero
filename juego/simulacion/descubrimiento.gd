@@ -14,11 +14,13 @@ const RONDAS_RECLUTA := {"voluntario": 1, "exploradora": 1, "cazador": 2, "solda
 
 var conocidas := ["voluntario"]
 var paso_ultimo_descubrimiento := -999
+var ms_ultimo_descubrimiento := -99999
 var clase_recien_descubierta := ""
 
 func reiniciar() -> void:
 	conocidas = ["voluntario"]
 	paso_ultimo_descubrimiento = -999
+	ms_ultimo_descubrimiento = -99999
 	clase_recien_descubierta = ""
 
 func es_conocida(clase: String) -> bool:
@@ -52,12 +54,17 @@ func descubrir_siguiente(componentes_disponibles: int, paso_actual: int) -> Dict
 		return {"ok": false, "coste_componentes": 0, "clase": ""}
 	conocidas.append(sig)
 	paso_ultimo_descubrimiento = paso_actual
+	ms_ultimo_descubrimiento = Time.get_ticks_msec()
 	clase_recien_descubierta = sig
 	return {"ok": true, "coste_componentes": coste, "clase": sig}
 
 ## Evita que un doble clic tras descubrir gaste monedas reclutando en el mismo paso o ventana breve (15 pasos = 0,25 s).
 func bloqueado_por_doble_clic(clase: String, paso_actual: int) -> bool:
 	return clase == clase_recien_descubierta and abs(paso_actual - paso_ultimo_descubrimiento) <= 15
+
+## Versión en tiempo real (ms) para compras manuales en menús pausados donde el paso lógico no avanza.
+func bloqueado_por_doble_clic_ui(clase: String, ventana_ms: int = 280) -> bool:
+	return clase == clase_recien_descubierta and (Time.get_ticks_msec() - ms_ultimo_descubrimiento) < ventana_ms
 
 func puede_reclutar_en_ronda(clase: String, ronda_actual: int) -> bool:
 	return es_conocida(clase) and ronda_actual >= int(RONDAS_RECLUTA.get(clase, 99))

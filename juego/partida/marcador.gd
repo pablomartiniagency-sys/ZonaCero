@@ -89,9 +89,13 @@ func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, rep
 	var contactos := 0
 	for z in estado.enemigos:
 		if not z.objetivo.is_empty(): contactos += 1
-	var vidas := PackedStringArray()
-	for d in estado.defensores: vidas.append(str(d.vida))
-	var situacion := ("Carabina" if estado.mejorada else "Pistola") + "  ·  " + " + ".join(vidas) + " PV"
+	var situacion: String
+	if estado.defensores.size() > 2:
+		situacion = "Pelotón (%d)  ·  %d PV" % [estado.defensores.size(), int(estado.vida)]
+	else:
+		var vidas := PackedStringArray()
+		for d in estado.defensores: vidas.append(str(d.vida))
+		situacion = ("Carabina" if estado.mejorada else "Pistola") + "  ·  " + " + ".join(vidas) + " PV"
 	var espera := maxi(0,segundo-floori(estado.paso/60.)) if repeticion in ["carabina","refuerzo"] else 0
 	var segundos := floori(float(estado.paso)/HZ) if estado.has("fase") else 0
 	var modo: String = estado.get("fase", "Asedio" if oleada == "asedio_pinar" else "Patrulla")
