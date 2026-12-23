@@ -2,6 +2,34 @@
 
 Defensa automática incremental y roguelite en **Godot 4.8 2D**. El pelotón apunta y dispara. El jugador decide en qué gastar, a quién reclutar y cómo reforzar su base para el siguiente intento. El objetivo es publicar en Steam una campaña de 12 zonas y 3 a 6 horas. Workshop queda para después de la 1.0, según la acogida.
 
+## Estado del proyecto e incorporación
+
+> **Base publicada: 0.6 · Siguiente hito: 0.7 (núcleo jugable).** El último corte de código trazable antes de esta actualización documental es [62826ae](https://github.com/pablomartiniagency-sys/ZonaCero/commit/62826ae72868023d1c8317349c4beee3b838654e). El plan conserva J01–J04 como pendientes; cualquier avance de 0.7 hecho en otro PC debe sincronizarse y verificarse antes de darlo por finalizado.
+
+**Si te incorporas al equipo, empieza por [TRASPASO_0_7.md](TRASPASO_0_7.md)**: qué funciona, qué queda, cómo arrancar, rutas de código, arte reutilizable y criterios concretos para continuar sin pisar el trabajo de otra persona.
+
+### Objetivos y hoja de ruta
+
+| Hito | Alcance |
+| --- | --- |
+| 0.6 | Base visual y técnica consolidada: 12 zonas, 6 clases, 4 eras, catálogo de arte y pruebas de regresión. |
+| 0.7 | J01: flujo único y primeros 3 minutos. J02: economía y ritmo. J03: pasillos, carriles y cámara. J04: árboles H de las 6 clases. |
+| 0.8 | Arte final y Campamento/Base viva. |
+| 0.9 | Audio, ajustes, rendimiento, equilibrio y QA. |
+| 1.0 | Empaquetado y lanzamiento tras aprobación. |
+
+### Enlaces esenciales
+
+- [Guía de incorporación y traspaso](TRASPASO_0_7.md)
+- [Plan de producción y tablero](PLAN_1_0.md) · [Tablero local](Plan.html)
+- [Guía de producción y evidencias](GUIA_DE_PRODUCCION.md)
+- [Biblioteca de 107 sprites](juego/arte/biblioteca/README.md) · [Catálogo JSON](juego/arte/biblioteca/catalogo.json)
+- [Reglas del proyecto y de colaboración (AGENTS.md)](AGENTS.md) · [Manual](MANUAL.md)
+
+Godot 4.8, Windows y rama `codex/produccion`. Clona, abre `juego/project.godot` y sigue las instrucciones de instalación de abajo. Comprueba qué cambios te faltan antes de empezar. El repositorio es público para lectura; para subir código directamente se necesita permiso de escritura. No se debe compartir la rama sin coordinar los cambios ni almacenar partidas personales en Git.
+
+## Demostraciones y entregas históricas
+
 **D01 · Revisión 02.** [Ver la pistola y la Carabina en movimiento](plan/combate-voluntario.mp4). Con el motor instalado, ejecuta `& '.\Zona Cero.cmd' --primera-linea` en PowerShell para entrar directamente en El Pinar en silencio y sin guardado. Recluta al [primer Voluntario](plan/pinar-madera.png) y pulsa Z para verlo de cerca. Para probar las dos armas, abre Habilidades con H y sigue Apoyo, Pulso firme, Enfoque y Carabina. Para reforzar el muro, aprende Vigor, Chaleco y [Puntal](plan/pinar-puntal.png). El ZIP inferior conserva el aspecto de D01.3.
 
 **0.4.0-d01.3 · Compañeros.** Los 50 defensores de El último puesto tienen perfiles distintos. Extrae el ZIP y abre **Ver escuadra.cmd** en silencio. Pulsa **1–6** para comparar compañeros de cada clase, **Espacio** para ver cómo se cubren al recargar y **V** para encontrarlos en la batalla de 50 contra 300. En El Pinar, recluta al segundo Voluntario y compra Puntal para ver a Leo y Bruno tras los sacos.
@@ -45,7 +73,7 @@ Para generar los dos ZIP de D01.3 en Windows, ejecuta `.\exportar.ps1` con el ki
 
 ## Por dónde seguir
 
-> Retomemos Zona Cero en Godot 2D desde la revisión de formación D01.3. Lee AGENTS.md, el final de GUIA_DE_PRODUCCION.md y PLAN_1_0.md. Antes de avanzar a D02, revisa conmigo el acabado del primer recluta en El Pinar, su arma y su postura al disparar y recargar. Conserva la campaña y sus guardados y usa el campo de tiro de D01 como referencia visual. Actualiza el tablero y el repositorio al terminar.
+> Retomemos Zona Cero en Godot 2D desde el último código publicado (0.6) y el trabajo de 0.7 que se haya sincronizado. Lee [TRASPASO_0_7.md](TRASPASO_0_7.md), [AGENTS.md](AGENTS.md), el final de [GUIA_DE_PRODUCCION.md](GUIA_DE_PRODUCCION.md) y [PLAN_1_0.md](PLAN_1_0.md). Comprueba el estado de Git, acuerda una tarea del hito J01–J04 y conserva la campaña y los guardados. Al terminar registra pruebas reales, actualiza plan y tablero y comparte un commit pequeño que no pise los cambios de otros.
 
 | Tarea | Resultado comprobado en C |
 | --- | --- |
@@ -57,11 +85,11 @@ Los supervivientes se curan y se reconstruyen los tramos al viajar. El equilibri
 
 ## Cambiar de equipo sin perder avances
 
-Trabajamos en una sola rama, `codex/produccion`. Al empezar en otro equipo, pulsa **Pull origin** en GitHub Desktop o ejecuta `git pull --ff-only`. Antes de cambiar de PC, guarda los cambios en un commit y pulsa **Push origin** o ejecuta `git push`. El otro equipo solo recibirá lo que se haya subido.
+Trabajamos sobre una rama de desarrollo común, `codex/produccion`. Antes de editar, comprueba el estado y sincroniza los cambios en un árbol limpio (`git fetch origin`, `git status`, `git pull --ff-only`). Acordad tareas distintas y usad commits pequeños; si hay cambios locales o divergencias, coordinad la integración sin forzar ni sobrescribir nada. El otro equipo solo recibirá lo que se haya subido. Consulta [el protocolo de colaboración](TRASPASO_0_7.md#7-trabajar-entre-dos-personas-sin-perder-avances).
 
 La partida es local. Si también quieres trasladarla, cierra el juego en ambos equipos y copia `%APPDATA%\ZonaCero\Produccion\expedicion-campana` por separado. Conserva una copia de la carpeta de destino si ya existe. El repositorio excluye las partidas, el motor, la caché y las exportaciones.
 
 - [Guía de producción](GUIA_DE_PRODUCCION.md) recoge lo implementado y las pruebas de cada entrega.
 - [Guía de diseño](GUIA_DEL_JUEGO.md) conserva las reglas de la referencia web. El juego original y los laboratorios antiguos permanecen separados.
 - [Taller de personajes](taller/README.md) contiene las variantes de equipamiento y los recursos de los soldados.
-- El punto de restauración de la última entrega jugable es `restauracion-d01-3`. Para continuar el desarrollo clona la rama, que también contiene este tablero y la documentación de traslado.
+- `restauracion-d01-3` es un punto de restauración histórico. Para continuar el desarrollo clona `codex/produccion`, que contiene el código y el plan más recientes que se hayan subido.
