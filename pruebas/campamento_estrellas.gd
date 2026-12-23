@@ -1,5 +1,5 @@
 extends SceneTree
-## Prueba integral del Campamento interactivo (5 estaciones) y la Gran Constelación (29 estrellas · 6 puentes).
+## Prueba integral del Campamento interactivo (4 estaciones) y la Gran Constelación (28 estrellas · 6 puentes).
 ## Verifica: grafo no dirigido, recorrido cruzado por puente P1 (Fuego -> Puente -> Muro sin comprar O1),
 ## costes en Méritos y Componentes, convergencia a OMEGA desde cualquier Estrella Mayor, reinicio gratuito
 ## con reembolso 100 %, aplicación real de bonos en combate y render del Campamento + MapaEstelar.
@@ -71,7 +71,8 @@ func _probar() -> void:
 	verificar(p.componentes_campana() == comp_ini - (1 + 2), "Descuento exacto de Componentes en Estrellas Mayores")
 
 	# 6. Captura del Campamento vivo con cielo estrellado encendido y 2 clases alrededor de la hoguera
-	p.descubrir_clase_campana() # Exploradora junto a la hoguera
+	verificar(p.descubrir_clase_campana().ok and p.componentes_campana() == comp_ini - 4,
+		"El descubrimiento de la Exploradora descuenta su propio componente")
 	camp.queue_redraw()
 	await process_frame
 	await _cap(dir_cap, "campamento_hoguera")
@@ -93,8 +94,8 @@ func _probar() -> void:
 
 	# 9. Reinicio gratuito devuelve el 100 % de Méritos y Componentes
 	var r_reemb: Dictionary = p.reiniciar_estrellas_campana()
-	verificar(int(r_reemb.devueltas) == 8 and p.meritos_campana() == mer_ini and p.componentes_campana() == comp_ini,
-		"Reiniciar estrellas reembolsa el 100%% de Méritos y Componentes gratis")
+	verificar(int(r_reemb.devueltas) == 8 and p.meritos_campana() == mer_ini and p.componentes_campana() == comp_ini - 1,
+		"Reiniciar estrellas devuelve lo invertido en ellas y conserva la compra de la Exploradora")
 
 	# 10. Mejoras físicas del Campamento EXCLUSIVAMENTE con Componentes (nunca Veteranía) + Doctrinas tácticas
 	var comp_antes_obras: int = p.componentes_campana()

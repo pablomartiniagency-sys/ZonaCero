@@ -6,6 +6,7 @@ const AZUL := Color("89ceee")
 var _coste := 0
 var _expedicion := false
 var _usos := -1
+var _limite := 3
 var _final := false
 const Parapeto=preload("res://vista/parapeto.gd")
 var _reforzado:=false
@@ -51,9 +52,13 @@ func actualizar(estado: Dictionary) -> void:
 			queue_redraw()
 		if refuerzo and not comprada: vida=estado.max_vida
 		if not refuerzo:
-			comprada = estado.reparaciones>=3
+			_limite = int(estado.get("limite_reparaciones", 3))
+			_coste = int(estado.get("coste_reparacion", preload("res://datos/voluntario.gd").REPARACION))
+			faltan = estado.monedas < _coste
+			accessibility_name = "Reparar los tramos en pie por %d monedas" % _coste
+			comprada = estado.reparaciones >= _limite
 			_usos = estado.reparaciones
-			_cura = 12 if "taller" in estado.base else 8
+			_cura = int(estado.get("cura_reparacion", 12 if "taller" in estado.base else 8))
 			_reforzado="sacos" in estado.talentos
 			_brecha=estado.tramos.has(0)
 			_recuperable=0
@@ -85,7 +90,7 @@ func _draw() -> void:
 		draw_string(Carta.TITULO,Vector2(103,46),"Reparar",HORIZONTAL_ALIGNMENT_LEFT,-1,38,Carta.MARFIL)
 		draw_string(Carta.TEXTO,Vector2(103,79),"+%d PV en total" % _recuperable if _recuperable and not _adquirida else "+%d por tramo en pie" % _cura,HORIZONTAL_ALIGNMENT_LEFT,-1,22,tono)
 		draw_rect(Rect2(13,101,311,46),Color("516070") if disabled else tono)
-		var rotulo := "Reparar  ·  %d/3" % (3-_usos)
+		var rotulo := "Reparar  ·  %d/%d" % [_limite-_usos, _limite]
 		if _adquirida: rotulo="Usos agotados"
 		elif not _recuperable: rotulo="Solo brechas" if _brecha else "Sin daños"
 		elif _saldo<_coste: rotulo="Faltan %d" % (_coste-_saldo)

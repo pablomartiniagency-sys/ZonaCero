@@ -23,6 +23,22 @@ var camino := []
 var devolver := Button.new()
 var objetivo := ""
 var guia := ""
+var orden: Array = Voluntario.ORDEN
+
+func _nombre(id: String) -> String:
+	return Voluntario.NODOS[id][0]
+
+func _disponible(id: String) -> bool:
+	return Voluntario.disponible(id, s.talentos)
+
+func _origenes(id: String) -> Array:
+	var anteriores := [Voluntario.NODOS[id][1]]
+	if Voluntario.ALTERNATIVA.has(id):
+		anteriores.append(Voluntario.ALTERNATIVA[id])
+	return anteriores
+
+func _retrato(activa: bool) -> void:
+	Carta.EQUIPO.retrato(self, Rect2(556,404,68,68), activa)
 
 func _ready() -> void:
 	super()
@@ -152,14 +168,14 @@ func _diamante(p: Vector2,r: float,c: Color) -> void:
 
 func _nodo(i: int) -> void:
 	var p: Vector2=MAPA[i]
-	var id: String=Voluntario.ORDEN[i]
+	var id: String=orden[i]
 	var activo: bool=id in s.talentos
-	var accesible := Voluntario.disponible(id,s.talentos)
+	var accesible := _disponible(id)
 	var menor := i<24 and i%2==0
 	var maestria := i%8==7
 	var c := _rama(i)
 	var foco := elegido==id or nodos[i].is_hovered() or nodos[i].has_focus()
-	var guiado: bool = guia==id and s.puntos>0
+	var guiado: bool = guia==id and (s.puntos>0 or i==24 and accesible)
 	var trazo := c if activo or accesible or foco or id in camino else c.lerp(Color("778ba2"),.56)
 	var radio := 15. if menor else 30. if i==24 else 25.
 	if foco or activo or guiado:
@@ -170,8 +186,25 @@ func _nodo(i: int) -> void:
 	draw_circle(p,radio,SOMBRA)
 	draw_circle(p,radio,Color(c,.42 if activo else .1))
 	draw_arc(p,radio,0,TAU,48,trazo,3. if activo or accesible else 2.,true)
-	if menor:
-		var bonos: Array=Voluntario.EFECTOS[id]
+	_simbolo(i, p, trazo)
+	if activo:
+		draw_circle(p+Vector2(radio*.78,-radio*.78),11.,SOMBRA)
+		Iconos.pintar(self,Iconos.MARCA,p+Vector2(radio*.78,-radio*.78),2)
+	if menor: return
+	var rotulo := _nombre(id)
+	var pos := p+Vector2(-78,49)
+	if i==17: pos=p+Vector2(-78,47)
+	if i==23: pos=p+Vector2(36,8)
+	if i==24: pos=p+Vector2(-78,56)
+	if i==7: pos.x+=30
+	if i==15: pos.x-=30
+	var w := Carta.TEXTO.get_string_size(rotulo,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x+8.
+	draw_rect(Rect2(pos+Vector2(78-w*.5,-19),Vector2(w,24)),Color("0b1c2eee"))
+	_texto(rotulo,pos,23,PAPEL if activo or foco else trazo,156,Carta.TEXTO,true)
+
+func _simbolo(i: int, p: Vector2, trazo: Color) -> void:
+	if i<24 and i%2==0:
+		var bonos: Array=Voluntario.EFECTOS[orden[i]]
 		if bonos[1]:
 			for x in [-5,2]:
 				draw_polyline(PackedVector2Array([p+Vector2(x-2,-6),p+Vector2(x+3,0),p+Vector2(x-2,6)]),trazo,2.5,true)
@@ -183,26 +216,12 @@ func _nodo(i: int) -> void:
 		else:
 			draw_line(p-Vector2(0,7),p+Vector2(0,7),trazo,3.)
 			draw_polyline(PackedVector2Array([p+Vector2(-7,1),p+Vector2(0,-6),p+Vector2(7,1)]),trazo,3.,true)
-	elif maestria:
+	elif i%8==7:
 		for n in 4:
 			var d:=Vector2.from_angle(PI*.5*n)
 			draw_colored_polygon(PackedVector2Array([p+d*20,p+d.orthogonal()*6,p-d.orthogonal()*6]),trazo)
 	elif i==24: _insignia(9,p,trazo)
 	else: _insignia((i/8)*3+[1,3,5].find(i%8),p,trazo)
-	if activo:
-		draw_circle(p+Vector2(radio*.78,-radio*.78),11.,SOMBRA)
-		Iconos.pintar(self,Iconos.MARCA,p+Vector2(radio*.78,-radio*.78),2)
-	if menor: return
-	var rotulo: String=Voluntario.NODOS[id][0]
-	var pos := p+Vector2(-78,49)
-	if i==17: pos=p+Vector2(-78,47)
-	if i==23: pos=p+Vector2(36,8)
-	if i==24: pos=p+Vector2(-78,56)
-	if i==7: pos.x+=30
-	if i==15: pos.x-=30
-	var w := Carta.TEXTO.get_string_size(rotulo,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x+8.
-	draw_rect(Rect2(pos+Vector2(78-w*.5,-19),Vector2(w,24)),Color("0b1c2eee"))
-	_texto(rotulo,pos,23,PAPEL if activo or foco else trazo,156,Carta.TEXTO,true)
 
 func _atributo(y: int,rotulo: String,valor: String) -> void:
 	_texto(rotulo,Vector2(1060,y),24,NUBE,180)
@@ -284,7 +303,9 @@ func _pista(activo: bool,bloqueado: bool) -> void:
 	elif bloqueado: pista="Empieza por "+Voluntario.NODOS[camino.front()][0]
 	elif guia==elegido: pista="Ruta sugerida"
 	_texto(pista,Vector2(1060,591),24,ORO,330)
-	var proximo := "Nivel máximo" if not s.proxima else "Al subir de nivel   +2 puntos"
+	var proximo := "Al subir de nivel   +2 puntos" if s.proxima else "Nivel máximo"
+	if not s.proxima and s.has("puntos_por_zona"):
+		proximo = "Siguiente zona   +%d puntos" % s.puntos_por_zona
 	if bloqueado: proximo="%d puntos hasta este nodo" % camino.size()
 	elif Voluntario.disponible("centinela",s.talentos): proximo="Centinela disponible"
 	elif activo and not guia.is_empty(): proximo="Sigue con "+Voluntario.NODOS[guia][0]
@@ -303,31 +324,31 @@ func _draw() -> void:
 		draw_circle(Vector2(173+i*193%835,215+(i*i*31+17*i)%501),1.+i%2,Color(.64,.83,1.,.09+.055*(i%4)))
 	for j in 3: draw_arc(RAIZ,66.+j*44,0,TAU,128,Color("24394b"),1.)
 	for i in 24:
-		var id: String=Voluntario.ORDEN[i]
-		var previo: String=Voluntario.NODOS[id][1]
-		var origenes := [previo]
-		if Voluntario.ALTERNATIVA.has(id): origenes.append(Voluntario.ALTERNATIVA[id])
-		for origen in origenes:
-			var a: Vector2=RAIZ if origen=="" else MAPA[Voluntario.ORDEN.find(origen)]
+		var id: String=orden[i]
+		for origen in _origenes(id):
+			var a: Vector2=RAIZ if origen=="" else MAPA[orden.find(origen)]
 			var desde: bool=origen=="" or origen in s.talentos
 			_enlace(a,MAPA[i],_rama(i),id in s.talentos and desde,id in camino and (desde or origen in camino))
-	var activa: bool = "centinela" in s.talentos
+	var activa: bool = orden[24] in s.talentos
+	var maestrias := 0
 	for j in 3:
 		var punto:=Vector2(590+(j-1)*71,307)
 		if j==1: punto=Vector2(590,383)
 		else: draw_line(punto,MAPA[24],Color(TONOS[j],.6),2.)
 		_diamante(punto,9,TONOS[j])
-		if Voluntario.MAESTRIAS[j] in s.talentos: draw_circle(punto,6.,TONOS[j])
+		if orden[j*8+7] in s.talentos:
+			draw_circle(punto,6.,TONOS[j])
+			maestrias += 1
 	draw_circle(RAIZ,46,SOMBRA)
 	draw_arc(RAIZ,45,0,TAU,60,PAPEL if elegido=="voluntario" or raiz.has_focus() or raiz.is_hovered() else ORO,3.,true)
-	Carta.EQUIPO.retrato(self,Rect2(556,404,68,68),activa)
+	_retrato(activa)
 	for i in MAPA.size(): _nodo(i)
 	draw_rect(Rect2(165,208,851,54),Color("162b40"))
 	_texto("NIVEL %d" % s.nivel,Vector2(181,242),23,PAPEL,108,MONO)
 	draw_rect(Rect2(300,248,205,5),Color("405373"))
 	draw_rect(Rect2(300,248,205.*s.xp/s.proxima if s.proxima else 205.,5),ORO)
 	_texto("%d / %d XP" % [s.xp,s.proxima] if s.proxima else "MÁXIMO",Vector2(300,239),21,NUBE,205,MONO,true)
-	_texto("PODER %d" % s.poder,Vector2(543,242),22,LUZ,144,MONO)
-	_texto("%d PUNTO%s" % [s.puntos,"S" if s.puntos!=1 else ""],Vector2(771,242),24,ORO,224,MONO,true)
-	_texto("MAESTRÍAS  %d/2" % Voluntario.dominios(s.talentos),Vector2(182,702),20,LUZ,205,MONO)
+	_texto("PODER %d" % s.poder,Vector2(534,242),22,LUZ,135,MONO)
+	_texto("1 PUNTO COMPARTIDO" if s.puntos == 1 else "%d PUNTOS COMPARTIDOS" % s.puntos,Vector2(690,242),22,ORO,306,MONO,true)
+	_texto("MAESTRÍAS  %d/2" % mini(maestrias,2),Vector2(182,702),20,LUZ,205,MONO)
 	_ficha()

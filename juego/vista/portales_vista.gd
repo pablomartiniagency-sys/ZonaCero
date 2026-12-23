@@ -103,7 +103,7 @@ static func dibujar_portal(canvas: CanvasItem, zona: int, rect: Rect2, sellado: 
 		_dibujar_persiana(canvas, boca, sellado, tinte)
 
 ## Dibuja los edificios laterales regionales de laterales.png en los márgenes del escenario.
-static func dibujar_laterales(canvas: CanvasItem, zona: int, tinte: Color = Color.WHITE) -> void:
+static func dibujar_laterales(canvas: CanvasItem, zona: int, tinte: Color = Color.WHITE, suelo: float = 540.) -> void:
 	var reg := clampi(zona / 3, 0, 3)
 	var tw := float(LATERALES.get_width())
 	var fh := float(LATERALES.get_height()) / 4.0
@@ -113,8 +113,8 @@ static func dibujar_laterales(canvas: CanvasItem, zona: int, tinte: Color = Colo
 	var src_der := Rect2(tw * 0.70, float(reg) * fh, tw * 0.30, fh)
 	var op_lat := 0.72 if sub == 0 else (0.86 if sub == 1 else 0.94)
 	var c_lat := Color(tinte.r, tinte.g, tinte.b, tinte.a * op_lat)
-	var y_lat := 228.0 if reg < 2 else 186.0
-	var h_lat := 312.0 if reg < 2 else 356.0
+	var h_lat := minf(312. if reg < 2 else 356., suelo * .62)
+	var y_lat := suelo - h_lat
 	canvas.draw_texture_rect_region(LATERALES, Rect2(-108.0, y_lat, 270.0, h_lat), src_izq, c_lat)
 	if sub >= 1:
 		canvas.draw_texture_rect_region(LATERALES, Rect2(1476.0, y_lat - 18.0, 270.0, h_lat), src_der, c_lat)

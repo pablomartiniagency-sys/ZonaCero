@@ -3,8 +3,7 @@ extends Control
 ## - En Unidades muestra exclusivamente las clases ya descubiertas (retrato, precio, desplegados,
 ##   motivo exacto si está bloqueado y botón Auto solo monedas), más un acceso con candado si hay
 ##   componentes listos para descubrir la siguiente clase (sin revelar identidad).
-## - En Defensas ofrece Reparar barricada (15 m) y deja preparadas las ranuras de futuras defensas
-##   de campo (Pinchos, Minas, Picadora).
+## - Defensas muestra el coste y el alcance real de la reparación y la presión por carril.
 
 const Eq := preload("res://datos/equipo.gd")
 const Desc := preload("res://simulacion/descubrimiento.gd")
@@ -43,18 +42,13 @@ const ROLES_CORTOS := {
 	"comando": "Granadas en área",
 }
 
-const DEFENSAS_FUTURAS := [
-	{"nombre": "Pinchos", "sub": "Daño al frente", "tag": "Próximamente"},
-	{"nombre": "Minas", "sub": "Explosión zona", "tag": "Próximamente"},
-	{"nombre": "Picadora", "sub": "Defensa pesada", "tag": "Próximamente"},
-]
-
 signal reclutar_clase(clase: String)
 signal alternar_auto(clase: String)
 signal reparar_barricada
 signal abrir_descubrimiento
 signal cambio_tab(nuevo: int)
 
+var refuerzo_nativo := true
 var tab := 0 # 0 = Unidades, 1 = Defensas
 var _estado: Dictionary = {}
 var _ejercito: Dictionary = {}
@@ -90,7 +84,7 @@ func _recuperable_barricada() -> int:
 	if _estado.is_empty() or not _estado.has("tramos"):
 		return 0
 	var res: int = int(_estado.get("resistencia", 14))
-	var cura: int = 12 if "taller" in _estado.get("base", []) else 8
+	var cura := int(_estado.get("cura_reparacion", 12 if "taller" in _estado.get("base", []) else 8))
 	var total := 0
 	for pv in _estado.tramos:
 		var v: int = int(pv)
@@ -182,7 +176,7 @@ func _input(event: InputEvent) -> void:
 					return
 				# El clic sobre Voluntario lo procesa el botón nativo $Refuerzo si cae en su zona,
 				# pero si el usuario pulsa fuera de su zona secundaria también respondemos limpio.
-				if cl == "voluntario" and rect_boton_voluntario().has_point(pos):
+				if refuerzo_nativo and cl == "voluntario" and rect_boton_voluntario().has_point(pos):
 					return
 				reclutar_clase.emit(cl)
 				get_viewport().set_input_as_handled()
@@ -232,8 +226,10 @@ func _draw() -> void:
 	_texto(lbl_def, R_TAB_DEF.position.x + 6.0, R_TAB_DEF.position.y + 22.0, 17, NEGRO if d_act else (ORO if danada else PAPEL), TEXTO, R_TAB_DEF.size.x - 12.0, true)
 
 	# Ayuda contextual arriba a la derecha de las pestañas
-	var pista := "¡Barricada dañada! Abre Defensas (B)" if (danada and tab == 0) else ("Recluta con Monedas · E: Mando" if tab == 0 else "Repara aquí · Más defensas pronto")
-	_texto(pista, 810.0, 732.0, 14, ORO if (danada and tab == 0) else NUBE, MONO, 356.0)
+	var pista := "Daños en el muro · Defensas [B]" if (danada and tab == 0) else ("Equipo y clases [C]" if tab == 0 else "Vuelve a Unidades [U]")
+	var especialidad: bool = tab == 0 and not danada and _ejercito.get("siguiente_objetivo", {}).has("clase_equipo")
+	if especialidad: pista = "Especialidad disponible [C]"
+	_texto(pista, 816.0, 734.0, 18, ORO if (danada and tab == 0) or especialidad else NUBE, MONO, 356.0)
 
 	if tab == 0:
 		_dibujar_unidades()
@@ -245,6 +241,8 @@ func _dibujar_unidades() -> void:
 	var info_map: Dictionary = _ejercito.get("reclutas_info", {})
 	var auto_map: Dictionary = _ejercito.get("auto_reclutar", {})
 	var n := tarjetas.size()
+	if n == 1 and not refuerzo_nativo:
+		_pista_refuerzo(info_map.voluntario)
 	for i in n:
 		var r := _rect_tarjeta(i, n)
 		var item: Dictionary = tarjetas[i]
@@ -279,7 +277,7 @@ func _dibujar_unidades() -> void:
 		draw_rect(ra, VERDE if auto_on else Color("172736"))
 		draw_rect(ra, VERDE if auto_on else BORDE, false, 1.5)
 		var lbl_a := ("Auto" if ra.size.x >= 56.0 else "A") + (" ✓" if auto_on else "")
-		_texto(lbl_a, ra.position.x + 2.0, ra.position.y + 17.0, 13, NEGRO if auto_on else NUBE, MONO, ra.size.x - 4.0, true)
+		_texto(lbl_a, ra.position.x + 2.0, ra.position.y + 18.0, 16, NEGRO if auto_on else NUBE, MONO, ra.size.x - 4.0, true)
 
 		var desp: int = int(info.get("desplegados", 0))
 		var tope: int = int(info.get("tope", 1))
@@ -289,7 +287,7 @@ func _dibujar_unidades() -> void:
 			if cidx >= 0:
 				_retrato(cidx, Rect2(r.position.x + 12.0, r.position.y + 12.0, 66.0, 66.0))
 			_texto(str(Eq.NOMBRES[cl]), r.position.x + 90.0, r.position.y + 36.0, 26, PAPEL, TITULO, r.size.x - 166.0)
-			_texto("%s · En puesto %d/%d" % [str(ROLES_CORTOS.get(cl, "")), desp, tope], r.position.x + 90.0, r.position.y + 60.0, 14, CIELO if desp > 0 else NUBE, TEXTO, r.size.x - 102.0)
+			_texto("%s · En puesto %d/%d" % [str(ROLES_CORTOS.get(cl, "")), desp, tope], r.position.x + 90.0, r.position.y + 65.0, 18, CIELO if desp > 0 else NUBE, TEXTO, r.size.x - 102.0)
 			var btn := Rect2(r.position.x + 12.0, r.position.y + 90.0, r.size.x - 24.0, 42.0)
 			draw_rect(btn, ORO if puede else Color("15222f"))
 			draw_rect(btn, PAPEL if puede else BORDE, false, 1.5)
@@ -306,15 +304,36 @@ func _dibujar_unidades() -> void:
 			var nom_c: String = str(Eq.NOMBRES[cl])
 			if r.size.x >= 180.0:
 				_texto(nom_c, r.position.x + tam_ret + 16.0, r.position.y + 52.0, 20, PAPEL, TITULO, r.size.x - tam_ret - 24.0)
-				_texto("%s · %d/%d" % [str(ROLES_CORTOS.get(cl, "")), desp, tope], r.position.x + 8.0, r.position.y + 82.0, 13, CIELO if desp > 0 else NUBE, TEXTO, r.size.x - 16.0)
+				_texto("%s · %d/%d" % [str(ROLES_CORTOS.get(cl, "")), desp, tope], r.position.x + 8.0, r.position.y + 82.0, 16, CIELO if desp > 0 else NUBE, TEXTO, r.size.x - 16.0)
 			else:
 				_texto(nom_c, r.position.x + 8.0, r.position.y + tam_ret + 26.0, 18, PAPEL, TITULO, r.size.x - 16.0)
-				_texto("En puesto %d/%d" % [desp, tope], r.position.x + 8.0, r.position.y + tam_ret + 44.0, 12, CIELO if desp > 0 else NUBE, MONO, r.size.x - 16.0)
+				_texto("%d / %d" % [desp, tope], r.position.x + 8.0, r.position.y + tam_ret + 45.0, 16, CIELO if desp > 0 else NUBE, MONO, r.size.x - 16.0)
 			var btn2 := Rect2(r.position.x + 6.0, r.position.y + r.size.y - 38.0, r.size.x - 12.0, 32.0)
 			draw_rect(btn2, ORO if puede else Color("15222f"))
 			draw_rect(btn2, PAPEL if puede else BORDE, false, 1.5)
 			var txt_b := "Reclutar · %d m" % int(info.coste) if (puede and r.size.x >= 165.0) else ("%d m" % int(info.coste) if puede else motivo.replace("Disponible en ", ""))
-			_texto(txt_b, btn2.position.x + 4.0, btn2.position.y + 22.0, 15 if r.size.x >= 140.0 else 12, NEGRO if puede else NUBE, TEXTO, btn2.size.x - 8.0, true)
+			_texto(txt_b, btn2.position.x + 4.0, btn2.position.y + 22.0, 17 if r.size.x >= 140.0 else 16, NEGRO if puede else NUBE, TEXTO, btn2.size.x - 8.0, true)
+
+func _pista_refuerzo(info: Dictionary) -> void:
+	var r := Rect2(808, 746, 360, 142)
+	draw_rect(r, TARJETA)
+	draw_rect(r, BORDE, false, 2.)
+	var titulo := "Segundo Voluntario"
+	var paso := "Reúne %d monedas para reclutar." % info.coste
+	var pista := "Ambos usan las mejoras de H."
+	if info.puede:
+		paso = "Pulsa Reclutar a la izquierda."
+	elif info.desplegados >= info.tope:
+		titulo = "Pelotón completo"
+		paso = "Abre Clases [C] y elige Equipo."
+		pista = "Las piezas cuestan monedas."
+	elif info.desplegados == 0 or "Baja" in info.motivo:
+		titulo = "Aguanta hasta el líder"
+		paso = "Los caídos dejan su puesto libre"
+		pista = "al entrar en la siguiente zona."
+	_texto(titulo, 824, 786, 30, ORO, TITULO, 326)
+	_texto(paso, 824, 828, 20, PAPEL, TEXTO, 326)
+	_texto(pista, 824, 860, 20, CIELO, TEXTO, 326)
 
 func _dibujar_defensas() -> void:
 	# Tarjeta 1: Reparar barricada (activa)
@@ -322,8 +341,9 @@ func _dibujar_defensas() -> void:
 	var rec := _recuperable_barricada()
 	var usos: int = int(_estado.get("reparaciones", 0))
 	var saldo: int = int(_estado.get("monedas", 0))
-	var coste: int = Talentos.REPARACION
-	var puede := rec > 0 and usos < 3 and saldo >= coste
+	var coste := int(_estado.get("coste_reparacion", Talentos.REPARACION))
+	var limite := int(_estado.get("limite_reparaciones", 3))
+	var puede := rec > 0 and usos < limite and saldo >= coste
 	var hov := r_rep.has_point(_hover)
 	draw_rect(r_rep, (TARJETA_OK.lightened(0.08) if hov else TARJETA_OK) if puede else TARJETA_OFF)
 	draw_rect(r_rep, ORO if puede else BORDE, false, 2.0)
@@ -331,9 +351,9 @@ func _dibujar_defensas() -> void:
 	Parapeto.pintar_era(self, Vector2(r_rep.position.x + 42.0, r_rep.position.y + 74.0), Vector2(62.0, 50.0), 1.0, false, era_nv, 0.0)
 	draw_rect(Rect2(r_rep.position.x + 52.0, r_rep.position.y + 52.0, 16.0, 6.0), VERDE)
 	draw_rect(Rect2(r_rep.position.x + 57.0, r_rep.position.y + 47.0, 6.0, 16.0), VERDE)
-	_texto("Reparar barricada", r_rep.position.x + 82.0, r_rep.position.y + 36.0, 24, PAPEL, TITULO, 174.0)
-	var cura := 12 if "taller" in _estado.get("base", []) else 8
-	_texto("+%d PV/tramo · Usos %d/3" % [cura, usos], r_rep.position.x + 82.0, r_rep.position.y + 60.0, 14, CIELO, TEXTO, 174.0)
+	_texto("Reparar [R]" if not refuerzo_nativo else "Reparar barricada", r_rep.position.x + 82.0, r_rep.position.y + 36.0, 24, PAPEL, TITULO, 174.0)
+	var cura := int(_estado.get("cura_reparacion", 12 if "taller" in _estado.get("base", []) else 8))
+	_texto("+%d PV/tramo · Usos %d/%d" % [cura, usos, limite], r_rep.position.x + 82.0, r_rep.position.y + 60.0, 14, CIELO, TEXTO, 174.0)
 	var btn := Rect2(r_rep.position.x + 12.0, r_rep.position.y + 90.0, r_rep.size.x - 24.0, 42.0)
 	draw_rect(btn, ORO if puede else Color("15222f"))
 	draw_rect(btn, PAPEL if puede else BORDE, false, 1.5)
@@ -341,21 +361,36 @@ func _dibujar_defensas() -> void:
 		Iconos.pintar(self, Iconos.MONEDA, Vector2(btn.position.x + 20.0, btn.position.y + 21.0), 2)
 		_texto("Reparar (+%d) · %d" % [rec, coste], btn.position.x + 34.0, btn.position.y + 28.0, 17, NEGRO, TEXTO, btn.size.x - 40.0, true)
 	else:
-		var motivo := "Barricada intacta" if rec == 0 else ("Límite 3/3 usado" if usos >= 3 else "Faltan %d m (%d m)" % [coste - saldo, coste])
+		var motivo := "Sin tramos reparables" if rec == 0 else ("Usos agotados" if usos >= limite else "Faltan %d m (%d m)" % [coste - saldo, coste])
 		_texto(motivo, btn.position.x + 6.0, btn.position.y + 27.0, 16, NUBE, TEXTO, btn.size.x - 12.0, true)
 
-	# Tarjetas 2-4: Ranuras preparadas para futuras defensas de campo (Pinchos, Minas, Picadora)
-	for i in DEFENSAS_FUTURAS.size():
-		var f: Dictionary = DEFENSAS_FUTURAS[i]
-		var rf := Rect2(R_CUERPO.position.x + 274.0 + float(i) * 154.0, R_CUERPO.position.y, 146.0, R_CUERPO.size.y)
-		draw_rect(rf, Color("0d1823"))
-		draw_rect(rf, Color("293c4d"), false, 1.5)
-		var cx := rf.get_center().x
-		draw_arc(Vector2(cx, rf.position.y + 34.0), 8.0, PI, TAU, 12, Color("637c8f"), 2.5)
-		draw_rect(Rect2(cx - 10.0, rf.position.y + 34.0, 20.0, 16.0), Color("1b2b3a"))
-		draw_rect(Rect2(cx - 10.0, rf.position.y + 34.0, 20.0, 16.0), Color("637c8f"), false, 1.5)
-		_texto(str(f.nombre), rf.position.x + 6.0, rf.position.y + 78.0, 21, Color("9cb2c2"), TITULO, rf.size.x - 12.0, true)
-		_texto(str(f.sub), rf.position.x + 6.0, rf.position.y + 100.0, 13, Color("6f8698"), TEXTO, rf.size.x - 12.0, true)
-		var pill := Rect2(rf.position.x + 12.0, rf.position.y + 114.0, rf.size.x - 24.0, 24.0)
-		draw_rect(pill, Color("152330"))
-		_texto(str(f.tag), pill.position.x + 4.0, pill.position.y + 16.0, 12, Color("7e98ab"), MONO, pill.size.x - 8.0, true)
+	# El mismo orden vertical que el mapa. Un carril agrupa dos tramos a partir de Pueblos.
+	var n: int = _estado.tramos.size()
+	var carriles := 1 if n <= 3 else n / 2
+	var amenazas := [0, 0, 0, 0]
+	for z in _estado.enemigos:
+		if not z.has("tramo"): continue
+		var via := 0 if carriles == 1 else int(z.tramo) / 2
+		amenazas[via] += 1
+	var panel := Rect2(710, 746, 458, 142)
+	draw_rect(panel, TARJETA)
+	draw_rect(panel, BORDE, false, 2.)
+	_texto("CARRIL", 726, 772, 17, NUBE, MONO)
+	_texto("ENEMIGOS", 830, 772, 17, NUBE, MONO)
+	_texto("BARRICADA", 960, 772, 17, NUBE, MONO)
+	for i in carriles:
+		var y := 800 + 26 * i
+		var vida := 0
+		var roto := false
+		for j in range(0 if carriles == 1 else i * 2, n if carriles == 1 else i * 2 + 2):
+			vida += int(_estado.tramos[j])
+			roto = roto or _estado.tramos[j] == 0
+		var total := int(_estado.resistencia) * (n if carriles == 1 else 2)
+		var tono := ROJO if roto else (ORO if vida < total else VERDE)
+		_texto("%02d" % (i + 1), 726, y, 20, PAPEL, MONO)
+		_texto(str(amenazas[i]), 830, y, 20, PAPEL, MONO)
+		draw_rect(Rect2(960, y - 13, 88, 10), BORDE)
+		draw_rect(Rect2(960, y - 13, 88. * vida / total, 10), tono)
+		_texto("BRECHA" if roto else "%d/%d" % [vida, total], 1060, y, 18, tono, MONO)
+	if carriles < 3:
+		_texto("Los tramos a 0 PV quedan abiertos.", 726, 868, 20, NUBE, TEXTO, 420)

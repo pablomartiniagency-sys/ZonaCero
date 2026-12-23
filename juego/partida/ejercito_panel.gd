@@ -117,7 +117,7 @@ func _input(e: InputEvent) -> void:
 		queue_redraw()
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode in [KEY_ESCAPE, KEY_E]:
+		if e.keycode in [KEY_ESCAPE, KEY_E, KEY_C]:
 			cerrar.emit()
 			get_viewport().set_input_as_handled()
 			return
@@ -127,11 +127,13 @@ func _input(e: InputEvent) -> void:
 			queue_redraw()
 			get_viewport().set_input_as_handled()
 			return
-		elif e.keycode in [KEY_SPACE, KEY_R, KEY_C, KEY_H, KEY_D, KEY_S, KEY_U, KEY_B]:
+		elif e.keycode in [KEY_SPACE, KEY_R, KEY_H, KEY_D, KEY_S, KEY_U, KEY_B]:
 			get_viewport().set_input_as_handled()
 			return
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		_clic(get_local_mouse_position())
+		# La segunda pulsación sobre una clase recién descubierta no compra un recluta.
+		if not e.double_click:
+			_clic(get_local_mouse_position())
 		get_viewport().set_input_as_handled()
 
 func _clic(pos: Vector2) -> void:
@@ -190,7 +192,7 @@ func _clic_clases(pos: Vector2) -> void:
 			if btn_desc.has_point(pos):
 				var r: Dictionary = partida.descubrir_clase_campana()
 				if r.ok:
-					aviso = "¡Clase descubierta: %s! Ya puedes reclutarla con monedas ahora mismo o en la barra Unidades." % Eq.NOMBRES[r.clase]
+					aviso = "¡Has descubierto a %s! Recluta en la pestaña Unidades al entrar en combate." % Eq.NOMBRES[r.clase]
 					cambio_estado.emit()
 				else:
 					var falta: int = maxi(1, int(item.coste_componentes) - int(est.componentes))
@@ -203,6 +205,7 @@ func _clic_clases(pos: Vector2) -> void:
 		var tab_obj: int = int(obj.get("tab", 0))
 		if tab_obj != tab:
 			tab = tab_obj
+			if obj.has("clase_equipo"): clase_sel = obj.clase_equipo
 			aviso = ""
 		return
 
@@ -265,13 +268,13 @@ func _clic_equipo(pos: Vector2) -> void:
 			elif pz in arm.compradas(clase_sel):
 				aviso = "Esa pieza ya está equipada."
 			else:
-				var c := Eq.coste_pieza(clase_sel, pz)
+				var c := Eq.coste_pieza(clase_sel, pz, int(est.descuento_equipo))
 				var r_min := Eq.ronda_pieza(clase_sel, pz)
-				var falta_m := maxi(0, c - int(est.monedas))
+				var falta_m := maxi(0, c - int(partida.saldo_equipo()))
 				if int(est.ronda) < r_min:
 					aviso = "Se desbloquea al llegar a la Ronda %d." % r_min
 				elif falta_m > 0:
-					aviso = "Te faltan %d monedas (cuesta %d m; las monedas se ganan eliminando zombis)." % [falta_m, c]
+					aviso = "Te faltan %d monedas. Reserva 25 para el Voluntario." % falta_m if partida.preparando() else "Te faltan %d monedas. Consíguelas eliminando infectados." % falta_m
 				else:
 					aviso = "Requiere comprar antes: %s." % ", ".join(Eq.KITS[clase_sel][pz].req)
 			return
@@ -323,13 +326,6 @@ func _clic_base_tecnologia(pos: Vector2) -> void:
 			else:
 				aviso = str(res_d.get("motivo", "Faltan Componentes"))
 			return
-
-func _nombres_req_pieza(clase: String, reqs: Array) -> String:
-	var out := PackedStringArray()
-	var kit: Dictionary = Eq.KITS.get(clase, {})
-	for rid in reqs:
-		out.append(str(kit[rid].nombre) if kit.has(rid) else str(rid))
-	return ", ".join(out)
 
 func _icono_comp(centro: Vector2) -> void:
 	draw_circle(centro, 10.0, Color("13384d"))
@@ -397,13 +393,13 @@ func _draw() -> void:
 		draw_rect(r, PAPEL if act else BORDE, false, 2.0)
 		_texto(TABS[i], r.position.x + 8, r.position.y + 24, 20, NEGRO if act else PAPEL, TEXTO, r.size.x - 16, true)
 		_texto(SUB_TABS[i], r.position.x + 8, r.position.y + 42, 12, Color("132433") if act else NUBE, MONO, r.size.x - 16, true)
-		if i == 0 and hay_desc:
+		if (i == 0 and hay_desc) or (i == 1 and est.siguiente_objetivo.has("clase_equipo")):
 			draw_circle(Vector2(r.position.x + r.size.x - 14.0, r.position.y + 14.0), 6.0, ORO if not act else NEGRO)
 
 	var rc := _rect_cerrar()
 	draw_rect(rc, Color("2e4459") if rc.has_point(_hover) else Color("253748"))
 	draw_rect(rc, PAPEL, false, 2.0)
-	_texto("Volver  (E / Esc)", rc.position.x + 6, rc.position.y + 32, 19, PAPEL, TEXTO, rc.size.x - 12, true)
+	_texto("Volver  (Esc)", rc.position.x + 6, rc.position.y + 32, 19, PAPEL, TEXTO, rc.size.x - 12, true)
 	draw_rect(Rect2(160, 180, 1280, 2), BORDE)
 
 	match tab:
@@ -413,9 +409,13 @@ func _draw() -> void:
 
 	# Pie de estado + pausa garantizada
 	draw_rect(Rect2(160, 774, 1280, 2), BORDE)
-	var pie_txt := "PAUSA ACTIVA · La veteranía/habilidades de combate se suben en partida con H." if aviso.is_empty() else aviso
+	var pie_txt := "PAUSA  ·  H mejora el pelotón durante la expedición. Las estrellas del Campamento son permanentes."
+	if not partida.en_marcha():
+		pie_txt = "El equipo viaja con tus tropas. Conservas las clases descubiertas aunque pierdas la expedición."
+	if partida.preparando() and tab == 1: pie_txt = "Guardamos 25 monedas para tu primer Voluntario."
+	if not aviso.is_empty(): pie_txt = aviso
 	_texto(pie_txt, 160, 814, 19, VERDE if aviso.is_empty() else ORO, TEXTO, 1020)
-	_texto("1–3 Pestañas · E/Esc Combate", 1190, 814, 17, NUBE, MONO, 250, true)
+	_texto("1–3 Pestañas · Esc Volver", 1190, 814, 17, NUBE, MONO, 250, true)
 
 func _dibujar_retrato(clase_idx: int, rect: Rect2, oculta: bool = false) -> void:
 	if oculta:
@@ -495,7 +495,7 @@ func _dibujar_clases(est: Dictionary) -> void:
 	var urg: bool = bool(obj.get("urgente", false))
 	draw_rect(Rect2(950, 196, 480, 92), Color("192d3d") if urg else Color("112130"))
 	draw_rect(Rect2(950, 196, 480, 92), ORO if urg else CIELO, false, 2.0)
-	_texto("SIGUIENTE OBJETIVO", 966, 218, 14, ORO if urg else CIELO, MONO, 448)
+	_texto("ABRIR EQUIPO  ›" if obj.has("clase_equipo") else "SIGUIENTE OBJETIVO", 966, 218, 14, ORO if urg else CIELO, MONO, 448)
 	_texto(str(obj.get("titulo", "")), 966, 246, 22, PAPEL, TITULO, 448)
 	_texto(str(obj.get("detalle", "")), 966, 272, 14, NUBE, TEXTO, 448)
 
@@ -565,18 +565,33 @@ func _dibujar_clases(est: Dictionary) -> void:
 		draw_rect(Rect2(950, 366, 480, 378), Color("112130"))
 		draw_rect(Rect2(950, 366, 480, 378), era.color_acento, false, 2.0)
 		_texto("GUÍA RÁPIDA DE RECURSOS", 968, 396, 16, era.color_acento, MONO, 444)
-		_texto("• Monedas (oro): reclutan soldados y mejoran Equipo.", 968, 430, 15, ORO, TEXTO, 444)
-		_texto("• Habilidades (H): mejoras temporales de esta batalla.", 968, 460, 15, PAPEL, TEXTO, 444)
-		_texto("• Componentes (azul): nuevas clases y obras de Base.", 968, 490, 15, CIELO, TEXTO, 444)
-		_texto("• Méritos (verde): estrellas permanentes en Campamento.", 968, 520, 15, VERDE, TEXTO, 444)
-		_texto("• Auto (ON/OFF): gasta SOLO monedas, jamás componentes.", 968, 552, 14, NUBE, TEXTO, 444)
+		_texto("Monedas   ·   Recluta y compra equipo.", 968, 430, 19, ORO, TEXTO, 444)
+		_texto("H   ·   Mejora al pelotón en esta expedición.", 968, 460, 19, PAPEL, TEXTO, 444)
+		_texto("Componentes   ·   Descubre clases y construye.", 968, 490, 19, CIELO, TEXTO, 444)
+		_texto("Méritos   ·   Enciende estrellas permanentes.", 968, 520, 19, VERDE, TEXTO, 444)
+		_texto("Auto   ·   Recluta con monedas si lo activas.", 968, 552, 19, NUBE, TEXTO, 444)
 		draw_rect(Rect2(968, 578, 444, 2), BORDE)
 		Parapeto.pintar_era(self, Vector2(1024, 694), Vector2(96, 70), 1.0, false, int(era.nivel), 0.0)
 		_texto("%s · %d/24 lugares" % [str(era.nombre), int(est.lugares)], 1086, 626, 22, PAPEL, TITULO, 326)
-		_texto("Tramos: " + " · ".join(tr_cortos), 1086, 658, 14, VERDE if int(fort.brechas) == 0 else ROJO, MONO, 326)
-		_texto("El daño de combate nunca rebaja tu nivel de Base.", 1086, 688, 14, NUBE, TEXTO, 326)
+		var tono_tramo := VERDE if int(fort.brechas) == 0 else ROJO
+		_texto("  ".join(tr_cortos.slice(0, 4)), 1086, 654, 15, tono_tramo, MONO, 326)
+		if tr_cortos.size() > 4: _texto("  ".join(tr_cortos.slice(4)), 1086, 678, 15, tono_tramo, MONO, 326)
+		_texto("Tu base conserva su nivel aunque caiga el muro.", 968, 725, 17, NUBE, TEXTO, 444)
+
+func _efecto_equipo(ficha: Dictionary) -> String:
+	var dano := "+%d %% daño" % int(ficha.dano_pct)
+	var extra := ""
+	if ficha.has("pv"): extra = "+%d PV" % ficha.pv
+	elif ficha.get("proy", 0) > 0: extra = "+%d proyectil" % ficha.proy if ficha.proy == 1 else "+%d proyectiles" % ficha.proy
+	elif ficha.get("cad_pct", 0) > 0: extra = "+%d %% cadencia" % ficha.cad_pct
+	elif ficha.get("perf", 0) > 0: extra = "+%d perforación" % ficha.perf
+	elif ficha.get("fuego", 0) > 0: extra = "+%d fuego" % ficha.fuego
+	elif ficha.get("fuego_dano", 0) > 0: extra = "+%d fuego" % ficha.fuego_dano
+	elif ficha.get("blindaje", 0) > 0: extra = "Antiblindaje"
+	return dano if extra.is_empty() else dano + "  ·  " + extra
 
 func _dibujar_equipo(est: Dictionary) -> void:
+	var saldo: int = partida.saldo_equipo()
 	draw_texture_rect(TALLER_TEX, Rect2(150, 184, 1300, 586), false, Color(0.55, 0.58, 0.65, 0.16))
 	_dibujar_selector_clase(est)
 	var arm = partida.armamento
@@ -592,7 +607,7 @@ func _dibujar_equipo(est: Dictionary) -> void:
 		var info: Dictionary = kit[pz]
 		var r := Rect2(160 + (idx % 4) * 320, 286 + floori(float(idx) / 4.0) * 102, 306, 88)
 		var tiene: bool = pz in arm.compradas(clase_sel)
-		var disp: bool = arm.puede_comprar_pieza(clase_sel, pz, int(est.monedas), int(est.ronda))
+		var disp: bool = arm.puede_comprar_pieza(clase_sel, pz, saldo, int(est.ronda), int(est.descuento_equipo))
 		var en_c: bool = pz in combo_info.piezas
 		draw_rect(r, Color("1f4634ee") if tiene else (Color("20384eee") if disp else Color("121f2bee")))
 		draw_rect(r, ORO if en_c else (VERDE if tiene else (CIELO if disp else BORDE)), false, 2.0)
@@ -600,12 +615,20 @@ func _dibujar_equipo(est: Dictionary) -> void:
 		draw_rect(ic_r, Color("0a1420"))
 		draw_texture_rect_region(EQ_ICONOS, ic_r.grow(-2), Art.rect_equipo(c_idx, idx), Color.WHITE if (tiene or disp) else Color(0.62, 0.68, 0.76, 0.85))
 		draw_rect(ic_r, ORO if en_c else BORDE, false, 1.0)
-		_texto("%s%s (+%d%%)" % ["◆ " if en_c else "", str(info.nombre), int(info.dano_pct)], r.position.x + 76, r.position.y + 26, 17, PAPEL if tiene or disp else NUBE, TEXTO, 222)
-		_texto(str(info.desc), r.position.x + 76, r.position.y + 49, 13, NUBE, TEXTO, 222)
-		var coste := Eq.coste_pieza(clase_sel, pz)
+		_texto(("◆ " if en_c else "") + str(info.nombre), r.position.x + 76, r.position.y + 26, 20, PAPEL if tiene or disp else NUBE, TEXTO, 222)
+		_texto(_efecto_equipo(info), r.position.x + 76, r.position.y + 49, 16, PAPEL if tiene or disp else NUBE, TEXTO, 222)
+		var coste := Eq.coste_pieza(clase_sel, pz, int(est.descuento_equipo))
 		var r_min := Eq.ronda_pieza(clase_sel, pz)
-		var pie := "EQUIPADA ✓" if tiene else ("Comprar · %d m" % coste if disp else ("Ronda %d · %d m" % [r_min, coste] if int(est.ronda) < r_min else ("Faltan %d m (%d m)" % [maxi(0, coste - int(est.monedas)), coste] if int(est.monedas) < coste else "Req: " + _nombres_req_pieza(clase_sel, info.req))))
-		_texto(pie, r.position.x + 76, r.position.y + 75, 13, VERDE if tiene else (ORO if disp else NUBE), MONO, 222)
+		var pie := "Comprar · %d m" % coste
+		if tiene: pie = "EQUIPADA ✓"
+		elif int(est.ronda) < r_min: pie = "Ronda %d · %d m" % [r_min, coste]
+		elif saldo < coste: pie = "Faltan %d m (%d m)" % [coste - saldo, coste]
+		elif not disp:
+			for req in info.req:
+				if req not in arm.compradas(clase_sel):
+					pie = "Falta " + str(kit[req].nombre)
+					break
+		_texto(pie, r.position.x + 76, r.position.y + 75, 16, VERDE if tiene else (ORO if disp else NUBE), MONO, 222)
 	if not arm.completo(clase_sel):
 		_texto("Completa las 7 piezas de %s (%d/7) para desbloquear Ráfaga, Perforante y Napalm (cambio gratuito)." % [Eq.NOMBRES[clase_sel], arm.compradas(clase_sel).size()],
 			160, 548, 20, NUBE, TEXTO, 1280)
@@ -621,7 +644,15 @@ func _dibujar_equipo(est: Dictionary) -> void:
 			_texto("%s (%d/4)%s" % [str(info_r.nombre), arm.espec[clase_sel][rm].size(), " · ACTIVA" if act else " · Cambiar gratis"],
 				rr.position.x + 48, rr.position.y + 30, 18, NEGRO if act else PAPEL, TEXTO, 356, true)
 		var activa: String = str(arm.rama_activa[clase_sel])
-		if not activa.is_empty():
+		if activa.is_empty():
+			var efectos := ["Más balas por segundo", "Atraviesa filas y blindaje", "Fuego que ignora la coraza"]
+			for ri in Eq.RAMAS_ESPEC.size():
+				var rm: String = Eq.RAMAS_ESPEC[ri]
+				var x := 160 + ri * 426
+				_texto(efectos[ri], x, 599, 22, Eq.ESPECIALIDADES[rm].color, TEXTO, 412, true)
+				_texto("Primera mejora · %d monedas" % Eq.coste_especialidad(clase_sel, rm, "inicio"), x, 632, 18, PAPEL, TEXTO, 412, true)
+			_texto("Selecciona una especialidad arriba. Cambiar es gratis y conservas lo comprado en las otras dos.", 164, 688, 21, NUBE, TEXTO, 1272, true)
+		else:
 			var r_act_i := maxi(0, Eq.RAMAS_ESPEC.find(activa))
 			var tabla: Dictionary = Eq.ESPECIALIDADES[activa].nodos
 			for ni in Eq.ORDEN_ESPEC.size():
@@ -629,16 +660,22 @@ func _dibujar_equipo(est: Dictionary) -> void:
 				var fn: Dictionary = tabla[nd]
 				var rn := Rect2(160 + ni * 320, 576, 306, 92)
 				var tn: bool = nd in arm.espec[clase_sel][activa]
-				var dn: bool = arm.puede_comprar_especialidad(clase_sel, nd, int(est.monedas))
+				var dn: bool = arm.puede_comprar_especialidad(clase_sel, nd, saldo)
 				draw_rect(rn, Color("3c331cee") if tn else (Color("1e3447ee") if dn else Color("121f2bee")))
 				draw_rect(rn, Eq.ESPECIALIDADES[activa].color if tn or dn else BORDE, false, 2.0)
 				var ic_n := Rect2(rn.position.x + 8, rn.position.y + 16, 60, 60)
 				draw_rect(ic_n, Color("0a1420"))
 				draw_texture_rect_region(ESP_ICONOS, ic_n.grow(-2), Art.rect_espec(r_act_i, ni + 1), Color.WHITE if (tn or dn) else Color(0.62, 0.68, 0.76, 0.85))
 				_texto(str(fn.nombre), rn.position.x + 76, rn.position.y + 28, 17, PAPEL if tn or dn else NUBE, TEXTO, 222)
-				_texto(str(fn.desc), rn.position.x + 76, rn.position.y + 52, 13, NUBE, TEXTO, 222)
-				var pie_n := "INVERTIDA ✓" if tn else ("Mejorar · %d m" % Eq.coste_especialidad(clase_sel, activa, nd) if dn else "Req: " + ", ".join(fn.req))
-				_texto(pie_n, rn.position.x + 76, rn.position.y + 78, 13, ORO if tn or dn else NUBE, MONO, 222)
+				_texto(_efecto_equipo(fn), rn.position.x + 76, rn.position.y + 52, 16, NUBE, TEXTO, 222)
+				var precio := Eq.coste_especialidad(clase_sel, activa, nd)
+				var pie_n := "INVERTIDA ✓" if tn else "Mejorar · %d m" % precio
+				if not tn and not dn:
+					var reqs: Array = fn.req.filter(func(id): return id not in arm.espec[clase_sel][activa])
+					pie_n = "Faltan %d m" % (precio - saldo) if reqs.is_empty() else "Falta " + str(tabla[reqs[0]].nombre)
+				_texto(pie_n, rn.position.x + 76, rn.position.y + 78, 16, ORO if tn or dn else NUBE, MONO, 222)
+				if rn.has_point(_hover):
+					_texto(str(fn.desc), 164, 700, 21, PAPEL, TEXTO, 1272, true)
 	var perf: Dictionary = arm.perfil_disparo(clase_sel, {})
 	_texto("Perfil %s · Daño %d · Cadencia %d pasos · Perforación %d · Fuego %d · Aspecto: %s" % [
 		Eq.NOMBRES[clase_sel], int(perf.dano), int(perf.intervalo), int(perf.perforacion), int(perf.fuego_dano),

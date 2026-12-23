@@ -19,6 +19,10 @@ if not exist "juego\.godot\uid_cache.bin" (
     start "" /wait "%motor%" --headless --path juego --import
     if errorlevel 1 goto fallo
 )
+if /i "%~1"=="--prueba07" (
+    start "" "%motor%" --path juego --audio-driver Dummy -- --prueba07
+    exit /b 0
+)
 if /i "%~1"=="--oro1000" (
     start "" "%motor%" --path juego --audio-driver Dummy -- --oro1000
     exit /b 0
@@ -89,6 +93,18 @@ if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/campamento_estrellas.gd
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/campana_v05.gd
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --fixed-fps 60 --script ../pruebas/flujo07.gd
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/economia_v07.gd
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/economia_v07.gd -- --fortificar
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/economia_v07.gd -- --especializar
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/pasillos.gd
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/habilidades_v07.gd
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/validar_sprites.gd
 if errorlevel 1 exit /b 1

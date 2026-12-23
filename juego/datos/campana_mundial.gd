@@ -74,11 +74,13 @@ const ZONAS := [
 		"pasiva": {"id": "taller_pinar", "nombre": "Taller del Pinar", "desc": "-5 % XP necesaria por nivel en batalla", "efecto": {"xp_pct": 5}},
 		"mapa_pos": Vector2(180, 560),
 		"lider": {
-			"nombre": "El Velocista", "es_regional": false, "vida": 210, "tramo": 1, "color": Color("ff8e47"), "escala": 1.0,
+			"nombre": "El Velocista", "es_regional": false, "vida": 342, "tramo": 1, "color": Color("ff8e47"), "escala": 1.0,
 			"fases": ["ASALTO"],
 			"ataques": [
-				{"nombre": "Embestida", "umbral": 100, "aviso": 78, "dano": 11},
-				{"nombre": "Zarpazo doble", "umbral": 60, "aviso": 68, "dano": 8, "doble": true},
+				{"nombre": "Carga relámpago", "umbral": 85, "aviso": 84, "dano": 14},
+				{"nombre": "Zarpazo doble", "umbral": 58, "aviso": 72, "dano": 10},
+				{"nombre": "Carga relámpago", "umbral": 30, "aviso": 84, "dano": 14},
+				{"nombre": "Zarpazo doble", "umbral": 0, "aviso": 90, "dano": 12},
 			],
 		},
 	},
@@ -130,12 +132,12 @@ const ZONAS := [
 		"pasiva": {"id": "armeria_piedralba", "nombre": "Armería de Piedralba", "desc": "+10 % penetración contra Blindados", "efecto": {"perforacion_extra": 1}},
 		"mapa_pos": Vector2(595, 395),
 		"lider": {
-			"nombre": "El Escudero", "es_regional": false, "vida": 1680, "tramo": 1, "color": Color("69b6ff"), "escala": 1.18,
+			"nombre": "El Escudero", "es_regional": false, "vida": 3600, "tramo": 1, "color": Color("69b6ff"), "escala": 1.18,
 			"fases": ["MURO DE ACERO"],
 			"ataques": [
-				{"nombre": "Carga de escudo", "umbral": 100, "aviso": 84, "dano": 16},
-				{"nombre": "Golpe de porra", "umbral": 64, "aviso": 72, "dano": 18},
-				{"nombre": "Ariete blindado", "umbral": 30, "aviso": 66, "dano": 22},
+				{"nombre": "Carga de escudo", "umbral": 100, "aviso": 84, "dano": 19},
+				{"nombre": "Golpe de porra", "umbral": 64, "aviso": 72, "dano": 22},
+				{"nombre": "Ariete blindado", "umbral": 30, "aviso": 66, "dano": 26},
 			],
 		},
 	},
@@ -148,12 +150,12 @@ const ZONAS := [
 		"pasiva": {"id": "botica_san_roman", "nombre": "Botica de San Román", "desc": "+10 % vida máxima del pelotón", "efecto": {"vida_pct": 10}},
 		"mapa_pos": Vector2(725, 505),
 		"lider": {
-			"nombre": "El Carnicero", "es_regional": false, "vida": 2050, "tramo": 2, "color": Color("f05454"), "escala": 1.22,
+			"nombre": "El Carnicero", "es_regional": false, "vida": 5400, "tramo": 2, "color": Color("f05454"), "escala": 1.22,
 			"fases": ["DESPIECE"],
 			"ataques": [
-				{"nombre": "Gancho pesado", "umbral": 100, "aviso": 82, "dano": 18},
-				{"nombre": "Tajo doble", "umbral": 62, "aviso": 70, "dano": 11, "doble": true},
-				{"nombre": "Frenesí sangriento", "umbral": 28, "aviso": 62, "dano": 24},
+				{"nombre": "Gancho pesado", "umbral": 100, "aviso": 82, "dano": 23},
+				{"nombre": "Tajo doble", "umbral": 62, "aviso": 70, "dano": 14, "doble": true},
+				{"nombre": "Frenesí sangriento", "umbral": 28, "aviso": 62, "dano": 31},
 			],
 		},
 	},
@@ -166,15 +168,15 @@ const ZONAS := [
 		"pasiva": {"id": "faro_puerto", "nombre": "Faro del Puerto", "desc": "+15 % daño de fuego y explosiones", "efecto": {"fuego_pct": 15}},
 		"mapa_pos": Vector2(855, 365),
 		"lider": {
-			"nombre": "El Incendiario", "es_regional": true, "vida": 2650, "tramo": 1, "color": Color("ff6e26"), "escala": 1.28,
+			"nombre": "El Incendiario", "es_regional": true, "vida": 8500, "tramo": 1, "color": Color("ff6e26"), "escala": 1.28,
 			"fases": ["IGNICIÓN", "LLAMARADA", "INFERNO"],
 			"ataques": [
-				{"nombre": "Bidón ardiente", "umbral": 100, "aviso": 92, "dano": 18},
-				{"nombre": "Ráfaga térmica", "umbral": 82, "aviso": 76, "dano": 15},
-				{"nombre": "Lanzallamas doble", "umbral": 66, "aviso": 74, "dano": 10, "doble": true},
-				{"nombre": "Lluvia de brasas", "umbral": 48, "aviso": 66, "dano": 9, "doble": true},
-				{"nombre": "Estallido de fuel", "umbral": 32, "aviso": 60, "dano": 24},
-				{"nombre": "Tormenta ígnea", "umbral": 14, "aviso": 58, "dano": 26},
+				{"nombre": "Bidón ardiente", "umbral": 100, "aviso": 92, "dano": 25},
+				{"nombre": "Ráfaga térmica", "umbral": 82, "aviso": 76, "dano": 21},
+				{"nombre": "Lanzallamas doble", "umbral": 66, "aviso": 74, "dano": 14, "doble": true},
+				{"nombre": "Lluvia de brasas", "umbral": 48, "aviso": 66, "dano": 13, "doble": true},
+				{"nombre": "Estallido de fuel", "umbral": 32, "aviso": 60, "dano": 34},
+				{"nombre": "Tormenta ígnea", "umbral": 14, "aviso": 58, "dano": 36},
 			],
 		},
 	},
@@ -187,12 +189,12 @@ const ZONAS := [
 		"pasiva": {"id": "central_rio", "nombre": "Central de Río Claro", "desc": "+10 % velocidad de disparo del pelotón", "efecto": {"cadencia_pct": 10}},
 		"mapa_pos": Vector2(975, 485),
 		"lider": {
-			"nombre": "El Acechador", "es_regional": false, "vida": 3100, "tramo": 2, "color": Color("4de1c1"), "escala": 1.18,
+			"nombre": "El Acechador", "es_regional": false, "vida": 10300, "tramo": 2, "color": Color("4de1c1"), "escala": 1.18,
 			"fases": ["SOMBRA"],
 			"ataques": [
-				{"nombre": "Salto sombrío", "umbral": 100, "aviso": 74, "dano": 19},
-				{"nombre": "Garra rápida", "umbral": 62, "aviso": 62, "dano": 12, "doble": true},
-				{"nombre": "Emboscada letal", "umbral": 28, "aviso": 56, "dano": 25},
+				{"nombre": "Salto sombrío", "umbral": 100, "aviso": 74, "dano": 28},
+				{"nombre": "Garra rápida", "umbral": 62, "aviso": 62, "dano": 17, "doble": true},
+				{"nombre": "Emboscada letal", "umbral": 28, "aviso": 56, "dano": 36},
 			],
 		},
 	},
@@ -205,12 +207,12 @@ const ZONAS := [
 		"pasiva": {"id": "clinica_santa_lucia", "nombre": "Clínica Santa Lucía", "desc": "Cura +4 PV al pelotón cada 10 bajas", "efecto": {"cura_cada_10": 4}},
 		"mapa_pos": Vector2(1095, 360),
 		"lider": {
-			"nombre": "El Cirujano", "es_regional": false, "vida": 3550, "tramo": 1, "color": Color("79ff9e"), "escala": 1.24,
+			"nombre": "El Cirujano", "es_regional": false, "vida": 14300, "tramo": 1, "color": Color("79ff9e"), "escala": 1.24,
 			"fases": ["INFECCIÓN"],
 			"ataques": [
-				{"nombre": "Bisturí tóxico", "umbral": 100, "aviso": 78, "dano": 20},
-				{"nombre": "Descarga química", "umbral": 60, "aviso": 68, "dano": 13, "doble": true},
-				{"nombre": "Incisión crítica", "umbral": 26, "aviso": 60, "dano": 26},
+				{"nombre": "Bisturí tóxico", "umbral": 100, "aviso": 78, "dano": 30},
+				{"nombre": "Descarga química", "umbral": 60, "aviso": 68, "dano": 20, "doble": true},
+				{"nombre": "Incisión crítica", "umbral": 26, "aviso": 60, "dano": 39},
 			],
 		},
 	},
@@ -223,15 +225,15 @@ const ZONAS := [
 		"pasiva": {"id": "arsenal_costa", "nombre": "Arsenal Costa Norte", "desc": "+15 % daño contra Minijefes y Jefes", "efecto": {"dano_jefes_pct": 15}},
 		"mapa_pos": Vector2(1210, 485),
 		"lider": {
-			"nombre": "El Alcaide", "es_regional": true, "vida": 4400, "tramo": 2, "color": Color("47b8ff"), "escala": 1.32,
+			"nombre": "El Alcaide", "es_regional": true, "vida": 21200, "tramo": 2, "color": Color("47b8ff"), "escala": 1.32,
 			"fases": ["CONFINAMIENTO", "DESCARGA", "SENTENCIA"],
 			"ataques": [
-				{"nombre": "Bastón eléctrico", "umbral": 100, "aviso": 88, "dano": 20},
-				{"nombre": "Barrido antidisturbios", "umbral": 83, "aviso": 74, "dano": 17},
-				{"nombre": "Arco de voltaje", "umbral": 66, "aviso": 72, "dano": 12, "doble": true},
-				{"nombre": "Granada aturdidora", "umbral": 48, "aviso": 66, "dano": 11, "doble": true},
-				{"nombre": "Maza del penal", "umbral": 32, "aviso": 60, "dano": 26},
-				{"nombre": "Sentencia máxima", "umbral": 15, "aviso": 58, "dano": 28},
+				{"nombre": "Bastón eléctrico", "umbral": 100, "aviso": 88, "dano": 31},
+				{"nombre": "Barrido antidisturbios", "umbral": 83, "aviso": 74, "dano": 26},
+				{"nombre": "Arco de voltaje", "umbral": 66, "aviso": 72, "dano": 19, "doble": true},
+				{"nombre": "Granada aturdidora", "umbral": 48, "aviso": 66, "dano": 17, "doble": true},
+				{"nombre": "Maza del penal", "umbral": 32, "aviso": 60, "dano": 40},
+				{"nombre": "Sentencia máxima", "umbral": 15, "aviso": 58, "dano": 43},
 			],
 		},
 	},
@@ -244,12 +246,12 @@ const ZONAS := [
 		"pasiva": {"id": "red_aurora", "nombre": "Red Nueva Aurora", "desc": "+15 % monedas por cada baja", "efecto": {"monedas_pct": 15}},
 		"mapa_pos": Vector2(1315, 345),
 		"lider": {
-			"nombre": "El Coloso", "es_regional": false, "vida": 5200, "tramo": 2, "color": Color("c786ff"), "escala": 1.34,
+			"nombre": "El Coloso", "es_regional": false, "vida": 24500, "tramo": 2, "color": Color("c786ff"), "escala": 1.34,
 			"fases": ["SEÍSMO"],
 			"ataques": [
-				{"nombre": "Embestida colosal", "umbral": 100, "aviso": 86, "dano": 22},
-				{"nombre": "Onda sísmica", "umbral": 60, "aviso": 72, "dano": 14, "doble": true},
-				{"nombre": "Demolición total", "umbral": 25, "aviso": 62, "dano": 28},
+				{"nombre": "Embestida colosal", "umbral": 100, "aviso": 86, "dano": 35},
+				{"nombre": "Onda sísmica", "umbral": 60, "aviso": 72, "dano": 22, "doble": true},
+				{"nombre": "Demolición total", "umbral": 25, "aviso": 62, "dano": 45},
 			],
 		},
 	},
@@ -262,12 +264,12 @@ const ZONAS := [
 		"pasiva": {"id": "cuartel_central", "nombre": "Cuartel Central", "desc": "+20 % resistencia máxima de barricada", "efecto": {"muro_pct": 20}},
 		"mapa_pos": Vector2(1395, 495),
 		"lider": {
-			"nombre": "La Matriarca", "es_regional": false, "vida": 5900, "tramo": 3, "color": Color("ff5cc8"), "escala": 1.34,
+			"nombre": "La Matriarca", "es_regional": false, "vida": 29800, "tramo": 3, "color": Color("ff5cc8"), "escala": 1.34,
 			"fases": ["ENJAMBRE"],
 			"ataques": [
-				{"nombre": "Látigo óseo", "umbral": 100, "aviso": 78, "dano": 22},
-				{"nombre": "Alarido del enjambre", "umbral": 62, "aviso": 68, "dano": 14, "doble": true},
-				{"nombre": "Desgarro real", "umbral": 26, "aviso": 58, "dano": 29},
+				{"nombre": "Látigo óseo", "umbral": 100, "aviso": 78, "dano": 37},
+				{"nombre": "Alarido del enjambre", "umbral": 62, "aviso": 68, "dano": 24, "doble": true},
+				{"nombre": "Desgarro real", "umbral": 26, "aviso": 58, "dano": 49},
 			],
 		},
 	},
@@ -280,16 +282,16 @@ const ZONAS := [
 		"pasiva": {"id": "radio_bastion", "nombre": "Radio del Bastión", "desc": "Empiezas cada expedición con +1 Voluntario extra", "efecto": {"voluntario_extra": 1}},
 		"mapa_pos": Vector2(1475, 365),
 		"lider": {
-			"nombre": "La Reina", "es_regional": true, "vida": 7600, "tramo": 2, "color": Color("ff3b9a"), "escala": 1.48,
+			"nombre": "La Reina", "es_regional": true, "vida": 42000, "tramo": 2, "color": Color("ff3b9a"), "escala": 1.48,
 			"fases": ["DESPERTAR", "CRISTALIZACIÓN", "CORONA CARMESÍ"],
 			"ataques": [
-				{"nombre": "Lanza de cristal", "umbral": 100, "aviso": 88, "dano": 22},
-				{"nombre": "Grito de la colmena", "umbral": 86, "aviso": 76, "dano": 18},
-				{"nombre": "Zarpazo soberano", "umbral": 72, "aviso": 72, "dano": 13, "doble": true},
-				{"nombre": "Lluvia de esquirlas", "umbral": 58, "aviso": 68, "dano": 13, "doble": true},
-				{"nombre": "Pulso carmesí", "umbral": 44, "aviso": 64, "dano": 25},
-				{"nombre": "Erupción del núcleo", "umbral": 30, "aviso": 62, "dano": 15, "doble": true},
-				{"nombre": "Juicio de la Reina", "umbral": 16, "aviso": 58, "dano": 30},
+				{"nombre": "Lanza de cristal", "umbral": 100, "aviso": 88, "dano": 41},
+				{"nombre": "Grito de la colmena", "umbral": 86, "aviso": 76, "dano": 33},
+				{"nombre": "Zarpazo soberano", "umbral": 72, "aviso": 72, "dano": 24, "doble": true},
+				{"nombre": "Lluvia de esquirlas", "umbral": 58, "aviso": 68, "dano": 24, "doble": true},
+				{"nombre": "Pulso carmesí", "umbral": 44, "aviso": 64, "dano": 46},
+				{"nombre": "Erupción del núcleo", "umbral": 30, "aviso": 62, "dano": 28, "doble": true},
+				{"nombre": "Juicio de la Reina", "umbral": 16, "aviso": 58, "dano": 56},
 			],
 		},
 	},
@@ -425,6 +427,15 @@ const HORDA_ESCALA := [
 	5000000, 12000000, 24000000,
 ]
 
+# Recompensa por superar el duelo, después del último contraataque.
+# En Aldeas permite reunir las 160 del rifle incluso reforzando los sacos.
+# Los saltos regionales financian una nueva clase o especializar al pelotón.
+const PREMIO_LIDER := [30, 65, 160, 170, 240, 450, 480, 620, 950, 1000, 1250, 1600]
+
+# Pasos entre tandas, una criatura por carril. Al abrir un nuevo carril
+# se espacian las tandas para dar tiempo a adaptarse al nuevo frente.
+const CADENCIA_TANDAS := [15, 14, 12, 16, 15, 14, 17, 15, 14]
+
 static func horda_total_zona(z: int) -> int:
 	return int(HORDA_ESCALA[clampi(z, 0, HORDA_ESCALA.size() - 1)])
 
@@ -457,7 +468,8 @@ static func oleada_zona(z: int) -> Dictionary:
 	var carriles := carriles_zona(zi)
 	# En Pueblos/Ciudades/Metrópolis la oleada entra en ráfagas simultáneas por todos los carriles
 	# desde el segundo 0 para ver una marea continua corriendo hacia las defensas.
-	var rafaga := 2 if carriles == 2 else (3 if carriles == 3 else 5)
+	var rafaga := carriles
+	var cadencia: int = CADENCIA_TANDAS[maxi(0, zi - 3)]
 	var grupos := 14 + (zi - 3) * 2
 	var lentos := 14 + (zi - 3)
 	var rapidos := 8 + (zi - 3)
@@ -484,7 +496,7 @@ static func oleada_zona(z: int) -> Dictionary:
 		"mutantes": mutantes,
 		"avanzadilla": avanzadilla,
 		"duracion": inicio + floori(float(grupos - 1) * float(ciclo) / float(maxi(1, rafaga))) + fila * pausa,
-		"intervalo": maxi(6, 12 - carriles * 2),
+		"intervalo": cadencia,
 		"rutas": rutas_para_carriles(carriles),
 		"carriles": carriles,
 		"zona": zi,

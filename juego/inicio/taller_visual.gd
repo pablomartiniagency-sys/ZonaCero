@@ -646,7 +646,7 @@ func _draw_iconos() -> void:
 			var n_nom := str(info.nombre) if ni == 0 else str(info.nodos[Eq.ORDEN_ESPEC[ni - 1]].nombre)
 			_txt(n_nom, nx + 4, by + 84, 11, PAPEL, TEXTO, 88, true)
 
-	# Derecha: Habilidades H (10 estrellas de las 5 clases avanzadas o 24 del Voluntario)
+	# Derecha: Habilidades H (24 habilidades y una evolución por clase)
 	draw_rect(Rect2(806, 180, 762, 658), PANEL)
 	draw_rect(Rect2(806, 180, 762, 658), BORDE, false, 2.0)
 	if clase_idx == 0:
@@ -665,17 +665,16 @@ func _draw_iconos() -> void:
 	else:
 		var adv_i := clase_idx - 1
 		var arb: Dictionary = HabCl.ARBOLES[cl_id]
-		_txt("HABILIDADES H · %s (10 ESTRELLAS CON ICONOS REALES)" % str(arb.titulo).to_upper(), 824, 212, 22, VERDE, TITULO, 720)
+		_txt("HABILIDADES H · %s (24 HABILIDADES Y EVOLUCIÓN)" % str(arb.titulo).to_upper(), 824, 212, 22, VERDE, TITULO, 720)
 		var hab_tex := _t(Art.ICONOS_HAB_CLASES)
-		for ni in 10:
+		for ni in arb.nodos.size():
 			var nd: Dictionary = arb.nodos[ni]
-			var rx := 824.0 + float(ni % 2) * 366.0
-			var ry := 232.0 + float(ni / 2) * 118.0
-			draw_rect(Rect2(rx, ry, 354, 106), Color("16293c"))
-			draw_rect(Rect2(rx, ry, 354, 106), HabCl.COLORES_RAMA[int(nd.rama)], false, 2.0)
-			draw_texture_rect_region(hab_tex, Rect2(rx + 12, ry + 21, 64, 64), Art.rect_hab_clase(adv_i, ni))
-			_txt(str(nd.nombre), rx + 88, ry + 40, 20, ORO if ni == 9 else PAPEL, TITULO, 254)
-			_txt(str(nd.desc), rx + 88, ry + 68, 13, NUBE, TEXTO, 254)
+			var rx := 824.0 + float(ni % 5) * 146.0
+			var ry := 232.0 + float(ni / 5) * 116.0
+			draw_rect(Rect2(rx, ry, 138, 106), Color("16293c"))
+			draw_rect(Rect2(rx, ry, 138, 106), HabCl.COLORES_RAMA[int(nd.rama)], false, 2.0)
+			draw_texture_rect_region(hab_tex, Rect2(rx + 37, ry + 10, 64, 64), Art.rect_hab_clase(adv_i, HabCl.icono(ni)))
+			_txt(str(nd.nombre), rx + 4, ry + 94, 15, ORO if ni == 24 else PAPEL, TEXTO, 130, true)
 
 func _draw_portales_viaje() -> void:
 	for ri in 4:

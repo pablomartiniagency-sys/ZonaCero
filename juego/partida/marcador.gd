@@ -57,6 +57,7 @@ var _bajas_escala := 0
 var _total_escala := 0
 var _zombis_seg := 0.0
 var _evento_oleada := {}
+var _prevision := {}
 var _fase := ""
 var _cambio := 0
 var _tiempo := 0.
@@ -125,9 +126,15 @@ func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, rep
 		_rango = estado.veterania
 		_taller = estado.campana.get("descuento",false)
 	_zona=estado.get("zona",0)
-	_ofrece_rifle=_zona>0 and estado.campana.descubierta and estado.campana.reserva.is_empty()
+	_ofrece_rifle=_zona>0 and not estado.has("limite_reparaciones") and estado.campana.descubierta and estado.campana.reserva.is_empty()
 	_aserradero = estado.get("aserradero",false)
 	_duelo = estado.get("duelo",{})
+	if estado.has("limite_reparaciones"):
+		arma = false
+		refuerzo = false
+		var pronostico: Dictionary = estado.get("prevision", {})
+		cambio = cambio or pronostico != _prevision
+		_prevision = pronostico
 	var ev_actual: Dictionary = Dictionary(estado.get("evento_oleada", {}))
 	if not cambio and _duelo.is_empty() and ev_actual == _evento_oleada and _ofrece_arma == arma and _ofrece_refuerzo == refuerzo and _segundos == segundos and modo == _modo and _espera == espera and _repeticion == repeticion and _situacion == situacion and fase == _fase and estado.monedas == _monedas and estado.bajas == _bajas and _total == total and _tramos == estado.tramos and _ultimo == estado.ultimo_golpe and contactos == _contactos: return
 	_ofrece_arma = arma
@@ -179,7 +186,7 @@ func _draw() -> void:
 	draw_string(TITULO,Vector2(67,94),nom_z,HORIZONTAL_ALIGNMENT_LEFT,232,tam_z,MARFIL)
 	if _duracion:
 		UiEra.icono_hud(self, Rect2(310, 27, 22, 22), UiEra.HUD_RELOJ)
-		draw_string(MONO,Vector2(336,46),"TIEMPO" if not _duelo.is_empty() else "OLEADA  /  %d s" % _duracion,HORIZONTAL_ALIGNMENT_LEFT,-1,19,ORO)
+		draw_string(MONO,Vector2(336,46),"TIEMPO" if _zona >= 3 or not _duelo.is_empty() else "OLEADA  /  %d s" % _duracion,HORIZONTAL_ALIGNMENT_LEFT,-1,19,ORO)
 		draw_string(TITULO,Vector2(310,96),"%02d:%02d" % [floori(_segundos/60.),_segundos%60],HORIZONTAL_ALIGNMENT_LEFT,-1,58,MARFIL)
 	if not _duelo.is_empty():
 		var jefe: Dictionary = _duelo.jefe
@@ -194,10 +201,12 @@ func _draw() -> void:
 		var hp_f := float(jefe.vida) / float(maxi(1, jefe.vida_max))
 		var fase_tag := ""
 		if reg_j >= 0:
-			var f_num := 3 if hp_f <= 0.34 else (2 if hp_f <= 0.67 else 1)
+			var f_num := 1 + int(_duelo.get("etapa", 2 if hp_f <= 0.34 else (1 if hp_f <= 0.67 else 0)))
 			fase_tag = " · F%d/3" % f_num
-		draw_string(MONO,Vector2(bx,49),jefe.nombre.to_upper() + fase_tag,HORIZONTAL_ALIGNMENT_LEFT,260,22,col_j)
-		draw_string(TITULO,Vector2(bx + 232.0,54),"%d / %d PV" % [jefe.vida,jefe.vida_max],HORIZONTAL_ALIGNMENT_RIGHT,210,34,MARFIL)
+		var cabecera: String = jefe.nombre.to_upper() + fase_tag
+		var tam_j := mini(22, floori(222. / (0.61 * cabecera.length())))
+		draw_string(MONO,Vector2(bx,49),cabecera,HORIZONTAL_ALIGNMENT_LEFT,226,tam_j,col_j)
+		draw_string(TITULO,Vector2(bx + 232.0,54),"%d / %d PV" % [jefe.vida,jefe.vida_max],HORIZONTAL_ALIGNMENT_RIGHT,210,29 if jefe.vida_max >= 10000 else 34,MARFIL)
 		draw_rect(Rect2(bx,64,bw,28),Color("190e1c"))
 		var ancho: float = (bw - 8.0) * hp_f
 		draw_rect(Rect2(bx + 4.0,68,bw - 8.0,20),Color("461d2b"))
@@ -224,6 +233,8 @@ func actualizar_ejercito(est: Dictionary, banner_ausente: String = "") -> void:
 	var tr: bool = bool(est.tranquilo)
 	var eniv := clampi(int(era.get("nivel", 0)), 0, 3)
 	var ridx := clampi(int(rg.get("indice", 0)), 0, 7)
+	if int(est.lugares) == 0 and int(est.componentes) + int(est.meritos) == 0:
+		nt = ""
 	if nt != _era_texto or nr != _rango_texto or tr != _tranquilo or banner_ausente != _banner_ausente or eniv != _era_nivel or ridx != _rango_idx:
 		_era_texto = nt
 		_rango_texto = nr
@@ -247,10 +258,10 @@ func _experiencia() -> void:
 		UiEra.panel(self, Rect2(1160, 102, 394, 55), _era_nivel, UiEra.ACTIVA if _tranquilo else UiEra.PRINCIPAL, 10.0)
 		draw_texture_rect_region(GALONES_TEX, Rect2(1168, 109, 40, 40), Art.rect_galon(GALONES_TEX, _rango_idx))
 		var tx_era := _era_texto + (" · PAZ" if _tranquilo else "")
-		draw_string(MONO,Vector2(1214,126),tx_era,HORIZONTAL_ALIGNMENT_LEFT,306,16,_era_color)
+		draw_string(MONO,Vector2(1214,126),tx_era,HORIZONTAL_ALIGNMENT_LEFT,306,18,_era_color)
 		if _tranquilo:
 			UiEra.icono_hud(self, Rect2(1524, 110, 20, 20), UiEra.HUD_ESCUDO_PAZ)
-		draw_string(MONO,Vector2(1214,148),_rango_texto,HORIZONTAL_ALIGNMENT_LEFT,330,15,MARFIL)
+		draw_string(MONO,Vector2(1214,148),_rango_texto,HORIZONTAL_ALIGNMENT_LEFT,330,17,MARFIL)
 	if not _banner_ausente.is_empty():
 		UiEra.panel(self, Rect2(340, 164, 920, 34), _era_nivel, UiEra.SECUNDARIA, 8.0)
 		draw_rect(Rect2(344,166,912,2),MENTA)
@@ -275,7 +286,7 @@ func _dibujar_banner_evento() -> void:
 	# Emblema pixel-art dedicado de evento (Fase 6)
 	UiEra.icono_evento(self, Rect2(rx + 18.0, ry + 11.0, 50.0, 50.0), tipo)
 	draw_string(TITULO, Vector2(rx + 78.0, ry + 41.0), titulo, HORIZONTAL_ALIGNMENT_CENTER, rw - 96.0, 40, col)
-	draw_string(TEXTO, Vector2(rx + 78.0, ry + 62.0), sub, HORIZONTAL_ALIGNMENT_CENTER, rw - 96.0, 17, MARFIL)
+	draw_string(TEXTO, Vector2(rx + 78.0, ry + 62.0), sub, HORIZONTAL_ALIGNMENT_CENTER, rw - 96.0, 20, MARFIL)
 
 func _oleada() -> void:
 	var es_masiva := _total_escala >= 1000
@@ -298,10 +309,14 @@ func _oleada() -> void:
 func _saldo_y_cartas() -> void:
 	Iconos.pintar(self,Iconos.MONEDA,Vector2(1046,63),4)
 	draw_string(MONO,Vector2(1088,46),"MONEDAS",HORIZONTAL_ALIGNMENT_LEFT,-1,19,ORO)
-	draw_string(TITULO,Vector2(1086,96),str(_monedas),HORIZONTAL_ALIGNMENT_LEFT,-1,58,MARFIL)
+	var saldo := str(_monedas)
+	var tam := 58
+	while tam > 26 and TITULO.get_string_size(saldo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > 142.:
+		tam -= 2
+	draw_string(TITULO,Vector2(1086,96),saldo,HORIZONTAL_ALIGNMENT_LEFT,145,tam,MARFIL)
 	if _tiempo > 0.:
 		var color := ORO if _cambio < 0 else MENTA
-		draw_string(TITULO,Vector2(1176 if _monedas >= 100 else 1152,77+15*_tiempo),"%+d" % _cambio,HORIZONTAL_ALIGNMENT_LEFT,-1,43,Color(color,minf(1.,_tiempo*3.)))
+		draw_string(TITULO,Vector2(1168,39+7*_tiempo),"%+d" % _cambio,HORIZONTAL_ALIGNMENT_RIGHT,62,26,Color(color,minf(1.,_tiempo*3.)))
 	# La franja inferior conserva la misma posición antes y después de comprar.
 	draw_rect(Rect2(0,672,1600,228),Color("0c1724"))
 	draw_rect(Rect2(0,672,1600,3),Color("49505a"))
@@ -312,7 +327,7 @@ func _saldo_y_cartas() -> void:
 	match _fase:
 		"en_curso":
 			texto = "DEFENSA EN CURSO"
-			if _duracion and _segundos >= _duracion: texto = "ÚLTIMOS CAMINANTES"
+			if _duracion and _segundos >= _duracion and _zona < 3: texto = "ÚLTIMOS CAMINANTES"
 			tono = MENTA
 			if _tramos.has(0):
 				texto = "BRECHA EN LA BARRICADA"
@@ -338,33 +353,49 @@ func _saldo_y_cartas() -> void:
 	if not _duelo.is_empty():
 		if _fase == "despejado": texto = _duelo.jefe.nombre.to_upper()+" HA CAÍDO"
 		if _fase == "en_curso" and (_duelo.jefe.vida == 0 or _tramos.has(0) or not (_ofrece_arma or _ofrece_refuerzo)):
-			texto = "DUELO  /  "+_duelo.jefe.nombre.to_upper() if not _tramos.has(0) else "BRECHA 02  /  PELOTÓN EXPUESTO"
+			texto = "DUELO  /  "+_duelo.jefe.nombre.to_upper() if not _tramos.has(0) else "BRECHA %02d  /  PELOTÓN EXPUESTO" % (_tramos.find(0) + 1)
 			tono = ORO
 			if _duelo.jefe.vida == 0:
 				texto = "¡CUIDADO CON EL ÚLTIMO GOLPE!"
 				tono = ROJO
 	if _expedicion:
 		if _fase=="preparacion":
-			texto = "RECLUTA PARA EMPEZAR   ·   VETERANÍA %d" % _rango
+			texto = "RECLUTA AL VOLUNTARIO   ·   INTRO" if not _rango else "RECLUTA PARA EMPEZAR   ·   VETERANÍA %d" % _rango
 			if _taller: texto = "RECLUTA  ·  VETERANÍA %d  ·  TALLER −5 %% XP" % _rango
+		elif not _prevision.is_empty():
+			var aviso := "LÍDER  ·  TRAMO %02d" % (_prevision.tramo + 1)
+			if _prevision.vivos == 0:
+				texto = aviso + "  ·  RIESGO LETAL  ·  REFUERZA [C]"
+				tono = ROJO
+			elif _prevision.caidos > 0:
+				var pv: int = _tramos[_prevision.tramo]
+				var opcion := "MEJORA [H]" if _puntos > 0 else "EQUIPO [C]"
+				if pv > 0 and pv < _maximo: opcion = "DEFENSAS [B]"
+				texto = aviso + "  ·  POSIBLES BAJAS  ·  " + opcion
+				tono = ORO
+			else:
+				texto = aviso + "  ·  BUEN PRONÓSTICO"
+				tono = MENTA
 		elif _fase=="en_curso" and _duelo.is_empty() and _tramos.has(0):
-			texto="BRECHA   ·   MEJORA AL VOLUNTARIO [H]" if _puntos else "BRECHA   ·   EL PELOTÓN ESTÁ EXPUESTO"
+			texto="BRECHA   ·   REFUERZA AL PELOTÓN [H]" if _puntos else "BRECHA   ·   EL PELOTÓN ESTÁ EXPUESTO"
 			tono=ROJO
-		elif _evolucion and _fase in ["pausa","en_curso"]:
+		elif _evolucion and _duelo.is_empty() and _fase in ["pausa","en_curso"]:
 			texto = "CENTINELA DISPONIBLE  ·  HABILIDADES  [H]"
 			tono = ORO
 		elif not _guia.is_empty() and _fase=="en_curso" and (_puntos>0 or not (_ofrece_arma or _ofrece_refuerzo)):
 			texto=_guia
 			tono=ORO if _puntos>0 else MENTA
-		elif _puntos>0 and _duelo.get("jefe",{}).get("vida",1)>0:
+		elif _puntos>0 and _duelo.is_empty():
 			texto = "NIVEL %d  ·  HABILIDADES [H]  ·  %d PUNTO%s" % [_nivel,_puntos,"S" if _puntos>1 else ""]
 			tono = ORO
 		elif _proxima>0 and _fase=="en_curso" and _duelo.is_empty() and not (_ofrece_refuerzo or _ofrece_arma) and not _tramos.has(0):
 			texto = "DAÑO ÚTIL = XP   ·   2 PUNTOS POR NIVEL"
 	var ancho := MONO.get_string_size(texto,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x
+	var extremo := 291 if _duracion and (_ofrece_arma or _ofrece_refuerzo) else 343
 	for lado in [-1,1]:
+		if ancho * .5 + 32. >= extremo: break
 		var borde: float = 800.+lado*(ancho*.5+22.)
-		draw_line(Vector2(borde,699),Vector2(800+lado*(291 if _duracion and (_ofrece_arma or _ofrece_refuerzo) else 343),699),Color(tono,.55),2)
+		draw_line(Vector2(borde,699),Vector2(800+lado*extremo,699),Color(tono,.55),2)
 		draw_rect(Rect2(borde-3,696,6,6),tono)
 	draw_string(MONO,Vector2(0,706),texto,HORIZONTAL_ALIGNMENT_CENTER,1600,21,tono)
 
@@ -446,7 +477,7 @@ func _parte() -> void:
 		texto = "Ataque %d de %d" % [_duelo.indice+1, tot_atq] if _duelo.indice >= 0 else "Entrada del líder"
 		if bool(lid_z.get("es_regional", _zona == 2)) and _duelo.indice >= 0:
 			var fases_l: Array = lid_z.get("fases", Region.FASES)
-			var etapa := clampi(floori(float(_duelo.indice) * float(fases_l.size()) / float(maxi(1, tot_atq))), 0, fases_l.size() - 1)
+			var etapa := int(_duelo.get("etapa", clampi(3 * int(_duelo.indice) / tot_atq, 0, 2)))
 			texto = "Fase %d de %d   ·   %s" % [etapa + 1, fases_l.size(), str(fases_l[etapa])]
 	draw_string(TEXTO,Vector2(1200,826),texto,HORIZONTAL_ALIGNMENT_LEFT,-1,28,ROJO if _contactos or _tramos.has(0) else MENTA)
 	draw_string(TEXTO,Vector2(1200,862),_situacion,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MARFIL)

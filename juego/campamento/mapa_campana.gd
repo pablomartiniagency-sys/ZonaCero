@@ -3,6 +3,8 @@ extends Node2D
 ## Permite recorrer cualquier zona, inspeccionar su reconstrucción, lanzar batallas o duelos directos contra los 12 jefes
 ## (hasta La Reina en 4 carriles) y celebrar el cierre de campaña con Nueva Expedición sin duplicar recompensas.
 
+signal cambio_estado
+signal nueva_expedicion
 signal volver
 signal abrir_campamento(partida_ref)
 signal jugar_zona(zona_idx: int, partida_ref)
@@ -121,8 +123,8 @@ func _ready() -> void:
 		var reg: Dictionary = Mundo.REGIONES[int(info.region)]
 		var pos: Vector2 = info.mapa_pos
 		var es_reg: bool = bool(info.lider.get("es_regional", false))
-		var bw := 112.0 if es_reg else 98.0
-		var bh := 64.0 if es_reg else 56.0
+		var bw := 126.0 if es_reg else 110.0
+		var bh := 70.0 if es_reg else 62.0
 		var b := _crear_btn(
 			"Zona%02d" % (zi + 1),
 			"%02d\n%s" % [zi + 1, str(info.nombre)],
@@ -130,7 +132,7 @@ func _ready() -> void:
 			Color("152434"),
 			reg.color,
 			PAPEL,
-			14
+			17
 		)
 		b.pressed.connect(_seleccionar_zona.bind(zi))
 		_btns_zona.append(b)
@@ -168,6 +170,7 @@ func _ready() -> void:
 func vincular_partida(p: Partida, demo: bool = false) -> void:
 	partida = p
 	es_demo = demo
+	if not es_demo: zona_sel = partida.destino_expedicion()
 	partida.campana_extendida = true
 	_refrescar_botones()
 
@@ -209,6 +212,7 @@ func _seleccionar_zona(zi: int) -> void:
 func _recoger_pasiva_sel() -> void:
 	var r: Dictionary = partida.mundo.recoger_pasiva(zona_sel)
 	if bool(r.ok):
+		cambio_estado.emit()
 		_aviso = "¡Pasiva recogida: %s (%s)!" % [str(r.pasiva.nombre), str(r.pasiva.desc)]
 	else:
 		_aviso = str(r.get("motivo", ""))
@@ -244,6 +248,9 @@ func _cerrar_comparador() -> void:
 	_refrescar_botones()
 
 func _nueva_expedicion() -> void:
+	if not es_demo:
+		nueva_expedicion.emit()
+		return
 	# Conserva descubrimientos, obras, constelación, 24 lugares y pasivas sin duplicar recompensas
 	partida.zona = 0
 	mostrando_creditos = false
@@ -254,12 +261,9 @@ func _nueva_expedicion() -> void:
 func _lanzar_zona(directo_duelo: bool) -> void:
 	if _combate != null:
 		return
-	if not es_demo and not directo_duelo and jugar_zona.get_connections().size() > 0:
-		if zona_sel > partida.siguiente_zona_disponible() and not partida.mundo.zona_liberada(zona_sel):
-			_aviso = "Libera primero la zona anterior para avanzar hasta %s." % str(Mundo.ZONAS[zona_sel].nombre)
-			queue_redraw()
-			return
-		jugar_zona.emit(zona_sel, partida)
+	if not es_demo:
+		if zona_sel == partida.destino_expedicion() and not directo_duelo:
+			jugar_zona.emit(zona_sel, partida)
 		return
 	var esc: Node2D = preload("res://partida/defensa.tscn").instantiate()
 	esc.oleada = "expedicion_pinar"
@@ -318,7 +322,9 @@ func _refrescar_botones() -> void:
 	_btn_volver.text = "Volver (Esc)" if es_demo else "Campamento (Esc)"
 	_btn_volver.position = Vector2(1406, 22) if es_demo else Vector2(1346, 22)
 	_btn_volver.size = Vector2(160, 46) if es_demo else Vector2(220, 46)
-	_btn_nueva_exp.visible = mostrando_creditos
+	_btn_nueva_exp.visible = mostrando_creditos and (es_demo or (partida.terminada() and partida.zona == 11))
+	if not es_demo:
+		_btn_creditos.position.x = 1136
 	_btn_cerrar_cred.visible = mostrando_creditos
 
 	for zi in _btns_zona.size():
@@ -350,6 +356,14 @@ func _refrescar_botones() -> void:
 	_btn_jugar.position = Vector2(1062, 666)
 	_btn_jugar.size = Vector2(240, 56) if es_demo else Vector2(494, 68)
 	_btn_jugar.text = "Libera la zona anterior" if sel_bloq else ("Combatir · %s ▶" % str(info_s.nombre))
+	if not es_demo:
+		var objetivo := partida.destino_expedicion()
+		_btn_jugar.disabled = zona_sel != objetivo
+		var accion := "Reanudar" if partida.en_marcha() else "Combatir"
+		_btn_jugar.text = "%s · %s" % [accion, str(info_s.nombre)]
+		if partida.terminada() and partida.zona == 11: _btn_jugar.text = "Ver final"
+		if _btn_jugar.disabled: _btn_jugar.text = "En curso · " + str(Mundo.ZONAS[objetivo].nombre)
+		if vis_mapa and not _btn_jugar.disabled: _btn_jugar.grab_focus()
 	_btn_duelo.text = "Duelo: %s ⚔" % str(info_s.lider.nombre)
 	queue_redraw()
 
@@ -470,6 +484,14 @@ func _draw() -> void:
 	_texto(str(info.pasiva.desc), 704, 793, 13, CIELO, TEXTO, 312)
 
 	# Miniatura del Búnker/La Reina en esquina inferior derecha cuando está seleccionada la zona 12
+	if not es_demo and zona_sel != 11:
+		var consejo := "Derrota al líder y mantén con vida a tu pelotón."
+		if zona_sel == 0: consejo = "Recluta a tu primer Voluntario al llegar."
+		if zona_sel != partida.destino_expedicion():
+			consejo = "Selecciona la zona en curso para seguir."
+		elif partida.en_marcha():
+			consejo = "La defensa se reanuda en pausa."
+		_texto(consejo, 1062, 778, 22, PAPEL, TEXTO, 494, true)
 	if zona_sel == 11:
 		draw_rect(Rect2(1062, 800, 494, 66), Color("28132f"))
 		draw_rect(Rect2(1062, 800, 494, 66), MAGENTA, false, 1.5)
@@ -544,24 +566,26 @@ func _dibujar_creditos() -> void:
 	draw_rect(Rect2(180, 74, 1240, 6), ORO)
 	draw_rect(Rect2(180, 74, 1240, 756), ORO, false, 2.0)
 
-	_texto("HUMANIDAD LIBERADA · CAMPAÑA 0.5 COMPLETADA", 210, 138, 48, ORO, TITULO, 1180, true)
+	_texto("HUMANIDAD LIBERADA · CAMPAÑA COMPLETADA", 210, 138, 48, ORO, TITULO, 1180, true)
 	_texto("LA REINA HA CAÍDO · EL BÚNKER SE CONVIERTE EN EL CENTRO DE MANDO", 210, 176, 18, VERDE, MONO, 1180, true)
 
 	# Retrato de La Reina derrotada + resumen de campaña
 	draw_texture_rect(REINA_IMG, Rect2(226, 214, 210, 248), false, Color(1.0, 0.9, 0.95, 0.9))
 	_texto("RESUMEN DE RECONSTRUCCIÓN", 476, 248, 22, CIELO, MONO, 700)
+	var pasivas: int = partida.mundo.pasivas_recogidas.size()
+	var pendientes := " · Recoge las restantes en el mapa" if pasivas < 12 else " · Radio del Bastión activa"
 	var filas := [
-		"• Regiones liberadas: Aldeas (1c) · Pueblos (2c) · Ciudades (3c) · Metrópolis (4c)",
-		"• Zonas selladas: %d / 12  ·  Más de 43.000.000 de infectados (24.000.000 en Último Bastión)" % partida.mundo.zonas_liberadas.size(),
-		"• Lugares reconstruidos: %d / 24  (Cabaña del Pinar → Centro de Mando)" % partida.mundo.lugares_reconstruidos(),
-		"• Pasivas permanentes activas: %d / 12  (Radio del Bastión lista)" % partida.mundo.pasivas_recogidas.size(),
-		"• Expediciones completadas: %d  (progreso permanente protegido sin duplicaciones)" % maxi(1, partida.mundo.expediciones_completadas),
+		"Aldeas   /   Pueblos   /   Ciudades   /   Metrópolis",
+		"%d de 12 zonas selladas · Último Bastión a salvo" % partida.mundo.zonas_liberadas.size(),
+		"%d de 24 lugares reconstruidos" % partida.mundo.lugares_reconstruidos(),
+		"%d de 12 pasivas activas%s" % [pasivas, pendientes],
+		"Expediciones completadas   %d" % partida.mundo.expediciones_completadas,
 	]
 	for i in filas.size():
-		_texto(filas[i], 476, 290 + i * 36, 18, PAPEL, TEXTO, 890)
+		_texto(filas[i], 476, 290 + i * 36, 22, PAPEL, TEXTO, 890)
 
 	draw_rect(Rect2(226, 492, 1148, 2), BORDE)
-	_texto("CRÉDITOS · ZONA CERO (VERSIÓN 0.5)", 226, 534, 26, ORO, TITULO, 1148, true)
+	_texto("CRÉDITOS · ZONA CERO", 226, 534, 26, ORO, TITULO, 1148, true)
 	_texto("Dirección y diseño de juego · Equipo Zona Cero", 226, 576, 20, PAPEL, TEXTO, 1148, true)
 	_texto("Simulación 60 Hz, 6 clases, Campamento, Gran Constelación y 12 Zonas · Godot 4.8", 226, 610, 17, NUBE, TEXTO, 1148, true)
 	_texto("Gracias por defender la línea desde el primer Voluntario hasta el Último Bastión.", 226, 650, 18, VERDE, TEXTO, 1148, true)

@@ -1,12 +1,6 @@
 extends Node2D
-## Campamento interactivo con hoguera (Hub diegético al estilo Death Must Die / Monster Train).
-## 5 estaciones clicables alrededor del claro nocturno:
-## 1. Hoguera y Pelotón      -> Clases y Equipo (Centro de Mando · Tab 0)
-## 2. Caja de herramientas   -> Base y Evolución Refugio -> Mando (Centro de Mando · Tab 3)
-## 3. Ingeniero y Generador  -> Tecnología y Doctrinas (Centro de Mando · Tab 3)
-## 4. Telescopio / Estrellas -> Gran Constelación de 29 estrellas y 6 puentes (MapaEstelar)
-## 5. Camioneta de Salida    -> Lanzar expedición a El Pinar llevando todos tus bonos activos
-
+## Hoguera, taller, telescopio y camioneta comparten la expedición en curso.
+signal cambio_estado
 signal volver_inicio
 signal abrir_mapa(partida_ref)
 signal lanzar_expedicion(partida_ref)
@@ -115,11 +109,15 @@ func _ready() -> void:
 	_panel_mando = preload("res://partida/ejercito_panel.gd").new()
 	add_child(_panel_mando)
 	_panel_mando.cerrar.connect(_cerrar_modales)
-	_panel_mando.cambio_estado.connect(queue_redraw)
+	_panel_mando.cambio_estado.connect(_cambio)
 	_mapa_estelar = preload("res://campamento/mapa_estelar.gd").new()
 	add_child(_mapa_estelar)
 	_mapa_estelar.cerrar.connect(_cerrar_modales)
-	_mapa_estelar.cambio_estrellas.connect(queue_redraw)
+	_mapa_estelar.cambio_estrellas.connect(_cambio)
+
+func _cambio() -> void:
+	cambio_estado.emit()
+	queue_redraw()
 
 func vincular_partida(p: Partida, demo: bool = false) -> void:
 	partida = p
@@ -143,8 +141,6 @@ func abrir_estacion(id: String) -> void:
 		"peloton":
 			_panel_mando.abrir_panel(partida, 0, es_demo)
 		"base":
-			_panel_mando.abrir_panel(partida, 2, es_demo)
-		"ingeniero":
 			_panel_mando.abrir_panel(partida, 2, es_demo)
 		"estrellas":
 			_mapa_estelar.abrir(partida)
@@ -208,6 +204,9 @@ func _process(delta: float) -> void:
 	if not _modal_abierto():
 		queue_redraw()
 
+func _sobre_estacion(est: Dictionary, pos: Vector2) -> bool:
+	return est.rect.has_point(pos) or Rect2(est.cartel - Vector2(132, 32), Vector2(264, 64)).has_point(pos)
+
 func _input(e: InputEvent) -> void:
 	if _modal_abierto() or partida == null:
 		return
@@ -216,7 +215,7 @@ func _input(e: InputEvent) -> void:
 		var mp: Vector2 = get_local_mouse_position()
 		_hover_est = ""
 		for est in ESTACIONES:
-			if est.rect.has_point(mp):
+			if _sobre_estacion(est, mp):
 				_hover_est = str(est.id)
 				break
 		if prev != _hover_est:
@@ -253,7 +252,7 @@ func _input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		for est in ESTACIONES:
-			if est.rect.has_point(pos):
+			if _sobre_estacion(est, pos):
 				abrir_estacion(str(est.id))
 				get_viewport().set_input_as_handled()
 				return
@@ -270,6 +269,7 @@ func _tiene_alerta(est_id: String, est_ej: Dictionary) -> bool:
 	var mer: int = int(est_ej.meritos)
 	match est_id:
 		"peloton":
+			if est_ej.siguiente_objetivo.has("clase_equipo"): return true
 			for it in est_ej.panel_clases:
 				if bool(it.get("oculta", false)) and bool(it.get("descubrible", false)) and comp >= int(it.get("coste_componentes", 99)):
 					return true
@@ -403,19 +403,21 @@ func _draw() -> void:
 		var col_e: Color = est.color
 		var alerta := _tiene_alerta(id_e, est_ej)
 		var c_pos: Vector2 = est.cartel
-		var rw := 232.0 if hov else 206.0
-		var rh := 52.0 if hov else 46.0
+		var rw := 264.0
+		var rh := 64.0
 		var rc := Rect2(c_pos.x - rw * 0.5, c_pos.y - rh * 0.5, rw, rh)
 		UiEra.panel(self, rc, era_niv, UiEra.ACTIVA if hov else UiEra.PRINCIPAL, 10.0)
 		var tit_e: String = str(est.titulo)
 		var sub_e: String = str(est.sub)
 		if id_e == "expedicion":
-			var z_sig := partida.siguiente_zona_disponible()
+			var z_sig := partida.siguiente_zona_disponible() if es_demo else partida.destino_expedicion()
 			var z_inf: Dictionary = Partida.Mundo.zona_info(z_sig)
 			tit_e = "Mapa de Zonas" if abrir_mapa.get_connections().size() > 0 else ("Salir → %02d · %s" % [z_sig + 1, str(z_inf.nombre)])
-			sub_e = "Siguiente: %02d · %s" % [z_sig + 1, str(z_inf.nombre)]
-		_texto("[%s] %s" % [str(est.tecla), tit_e], rc.position.x + 10, rc.position.y + 22, 16 if hov else 15, PAPEL if hov else col_e, TEXTO, rw - 20, true)
-		_texto(sub_e, rc.position.x + 10, rc.position.y + (41 if hov else 38), 12, NUBE if not hov else PAPEL, MONO, rw - 20, true)
+			sub_e = "%02d · %s" % [z_sig + 1, str(z_inf.nombre)]
+			col_e = ORO
+			draw_rect(rc.grow(3), Color(ORO, 0.55 + 0.35 * pulso), false, 3)
+		_texto("[%s] %s" % [str(est.tecla), tit_e], rc.position.x + 10, rc.position.y + 27, 21, PAPEL if hov else col_e, TEXTO, rw - 20, true)
+		_texto(sub_e, rc.position.x + 10, rc.position.y + 50, 16, NUBE if not hov else PAPEL, MONO, rw - 20, true)
 		if alerta:
 			var bp := Vector2(rc.end.x - 4.0, rc.position.y + 4.0)
 			draw_circle(bp, 12.0 + pulso * 2.0, Color("ffbf5440"))
@@ -436,23 +438,27 @@ func _draw() -> void:
 	_texto("%d Monedas" % int(est_ej.monedas), 434, 39, 18, ORO, MONO, 148)
 	_texto("Equipo y reclutas", 434, 57, 12, NUBE, TEXTO, 148)
 
-	var r_c := Rect2(604, 16, 220, 50)
-	UiEra.panel(self, r_c, era_niv, UiEra.SECUNDARIA, 8.0)
-	draw_texture_rect(COMP_TEX, Rect2(612, 24, 32, 32), false)
-	_texto("%d Componentes" % int(est_ej.componentes), 648, 39, 18, CIELO, MONO, 168)
-	_texto("Clases y Campamento", 648, 57, 12, NUBE, TEXTO, 168)
+	var primera := not es_demo and partida.visitar() == 0 and not partida.progreso.derrotas
+	if primera:
+		_texto("Ve al mapa en la camioneta para defender El Pinar", 626, 52, 26, ORO, TEXTO, 732)
+	else:
+		var r_c := Rect2(604, 16, 220, 50)
+		UiEra.panel(self, r_c, era_niv, UiEra.SECUNDARIA, 8.0)
+		draw_texture_rect(COMP_TEX, Rect2(612, 24, 32, 32), false)
+		_texto("%d Componentes" % int(est_ej.componentes), 648, 39, 18, CIELO, MONO, 168)
+		_texto("Clases y Campamento", 648, 57, 12, NUBE, TEXTO, 168)
 
-	var r_me := Rect2(838, 16, 210, 50)
-	UiEra.panel(self, r_me, era_niv, UiEra.SECUNDARIA, 8.0)
-	UiEra.icono_merito(self, Rect2(845, 24, 32, 32))
-	_texto("%d Méritos" % int(est_ej.meritos), 881, 39, 18, VERDE, MONO, 158)
-	_texto("Gran Constelación", 881, 57, 12, NUBE, TEXTO, 158)
+		var r_me := Rect2(838, 16, 210, 50)
+		UiEra.panel(self, r_me, era_niv, UiEra.SECUNDARIA, 8.0)
+		UiEra.icono_merito(self, Rect2(845, 24, 32, 32))
+		_texto("%d Méritos" % int(est_ej.meritos), 881, 39, 18, VERDE, MONO, 158)
+		_texto("Gran Constelación", 881, 57, 12, NUBE, TEXTO, 158)
 
-	var r_st := Rect2(1062, 16, 210, 50)
-	UiEra.panel(self, r_st, era_niv, UiEra.SECUNDARIA, 8.0)
-	UiEra.icono_estrella(self, Rect2(1069, 24, 32, 32), "mayor")
-	_texto("%d / %d Estrellas" % [constel.encendidas.size(), ConstCamp.ESTRELLAS.size()], 1105, 39, 17, Color("e6c8ff"), MONO, 158)
-	_texto("Pulsa Telescopio (3)", 1105, 57, 12, NUBE, TEXTO, 158)
+		var r_st := Rect2(1062, 16, 210, 50)
+		UiEra.panel(self, r_st, era_niv, UiEra.SECUNDARIA, 8.0)
+		UiEra.icono_estrella(self, Rect2(1069, 24, 32, 32), "mayor")
+		_texto("%d / %d Estrellas" % [constel.encendidas.size(), ConstCamp.ESTRELLAS.size()], 1105, 39, 17, Color("e6c8ff"), MONO, 158)
+		_texto("Pulsa Telescopio (3)", 1105, 57, 12, NUBE, TEXTO, 158)
 
 	var r_salir := Rect2(1386, 18, 192, 46)
 	UiEra.panel(self, r_salir, era_niv, UiEra.PRINCIPAL, 8.0)
@@ -461,5 +467,14 @@ func _draw() -> void:
 	# 10. Franja inferior de guía / estado
 	draw_rect(Rect2(0, 854, 1600, 46), Color("07111ce8"))
 	draw_rect(Rect2(0, 854, 1600, 2), BORDE)
-	var pie := _aviso if not _aviso.is_empty() else "Haz clic en el campamento o pulsa 1–4 · 1 Pelotón · 2 Taller de Base · 3 Constelación ★ · 4 Mapa de Zonas"
-	_texto(pie, 24, 884, 16, ORO if not _aviso.is_empty() else NUBE, MONO, 1552, true)
+	var pie := "Elige una estación o pulsa su número. Con Intro abres el mapa."
+	if primera:
+		pie = "En el frente, recluta al Voluntario. Él apunta y dispara."
+	elif partida.en_marcha():
+		pie = "Combate en pausa · Vuelve al mapa para retomar la defensa."
+	elif partida.terminada() and partida.zona == 0 and not partida.descubrimiento.es_conocida("exploradora"):
+		pie = "Hoguera · Descubre la Exploradora con tu primer componente. Reclútala con monedas en el frente."
+	elif est_ej.siguiente_objetivo.has("clase_equipo"):
+		pie = "Hoguera [1] · %s en Equipo. Cambiar de especialidad es gratis." % est_ej.siguiente_objetivo.titulo
+	if not _aviso.is_empty(): pie = _aviso
+	_texto(pie, 24, 884, 20, ORO if not _aviso.is_empty() else NUBE, MONO, 1552, true)

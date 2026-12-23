@@ -2,7 +2,8 @@ extends RefCounted
 ## Una ranura local. Cada archivo se escribe y verifica antes de sustituir al anterior.
 const Continuidad := preload("res://simulacion/continuidad.gd")
 const Catalogo := preload("res://datos/catalogo.gd")
-const MAX_BYTES := 16384
+# La instantánea de campaña incluye cada enemigo y proyectil de los cuatro carriles.
+const MAX_BYTES := 1024 * 1024
 var formato := Continuidad.new(Catalogo.cargar(Continuidad.RONDA))
 var ruta: String
 var aviso := ""
@@ -68,7 +69,7 @@ func guardar(reloj: RefCounted, vista: Dictionary) -> bool:
 		return false
 	var cuerpo := JSON.stringify(datos,"",true,true)
 	var texto := JSON.stringify({"datos":cuerpo,"control":cuerpo.sha256_text()})
-	if texto.length() > MAX_BYTES or (_anterior != texto and not _sustituir(ruta,texto)):
+	if texto.to_utf8_buffer().size() > MAX_BYTES or (_anterior != texto and not _sustituir(ruta,texto)):
 		aviso = "Error al guardar. Comprueba el espacio disponible."
 		return false
 	principal_escrito = true

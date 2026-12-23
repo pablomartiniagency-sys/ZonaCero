@@ -1,7 +1,7 @@
 extends Node2D
-## Las tres secciones bloquean los tres carriles en perspectiva 2.5D (01 fondo → 02 centro → 03 primer plano).
+## Tres tramos en Aldeas y dos por carril a partir de Pueblos.
 const Parapeto=preload("res://vista/parapeto.gd")
-const CENTROS := [Vector2(486., 556.), Vector2(442., 618.), Vector2(394., 684.)]
+const Pasillos := preload("res://vista/pasillos.gd")
 const TAMANOS := [Vector2(124., 92.), Vector2(142., 104.), Vector2(160., 116.)]
 var _reforzado:=false
 var _nivel_era := 0
@@ -35,15 +35,7 @@ func actualizar(estado: Dictionary, eventos: Array) -> void:
 		queue_redraw()
 
 func _centro(i: int) -> Vector2:
-	var n := _vida.size()
-	if n <= 3:
-		return CENTROS[clampi(i, 0, 2)]
-	# En 2, 3 y 4 carriles (4, 6 y 8 tramos) cada carril tiene su propia línea de cobertura horizontal limpia
-	var n_car := 2 if n <= 4 else (3 if n <= 6 else 4)
-	var car := clampi(floori(float(i) / 2.0), 0, n_car - 1)
-	var sub := i % 2
-	var ys: Array = [586., 676.] if n_car == 2 else ([558., 636., 714.] if n_car == 3 else [532., 592., 652., 712.])
-	return Vector2(416. + float(sub) * 44., float(ys[car]) + (float(sub) - 0.5) * 8.)
+	return Pasillos.centro_muro(_vida.size(), i)
 
 func _tam(i:int)->Vector2:
 	var n := _vida.size()
@@ -84,7 +76,7 @@ func _draw() -> void:
 func dibujar_sombras_en(capa: CanvasItem, offset_y: float) -> void:
 	if _vida.is_empty(): return
 	for i in _vida.size():
-		capa.draw_set_transform(_centro(i) + Vector2(0., offset_y), 0., Vector2(1.04 + .14 * i, .16))
+		capa.draw_set_transform(_centro(i) + Vector2(0., offset_y), 0., Vector2(_tam(i).x / 122., .16))
 		capa.draw_circle(Vector2.ZERO, 64, Color("080b187a"))
 		capa.draw_circle(Vector2.ZERO, 50, Color("060915aa"))
 	capa.draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -112,15 +104,16 @@ func dibujar_tramo_en(capa: CanvasItem, i: int, offset_y: float, sangre = null) 
 	if salud>.30:
 		var y:float=roundf(-alto*.62)
 		var rotulo:="%02d" % (i+1)
-		var tam_f:=22 + i*2
-		capa.draw_string_outline(Frente.TITULO,Vector2(-10,y+8),rotulo,HORIZONTAL_ALIGNMENT_CENTER,38,tam_f,5,Color("1a1418"))
-		capa.draw_string(Frente.TITULO,Vector2(-10,y+8),rotulo,HORIZONTAL_ALIGNMENT_CENTER,38,tam_f,Color("fff0c8"))
+		var tam_f:=22 + i*2 if _vida.size() <= 3 else 24
+		var texto := Vector2(-10 if _vida.size() <= 3 else -19, y + 8)
+		capa.draw_string_outline(Frente.TITULO,texto,rotulo,HORIZONTAL_ALIGNMENT_CENTER,38,tam_f,5,Color("1a1418"))
+		capa.draw_string(Frente.TITULO,texto,rotulo,HORIZONTAL_ALIGNMENT_CENTER,38,tam_f,Color("fff0c8"))
 	if salud>0. and salud<1.:
 		var color:=Color("86e5b7") if salud>.6 else Color("ffc24e") if salud>.3 else Color("ff6755")
 		var barra:=roundf(-alto*.62)+15. if salud>.30 else -alto+14.
-		var ancho:=62. + i*8.
-		capa.draw_rect(Rect2(-ancho*.5+6.,barra,ancho,8),Color("0c1421"))
-		capa.draw_rect(Rect2(-ancho*.5+8.,barra+2.,(ancho-4.)*salud,4),color)
+		var ancho:=62. + i*8. if _vida.size() <= 3 else 48.
+		capa.draw_rect(Rect2(-ancho*.5,barra,ancho,8),Color("0c1421"))
+		capa.draw_rect(Rect2(-ancho*.5+2.,barra+2.,(ancho-4.)*salud,4),color)
 	if edad < .65 and not reducido:
 		_impacto(capa,edad/.65,alto,salud)
 	capa.draw_set_transform_matrix(Transform2D.IDENTITY)

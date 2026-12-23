@@ -4,6 +4,8 @@ const REINA:=preload("res://arte/reina_jefe.png")
 const JefesVista:=preload("res://vista/jefes_vista.gd")
 const Region:=preload("res://datos/region.gd")
 const Mundo:=preload("res://datos/campana_mundial.gd")
+const Pasillos := preload("res://vista/pasillos.gd")
+var tramos := 3
 var zona:=0
 const ATLAS := preload("res://arte/especiales.png")
 const TITULO := preload("res://fuentes/jersey-10-400.ttf")
@@ -29,6 +31,7 @@ func reiniciar() -> void:
 
 func presentar(s: Dictionary, eventos: Array, saltar: bool, fijo: bool, fin: float) -> void:
 	zona=s.get("zona",0)
+	tramos = s.tramos.size()
 	d = s.get("duelo",{})
 	paso = s.paso
 	final = fin
@@ -149,23 +152,21 @@ func _draw() -> void:
 	var t: float = paso-d.golpe+final if d.indice >= 0 else -2000.
 	var vuelo := clampf(float(edad-d.salida)/(d.aterrizaje-d.salida),0.,1.)
 	var estocada := t >= -16 and t <= 10
-	var etapa:=maxi(0,floori(d.indice/2.))
-	var doble: bool = d.indice in [2,3] if zona==2 else zona==0 and d.indice in [1,3]
-	if zona==2 and doble and t>10. and t<=20.: estocada=true
-	var x_comb: float = 304.+.91*z.distancia
-	var x: float = lerpf(2020., x_comb, smoothstep(0., 1., vuelo)) if zona == 0 else x_comb
-	var piso := lerpf(568. if zona == 0 else 518., 614., smoothstep(0, 1, vuelo))
-	var pies := Vector2(x,piso)
-	var objetivo := Vector2(214,643) if d.objetivo == 155 else Vector2(102,580)
-	if d.objetivo > 155:
-		objetivo = Vector2(304.+.91*(d.objetivo-125)-96,614.)
+	var etapa := int(d.get("etapa", clampi(floori(d.indice / 2.), 0, 2)))
+	var doble: bool = d.get("doble", d.indice in [2,3] if zona == 2 else zona == 0 and d.indice in [1,3])
+	if doble and t>10. and t<=20.: estocada=true
+	var pies := Pasillos.pie_lider(tramos, z, vuelo)
+	var x := pies.x
+	var piso := pies.y
+	var objetivo := Pasillos.centro_muro(tramos, clampi(z.tramo, 0, tramos - 1))
+	if d.objetivo <= 155:
+		objetivo.x = 280.
 	var reg_idx := JefesVista.indice_regional(zona)
 	var mini_idx := JefesVista.indice_minijefe(zona)
 	var usa_hoja_jefe := reg_idx >= 0 or mini_idx >= 0
 	var aviso: bool = d.indice >= 0 and t < 0.
 	if aviso:
 		var tono := ROJO if d.ultimo or doble or etapa==2 else ORO
-		var carga: float = 1.+t/d.aviso
 		draw_rect(Rect2(objetivo.x,objetivo.y-12,maxf(x-objetivo.x,5.),20),Color(tono,.28))
 		for i in 14:
 			var px := objetivo.x+fposmod(i*58.-paso*(0. if reducido else 3.),812.)
@@ -173,23 +174,8 @@ func _draw() -> void:
 		draw_set_transform(objetivo,0.,Vector2(1.,.24))
 		draw_arc(Vector2.ZERO,69 if d.objetivo > 155 else 96,0,TAU,48,tono,9.)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
-		var rotulo: String = ("ÚLTIMO GOLPE  ·  " if d.ultimo else "")+d.ataque.to_upper()
-		var info_l2: Dictionary = Mundo.zona_info(zona).lider
-		if bool(info_l2.get("es_regional", false)):
-			var fases_l: Array = info_l2.get("fases", ["FASE 1", "FASE 2", "FASE 3"])
-			var f_idx := clampi(etapa, 0, fases_l.size() - 1)
-			rotulo = "FASE %d/3 · %s   ·   %s%s" % [f_idx + 1, str(fases_l[f_idx]), d.ataque.to_upper(), "   ×2" if doble else ""]
-		var ancho := MONO.get_string_size(rotulo,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x+88
-		draw_set_transform_matrix(global_transform.affine_inverse())
-		var pos := Vector2((1600.-ancho)*.5,176)
-		draw_rect(Rect2(pos,Vector2(ancho,62)),Color("210f1bee"))
-		draw_rect(Rect2(pos,Vector2(ancho,62)),tono,false,2)
-		draw_rect(Rect2(pos+Vector2(0,55),Vector2(ancho*carga,7)),tono)
-		_rotulo("!",pos+Vector2(17,45),53,tono)
-		_rotulo(rotulo,pos+Vector2(52,37),25,HUESO,MONO)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
 	var giro := 0.
-	var alto := lerpf(159.,326.,smoothstep(0.,1.,vuelo))
+	var alto := lerpf(159. if zona < 3 else 102.,326.,smoothstep(0.,1.,vuelo))
 	var fase := 1
 	var op := smoothstep(19,43,edad)
 	var luz := 1.-smoothstep(0.,12.,paso-herida+final)
@@ -284,9 +270,9 @@ func _draw() -> void:
 		JefesVista.dibujar_minijefe(self, mini_idx, pies, alto * esc_m * 0.90, giro, modo_reg, t_anim, color, reducido)
 	else:
 		_figura(pies,alto,giro,fase,color)
-	_impacto(Vector2(1068,613),edad-d.aterrizaje,false)
+	_impacto(Vector2(1068,614 if zona < 3 else 575),edad-d.aterrizaje,false)
 	_impacto(objetivo,t,doble)
-	if zona==2 and doble: _impacto(objetivo,t-16.,false)
+	if doble: _impacto(objetivo,t-16.,false)
 	if t >= 0. and t < 16. and not reducido:
 		var choque := objetivo-Vector2(0,106)
 		var intensidad := 1.-t/16.
@@ -298,3 +284,21 @@ func _draw() -> void:
 			draw_line(punta-eje*27,punta,Color(ORO,intensidad),3.)
 	if victoria: _impacto(Vector2(pies.x+170,618),final-38.,false)
 	_presentacion(edad)
+	if aviso:
+		_aviso_carga(z.tramo, doble, etapa, 1. + t / d.aviso)
+
+# El aviso forma parte del HUD. El sprite y la cámara no deben tapar el tramo ni la cuenta atrás.
+func _aviso_carga(tramo: int, doble: bool, etapa: int, carga: float) -> void:
+	var tono := ROJO if d.ultimo or doble or etapa == 2 else ORO
+	var lugar := "PELOTÓN" if d.objetivo <= 155 else "TRAMO %02d" % (tramo + 1)
+	var rotulo := "%s  ·  %s%s" % [lugar, d.ataque.to_upper(), " ×2" if doble else ""]
+	if d.ultimo: rotulo = "ÚLTIMO GOLPE  ·  " + rotulo
+	var ancho := MONO.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 80
+	draw_set_transform_matrix(global_transform.affine_inverse())
+	var pos := Vector2(48, 177)
+	draw_rect(Rect2(pos, Vector2(ancho, 60)), Color("210f1bf5"))
+	draw_rect(Rect2(pos, Vector2(ancho, 60)), tono, false, 2)
+	draw_rect(Rect2(pos + Vector2(0, 54), Vector2(ancho * carga, 6)), tono)
+	_rotulo("!", pos + Vector2(17, 44), 53, tono)
+	_rotulo(rotulo, pos + Vector2(52, 36), 24, HUESO, MONO)
+	draw_set_transform_matrix(Transform2D.IDENTITY)

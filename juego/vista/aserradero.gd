@@ -6,15 +6,14 @@ const PUEBLOS_FONDO := preload("res://arte/pueblos_fondo.png")
 const CIUDADES_FONDO := preload("res://arte/ciudades_fondo.png")
 const METROPOLIS_FONDO := preload("res://arte/metropolis_fondo.png")
 const LATERAL_FONDO := preload("res://arte/aserradero_lateral_fondo.png")
-const LATERAL_FRENTE := preload("res://arte/aserradero_lateral_frente.png")
-const LATERAL_RECT := Rect2(1780., 221., 689., 376.)
+const Pasillos := preload("res://vista/pasillos.gd")
+const LATERAL_RECT := Pasillos.ASERRADERO
 const TEJADO=[103,513,255,464,388,421,494,505,493,643,103,647]
 const ROCA=[7,947,53,816,124,778,179,677,270,656,435,645,650,586,846,532,976,569,1012,783,1008,957,829,963,526,947,135,963]
 const ORILLA := [8,212,130,114,293,76,351,85,516,19,705,72,845,82,1016,215,972,239,974,362,1017,469,870,473,740,464,262,464,30,473,44,297]
-const PUERTA := Vector2(1414,516)
-const PUERTA_PINAR := Vector2(2020,516)
 const Sello := preload("res://vista/sellado.gd")
 const PortalesVista := preload("res://vista/portales_vista.gd")
+const HORDA := preload("res://arte/especiales.png")
 var _persiana := Sello.new()
 var _descansando := false
 var _transicion := 0.
@@ -36,7 +35,6 @@ var _acercamiento := 0.
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_persiana.position = PUERTA
 	_persiana.hide()
 	add_child(_persiana)
 	_duelo.z_index = 1
@@ -67,7 +65,7 @@ func recuperar(vista: Dictionary, paso: int) -> void:
 	_ultimo = paso
 
 func _puerta() -> Vector2:
-	return PUERTA_PINAR if _estado.get("zona", 0) == 0 else PUERTA
+	return Pasillos.UMBRALES[Pasillos.carriles(_estado.tramos.size()) - 1]
 
 func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false) -> void:
 	_estado = s
@@ -110,27 +108,29 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 	var zona: int = s.get("zona", 0)
 	var puerta := _puerta()
 	_persiana.position = puerta
-	var zoom := (.96 - .04 * _presion) if zona == 0 else (.96 - .111 * _presion)
+	# Los portales del atlas llevan su propia persiana, ajustada a la boca.
+	_persiana.self_modulate.a = 1. if zona < 3 else 0.
+	var zoom := .96 - .04 * _presion if zona < 3 else .935 - .035 * _presion
 	var foco := Vector2.ZERO
 	if zona == 0 and edad >= 0 and not _reducido:
-		# Acto 2: al despertar el jefe, la cámara gira a la derecha para revelar el aserradero lateral
-		# y vuelve a un plano amplio que abarca defensa + aserradero durante el duelo.
+		# Acercar el aserradero al despertar el jefe y recuperar el plano completo al aterrizar.
 		var revelar := smoothstep(0., 32., float(edad))
 		var volver := smoothstep(64., 108., float(edad))
-		zoom = lerpf(zoom, .92, revelar)
-		zoom = lerpf(zoom, .80, volver)
-		foco.x = lerpf(0., -680., revelar)
-		foco.x = lerpf(foco.x, -75., volver)
+		zoom = lerpf(zoom, 1.23, revelar)
+		zoom = lerpf(zoom, .95, volver)
+		foco.x = lerpf(0., -548., revelar)
+		foco.x = lerpf(foco.x, 0., volver)
 	elif edad >= 0:
-		zoom += .12 * smoothstep(64, 110, edad)
-	if _reducido: zoom = .90 if zona == 0 else .86
+		zoom += .06 * smoothstep(64, 110, edad)
+	if _reducido: zoom = .92
 	var t := float(paso-_sacudida)+_final
 	var temblor := Vector2.ZERO if _reducido else Vector2(sin(t*1.41),cos(t*1.73))*_fuerza*9.*exp(-t*.15)
-	var ancla := Vector2(250,612)
+	var ancla := Vector2(250,492)
 	var nivel := smoothstep(0.,1.,_acercamiento)
 	# Dejar libre la entrada del líder. En el duelo deben caber ambos extremos de la carga.
 	var centinela: bool = "centinela" in _estado.get("talentos",[])
 	var cerca := 1.50 if centinela else 1.62
+	if zona >= 3: cerca = 1.22
 	if edad>=0 and not _reducido:
 		nivel *= 1.-smoothstep(0.,12.,edad)+smoothstep(96.,128.,edad)
 		cerca = 1.18
@@ -138,10 +138,12 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 	if victoria: nivel *= 1.-smoothstep(0.,40.,_final)
 	zoom = lerpf(zoom,cerca,nivel)
 	ancla = ancla.lerp(Vector2(-24 if centinela and edad<0 else 42,608),nivel)
+	if zona >= 3:
+		ancla.y = lerpf(492., 565., nivel)
 	if victoria and not _reducido:
 		var acercar := smoothstep(Sello.INICIO,95,_final)
 		var abrir := smoothstep(Sello.FIN,241,_final)
-		var destino := Vector2(801,677).lerp(Vector2(1164,590),abrir)
+		var destino := Vector2(801,642).lerp(Vector2(1164,560),abrir)
 		var tam := lerpf(1.43,.97,abrir)
 		var descanso := smoothstep(0.,1.,_transicion)
 		destino = destino.lerp(Vector2(1240,565),descanso)
@@ -226,6 +228,22 @@ func peso_lateral() -> float:
 func tinte_acceso() -> Color:
 	return Color("e2dad6").lerp(Color("9d6b6e"), _luz)
 
+func _horda_en_espera(puerta: Vector2, t: float) -> void:
+	# Solo se insinúan reservas dentro del vano. En la calzada se dibujan
+	# exclusivamente los enemigos a los que el pelotón puede disparar.
+	if _estado.has("duelo") or _estado.estado != "en_curso":
+		return
+	var reserva: int = _estado.total - _estado.bajas - _estado.enemigos.size()
+	var celda := Vector2(HORDA.get_size()) / Vector2(4., 3.)
+	for i in mini(12, reserva):
+		var opacidad := .46 if i < 6 else .76
+		var alto := 38. if i < 6 else 48.
+		var fase := 0. if _reducido else fposmod(t * .6 + i * .37, 1.)
+		var pie := puerta + Vector2(-51 + (i % 6) * 19 + (i / 6) * 8, -8. + fase * 8.)
+		var rect := Rect2(pie.x - alto * .5, pie.y - alto * .94, alto, alto)
+		var fuente := Rect2(Vector2(floorf(fase * 4.), i % 2) * celda, celda)
+		draw_texture_rect_region(HORDA, rect, fuente, Color(.05, .06, .12, opacidad))
+
 func _draw() -> void:
 	if _estado.is_empty(): return
 	var t: float = (_estado.paso+_final)/60.
@@ -234,19 +252,18 @@ func _draw() -> void:
 	if _reducido: pulso = 0.
 	var zona:int=_estado.get("zona",0)
 	var puerta := _puerta()
-	if zona: _atalaya()
+	if zona in [1, 2]: _atalaya()
 	var lat := peso_lateral()
 	var frontal := 1. - lat
 	var tinte := tinte_acceso()
-	# Vista lateral 3/4 durante el combate/duelo en El Pinar (escondida fuera de pantalla al inicio
-	# y revelada con el paneo de cámara cuando despierta y sale el jefe).
+	# La fachada lateral de El Pinar comparte la salida de la vista frontal del sellado.
 	if lat > .001:
 		var col_lat := Color(tinte, lat)
 		draw_texture_rect(LATERAL_FONDO, LATERAL_RECT, false, col_lat)
 		var farol_izq := LATERAL_RECT.position + Vector2(146., 352.) * (LATERAL_RECT.size.x / 1077.)
 		for j in 8: draw_circle(farol_izq, 6 + j * 3.5, Color(1., .46, .08, (.05 + .025 * sin(t * 4.)) * lat))
 		if pulso > .01:
-			draw_rect(Rect2(LATERAL_RECT.position.x + 114., 412., 200., 166.), Color(1., .16, .02, .18 * pulso * lat))
+			draw_rect(Rect2(puerta.x - 100., puerta.y - 166., 200., 166.), Color(1., .16, .02, .18 * pulso * lat))
 	# Vista frontal (siempre en zonas 1-2; en El Pinar aparece al sellar la victoria con la persiana).
 	# En zonas 3-11 (Pueblos, Ciudades, Metrópolis) pintamos el fondo pixel-art propio de la región,
 	# los carriles tácticos (2, 3 o 4) y el foco de entrada derecho que sella la persiana.
@@ -255,11 +272,17 @@ func _draw() -> void:
 		var perf_z: Dictionary = PortalesVista.perfil(zona)
 		var col_p_z: Color = perf_z.tinte
 		var osc := tinte.lerp(col_p_z, 0.36).darkened(0.06 + _luz * 0.22)
-		draw_texture_rect(tex_reg, Rect2(-140., -120., 2120., 1192.), false, osc)
+		# Mantener la acera bajo la puerta incluso cuando el cuarto carril ocupa más pantalla.
+		var horizonte := puerta.y - 25.
+		var corte := 690. if zona < 6 else 640.
+		draw_texture_rect_region(tex_reg, Rect2(-160., -96., 2060., horizonte + 96.),
+			Rect2(0., 30., 1600., corte - 30.), osc)
+		draw_texture_rect_region(tex_reg, Rect2(-160., horizonte, 2060., 480.),
+			Rect2(0., corte, 1600., 900. - corte), osc)
 		# Iluminación superior propia de la subzona (diferencia las 3 zonas dentro de cada región)
-		draw_rect(Rect2(-140., -80., 2120., 420.), perf_z.luz_sup)
+		draw_rect(Rect2(-140., -80., 2120., horizonte + 80.), perf_z.luz_sup)
 		# Arquitectura lateral de la región (laterales.png) en los extremos
-		PortalesVista.dibujar_laterales(self, zona, osc.darkened(0.08))
+		PortalesVista.dibujar_laterales(self, zona, osc.darkened(0.08), horizonte)
 		# Clima y partículas ambientales por subzona
 		var clima: String = str(perf_z.clima)
 		if clima in ["lluvia", "lluvia_verde", "tormenta_elec"] and not _reducido:
@@ -281,18 +304,11 @@ func _draw() -> void:
 		var sellado_u := 0.0
 		if _persiana.visible:
 			sellado_u = clampf((_final - 80.0) / float(Sello.CAIDA - 80), 0.0, 1.0)
-		var rect_portal := Rect2(puerta.x - 216.0, puerta.y - 252.0, 432.0, 324.0)
-		PortalesVista.dibujar_portal(self, zona, rect_portal, sellado_u, _luz + pulso * 0.4, t, osc.lightened(0.08))
-		# Calzada y líneas horizontales claras de carriles (2 en Pueblos, 3 en Ciudades, 4 en Metrópolis)
-		var n_car := 2 if zona < 6 else (3 if zona < 9 else 4)
-		var y_top := 536. if n_car == 2 else (496. if n_car == 3 else 486.)
-		var y_bot := 710. if n_car == 2 else (732. if n_car == 3 else 736.)
-		draw_rect(Rect2(-60., y_top, 1860., 3.), Color("fff3db22"))
-		for ci in range(1, n_car):
-			var cy := lerpf(y_top, y_bot, float(ci) / float(n_car))
-			for seg in 22:
-				var sx := 20. + float(seg) * 78.
-				draw_rect(Rect2(sx, cy, 42., 3.), Color("fff3db3a"))
+		var alto := 283. if zona < 6 else 247.
+		var rect_portal := Rect2(puerta - Vector2(alto * 2. / 3., alto * .98), Vector2(alto * 4. / 3., alto))
+		PortalesVista.dibujar_portal(self, zona, rect_portal, sellado_u, _luz + pulso * 0.4, 0. if _reducido else t, osc.lightened(0.08))
+		_horda_en_espera(puerta, t)
+		Pasillos.dibujar(self, _estado, Color(perf_z.foco, 1. - sellado_u))
 		# Resplandor de amenaza y brasas saliendo de la boca antes del sellado
 		var col_foco: Color = perf_z.foco
 		if not (_persiana.visible and _final >= Sello.CAIDA):
@@ -340,29 +356,30 @@ func _draw() -> void:
 		for i in 15:
 			if _persiana.visible and _final >= Sello.CAIDA: break
 			draw_line(puerta+Vector2(-195+i*27,1),puerta+Vector2(-320+i*43,54),Color(1.,.41,.1,(.035+.22*pulso)*frontal),4.)
+	Pasillos.dibujar(self, _estado, Color("ff922c", 1. - smoothstep(80., Sello.CAIDA, _final)))
 	if _reducido or (_persiana.visible and _final >= Sello.CAIDA): return
 	var boca_x := (LATERAL_RECT.position.x + 225.) if lat > .5 else puerta.x + 24.
-	var boca_y := 574. if lat > .5 else puerta.y
+	var boca_y := puerta.y
 	for j in (24 if lat > .5 else 56):
 		var u := fposmod(t*(.23+.01*(j%12))+sin(j*3.12)*18.,1.)
 		var p := Vector2(boca_x+sin(j*3.59)*(95. if lat > .5 else 173.)-u*70.,boca_y-u*(145+j%75))
 		draw_rect(Rect2(p,Vector2(3+j%3,3)),Color(1.,.56,.12,sin(PI*u)*(.22+.55*_luz)))
 	if edad >= 42 and edad < 69:
 		var carga := sin(PI*(edad-42)/27.)
-		var centro := Vector2(LATERAL_RECT.position.x + 225., 495.) if lat > .5 else puerta-Vector2(0,106)
+		var centro := puerta - Vector2(0., 86.)
 		for j in 17:
 			var dir := Vector2.from_angle(2.*PI*j/17.+.7)
 			var largo := (115.+j*53%234)*carga
 			var a := centro+dir*52.
 			var b := a+dir*largo
-			if lat > .5 and b.y > 576.:
-				b = a.lerp(b, clampf((576. - a.y) / maxf(1., b.y - a.y), 0., 1.))
-			if a.y < 576.:
+			if lat > .5 and b.y > puerta.y:
+				b = a.lerp(b, clampf((puerta.y - a.y) / maxf(1., b.y - a.y), 0., 1.))
+			if a.y < puerta.y:
 				draw_line(a,b,Color(1.,.31,.04,.68*carga),2+j%5)
 		for j in 14:
 			draw_circle(centro,10.*j,Color(1.,.51,.06,.085*carga))
 	if edad >= 50 and edad < 88:
-		var origen_ch := Vector2(LATERAL_RECT.position.x + 225., 568.) if lat > .5 else puerta
+		var origen_ch := puerta
 		for j in 28:
 			var u := (edad-50)/38.
 			var p := origen_ch+Vector2(sin(j*2.7)*220*u-180*u,-30-(100+j*17%290)*u+300*u*u)

@@ -23,6 +23,7 @@ var descanso := false
 var reducido := false
 var listo := false
 var campana_extendida := false
+var campana_unica := false
 var _tono := VERDE
 
 func _ready() -> void:
@@ -95,7 +96,7 @@ var obras := []
 func actualizar_base(lista: Array) -> void:
 	if lista==obras: return
 	obras = lista.duplicate()
-	if listo and parte.has("premio"): _boton_base()
+	if listo and not campana_unica and parte.has("premio"): _boton_base()
 	queue_redraw()
 
 func _boton_base() -> void:
@@ -111,6 +112,16 @@ func _visita() -> void:
 	$Visita.add_theme_color_override("font_color",ORO if premio else VERDE)
 
 func _acciones() -> void:
+	if campana_unica:
+		var titulo := "Reintentar"
+		if parte.sellado: titulo = "Ver final" if zona == 11 else "Ir al Campamento"
+		_boton("Principal", titulo, 62, 774, 304)
+		if not parte.sellado:
+			_boton("Campamento", "Campamento", 388, 774, 280)
+		elif not reducido:
+			_boton("Revivir", "Ver sellado", 388, 774, 280)
+		$Principal.grab_focus()
+		return
 	_visita()
 	if parte.has("premio"): _boton_base()
 	if descanso:
@@ -179,7 +190,7 @@ func _regreso() -> void:
 func _cine() -> void:
 	draw_rect(Rect2(0,0,1600,85),Color("08131e"))
 	draw_rect(Rect2(0,734,1600,166),Color("08131e"))
-	_texto("0%d   /   %s"%[zona+1,Region.NOMBRES[zona].to_upper()],53,54,23,ORO,MONO)
+	_texto("%02d   /   %s"%[zona+1,Region.NOMBRES[zona].to_upper()],53,54,23,ORO,MONO)
 	_texto("ESPACIO   /   OMITIR",1150,54,21,NUBE,MONO,394,HORIZONTAL_ALIGNMENT_RIGHT)
 	if not parte.sellado:
 		_centro("El pelotón ha caído",829,68,ROJO,TITULO)
@@ -198,7 +209,7 @@ func _resultado() -> void:
 		draw_rect(Rect2(760+i*4,0,4,900),Color(.035,.07,.12,.58*(1.-i/30.)))
 	draw_rect(Rect2(0,0,9,900),_tono)
 	draw_rect(Rect2(62,48,38,5),_tono)
-	_texto("%s   /   RONDA 0%d"%[Region.NOMBRES[zona].to_upper(),zona+1],118,58,22,NUBE,MONO)
+	_texto("%s   /   RONDA %02d"%[Region.NOMBRES[zona].to_upper(),zona+1],118,58,22,NUBE,MONO)
 	var segundos: int = floori(parte.paso/60.)
 	_texto("%02d:%02d" % [floori(segundos/60.),segundos%60],510,65,41,ORO,TITULO,189,HORIZONTAL_ALIGNMENT_RIGHT)
 	_texto("Victoria" if parte.sellado else "Derrota",57,160,119,_tono,TITULO)
@@ -208,6 +219,8 @@ func _resultado() -> void:
 		if parte.lider < 0:
 			motivo = "La horda cruzó la brecha %02d." % parte.tramo
 			detalle = "Quedaban %d infectados para llegar al duelo." % (parte.total-parte.bajas)
+			if parte.has("total_escala"):
+				detalle = "Quedaban %d grupos para llegar al duelo." % (parte.total - parte.bajas)
 		elif parte.lider == 0:
 			motivo = "El último zarpazo acabó con el pelotón." if parte.contraataque else "El pelotón cayó en el intercambio."
 			var falta := "Faltó 1 PV" if parte.faltaron == 1 else "Faltaron %d PV" % parte.faltaron
@@ -233,11 +246,18 @@ func _resultado() -> void:
 	if parte.has("premio"):
 		var titulo := "CAMPAMENTO LISTO  ·  COMPONENTES Y ESTRELLAS" if parte.sellado else "VUELVE AL CAMPAMENTO PARA REFORZARTE"
 		_texto(titulo,86,673,22,ORO,MONO,590)
-		_texto("Usa Componentes en el Campamento y Méritos en la Constelación.",86,718,24,PAPEL,TEXTO,590)
+		var premio := "Usa componentes en el Taller y méritos en la Constelación."
+		if parte.has("ganancia_componentes"):
+			premio = "+%d componente%s   ·   +%d méritos" % [parte.ganancia_componentes, "" if parte.ganancia_componentes == 1 else "s", parte.ganancia_meritos]
+			if parte.sellado: premio += "   ·   +%d monedas del líder" % parte.premio_lider
+		_texto(premio,86,718,24,PAPEL,TEXTO,590)
 		var pista := "Refuerza antes de la brecha."
 		if parte.sellado:
 			pista = Region.LIDERES[zona]+"   +%d monedas"%Despliegue.PREMIO_LIDER
 			if campana.get("primera",false): pista += "    ·    +1 componente    ·    +%d méritos"%Despliegue.MERITOS
+		if parte.sellado and campana_unica:
+			pista = "Elige la próxima defensa en el mapa." if zona else "Descubre la Exploradora en la hoguera del Campamento."
+			if zona == 11: pista = "La Reina ha caído. El valle está a salvo."
 		if not parte.sellado:
 			if parte.talentos.is_empty(): pista = "Al subir de nivel, abre Habilidades con H."
 			elif parte.caidos==1: pista = "Reserva 31 monedas para otro Voluntario."
@@ -318,7 +338,7 @@ func _ficha():
 	_texto(Region.NOMBRES[zona].to_upper()+"   /   DESCANSO",132,88,26,VERDE,MONO)
 	draw_rect(Rect2(65,399,1470,300),FONDO)
 	draw_rect(Rect2(65,399,6,300),VERDE if campana.descubierta else ORO)
-	_texto("PREPARACIÓN   /   RONDA 0%d"%(zona+2),85,449,23,VERDE,MONO)
+	_texto("PREPARACIÓN   /   RONDA %02d"%(zona+2),85,449,23,VERDE,MONO)
 	_texto("Exploradora" if campana.descubierta else "Nueva clase",82,525,81,PAPEL,TITULO)
 	var contratada:bool=not campana.reserva.is_empty()
 	if campana.descubierta:

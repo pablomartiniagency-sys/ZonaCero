@@ -181,8 +181,8 @@ const ESPECIALIDADES := {
 		"nodos": {
 			"inicio": {"nombre": "Doble tiro",    "req": [],                 "coste": 30, "cad_pct": 18, "dano_pct": 12, "proy": 0, "desc": "Acelera el ciclo y añade impacto inicial."},
 			"via_a":  {"nombre": "Tambor amplio", "req": ["inicio"],         "coste": 45, "cad_pct": 22, "dano_pct": 10, "proy": 0, "desc": "Cadencia sostenida en oleadas densas."},
-			"via_b":  {"nombre": "Disparo extra", "req": ["inicio"],         "coste": 45, "cad_pct": 8,  "dano_pct": 16, "proy": 1, "desc": "Añade un proyectil extra a cada salva."},
-			"remate": {"nombre": "Tormenta",      "req": ["via_a", "via_b"], "coste": 75, "cad_pct": 25, "dano_pct": 24, "proy": 1, "desc": "Maestría de Ráfaga: lluvia continua de proyectiles."},
+			"via_b":  {"nombre": "Disparo extra", "req": ["inicio"],         "coste": 45, "cad_pct": 8,  "dano_pct": 16, "proy": 1, "desc": "Un tiro extra al 45 % por salva."},
+			"remate": {"nombre": "Tormenta",      "req": ["via_a", "via_b"], "coste": 75, "cad_pct": 25, "dano_pct": 24, "proy": 1, "desc": "Otro tiro al 45 % y más cadencia."},
 		},
 	},
 	"perforante": {
@@ -210,8 +210,9 @@ const ESPECIALIDADES := {
 }
 const ORDEN_ESPEC := ["inicio", "via_a", "via_b", "remate"]
 
-static func coste_pieza(clase: String, pieza: String) -> int:
-	return int(COSTE_BASE_PIEZA.get(pieza, 0)) * int(ESCALA_COSTE.get(clase, 1))
+static func coste_pieza(clase: String, pieza: String, descuento := 0) -> int:
+	var coste := int(COSTE_BASE_PIEZA.get(pieza, 0)) * int(ESCALA_COSTE.get(clase, 1))
+	return roundi(coste * (100 - descuento) / 100.0)
 
 static func ronda_pieza(clase: String, pieza: String) -> int:
 	return int(RONDA_BASE_PIEZA.get(pieza, 1)) + int(RETRASO_RONDA.get(clase, 0))
@@ -219,7 +220,8 @@ static func ronda_pieza(clase: String, pieza: String) -> int:
 static func coste_especialidad(clase: String, rama: String, nodo: String) -> int:
 	var base := int(ESPECIALIDADES[rama].nodos[nodo].coste)
 	var esc := int(ESCALA_COSTE.get(clase, 1))
-	return base * maxi(1, int(round(sqrt(float(esc)))))
+	# La última rama es una inversión comparable a tres equipos de la misma clase.
+	return base * esc
 
 static func suma_dano_equipo(clase: String) -> int:
 	var total := 0

@@ -98,7 +98,11 @@ func registrar_jefe_postcampana(es_regional: bool, id_evento: String) -> bool:
 
 # --- Saldos derivados (nunca se pierden ni duplican al cargar) ---
 func meritos_totales() -> int:
-	return zonas_liberadas * 2 + derrotas * 3 + victorias_finales * 6
+	var meritos_convoy := 0
+	for numero in range(1, zonas_liberadas + 1):
+		if eventos_registrados.has("convoy_%d" % numero):
+			meritos_convoy += 1
+	return zonas_liberadas * 2 + derrotas * 3 + victorias_finales * 6 + meritos_convoy
 
 func meritos_gastados() -> int:
 	var s := 0
@@ -113,10 +117,10 @@ func meritos_disponibles() -> int:
 	return meritos_totales() - meritos_gastados()
 
 func componentes_totales() -> int:
-	# 1 componente por cada zona liberada (12) + 4 regionales (4) + 3 de cierre/campaña = 19 en primeras liberaciones
-	var base_lib := zonas_liberadas
-	var bono_campana := 3 if zonas_liberadas >= 12 else 0
-	return base_lib + bono_campana + componentes_extra
+	# Los tres suministros del final llegan antes de los primeros jefes regionales.
+	# Con 15 tras Costa Norte es posible llevar al Comando a Metrópolis.
+	var suministros := int(zonas_liberadas >= 2) + int(zonas_liberadas >= 5) + int(zonas_liberadas >= 8)
+	return zonas_liberadas + suministros + componentes_extra
 
 func componentes_gastados(gasto_clases: int = 0) -> int:
 	var s := gasto_clases

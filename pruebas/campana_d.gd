@@ -177,20 +177,20 @@ func _probar() -> void:
 	await _cap(dir_cap, "habilidades_voluntario_6tabs")
 	esc._consultas._clases_tabs[2].pressed.emit()
 	verificar(esc._consultas.clase_hab == "cazador" and esc._consultas.arbol_clase.visible, "Pulsar pestaña Cazador abre su constelación")
-	esc._consultas.arbol_clase._btns_estrella[0].pressed.emit()
-	esc._consultas.arbol_clase._btn_aprender.pressed.emit()
-	esc._consultas.arbol_clase._btns_estrella[1].pressed.emit()
-	esc._consultas.arbol_clase._btn_aprender.pressed.emit()
+	esc._consultas.arbol_clase.nodos[0].pressed.emit()
+	esc._consultas.arbol_clase.aceptar.pressed.emit()
+	esc._consultas.arbol_clase.nodos[1].pressed.emit()
+	esc._consultas.arbol_clase.aceptar.pressed.emit()
 	verificar(int(esc.reloj.partida.instantanea().puntos) == pts_ini - 2, "Cazador consume exactamente 2 puntos de la bolsa común")
-	esc._consultas.arbol_clase._btns_estrella[9].pressed.emit() # Seleccionar ★ Muralla para ver vista previa Máxima Categoría
+	esc._consultas.arbol_clase.nodos[24].pressed.emit() # Seleccionar ★ Muralla para ver vista previa Máxima Categoría
 	await _cap(dir_cap, "habilidades_cazador")
 	esc._consultas._clases_tabs[5].pressed.emit()
-	esc._consultas.arbol_clase._btns_estrella[0].pressed.emit()
-	esc._consultas.arbol_clase._btn_aprender.pressed.emit()
-	esc._consultas.arbol_clase._btns_estrella[1].pressed.emit()
-	esc._consultas.arbol_clase._btn_aprender.pressed.emit()
+	esc._consultas.arbol_clase.nodos[0].pressed.emit()
+	esc._consultas.arbol_clase.aceptar.pressed.emit()
+	esc._consultas.arbol_clase.nodos[1].pressed.emit()
+	esc._consultas.arbol_clase.aceptar.pressed.emit()
 	verificar(int(esc.reloj.partida.instantanea().puntos) == pts_ini - 4, "Comando consume 2 puntos más de la misma bolsa común")
-	esc._consultas.arbol_clase._btns_estrella[9].pressed.emit() # Seleccionar ★ Titán para ver vista previa Máxima Categoría
+	esc._consultas.arbol_clase.nodos[24].pressed.emit() # Seleccionar ★ Titán para ver vista previa Máxima Categoría
 	await _cap(dir_cap, "habilidades_comando")
 	esc._cerrar_consulta()
 	# Comprobar que Cazador con Abanico Amplio dispara 7 postas reales en combate
@@ -208,4 +208,5 @@ func _probar() -> void:
 		errores, str(est_ej.era.nombre), str(est_ej.rango.nombre)
 	])
 	esc.free()
+	await process_frame
 	quit(0 if errores == 0 else 1)

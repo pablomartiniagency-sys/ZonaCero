@@ -6,7 +6,7 @@ var canal := 0
 var efecto := 4
 
 func _ready() -> void:
-	if DisplayServer.get_name() == "headless": return
+	if DisplayServer.get_name() == "headless" or AudioServer.get_driver_name() == "Dummy": return
 	for i in 12:
 		var voz := AudioStreamPlayer.new()
 		voz.volume_db = -16.

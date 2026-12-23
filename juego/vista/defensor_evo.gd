@@ -92,6 +92,27 @@ static func resolver_vehiculo(clase_id: String, eq_vis: Dictionary, talentos_cl:
 			return "tanque_base"
 	return ""
 
+static func dominio_activo(clase_id: String, talentos_vol: Array, talentos_cl: Array) -> bool:
+	if clase_id == "voluntario": return "centinela" in talentos_vol
+	const H := preload("res://datos/habilidades_clases.gd")
+	return H.ARBOLES.has(clase_id) and H.ARBOLES[clase_id].nodos[H.EVOLUCION].id in talentos_cl
+
+# La insignia de dos alas distingue la evolución de H aunque se vista una especialidad
+# o el vehículo infernal ya esté desbloqueado mediante el equipo.
+static func insignia_dominio(capa: CanvasItem, p: Vector2, radio: float, t: float, reducido: bool) -> void:
+	var oro := Color("ffc44c")
+	var fase := 0. if reducido else .06 * sin(t * 3.)
+	capa.draw_circle(p, radio * 1.8, Color(1., .68, .21, .14 + fase))
+	var vertical := Vector2(0., radio)
+	var horizontal := Vector2(radio * .74, 0.)
+	capa.draw_colored_polygon(PackedVector2Array([p - vertical, p + horizontal, p + vertical, p - horizontal]), Color("2a1c24"))
+	capa.draw_polyline(PackedVector2Array([p - vertical, p + horizontal, p + vertical, p - horizontal, p - vertical]), oro, 2.)
+	capa.draw_rect(Rect2(p - Vector2.ONE * radio * .28, Vector2.ONE * radio * .56), Color("fff3bc"))
+	for lado in [-1, 1]:
+		for i in 2:
+			var a := p + Vector2(lado * radio, radio * (.45 * i - .15))
+			capa.draw_line(a, a + Vector2(lado * radio * (1.1 - i * .38), -radio * .4), oro, 2.4)
+
 static func resolver_etapa(clase_id: String, eq_vis: Dictionary, talentos_vol: Array = [], talentos_cl: Array = []) -> String:
 	var piezas: Array = eq_vis.get("piezas", [])
 	var rama: String = str(eq_vis.get("rama", ""))
@@ -102,13 +123,17 @@ static func resolver_etapa(clase_id: String, eq_vis: Dictionary, talentos_vol: A
 		return "plasma"
 	if rama == "napalm":
 		return "infernal"
-	if def_flag or (clase_id == "voluntario" and "centinela" in talentos_vol) or (clase_id == "exploradora" and "exp_evo" in talentos_cl) or (clase_id == "cazador" and "caz_evo" in talentos_cl) or (clase_id == "soldado" and "sol_evo" in talentos_cl) or (clase_id == "francotiradora" and "fra_evo" in talentos_cl) or (clase_id == "comando" and "com_evo" in talentos_cl):
+	if def_flag or dominio_activo(clase_id, talentos_vol, talentos_cl):
 		return "solar"
-	if piezas.size() >= 6:
+	if piezas.size() >= 6 or talentos_cl.size() >= 6:
 		return "escarlata"
+	if talentos_cl.size() >= 4:
+		return "acero"
 	if piezas.size() >= 4 or "arma2" in piezas or (clase_id == "voluntario" and "placas" in talentos_vol and "fusil" in talentos_vol) or (clase_id == "cazador" and "caz_z2" in talentos_cl) or (clase_id == "soldado" and "sol_s2" in talentos_cl) or (clase_id == "francotiradora" and "fra_b2" in talentos_cl) or (clase_id == "comando" and "com_a2" in talentos_cl):
 		return "acero"
 	if piezas.size() >= 2 or "armadura" in piezas or (clase_id == "voluntario" and "blindaje" in talentos_vol) or (clase_id == "exploradora" and ("exp_p1" in talentos_cl or "exp_r1" in talentos_cl)) or (clase_id == "cazador" and ("caz_z1" in talentos_cl or "caz_c1" in talentos_cl)) or (clase_id == "soldado" and ("sol_b1" in talentos_cl or "sol_s1" in talentos_cl)) or (clase_id == "francotiradora" and ("fra_o1" in talentos_cl or "fra_b1" in talentos_cl)) or (clase_id == "comando" and ("com_a1" in talentos_cl or "com_b1" in talentos_cl)):
+		return "bosque"
+	if talentos_cl.size() >= 2:
 		return "bosque"
 	return "base"
 
@@ -124,51 +149,17 @@ static func complementos_activos(clase_id: String, eq_vis: Dictionary, talentos_
 		if "dispersion" in piezas or "bastion" in talentos_vol or "esquirlas" in talentos_vol: out.append("dispersion")
 		if "quemadura" in piezas: out.append("quemadura")
 		if bool(eq_vis.get("combo", false)) or "centinela" in talentos_vol: out.append("combo")
-	elif clase_id == "exploradora":
-		if "arma1" in piezas or "exp_p1" in talentos_cl: out.append("arma1")
-		if "armadura" in piezas or "exp_m2" in talentos_cl: out.append("armadura")
-		if "punteria" in piezas or "exp_r1" in talentos_cl: out.append("punteria")
-		if "arma2" in piezas or "exp_r2" in talentos_cl: out.append("arma2")
-		if "cadencia" in piezas or "exp_m1" in talentos_cl or "exp_m3" in talentos_cl: out.append("cadencia")
-		if "dispersion" in piezas or "exp_p2" in talentos_cl: out.append("dispersion")
-		if "quemadura" in piezas or "exp_r3" in talentos_cl: out.append("quemadura")
-		if bool(eq_vis.get("combo", false)) or "exp_evo" in talentos_cl: out.append("combo")
-	elif clase_id == "cazador":
-		if "arma1" in piezas or "caz_c1" in talentos_cl: out.append("arma1")
-		if "armadura" in piezas or "caz_z1" in talentos_cl or "caz_z3" in talentos_cl: out.append("armadura")
-		if "punteria" in piezas or "caz_b2" in talentos_cl: out.append("punteria")
-		if "arma2" in piezas or "caz_c3" in talentos_cl: out.append("arma2")
-		if "cadencia" in piezas or "caz_b1" in talentos_cl: out.append("cadencia")
-		if "dispersion" in piezas or "caz_c2" in talentos_cl: out.append("dispersion")
-		if "quemadura" in piezas or "caz_b3" in talentos_cl: out.append("quemadura")
-		if bool(eq_vis.get("combo", false)) or "caz_evo" in talentos_cl: out.append("combo")
-	elif clase_id == "soldado":
-		if "arma1" in piezas or "sol_s1" in talentos_cl: out.append("arma1")
-		if "armadura" in piezas or "sol_b1" in talentos_cl: out.append("armadura")
-		if "punteria" in piezas or "sol_b2" in talentos_cl: out.append("punteria")
-		if "arma2" in piezas or "sol_s3" in talentos_cl: out.append("arma2")
-		if "cadencia" in piezas or "sol_k1" in talentos_cl or "sol_k2" in talentos_cl: out.append("cadencia")
-		if "dispersion" in piezas or "sol_s2" in talentos_cl or "sol_k3" in talentos_cl: out.append("dispersion")
-		if "quemadura" in piezas or "sol_b3" in talentos_cl: out.append("quemadura")
-		if bool(eq_vis.get("combo", false)) or "sol_evo" in talentos_cl: out.append("combo")
-	elif clase_id == "francotiradora":
-		if "arma1" in piezas or "fra_o1" in talentos_cl: out.append("arma1")
-		if "armadura" in piezas or "fra_a3" in talentos_cl: out.append("armadura")
-		if "punteria" in piezas or "fra_o2" in talentos_cl: out.append("punteria")
-		if "arma2" in piezas or "fra_b2" in talentos_cl: out.append("arma2")
-		if "cadencia" in piezas or "fra_a1" in talentos_cl: out.append("cadencia")
-		if "dispersion" in piezas or "fra_b1" in talentos_cl or "fra_a2" in talentos_cl: out.append("dispersion")
-		if "quemadura" in piezas or "fra_b3" in talentos_cl or "fra_o3" in talentos_cl: out.append("quemadura")
-		if bool(eq_vis.get("combo", false)) or "fra_evo" in talentos_cl: out.append("combo")
-	elif clase_id == "comando":
-		if "arma1" in piezas or "com_a1" in talentos_cl: out.append("arma1")
-		if "armadura" in piezas or "com_b1" in talentos_cl: out.append("armadura")
-		if "punteria" in piezas or "com_d2" in talentos_cl: out.append("punteria")
-		if "arma2" in piezas or "com_a3" in talentos_cl: out.append("arma2")
-		if "cadencia" in piezas or "com_b2" in talentos_cl: out.append("cadencia")
-		if "dispersion" in piezas or "com_a2" in talentos_cl or "com_b3" in talentos_cl: out.append("dispersion")
-		if "quemadura" in piezas or "com_d1" in talentos_cl or "com_d3" in talentos_cl: out.append("quemadura")
-		if bool(eq_vis.get("combo", false)) or "com_evo" in talentos_cl: out.append("combo")
+	else:
+		var talentos := preload("res://datos/habilidades_clases.gd")
+		for pieza in ORDEN_COMP:
+			if pieza in piezas:
+				out.append(pieza)
+		for id in talentos_cl:
+			var nodo := talentos.ficha_nodo(clase_id, id)
+			if not nodo.is_empty() and nodo.pieza not in out:
+				out.append(nodo.pieza)
+		if eq_vis.get("combo", false) and "combo" not in out:
+			out.append("combo")
 	return out
 
 static func _pose_xform(pie: Vector2, altura: float, tiro: float, recarga: bool, intervalo: float, golpe: float, muerte: float, t: float, reducido: bool) -> Dictionary:

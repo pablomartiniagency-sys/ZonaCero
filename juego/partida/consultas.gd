@@ -89,10 +89,24 @@ func _ready() -> void:
 		_clases_tabs.append(bc)
 	_mostrar()
 
+var clases_unificadas := false
+
+func unificar_clases() -> void:
+	clases_unificadas = true
+	_accesos[0].hide()
+	_accesos[1].tooltip_text = "Habilidades de esta expedición (H)"
+
 func indicar(s: Dictionary) -> void:
 	var rotulo := "Habilidades  H" if s.puntos==0 else "Habilidades +%d" % s.puntos
 	var evolucion := preload("res://datos/voluntario.gd").disponible("centinela",s.talentos)
 	if evolucion: rotulo = "Centinela   H"
+	const Habilidades := preload("res://datos/habilidades_clases.gd")
+	for clase in s.get("talentos_clases", {}):
+		var arbol: Dictionary = Habilidades.ARBOLES[clase]
+		if Habilidades.disponible(clase, arbol.nodos.back().id, s.talentos_clases[clase]):
+			rotulo = arbol.evolucion_nombre + "   H"
+			evolucion = true
+			break
 	if _accesos[1].text!=rotulo:
 		_accesos[1].text=rotulo
 		_estilo(_accesos[1],s.puntos>0 or evolucion)
@@ -172,6 +186,10 @@ func ocultar() -> void:
 	_mostrar()
 
 func _elegir(i: int) -> void:
+	if clases_unificadas and i == 0:
+		cerrar.emit()
+		abrir.emit(0)
+		return
 	pagina = i
 	_tiro = 0.
 	_mostrar()
@@ -202,8 +220,8 @@ func _mostrar() -> void:
 	_volver.visible = abierto
 	_detalle_final.visible = not abierto and _fin and _listo
 	for i in 3:
-		_accesos[i].visible = not abierto and not _fin
-		_tabs[i].visible = abierto
+		_accesos[i].visible = not abierto and not _fin and (i != 0 or not clases_unificadas)
+		_tabs[i].visible = abierto and (not clases_unificadas or not _fin or i == 2)
 		_filtros[i].visible = pagina == 2
 		if abierto: _estilo(_tabs[i],pagina == i)
 		if pagina == 2: _estilo(_filtros[i],filtro == i)
@@ -233,6 +251,7 @@ func _mostrar() -> void:
 		arbol.reducido = reducido
 		arbol.actualizar(_s)
 	if arbol_clase.visible:
+		arbol_clase.reducido = reducido
 		arbol_clase.configurar(clase_hab, _s)
 	for i in 2:
 		_armas[i].visible = pagina == 1 and not arbol.visible and not arbol_clase.visible and not base.visible
@@ -242,6 +261,7 @@ func _mostrar() -> void:
 func _input(e: InputEvent) -> void:
 	if not e is InputEventKey or not e.pressed or e.echo: return
 	if _fin and not _listo: return
+	if clases_unificadas and _fin and e.keycode in [KEY_H, KEY_C]: return
 	if TECLAS.has(e.keycode):
 		var i: int = TECLAS[e.keycode]
 		if pagina < 0: abrir.emit(i)
@@ -250,8 +270,15 @@ func _input(e: InputEvent) -> void:
 	elif pagina < 0: return
 	elif e.keycode == KEY_ESCAPE: cerrar.emit()
 	elif e.keycode in [KEY_LEFT,KEY_RIGHT,KEY_TAB,KEY_UP,KEY_DOWN]:
-		var grupo: Array = _tabs.duplicate()
-		if pagina == 1: grupo.append_array(base.controles() if base.visible else arbol.controles() if arbol.visible else _armas)
+		var grupo: Array = _tabs.filter(func(b): return b.visible)
+		if pagina == 1:
+			for boton in _clases_tabs:
+				if boton.visible:
+					grupo.append(boton)
+			if arbol_clase.visible:
+				grupo.append_array(arbol_clase.controles())
+			else:
+				grupo.append_array(base.controles() if base.visible else arbol.controles() if arbol.visible else _armas)
 		if pagina == 2: grupo.append_array(_filtros)
 		grupo.append(_volver)
 		var sentido := -1 if e.shift_pressed or e.keycode in [KEY_LEFT,KEY_UP] else 1
@@ -295,8 +322,8 @@ func _draw() -> void:
 	elif _fin: estado = "Volver al descanso" if _reposo else "Volver al resumen"
 	var segundos := floori(_s.paso/60.)
 	_texto("%s   /   %02d:%02d" % [Region.NOMBRES[_s.get("zona",0)].to_upper(),floori(segundos/60.),segundos%60],188,800,24,ORO,MONO)
-	Iconos.pintar(self,Iconos.MONEDA,Vector2(580,791),3)
-	_texto(str(_s.monedas),610,803,40,PAPEL,TITULO)
+	Iconos.pintar(self,Iconos.MONEDA,Vector2(620,791),3)
+	_texto(str(_s.monedas),650,803,40,PAPEL,TITULO)
 	if not _fin and _s.estado != "preparacion":
 		for x in [810,821]: draw_rect(Rect2(x,779,6,22),VERDE)
 		_texto("PAUSA",844,799,22,VERDE,MONO)
@@ -407,6 +434,9 @@ func _estadisticas() -> void:
 		tiros += fila.disparos
 		impactos += fila.impactos
 		muertes += fila.bajas
+	if (clases_unificadas or filas.size() > 3) and not filas.is_empty():
+		_tabla_peloton(filas, total, tiros, impactos, muertes)
+		return
 	_placa(188,298,600,94,Color("153336"))
 	_placa(804,298,606,94,Color("342c23"))
 	_texto("Daño total",208,338,38,VERDE,TITULO)
@@ -458,3 +488,37 @@ func _estadisticas() -> void:
 	_texto(titulo,188,653,29,CIELO)
 	_derecha("%d disparos   ·   %d impactos" % [tiros,impactos],1410,653,24,NUBE,TEXTO,450)
 	_texto(nota,188,705,28,PAPEL,TEXTO,1222)
+
+func _tabla_peloton(filas: Array, total: int, tiros: int, impactos: int, bajas: int) -> void:
+	var masiva := _s.has("total_escala") and filtro != 2
+	_placa(188, 298, 1222, 60, Color("153336"))
+	_texto("%d de daño" % total, 206, 338, 37, VERDE, TITULO, 370)
+	_derecha(("%d objetivos" if masiva else "%d bajas") % bajas, 828, 336, 26, ORO, TEXTO, 250)
+	_derecha("%d disparos   ·   %d impactos" % [tiros, impactos], 1384, 336, 24, PAPEL, TEXTO, 535)
+	_texto("PUESTO", 204, 391, 20, NUBE, MONO)
+	for j in 4:
+		_derecha(["DAÑO", "APORTE", "OBJETIVOS" if masiva else "BAJAS", "TIROS"][j], [688, 1050, 1206, 1382][j], 391, 20, NUBE, MONO, 164)
+	var h := mini(80, (305 if masiva else 326) / filas.size())
+	if masiva:
+		_texto("Cada grupo de la horda cuenta como un objetivo. El líder cuenta por separado.", 194, 732, 22, NUBE)
+	var tam := mini(36, h - 8)
+	for i in filas.size():
+		var y := 402 + i * h
+		var fila: Dictionary = filas[i]
+		var d: Dictionary = _s.defensores[i]
+		var clase: String = d.get("clase", "exploradora" if d.get("exploradora", false) else "voluntario")
+		var indice := Eq.CLASES.find(clase)
+		var lado := RETRATOS.get_size() / Vector2(3, 2)
+		var celda := Rect2(Vector2(indice % 3, indice / 3) * lado, lado)
+		var cuota: float = float(fila.dano) / total if total else 0.
+		var centro := y + h / 2
+		_placa(188, y, 1222, h - 3, Color("132739") if d.vida else Color("33232a"))
+		draw_texture_rect_region(RETRATOS, Rect2(202, centro - tam / 2 - 1, tam, tam), celda, Color.WHITE if d.vida else NUBE)
+		_texto(Eq.NOMBRES[clase], 252, centro + 7, 24, PAPEL, TEXTO, 220)
+		if not d.vida: _texto("Baja", 466, centro + 7, 19, ROJO, MONO)
+		_derecha(str(fila.dano), 688, centro + 7, 24, VERDE, MONO, 162)
+		draw_rect(Rect2(722, centro - 9, 204, 14), BORDE)
+		draw_rect(Rect2(722, centro - 9, 204 * cuota, 14), VERDE)
+		_derecha(("%.1f %%" % (cuota * 100)).replace(".", ","), 1050, centro + 7, 21, PAPEL, MONO, 120)
+		_derecha(str(fila.bajas), 1206, centro + 7, 23, ORO, MONO, 142)
+		_derecha(str(fila.disparos), 1382, centro + 7, 23, NUBE, MONO, 164)

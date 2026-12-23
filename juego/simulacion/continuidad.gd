@@ -22,13 +22,6 @@ func _init(datos: Dictionary) -> void:
 func registrar(reloj: Reloj, vista: Dictionary) -> Dictionary:
 	var sim := reloj.partida
 	if (sim.preparando() and not expedicion) or not reloj.repeticion.is_empty(): return {}
-	var datos := {
-		"version":VERSION, "ronda":config.id, "reglas":reglas,
-		"semilla":reloj.semilla_inicial, "paso":sim.paso_actual(),
-		"fraccion":reloj.fraccion(), "compras":sim.compras(),
-		"descanso":sim.en_descanso(), "vista":vista,
-		"estado":JSON.stringify(sim.instantanea()).sha256_text()
-	}
 	if expedicion and sim.campana_extendida:
 		var sim_v6: Dictionary = sim.exportar_estado_v6(reloj.pausado)
 		return {
@@ -37,8 +30,15 @@ func registrar(reloj: Reloj, vista: Dictionary) -> Dictionary:
 			"fraccion": reloj.fraccion(), "descanso": sim.en_descanso(),
 			"rapido": reloj.rapido, "freno": reloj.freno, "vista": vista,
 			"sim": sim_v6,
-			"estado": JSON.stringify(sim_v6).sha256_text(),
+			"estado": JSON.stringify(_enteros(sim_v6)).sha256_text(),
 		}
+	var datos := {
+		"version":VERSION, "ronda":config.id, "reglas":reglas,
+		"semilla":reloj.semilla_inicial, "paso":sim.paso_actual(),
+		"fraccion":reloj.fraccion(), "compras":sim.compras(),
+		"descanso":sim.en_descanso(), "vista":vista,
+		"estado":JSON.stringify(sim.instantanea()).sha256_text()
+	}
 	if expedicion:
 		datos.version = 5
 		datos.preparando = sim.preparando()
@@ -140,6 +140,18 @@ func recuperar(datos: Dictionary) -> Dictionary:
 	var gestos := sim.extraer_eventos().filter(func(e): return e.paso >= estado.paso - 120)
 	return {"reloj":reloj, "vista":vista, "gestos":gestos, "estado":estado}
 
+# JSON lee todos los números como float. La simulación necesita índices y pasos
+# enteros, y la firma de las partidas antiguas distingue 1 de 1.0.
+func _enteros(valor: Variant) -> Variant:
+	if valor is Dictionary:
+		var copia := {}
+		for k in valor:
+			copia[str(k)] = _enteros(valor[k])
+		return copia
+	if valor is Array: return valor.map(_enteros)
+	if valor is float and is_finite(valor) and valor == int(valor): return int(valor)
+	return valor
+
 func _recuperar_v6(datos: Dictionary) -> Dictionary:
 	if datos.get("ronda") != config.id or datos.get("reglas") != reglas:
 		return {"incompatible": true}
@@ -147,19 +159,23 @@ func _recuperar_v6(datos: Dictionary) -> Dictionary:
 		return {}
 	if not datos.get("sim") is Dictionary or not datos.get("vista") is Dictionary or not datos.get("estado") is String:
 		return {}
-	if JSON.stringify(datos.sim).sha256_text() != datos.estado:
+	var instantanea: Dictionary = _enteros(datos.sim)
+	if JSON.stringify(instantanea).sha256_text() != datos.estado and JSON.stringify(datos.sim).sha256_text() != datos.estado:
 		return {}
 	var vista: Dictionary = datos.vista
 	for clave in ["reposo", "reducido", "omitir"]:
 		if not vista.get(clave) is bool: return {}
 	var reloj := Reloj.new(config, int(datos.semilla))
 	var sim := reloj.partida
-	if not sim.importar_estado_v6(datos.sim):
+	if not sim.importar_estado_v6(instantanea):
 		return {}
 	reloj.rapido = bool(datos.get("rapido", false))
 	reloj.freno = int(datos.get("freno", 0))
 	reloj.recuperar_fraccion(float(datos.fraccion))
-	return {"reloj": reloj, "vista": vista, "gestos": [], "estado": sim.instantanea()}
+	return {
+		"reloj": reloj, "vista": vista, "gestos": [], "estado": sim.instantanea(),
+		"ejercito": datos.sim.get("ejercito", {}),
+	}
 
 func _ronda(reloj: Reloj,datos: Dictionary,version: int) -> bool:
 	var sim:=reloj.partida

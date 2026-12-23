@@ -96,7 +96,7 @@ func etapa_arma(clase: String) -> int:
 		return 1
 	return 0
 
-func puede_comprar_pieza(clase: String, pieza: String, saldo: int, ronda: int = 12) -> bool:
+func puede_comprar_pieza(clase: String, pieza: String, saldo: int, ronda: int = 12, descuento := 0) -> bool:
 	if not piezas.has(clase) or pieza not in Equipo.PIEZAS:
 		return false
 	if pieza in piezas[clase]:
@@ -105,13 +105,13 @@ func puede_comprar_pieza(clase: String, pieza: String, saldo: int, ronda: int = 
 		return false
 	if not Equipo.tiene_requisitos_pieza(clase, pieza, piezas[clase]):
 		return false
-	return saldo >= Equipo.coste_pieza(clase, pieza)
+	return saldo >= Equipo.coste_pieza(clase, pieza, descuento)
 
-func comprar_pieza(clase: String, pieza: String, saldo: int, ronda: int = 12) -> Dictionary:
-	if not puede_comprar_pieza(clase, pieza, saldo, ronda):
+func comprar_pieza(clase: String, pieza: String, saldo: int, ronda: int = 12, descuento := 0) -> Dictionary:
+	if not puede_comprar_pieza(clase, pieza, saldo, ronda, descuento):
 		return {"ok": false, "coste": 0, "combo": false}
 	var antes := combo_activo(clase)
-	var coste := Equipo.coste_pieza(clase, pieza)
+	var coste := Equipo.coste_pieza(clase, pieza, descuento)
 	piezas[clase].append(pieza)
 	return {"ok": true, "coste": coste, "combo": (not antes and combo_activo(clase))}
 

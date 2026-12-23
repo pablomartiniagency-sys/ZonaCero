@@ -6,7 +6,8 @@ const DefEvo=preload("res://vista/defensor_evo.gd")
 const VfxCombate=preload("res://vista/vfx_combate.gd")
 const Anatomia=preload("res://simulacion/anatomia.gd")
 const ASERRADERO_FRENTE := preload("res://arte/aserradero_lateral_frente.png")
-const ASERRADERO_RECT := Rect2(1780., 221., 689., 376.)
+const Pasillos := preload("res://vista/pasillos.gd")
+const ASERRADERO_RECT := Pasillos.ASERRADERO
 const SPR_ESPECIALES := preload("res://arte/especiales.png")
 const ACC_CORREDOR := preload("res://arte/horda/corredor_acciones.png")
 const ACC_BLINDADO := preload("res://arte/horda/blindado_acciones.png")
@@ -25,8 +26,12 @@ const BOCA := Vector2(304, 515)
 const SUELO := 722.
 const LINEA := 429.
 const ESCALA := .91
-const CARRIL_Y := [632., 694., 760.]
-const MURO_CONTACTO := [550., 516., 480.]
+# (abscisa, carril) para las seis clases y el segundo Voluntario.
+const FORMACIONES := [
+	[Vector2(312, 1), Vector2(157, 0), Vector2(130, 1), Vector2(331, 0), Vector2(245, 0), Vector2(218, 1), Vector2(68, 0)],
+	[Vector2(322, 1), Vector2(113, 1), Vector2(317, 2), Vector2(309, 0), Vector2(132, 0), Vector2(127, 2), Vector2(218, 1)],
+	[Vector2(312, 2), Vector2(123, 1), Vector2(331, 3), Vector2(329, 1), Vector2(206, 0), Vector2(140, 3), Vector2(161, 2)]
+]
 const TITULO := preload("res://fuentes/jersey-10-400.ttf")
 const MONO := preload("res://fuentes/ibm-plex-mono-600.ttf")
 const CLARO := Color("fff3dc")
@@ -54,6 +59,10 @@ var _total: int
 var _pausa := false
 var _figuras := Node2D.new()
 var _cruce := Node2D.new()
+var _suelo := Node2D.new()
+var _paso_suelo := -100
+var _sombra_pie := GradientTexture2D.new()
+var _sombra_cuerpo := GradientTexture2D.new()
 var _muro_nodo: Node = null
 var _acceso_nodo: Node = null
 
@@ -65,6 +74,12 @@ func enlazar_acceso(nodo: Node) -> void:
 
 func _ready() -> void:
 	_cuerpo.p.en_frente=true
+	# Se reutilizan las mismas dos sombras para toda la horda, incluso con zoom.
+	_preparar_sombra(_sombra_pie, Color(.012, .016, .045), [.87,.86,.72,.53,.27,0.])
+	_preparar_sombra(_sombra_cuerpo, Color(.018, .034, .09), [.35,.35,.34,.23,.11,0.])
+	_suelo.show_behind_parent = true
+	_suelo.draw.connect(_dibujar_suelo)
+	add_child(_suelo)
 	_figuras.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var piel := ShaderMaterial.new()
 	piel.shader = preload("res://vista/figuras.gdshader")
@@ -81,6 +96,7 @@ func _ready() -> void:
 	_muro_nodo = get_node_or_null("../Puesto")
 
 func iniciar(semilla: int, hz: int, total: int) -> void:
+	_paso_suelo = -100
 	_semilla = semilla
 	_hz = hz
 	_total = total
@@ -102,10 +118,9 @@ func iniciar(semilla: int, hz: int, total: int) -> void:
 
 func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) -> void:
 	_estado = estado
-	if estado.has("tramos"):
-		# Orden de profundidad solo en la copia de presentación.
-		estado.enemigos.sort_custom(func(a,b): return _pie(a).y < _pie(b).y)
 	_pausa = pausa
+	var masiva := estado.has("total_escala")
+	_sangre.panoramica = masiva
 	var nuevos:Array[Dictionary]=[]
 	for e in eventos:
 		match e.tipo:
@@ -114,7 +129,7 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 			"tiro": _tiros[e.tirador] = e.duplicate()
 			"explosion":
 				var ex: Dictionary = e.duplicate()
-				ex.centro = _pie(e) - Vector2(0., 56.)
+				ex.centro = _pie(e) - Vector2(0., 34.)
 				_explosiones.append(ex)
 			"contacto": _heridas[e.defensor] = e.paso
 			"caida": _derribos[e.id] = e.paso
@@ -136,7 +151,7 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 				caida.fuerza_mortal = fz_m
 				caida.golpe_suelo = false
 				_caidas.append(caida)
-				while _caidas.size() > 24:
+				while _caidas.size() > (16 if masiva else 24):
 					_impactos.erase(_caidas.pop_front().id)
 				if not e.get("lider",false):
 					var es_dec := (int(e.get("faltan",0)) & Anatomia.CABEZA) != 0
@@ -194,7 +209,7 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 				e.get("amputado", false), p_imp == Anatomia.CABEZA, e.get("mortal", false))
 			# Si el zombi recibe fuego pegado a la barricada, salpica sangre sobre las tablas del tramo
 			if e.has("tramo") and _estado.has("frente"):
-				var tr_i: int = clampi(int(e.tramo), 0, 2)
+				var tr_i: int = clampi(int(e.tramo), 0, _estado.frente.size() - 1)
 				if float(e.distancia) <= float(_estado.frente[tr_i]) + 110.:
 					var alt_rel := 0.25 if Anatomia.arrastra(e.get("faltan", 0)) else 0.72 if p_imp == Anatomia.CABEZA else 0.50
 					_sangre.registrar_salpicadura_muro(tr_i, e.paso, e.id, alt_rel)
@@ -205,11 +220,20 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 					"alto":_altura(e),"fuerza":e.fuerza,"tramo":e.get("tramo",2),"distancia":e.distancia,"bala":e.bala,"manchado":false})
 		if e.restantes>0:
 			_trayectos[e.bala]={"punto":e.centro,"distancia":e.distancia,"dir":e.dir}
+	# En una ráfaga interesa ver el impacto más reciente y poder seguir al blanco.
+	if masiva:
+		while _chispas.size() > 18: _chispas.pop_front()
+		while _vainas.size() > 8: _vainas.pop_front()
 	# Una perforación arranca en el contacto anterior, aunque el arma ya haya vuelto a disparar.
 	var en_vuelo:={}
 	for b in estado.balas:
 		if _trayectos.has(b.id): en_vuelo[b.id]=_trayectos[b.id]
 	_trayectos=en_vuelo
+	# Las manchas del suelo evolucionan en segundos. Mantener sus órdenes de dibujo
+	# entre actualizaciones sin limitar la cadencia de los personajes ni los disparos.
+	if not masiva or estado.paso < _paso_suelo or estado.paso - _paso_suelo >= 6 or _fin > 0.:
+		_paso_suelo = estado.paso
+		_suelo.queue_redraw()
 	queue_redraw()
 	_figuras.queue_redraw()
 	if not panel_ensayo: _cruce.queue_redraw()
@@ -218,109 +242,47 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 func _edad(paso: int) -> float:
 	return float(_estado.paso - paso) / _hz + _fin
 
-func _carril_y(tr: int) -> float:
-	var n: int = _estado.tramos.size() if _estado.has("tramos") else 3
-	if n <= 3:
-		return CARRIL_Y[clampi(tr, 0, 2)]
-	var n_car := 2 if n <= 4 else (3 if n <= 6 else 4)
-	var car := clampi(floori(float(tr) / 2.0), 0, n_car - 1)
-	var sub := tr % 2
-	var ys: Array = [662., 752.] if n_car == 2 else ([634., 712., 790.] if n_car == 3 else [608., 668., 728., 788.])
-	return float(ys[car]) + (float(sub) - 0.5) * 14.
-
-func _muro_x(tr: int) -> float:
-	var n: int = _estado.tramos.size() if _estado.has("tramos") else 3
-	if n <= 3:
-		return MURO_CONTACTO[clampi(tr, 0, 2)]
-	return 486. + float(tr % 2) * 26.
-
 func _pie(z: Dictionary) -> Vector2:
 	if z.has("tramo"):
-		var n_tr: int = _estado.tramos.size() if _estado.has("tramos") else 3
-		var tr: int = clampi(int(z.tramo), 0, maxi(0, n_tr - 1))
-		var f_muro: float = float(_estado.frente[tr]) if _estado.has("frente") and _estado.frente.size() > tr else [230., 340., 450.][clampi(tr, 0, 2)]
-		var x_muro: float = _muro_x(tr)
-		var x_salida := 1730. if (_estado.get("aserradero", false) and _estado.get("zona", 0) == 0) else 1414.
-		var x: float
-		if z.distancia >= f_muro:
-			var u := clampf((z.distancia - f_muro) / maxf(1., 1200. - f_muro), 0., 1.)
-			x = lerpf(x_muro, x_salida, u)
-		else:
-			var u_b := clampf(z.distancia / maxf(1., f_muro), 0., 1.)
-			x = lerpf(298., x_muro, u_b)
-		var y: float = _carril_y(tr)
-		var punto := Vector2(x + ((z.id * 23) % 41) - 18., y + ((z.id * 17) % 15) - 7.)
-		if _estado.get("aserradero", false) and _estado.get("zona", 0) != 0 and _estado.get("zona", 0) < 3:
-			var u_salida := smoothstep(930., 1190., z.distancia)
-			punto.y = lerpf(punto.y, 592. + (tr - 1) * 14., u_salida)
-		return punto
+		var tramos: int = _estado.tramos.size() if _estado.has("tramos") else 3
+		var tramo := clampi(int(z.tramo), 0, tramos - 1)
+		var frente: float = _estado.get("frente", [230., 340., 450.])[tramo]
+		var origen: float = z.get("origen", 1240.)
+		return Pasillos.recorrido(tramos, tramo, z.id, z.distancia, frente, origen) + Vector2(0., 76.)
 	return Vector2(LINEA + z.distancia * ESCALA, SUELO - (z.id % 3) * 11.)
 
+func _preparar_sombra(tex: GradientTexture2D, color: Color, opacidades: Array) -> void:
+	var gradiente := Gradient.new()
+	var colores := PackedColorArray()
+	for alfa in opacidades: colores.append(Color(color, alfa))
+	gradiente.colors = colores
+	gradiente.offsets = PackedFloat32Array([0., .4, .58, .77, .92, 1.])
+	tex.width = 128
+	tex.height = 128
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(.5, .5)
+	tex.fill_to = Vector2(1., .5)
+	tex.gradient = gradiente
+
 func _sombra(lugar: Vector2, radio: float) -> void:
-	draw_set_transform(lugar, 0., Vector2(1., .125))
-	for i in 4:
-		draw_circle(Vector2.ZERO, radio * (1. - i * .18), Color(.012, .016, .045, .28 + i * .07))
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	var mitad := Vector2(radio, radio * .125)
+	draw_texture_rect(_sombra_pie, Rect2(lugar - mitad, mitad * 2.), false)
 
 # Sombra difusa sobre el fondo, antes de pintar cualquier figura.
 # La altura del centro acompaña el cambio de postura.
 func _contraste(id:int) -> void:
 	var k:=_tam(id)
 	var centro:=_puesto(id)-Vector2(0,149 if _rodilla(id) else 193)*k
-	draw_set_transform(centro,0.,Vector2(1.,1.09)*k)
-	for i in 12:
-		draw_circle(Vector2.ZERO,178.-i*9.,Color(.018,.034,.09,.036))
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	var mitad := Vector2(178., 194.) * k
+	draw_texture_rect(_sombra_cuerpo, Rect2(centro - mitad, mitad * 2.), false)
 
-func _mar_de_zombis() -> void:
-	var z_idx: int = int(_estado.get("zona", 0))
-	if z_idx < 3 or _estado.has("duelo") or _estado.estado != "en_curso":
-		return
-	var tot: int = maxi(1, int(_estado.get("total", 180)))
-	var bajas_act: int = int(_estado.get("bajas", 0))
-	var resto := clampf(1.0 - float(bajas_act) / float(tot), 0.0, 1.0)
-	if resto <= 0.02:
-		return
-	var t := float(_estado.paso) / float(maxi(1, _hz))
-	# Mar de zombis al fondo derecho (horizonte x=1060..1720) a escala táctica para dar sensación de millones sin ensuciar el frente
-	var base_n := 54 if z_idx < 6 else (120 if z_idx < 9 else (180 if z_idx < 11 else 240))
-	var cant := int(round(float(base_n) * (0.28 + 0.72 * resto)))
-	var ojo_col := Color("ff9e3d") if z_idx < 6 else (Color("67ff9e") if z_idx < 9 else Color("ff3b9a"))
-	var sil_lejos := Color("141724c8") if z_idx < 6 else (Color("0d1624d0") if z_idx < 9 else Color("1d0f24d8"))
-	var sil_cerca := Color("24222cd8") if z_idx < 6 else (Color("182433e2") if z_idx < 9 else Color("301830e6"))
-	for i in cant:
-		var prof := float(i) / float(maxi(1, cant - 1))
-		var y := lerpf(602.0, 784.0, prof)
-		var es_corredor := (i * 7) % 5 == 0
-		var es_mutante := z_idx >= 6 and (i * 11) % 19 == 0
-		var vel := (165.0 if es_corredor else (72.0 if es_mutante else 108.0)) * (0.85 + 0.35 * prof)
-		var x := 1740.0 - fposmod(float(i * 197 + (i * i) % 83) + (0.0 if reducido else t * vel), 700.0)
-		if x < 1040.0:
-			continue
-		var dist_norm := clampf((x - 1040.0) / 680.0, 0.0, 1.0)
-		var esc := lerpf(0.46, 0.70, prof) * lerpf(1.0, 0.78, dist_norm) * (1.36 if es_mutante else 1.0)
-		var h := 62.0 * esc
-		var w := (24.0 if es_mutante else 14.0) * esc
-		var fase := 0.0 if reducido else (t * (11.0 if es_corredor else 6.8) + float(i) * 1.37)
-		var bob := absf(sin(fase)) * (5.0 if es_corredor else 2.4) * esc
-		var incl := (-9.0 if es_corredor else -3.5) * esc
-		var col := sil_lejos.lerp(sil_cerca, prof * (1.0 - dist_norm * 0.5))
-		var p := Vector2(roundf(x), roundf(y))
-		var zanc := sin(fase) * (8.0 if es_corredor else 4.5) * esc
-		draw_line(p + Vector2(0, -h * 0.42 - bob), p + Vector2(-zanc, 0), col, 3.0 * esc)
-		draw_line(p + Vector2(0, -h * 0.42 - bob), p + Vector2(zanc, 0), col, 3.0 * esc)
-		var hombro := p + Vector2(incl, -h * 0.78 - bob)
-		draw_line(p + Vector2(0, -h * 0.38 - bob), hombro, col, w * 0.62)
-		draw_line(hombro, hombro + Vector2(-15.0 * esc, 5.0 * esc), col, 2.5 * esc)
-		var cab := hombro + Vector2(-2.0 * esc, -8.0 * esc)
-		draw_circle(cab, (8.0 if es_mutante else 5.5) * esc, col)
-		if es_mutante:
-			draw_rect(Rect2(hombro.x + 2.0 * esc, hombro.y - 9.0 * esc, 7.0 * esc, 5.0 * esc), Color("72ff6ea0"))
+
+func _dibujar_suelo() -> void:
+	if _estado.is_empty(): return
+	_sangre.dibujar_suelo(_suelo, _estado.paso, _hz, _fin, reducido)
 
 func _draw() -> void:
 	if _estado.is_empty(): return
-	_mar_de_zombis()
-	_sangre.dibujar_suelo(self, _estado.paso, _hz, _fin, reducido)
 	if _muro_nodo != null and _muro_nodo.has_method("dibujar_sombras_en"):
 		_muro_nodo.dibujar_sombras_en(self, 76.)
 	for d in _estado.defensores:
@@ -331,14 +293,15 @@ func _draw() -> void:
 		elif _derribos.has(d.id) and _edad(_derribos[d.id]) < 1.6: _sombra(_puesto(d.id)-Vector2(50,0),110.)
 	for z in _estado.enemigos:
 		if not z.has("lider"):
-			var k_s := .82 + .11 * float(z.get("tramo", 1))
+			var k_s := _altura(z) / 160.
 			_sombra(_pie(z), (72. if Anatomia.arrastra(z.get("faltan",0)) else 52.) * k_s)
 	for z in _caidas:
 		var ed_c := _edad(z.paso)
 		if ed_c < 3.9:
 			var a_s := 1. - smoothstep(3.1, 3.9, ed_c)
 			if a_s > 0.05:
-				_sombra(_pie(z)+Vector2(58,0)*smoothstep(.12,.68,ed_c), 74. * a_s)
+				var k := _altura(z) / 160.
+				_sombra(_pie(z)+Vector2(58,0)*k*smoothstep(.12,.68,ed_c), 74. * a_s * k)
 	for r in _restos:
 		var u:=_edad(r.paso)
 		if u>=0. and u<2.3:
@@ -364,7 +327,7 @@ func _personajes() -> void:
 	if _muro_nodo != null and _muro_nodo.has_method("activo") and _muro_nodo.activo():
 		var n_m: int = _estado.tramos.size() if _estado.has("tramos") else 3
 		for i in n_m:
-			orden.append({"y": _carril_y(i) + 2., "tipo": "muro", "dato": i})
+			orden.append({"y": Pasillos.centro_muro(n_m, i).y + 78., "tipo": "muro", "dato": i})
 	if not reducido:
 		for r in _restos:
 			var u := _edad(r.paso)
@@ -435,7 +398,7 @@ func _dibujar_un_resto(capa: Node2D, r: Dictionary) -> void:
 	var pr:=_pos_resto(r,u)
 	var fondo := smoothstep(1020,1200,r.distancia) if _estado.get("aserradero",false) else 0.
 	var tinte:Color=[Color("f3f5f1"),Color("f8eee4"),Color("fff2e6"),Color("edf2ee")][r.id%4]
-	var color := tinte.darkened(fondo*.32+.045*(2.-float(r.tramo)))
+	var color := tinte.darkened(fondo*.32+.045*maxf(0., 2.-float(r.tramo)))
 	color = color.lerp(Color("6d5d66"),smoothstep(.45,1.5,u)*.48)
 	color.a = 1.-smoothstep(1.8,2.4,u)
 	Cuadros.dibujar_resto(capa,pr.pos,r.alto,r.id,r.parte,pr.rot,color)
@@ -445,11 +408,11 @@ func _infiltrados() -> void:
 
 func _altura(z: Dictionary) -> float:
 	if int(_estado.get("zona", 0)) >= 3:
-		var base_m: float = 92. + (z.id % 3) * 3.
+		var base_m: float = [94., 78., 66.][Pasillos.carriles(_estado.tramos.size()) - 2] + (z.id % 3) * 2.
 		if z.get("corredor", false): base_m *= 0.94
 		elif z.get("blindado", false): base_m *= 1.10
-		elif z.get("mutante", false): base_m *= 1.48
-		return base_m
+		elif z.get("mutante", false): base_m *= 1.32
+		return base_m * (1. - .32 * smoothstep(845., z.get("origen", 1240.), z.distancia))
 	var alto: float = 146.+z.get("tramo",1)*16.+(z.id%3)*4.
 	if z.get("corredor",false): alto*=.95
 	if z.get("blindado",false): alto*=1.12
@@ -535,7 +498,7 @@ func _caminante_libre(capa: Node2D, z: Dictionary, muerte: float) -> void:
 	var herida := _edad(impacto.get("paso",-100))
 	var fuerza:float=impacto.get("fuerza",1.)
 	if reducido: fuerza*=.42
-	var fondo := smoothstep(1020,1200,z.distancia) if (_estado.get("aserradero",false) and z_act < 3) else 0.
+	var fondo := smoothstep(980., z.get("origen", 1240.), z.distancia) if _estado.get("aserradero",false) else 0.
 	var tinte:Color=[Color("f3f5f1"),Color("f8eee4"),Color("fff2e6"),Color("edf2ee")][z.id%4]
 	var color := tinte.darkened(fondo*.32+(.045*(2.-float(z.get("tramo",1))) if z_act < 3 else 0.0))
 	if herida<.145:
@@ -567,7 +530,7 @@ func _caminante_libre(capa: Node2D, z: Dictionary, muerte: float) -> void:
 		var pz := _pie(z)
 		var alt := _altura(z) * (0.35 if Anatomia.arrastra(z.get("faltan", 0)) else 0.72)
 		var t_fl := float(_estado.paso) / 60.0 + float(z.id) * 0.19
-		VfxCombate.llama_napalm(capa, pz + Vector2(0.0, -alt * 0.22), t_fl, 42.0 if z_act >= 3 else 54.0)
+		VfxCombate.llama_napalm(capa, pz + Vector2(0.0, -alt * 0.22), t_fl, 26.0 if z_act >= 3 else 54.0)
 	if blindado and muerte < 0. and z_act < 3:
 		capa.draw_set_transform_matrix(Transform2D.IDENTITY)
 		var esc_pos := _pie(z) + Vector2(-8., -_altura(z) - 22.)
@@ -608,44 +571,16 @@ func _puesto(id: int) -> Vector2:
 	var cl := _indice_clase(d)
 	var z_act: int = int(_estado.get("zona", 0))
 	if z_act >= 3:
-		# Formación horizontal real distribuida en los 2, 3 o 4 carriles (como Río Claro)
-		var n_car := 2 if z_act < 6 else (3 if z_act < 9 else 4)
-		if n_car == 2:
-			match cl:
-				1: return Vector2(142, 662)
-				3: return Vector2(320, 662)
-				4: return Vector2(232, 662)
-				2: return Vector2(160, 752)
-				5: return Vector2(248, 752)
-				_:
-					var pv2 := 0
-					for i in (id - 1):
-						if _indice_clase(_estado.defensores[i]) == 0: pv2 += 1
-					return Vector2(332, 752) if pv2 == 0 else Vector2(142, 752)
-		elif n_car == 3:
-			match cl:
-				4: return Vector2(138, 634)
-				3: return Vector2(320, 634)
-				1: return Vector2(154, 712)
-				5: return Vector2(142, 790)
-				2: return Vector2(322, 790)
-				_:
-					var pv3 := 0
-					for i in (id - 1):
-						if _indice_clase(_estado.defensores[i]) == 0: pv3 += 1
-					return Vector2(330, 712) if pv3 == 0 else Vector2(238, 712)
-		else:
-			match cl:
-				4: return Vector2(150, 608)
-				1: return Vector2(162, 668)
-				3: return Vector2(322, 668)
-				5: return Vector2(150, 788)
-				2: return Vector2(322, 788)
-				_:
-					var pv4 := 0
-					for i in (id - 1):
-						if _indice_clase(_estado.defensores[i]) == 0: pv4 += 1
-					return Vector2(330, 728) if pv4 == 0 else Vector2(174, 728)
+		var n := Pasillos.carriles(_estado.tramos.size())
+		var posicion: int = cl
+		if cl == 0:
+			for i in (id - 1):
+				if _indice_clase(_estado.defensores[i]) == 0:
+					posicion = 6
+					break
+		# La llegada de un refuerzo nunca desplaza al que ya está disparando.
+		var puesto: Vector2 = FORMACIONES[n - 2][posicion]
+		return Vector2(puesto.x, Pasillos.EJES[n - 1][int(puesto.y)] + 76.)
 	if cl == 1:
 		return Vector2(184, 434) if _estado.get("eras", false) else Vector2(168, 578)
 	if cl == 2: return Vector2(278, 626)
@@ -664,7 +599,9 @@ func _puesto(id: int) -> Vector2:
 
 func _tam(id: int) -> float:
 	var cl := _indice_clase(_estado.defensores[id - 1])
-	var k_mult := 0.56 if int(_estado.get("zona", 0)) >= 3 else 1.0
+	var k_mult := 1.
+	if int(_estado.get("zona", 0)) >= 3:
+		k_mult = [.56, .48, .41][Pasillos.carriles(_estado.tramos.size()) - 2]
 	if cl == 1: return .82 * k_mult
 	if cl == 2: return .88 * k_mult
 	if cl == 3: return .82 * k_mult
@@ -677,9 +614,8 @@ func _blanco(b: Dictionary) -> Vector2:
 	if b.get("lider",false) and _estado.has("duelo"):
 		var d: Dictionary = _estado.duelo
 		var salto := clampf(float(d.edad-d.salida)/(d.aterrizaje-d.salida),0.,1.)
-		var x_comb: float = BOCA.x + float(b.distancia) * ESCALA
-		var x_j: float = lerpf(2020., x_comb, smoothstep(0., 1., salto)) if _estado.get("zona", 0) == 0 else x_comb
-		return Vector2(x_j, 462.-508.*salto*(1.-salto))
+		var pies := Pasillos.pie_lider(_estado.tramos.size(), d.jefe, salto)
+		return pies + Vector2(0., 76. - lerpf(90., 217., salto) - 508.*salto*(1.-salto))
 	if Anatomia.arrastra(b.get("faltan",0)):
 		return _pie(b)-Vector2(16,_altura(b)*.24)
 	return _pie(b)-Vector2(10,_altura(b)*.69)
@@ -739,7 +675,8 @@ func _visual_defensor(d: Dictionary) -> Dictionary:
 	var tal_cl: Array = _estado.get("talentos_clases", {}).get(cl_id, []) if cl > 0 else []
 	var evo := DefEvo.resolver_etapa(cl_id, eq_v, tal_vol, tal_cl)
 	var comps := DefEvo.complementos_activos(cl_id, eq_v, tal_vol, tal_cl)
-	var def_flag := bool(eq_v.get("definitivo", false)) or (cl == 0 and "centinela" in tal_vol) or (cl == 1 and "exp_evo" in tal_cl) or (cl == 2 and "caz_evo" in tal_cl) or (cl == 3 and "sol_evo" in tal_cl) or (cl == 4 and "fra_evo" in tal_cl) or (cl == 5 and "com_evo" in tal_cl)
+	var dominio := DefEvo.dominio_activo(cl_id, tal_vol, tal_cl)
+	var def_flag := bool(eq_v.get("definitivo", false)) or dominio
 	var def_extra := def_flag and evo in ["tormenta", "plasma", "infernal"]
 	var vehiculo := DefEvo.resolver_vehiculo(cl_id, eq_v, tal_cl)
 	# Conservar la pose arrodillada aprobada de El Pinar (voluntario_rodilla.png) para el Voluntario inicial
@@ -750,7 +687,7 @@ func _visual_defensor(d: Dictionary) -> Dictionary:
 		if solo_arma1:
 			usar = false
 	var altura := 228.0 * _tam(id)
-	return {"usar": usar, "clase_id": cl_id, "evo": evo, "comps": comps, "altura": altura, "def_extra": def_extra, "vehiculo": vehiculo}
+	return {"usar": usar, "clase_id": cl_id, "evo": evo, "comps": comps, "altura": altura, "def_extra": def_extra, "vehiculo": vehiculo, "dominio": dominio}
 
 func _preparar_arma(d: Dictionary) -> void:
 	var id: int = d.id
@@ -762,14 +699,16 @@ func _preparar_arma(d: Dictionary) -> void:
 	var recarga: bool = d.disparos>0 and d.disparos%6==0 and muerte<0.
 	var blanco := Vector2(1100,558)
 	var cerca := INF
+	var elegido: Dictionary = {}
 	for z in _estado.enemigos:
 		if clase and z.id==tiro.get("objetivo",-1):
 			cerca=z.distancia
-			blanco=_blanco(z)
+			elegido=z
 			break
 		if z.distancia<cerca:
 			cerca=z.distancia
-			blanco=_blanco(z)
+			elegido=z
+	if not elegido.is_empty(): blanco = _blanco(elegido)
 	var boca := _puesto(id)+Vector2(117 if rifle else 112,-192 if rifle else -207)*_tam(id)
 	var angulo := clampf((blanco-boca).angle(),-.36,.36)
 	if cerca==INF: angulo=.36*smoothstep(.12,.48,edad)
@@ -875,6 +814,9 @@ func _voluntario(d: Dictionary) -> void:
 			DefEvo.dibujar(_figuras, str(vis.clase_id), str(vis.evo), _puesto(id), float(vis.altura),
 				vis.comps, a.tiro, a.cambio, a.intervalo, a.tiempo, a.golpe, a.muerte,
 				color, fog, reducido, bool(vis.get("def_extra", false)), false)
+		if vis.dominio and d.vida > 0:
+			var altura: float = vis.altura * (1.44 if veh_v.begins_with("heli") else 1.06)
+			DefEvo.insignia_dominio(_figuras, _puesto(id) - Vector2(0, altura + 7.), clampf(vis.altura * .09, 6., 11.), a.tiempo, reducido)
 		return
 	if a.muerte < 0. and int(a.clase) <= 2:
 		Cuadros.dibujar_defensor(_figuras,_puesto(id),_tam(id),a.clase,_rodilla(id),_protegido(id),a.rifle,a.piezas,a.tiro,a.cambio,a.intervalo,a.tiempo,a.golpe,color,fog,reducido)
@@ -907,6 +849,12 @@ func _polvo(pie: Vector2, edad: float) -> void:
 
 func _panel() -> void:
 	if _estado.is_empty(): return
+	# Separar una vez por carril para evitar repasar todos los grupos por cada posta.
+	var carriles := [[], [], [], []]
+	var varios: bool = _estado.has("tramos") and _estado.tramos.size() > 3
+	if varios:
+		for z in _estado.enemigos:
+			carriles[z.tramo >> 1].append(z)
 	for bala in _estado.balas:
 		var punta := Vector2(LINEA + ESCALA*bala.distancia, BOCA.y + 42.*minf(1., bala.distancia/850.))
 		var cola := punta - Vector2(82, 4)
@@ -916,15 +864,17 @@ func _panel() -> void:
 			var inicio:float=tramo.get("distancia",bala.origen)
 			var objetivo := Vector2(BOCA.x+bala.alcance*ESCALA,509.+bala.tramo*24.)
 			var cerca := INF
-			for z in _estado.enemigos:
+			var elegido: Dictionary = {}
+			for z in (carriles[bala.tramo >> 1] if varios else _estado.enemigos):
 				if bala.has("objetivo") and z.id!=bala.objetivo: continue
 				if z.id in bala.tocados or z.distancia < bala.distancia or z.distancia>=cerca: continue
 				cerca = z.distancia
-				objetivo = _blanco(z)
+				elegido = z
+			if not elegido.is_empty(): objetivo = _blanco(elegido)
 			if bala.get("granada", false):
 				var meta_g: float = maxf(inicio + 1., float(bala.get("meta_dist", bala.alcance)))
 				var u_g := clampf((float(bala.distancia) - inicio) / maxf(1., meta_g - inicio), 0., 1.)
-				var destino_g := Vector2(BOCA.x + meta_g * ESCALA, CARRIL_Y[clampi(int(bala.tramo), 0, 2)] - 34.)
+				var destino_g := _pie({"id": bala.id, "tramo": bala.tramo, "distancia": meta_g}) - Vector2(0., 34.)
 				var arco_y := sin(u_g * PI) * 115.
 				punta = origen.lerp(destino_g, u_g) - Vector2(0., arco_y)
 				var u_ant := maxf(0., u_g - 0.10)
@@ -968,7 +918,11 @@ func _panel() -> void:
 		if rama_b == "napalm": tono_bala = Color("ff6e2a")
 		elif rama_b == "perforante": tono_bala = Color("66e0ff")
 		elif rama_b == "rafaga": tono_bala = Color("ffe066")
-		Fuego.estela($Panel,cola,punta,tono_bala)
+		if varios and _estado.balas.size() > 12:
+			$Panel.draw_line(cola, punta, Color(tono_bala, .85), 3.)
+			$Panel.draw_line(cola.lerp(punta, .77), punta, Color("fff7db"), 2.)
+		else:
+			Fuego.estela($Panel,cola,punta,tono_bala)
 	for ex in _explosiones:
 		var u_ex := clampf(_edad(ex.paso) / 0.56, 0., 1.)
 		VfxCombate.explosion($Panel, ex.centro, u_ex, 196.0)
@@ -979,7 +933,8 @@ func _panel() -> void:
 				VfxCombate.fogonazo($Panel, _armas[id].boca, int(_armas[id].clase), 44.0)
 	if not reducido:
 		for v in _vainas: Fuego.residuos($Panel,v,_edad(v.paso))
-	for e in _chispas: Fuego.impacto($Panel,e,_edad(e.paso),reducido)
+	for e in _chispas:
+		Fuego.impacto($Panel, e, _edad(e.paso), reducido or (varios and not e.get("mortal", false) and not e.get("lider", false)))
 	for e in _caidas: _polvo(_pie(e)+Vector2(66,0),_edad(e.paso)-.54)
 	for id in _derribos:
 		if id <= _estado.defensores.size(): _polvo(_puesto(id)-Vector2(49,0),_edad(_derribos[id])-.78)
@@ -987,6 +942,7 @@ func _panel() -> void:
 		var rojo := 1.-smoothstep(0.,.36,_edad(maxi(_heridas.get(1,-100),_heridas.get(2,-100))))
 		if rojo > 0. and not reducido: $Panel.draw_rect(Rect2(-200,-120,2300,1060),Color(.9,.06,.02,.15*rojo))
 		var horda_densa: bool = int(_estado.get("zona", 0)) >= 3 and _estado.enemigos.size() > 6
+		var barras: Array[Rect2] = []
 		for z in _estado.enemigos:
 			if z.has("lider") or z.vida <= 0: continue
 			if not _impactos.has(z.id) and z.objetivo.is_empty(): continue
@@ -994,12 +950,16 @@ func _panel() -> void:
 			# para evitar el apilamiento rojo sobre la barricada; mostrar solo Blindados y Mutantes dañados.
 			var es_mut: bool = z.get("mutante", false)
 			var es_bli: bool = z.get("blindado", false)
-			if horda_densa and not es_mut and not es_bli:
+			if horda_densa and (not (es_mut or es_bli) or z.vida == z.vida_max):
 				continue
 			var arr:bool=Anatomia.arrastra(z.get("faltan",0))
 			var ancho_b := 62. if es_mut else (48. if es_bli else (44. if arr else 52.))
 			var off_y := (_altura(z) * .38 + 16.) if arr else _altura(z) + (18. if horda_densa else (58. if z.get("corredor",false) else 36.))
 			var pos := _pie(z) - Vector2(ancho_b * .5 + (14. if arr else 0.), off_y)
+			if horda_densa:
+				var espacio := Rect2(pos, Vector2(ancho_b, 9.)).grow(6.)
+				if barras.any(func(r: Rect2): return r.intersects(espacio)): continue
+				barras.append(espacio)
 			$Panel.draw_rect(Rect2(roundf(pos.x), roundf(pos.y), ancho_b + 4., 9. if es_mut else 8.), Color("140b14"))
 			if not reducido and _impactos.has(z.id):
 				var contacto:Dictionary=_impactos[z.id]

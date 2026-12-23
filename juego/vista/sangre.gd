@@ -25,8 +25,10 @@ var charcos: Array[Dictionary] = []
 var chorros: Array[Dictionary] = []
 var trozos: Array[Dictionary] = []
 var fuentes: Array[Dictionary] = []
-var salpicaduras_muro: Array[Array] = [[], [], []]
+var salpicaduras_muro: Array[Array] = [[], [], [], [], [], [], [], []]
 var _ultimo_rastro := {}
+# En los planos de dos a cuatro carriles cada enemigo ocupa muchos menos píxeles.
+var panoramica := false
 
 func limpiar() -> void:
 	manchas.clear()
@@ -34,7 +36,8 @@ func limpiar() -> void:
 	chorros.clear()
 	trozos.clear()
 	fuentes.clear()
-	salpicaduras_muro = [[], [], []]
+	for lista in salpicaduras_muro:
+		lista.clear()
 	_ultimo_rastro.clear()
 
 func _azar(sem: int) -> int:
@@ -44,6 +47,7 @@ func registrar_impacto(paso: int, id_z: int, bala: int, origen: Vector2, piso: f
 		dir: Vector2, fuerza: float, amputado: bool, cabeza: bool, mortal: bool) -> void:
 	var sem := paso * 31 + id_z * 97 + bala * 53 + (701 if amputado else 0)
 	var cant := 24 if cabeza else 16 if amputado else 12 if mortal else 6
+	if panoramica: cant = mini(cant, 4 if mortal else 2)
 	var gotas: Array[Dictionary] = []
 	var n := dir.orthogonal()
 	for i in cant:
@@ -60,12 +64,13 @@ func registrar_impacto(paso: int, id_z: int, bala: int, origen: Vector2, piso: f
 		"paso": paso, "origen": origen, "piso": piso, "gotas": gotas,
 		"niebla": cabeza or amputado or mortal, "cabeza": cabeza, "dir": dir, "fuerza": fuerza,
 	})
-	while chorros.size() > MAX_CHORROS:
+	while chorros.size() > (18 if panoramica else MAX_CHORROS):
 		chorros.pop_front()
 
 	# Trozos de carne y esquirlas de hueso (gibs) al decapitar, amputar o rematar con carabina
 	if cabeza or amputado or (mortal and fuerza >= 1.0):
 		var n_gibs := 9 if cabeza else 5 if amputado else 4
+		if panoramica: n_gibs = 2
 		for k in n_gibs:
 			var sg := _azar(sem + 900 + k * 89)
 			var gvx := (85. + float(sg % 210) + (70. if cabeza else 0.)) * clampf(fuerza, .8, 1.35)
@@ -83,11 +88,12 @@ func registrar_impacto(paso: int, id_z: int, bala: int, origen: Vector2, piso: f
 				"giro": (9. + float(sg % 9)) * (-1. if sg % 2 == 0 else 1.),
 				"sem": sg,
 			})
-		while trozos.size() > MAX_TROZOS:
+		while trozos.size() > (16 if panoramica else MAX_TROZOS):
 			trozos.pop_front()
 
 	# Salpicaduras irregulares que aterrizan en la tierra tras el impacto
 	var n_suelo := 9 if cabeza else 5 if amputado else 3 if mortal else 2
+	if panoramica: n_suelo = 1
 	for j in n_suelo:
 		var s := _azar(sem + 300 + j * 41)
 		var dist := 18. + float(s % (125 if cabeza else 96 if amputado else 60)) * clampf(fuerza, .8, 1.35)
@@ -128,11 +134,10 @@ func registrar_golpe_suelo(paso: int, id_z: int, pie: Vector2, decapitado: bool)
 			Vector2(6. + float(s % 7), 2. + float((s / 5) % 3)), s % 2, paso)
 
 func registrar_salpicadura_muro(tramo: int, paso: int, id_z: int, altura_rel: float) -> void:
-	var tr := clampi(tramo, 0, 2)
-	var lista: Array = salpicaduras_muro[tr]
+	var lista: Array = salpicaduras_muro[tramo]
 	if lista.size() >= 16:
 		return
-	var sem := _azar(paso * 23 + id_z * 71 + tr * 19)
+	var sem := _azar(paso * 23 + id_z * 71 + tramo * 19)
 	var px := 12. + float(sem % 44)
 	var py := -clampf(altura_rel, 0.15, 0.85)
 	lista.append({
@@ -144,12 +149,14 @@ func registrar_salpicadura_muro(tramo: int, paso: int, id_z: int, altura_rel: fl
 	})
 
 func registrar_baja(paso: int, id_z: int, pie: Vector2, decapitado: bool) -> void:
+	_ultimo_rastro.erase(id_z)
 	var sem := paso * 19 + id_z * 83
 	var centro := pie + Vector2(40. if decapitado else 28., -1.)
 	var lobulos: Array[Dictionary] = []
 	var rx := (32. if decapitado else 22.) + float(sem % 11)
 	var ry := (7.0 if decapitado else 5.2) + float((sem / 7) % 3)
 	var n_lob := 12 if decapitado else 8
+	if panoramica: n_lob = 5
 	for i in n_lob:
 		var s := _azar(sem + i * 67)
 		var ang := (float(i) / float(n_lob)) * TAU + float(s % 10) * 0.06
@@ -174,7 +181,7 @@ func registrar_baja(paso: int, id_z: int, pie: Vector2, decapitado: bool) -> voi
 		"sem": sem,
 		"decapitado": decapitado,
 	})
-	while charcos.size() > MAX_CHARCOS:
+	while charcos.size() > (32 if panoramica else MAX_CHARCOS):
 		charcos.pop_front()
 
 func registrar_rastro(paso: int, id_z: int, pie: Vector2, arrastra: bool, cojea: bool) -> void:
@@ -199,7 +206,7 @@ func registrar_gota_resto(paso: int, id_z: int, pos_suelo: Vector2, sem: int) ->
 
 func _agregar_mancha(pos: Vector2, tam: Vector2, tono: int, paso: int) -> void:
 	manchas.append({"pos": pos, "tam": tam, "tono": tono, "paso": paso})
-	while manchas.size() > MAX_MANCHAS:
+	while manchas.size() > (96 if panoramica else MAX_MANCHAS):
 		manchas.pop_front()
 
 func podar(paso_actual: int, hz: int) -> void:
@@ -266,7 +273,7 @@ func dibujar_suelo(capa: CanvasItem, paso_actual: int, hz: int, fin: float, redu
 func dibujar_en_muro(capa: CanvasItem, tramo: int, alto_muro: float, salud: float) -> void:
 	if salud <= 0.0:
 		return
-	var lista: Array = salpicaduras_muro[clampi(tramo, 0, 2)]
+	var lista: Array = salpicaduras_muro[tramo]
 	for s in lista:
 		var sy := roundf(float(s.y_rel) * alto_muro)
 		if sy < -alto_muro + 6.:

@@ -123,13 +123,11 @@ func depurar_encargos(armamento, descubrimiento) -> int:
 	encargos = validos
 	return eliminados
 
-static func precio_recluta(clase: String, cantidad_actual: int) -> int:
+static func precio_recluta(clase: String, cantidad_actual: int, descuento := 0) -> int:
 	var base := int(Eq.COSTE_RECLUTA.get(clase, 999999))
-	if cantidad_actual <= 0:
-		return base
 	# Escalado entero determinista (Voluntario: 25 -> 31 para el segundo recluta)
-	var factor := pow(1.24, float(cantidad_actual))
-	return int(round(float(base) * factor))
+	var factor := pow(1.24, float(maxi(0, cantidad_actual)))
+	return roundi(base * factor * (100 - descuento) / 100.0)
 
 ## Ejecuta un ciclo de automatización. Modifica ÚNICAMENTE estado.monedas, estado.reclutas y armamento.
 ## Jamás toca componentes, méritos, habilidades de XP ni obras de Base.
@@ -142,6 +140,7 @@ func procesar(estado: Dictionary, armamento, descubrimiento) -> Dictionary:
 	var ronda: int = int(estado.get("ronda", 1))
 	var paso: int = int(estado.get("paso", 0))
 	var reclutas: Dictionary = estado.reclutas
+	var descuento_equipo := int(estado.get("descuento_equipo", 0))
 
 	# 1. Procesar encargos de Equipo y Especialidad por orden (solo monedas)
 	var pendientes := []
@@ -150,8 +149,8 @@ func procesar(estado: Dictionary, armamento, descubrimiento) -> Dictionary:
 		if enc.tipo == "pieza":
 			var c: String = enc.clase
 			var pz: String = enc.pieza
-			if descubrimiento.es_conocida(c) and armamento.puede_comprar_pieza(c, pz, int(estado.monedas), ronda):
-				var r: Dictionary = armamento.comprar_pieza(c, pz, int(estado.monedas), ronda)
+			if descubrimiento.es_conocida(c) and armamento.puede_comprar_pieza(c, pz, int(estado.monedas), ronda, descuento_equipo):
+				var r: Dictionary = armamento.comprar_pieza(c, pz, int(estado.monedas), ronda, descuento_equipo)
 				if r.ok:
 					estado.monedas = int(estado.monedas) - int(r.coste)
 					gastado += int(r.coste)
@@ -183,7 +182,9 @@ func procesar(estado: Dictionary, armamento, descubrimiento) -> Dictionary:
 		if descubrimiento.bloqueado_por_doble_clic(c, paso):
 			continue
 		var cant: int = int(reclutas.get(c, 0))
-		var coste := precio_recluta(c, cant)
+		if estado.has("topes") and cant >= int(estado.topes[c]):
+			continue
+		var coste := precio_recluta(c, cant, int(estado.get("descuento_recluta", 0)))
 		if int(estado.monedas) >= coste:
 			estado.monedas = int(estado.monedas) - coste
 			reclutas[c] = cant + 1
