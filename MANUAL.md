@@ -1,6 +1,26 @@
 # Zona Cero · Producción en Godot 2D
 
-**0.4.0-d01.3 · D01.3 · 21 de diciembre de 2026**
+## Campaña 0.7 · 23 de diciembre de 2026
+
+Abre **Probar 0.7.cmd**. La partida de prueba se conserva entre sesiones en una ranura independiente. Sigue **Jugar → Camioneta → Combatir → Reclutar**. Cada pantalla acepta **Intro**. En El Pinar empiezas con 30 monedas y un Voluntario cuesta 25. El pelotón elige blancos y dispara por su cuenta.
+
+| Tecla | Acción |
+| --- | --- |
+| C | Abre Clases y Equipo. Una pieza se paga con monedas. Descubrir una clase cuesta componentes y reclutarla cuesta monedas. |
+| H | Abre los árboles de la expedición. Los puntos se comparten entre las clases. Domina dos ramas de una clase para acceder a su aspecto definitivo. |
+| D | Compara el daño por soldado y filtra la horda o el líder. En las hordas masivas cada grupo cuenta como un objetivo. |
+| U | Muestra las unidades que ya conoces y su coste de reclutamiento. |
+| B y después R | Revisa la barricada y confirma la reparación de los tramos dañados que siguen en pie. Una brecha deja expuesto al pelotón. |
+| Espacio y Z | Espacio alterna la pausa. Z cambia el zoom. |
+| Esc | Cierra el panel abierto. Desde el frente permite volver al Campamento. Al continuar un combate guardado se entra en pausa. |
+
+Tras reunir siete piezas de una clase puedes elegir **Ráfaga** para disparar más a menudo, **Perforante** para atravesar filas y blindaje o **Napalm** para infligir daño de fuego. Si aparece «Especialidad disponible», pulsa **C** y elige **Abrir equipo**. Consultar y cambiar de especialidad es gratis. Cada mejora indica el coste en monedas y las compras de las otras ramas se conservan.
+
+Al abrir Clases, Habilidades o Daño se detiene el reloj. Cerrar el panel restaura la pausa anterior. Antes del duelo, fíjate en el número del tramo amenazado y en el riesgo previsto. Solo se sella la zona si cae el líder y alguien sobrevive al último golpe.
+
+En el Campamento, **1** abre el pelotón en la hoguera, **2** el taller de obras, **3** el telescopio de mejoras permanentes y **4** la camioneta. En el mapa puedes recoger las pasivas disponibles y viajar al frente activo. Si caes, recibes tres méritos y tantos componentes como el número de la zona alcanzada. Conservas las clases descubiertas, la reconstrucción, las pasivas recogidas, las obras y las estrellas. Las habilidades de H y el equipo se vuelven a elegir en la nueva expedición.
+
+## Archivo de pruebas anteriores · D01.3 · 21 de diciembre de 2026
 
 ## Compañeros
 

@@ -505,7 +505,7 @@ El jugador pide distinguir a compañeros de una misma clase incluso durante la b
 - `pruebas/campamento_estrellas.gd`, `pruebas/campana_d.gd`, `pruebas/determinismo.gd`, `pruebas/barricada.gd`, `pruebas/minuto.gd`, `pruebas/duelo.gd`, `pruebas/anatomia.gd` (todas con `0 fallos`).
 - **Pendiente en PC con acceso a `user://`:** pasar `& '.\Zona Cero.cmd' --comprobar` completo (incluidas pruebas de disco en `%APPDATA%`).
 
-## Siguiente trabajo · Puntos pendientes de mejora (relevo para Codex / próxima sesión)
+## Auditoría del 22 de diciembre de 2026 · Requisitos previos a la 0.7
 
 Tras probar el juego completo desde portada como un jugador normal (auditoría UX del 22 de diciembre de 2026), el jugador ha aprobado la siguiente **pasada prioritaria de limpieza de interfaz y flujo único** antes de cerrar `0.5` o empezar `0.7`:
 
@@ -558,5 +558,105 @@ Tras probar el juego completo desde portada como un jugador normal (auditoría U
 2. **v0.8 · Revisión gráfica profunda + Base viva:** pasada completa con Nano Banana sobre todos los activos provisionales y de baja coherencia visual revisados en `--taller`, más construcción del **Campamento / Base viva** a la que volver tras cada misión y que evoluciona físicamente con las Obras y la Era.
 3. **v0.9 · Audio completo, ajustes, rendimiento 24M, QA y balance:** SFX + música por región/jefe, menú de Ajustes (resolución, pantalla completa, volumen, movimiento reducido, perfiles), optimización de 60 FPS en la superhorda de 24M en 4 carriles, caza de bugs y ajuste de combate/progresión.
 4. **v1.0 · Empaquetado y lanzamiento:** icono ejecutable, paquete Windows limpio (`exportar.ps1`) probado en PC limpio, créditos finales y decisión sobre distribución pública/Steam.
+
+## Versión 0.7 · Campaña local de principio a fin · 23 de diciembre de 2026
+
+**Alcance.** El código de [0.7 · 1cc5ab4](https://github.com/pablomartiniagency-sys/ZonaCero/commit/1cc5ab4bc28ef6c3781da0ecc9b0e31de994b1ac) se desarrolló sobre `62826ae` y se integró con la documentación de `5349639` en la rama `codex/produccion`. [Probar 0.7.cmd](Probar%200.7.cmd) abre la partida de prueba en silencio. El preset de Windows incluye `prueba_local_07` para que el ejecutable abra la misma ranura independiente `user://prueba-local-07`. Las pruebas automáticas usan carpetas distintas por proceso. El perfil habitual queda aparte. E06 documenta la comprobación interna de la campaña. Se ha separado de la decisión comercial E01, que sigue abierta y es requisito de G01. Se mantienen los criterios de juego de E02 a E06.
+
+### J01 · Una expedición y un guardado
+
+- La portada normal ofrece Jugar o Continuar, pantalla completa, volumen y salir. Los ensayos se invocan por argumentos del lanzador. La hoguera reúne pelotón y equipo, el taller permite construir, el telescopio abre las estrellas permanentes y la camioneta lleva al mapa. Los avisos se vinculan a acciones disponibles.
+- Con la ranura vacía, cuatro pulsaciones de Intro llevan hasta el primer disparo. De 30 monedas se pagan 25 por el Voluntario. La guía inicial presenta XP, habilidades y reclutamiento a medida que se pueden usar. El detalle de recursos permanentes aparece con el progreso. Se despejaron los avisos del jefe, la cabecera de la Constelación, el nodo del sur y el control de volumen del frente.
+- En **C** se gestionan las clases y piezas. **H** permite invertir puntos compartidos de la expedición y **D** separa daño, objetivos, disparos e impactos de cada soldado. Estos paneles restauran la pausa anterior. **B** abre Defensas, **R** confirma la reparación y **U** vuelve a Unidades. El gasto de componentes requiere una elección expresa. Los encargos autorizados solo gastan monedas.
+- La sesión viaja del Campamento al mapa y a la defensa con el mismo reloj de 60 pasos por segundo. Salir al Campamento conserva el combate. Al volver se reanuda en pausa. Se guardan pelotón, progreso del mapa, compras y estado de combate. La primera lectura admite los datos de ejército separados de la 0.6. Se conserva la copia de seguridad.
+
+### J02 · Decisiones y escalado
+
+El Pinar enfrenta la segunda unidad con la mejora del arma y el refuerzo del muro. En las zonas siguientes hay que decidir entre diversificar el pelotón, especializar una clase o invertir en la base. La oleada anuncia su evento. Al llegar al 80 % de bajas se anticipan el tramo del líder y el riesgo con el pelotón actual. El cálculo simula sus ataques pendientes contra el muro y las vidas disponibles. Los cambios de equipo, la reparación y las bajas posteriores pueden cambiar el resultado. Una brecha queda abierta hasta el viaje. La victoria exige derribar al líder y sobrevivir a su último golpe.
+
+| Región | Zonas | Monedas base del líder, en orden | Componentes de primera liberación | Méritos base |
+| --- | --- | --- | --- | --- |
+| Aldeas | 1–3 | 30, 65, 160 | 1, 2, 2 | 2, 2, 2 |
+| Pueblos | 4–6 | 170, 240, 450 | 1, 2, 2 | 2, 2, 2 |
+| Ciudades | 7–9 | 480, 620, 950 | 1, 2, 2 | 2, 2, 2 |
+| Metrópolis | 10–12 | 1000, 1250, 1600 | 1, 1, 2 | 2, 2, 8 |
+
+El primer recorrido sin derrotas entrega 19 componentes y al menos 30 méritos. Si se reservan los 15 primeros componentes para los descubrimientos de coste 1, 2, 3, 4 y 5, se puede llevar al Comando a Nueva Aurora. La derrota da 3 méritos y tantos componentes como el número de la zona alcanzada. La expedición siguiente conserva clases descubiertas, obras, estrellas, pasivas y reconstrucción. Se vuelven a elegir equipo y habilidades de combate.
+
+[Tres recorridos reproducibles](pruebas/economia_v07.gd) usan la semilla 19026, la economía normal y las [decisiones de un jugador de prueba](juego/pruebas/jugador07.gd) una vez por segundo. Son tiempos de combate simulado que excluyen lectura, pausas, planificación, derrotas y navegación. Cada ruta superó los 12 líderes y detectó avisos en las nueve zonas de varios carriles.
+
+| Prioridad | Combate | Impactos de la horda en el muro | Impactos en Z12 | Pelotón ante la Reina | PV antes y después del duelo | Saldo final |
+| --- | --- | --- | --- | --- | --- | --- |
+| Reclutar y equipar | 957,5 s | 595 | 117 | 7 | 496 → 272 | 11 289 |
+| Fortificar y potenciar Ráfaga | 952,9 s | 97 | 7 | 5 | 332 → 276 | 16 719 |
+| Reclutar y especializar desde Z10 | 956,3 s | 381 | 1 | 7 | 496 → 270 | 1741 |
+
+En las tres rutas la Reina abrió el tramo 03. El muro reforzado compensó la menor plantilla en esta semilla. La tercera ruta repite la de reclutamiento hasta Costa Norte. Desde Nueva Aurora gasta las monedas disponibles en Perforante para Voluntario y Soldado, Napalm para Comando y Ráfaga para las demás clases. Los golpes de la horda en la última zona se redujeron de 117 a 1. La diferencia de 9548 monedas en el saldo final muestra cuánto cambia el gasto al aprovechar las ramas. Se añadió una recomendación que abre Equipo en la clase correspondiente sin comprar la mejora ni activar una rama. Quedan por revisar el exceso de oro al priorizar la defensa y la facilidad de las últimas hordas con especialidades. F01 deberá contrastar el peso de las obras y de los especialistas, las derrotas, el tiempo de decisión y la diversión con jugadores nuevos. La duración objetivo de 3 a 6 horas sigue sin validar.
+
+Como comprobación adicional, [ritmo_v07.gd](pruebas/ritmo_v07.gd) invierte en habilidades y unidades cada 10 segundos y revisa el equipo cada 40. Se mantuvo la misma semilla y se variaron únicamente el uso de estrellas y los intentos de reparar. Sin estrellas, las dos rutas cayeron en Costa Norte a los 60,6 s y 60,1 s. Con estrellas, las dos superaron a la Reina y terminaron con 229 PV al prescindir de reparaciones y 267 PV al reparar. El resultado depende del orden de las compras y de la semilla. Se puede repetir con `--headless --path juego --script ../pruebas/ritmo_v07.gd`.
+
+### J03 · Pasillos y rendimiento observado
+
+La [geometría común](juego/vista/pasillos.gd) enlaza cada umbral con los puntos de contacto, los disparos y el salto del líder. Aldeas usa tres tramos en un solo camino. Pueblos, Ciudades y Metrópolis usan dos por carril. Se verificaron [las doce salidas](pruebas/pasillos.gd). A partir de Pueblos cada grupo representa parte de la horda. En Último Bastión se combaten 2224 grupos que representan 24 millones de infectados. El líder cuenta por separado en Daño.
+
+En el proyecto con Vulkan y Radeon RX 6800 XT, la muestra de 300 fotogramas de la estampida de la zona 12 alcanzó 65 enemigos simultáneos. Antes de optimizar, la medición inicial con captura incluida dio 27,0 ms de media a 1280 × 720 y 31,1 ms a 800 × 450. Se reutilizan las sombras, se agrupan búsquedas de blancos por carril, se limita la superposición de efectos a distancia y se actualizan las marcas de suelo cada seis pasos. El modo silencioso con controlador Dummy omite la creación de reproductores. Se eliminaron los avisos de audio pendiente al salir de las pruebas visuales.
+
+| Muestra tras los ajustes, excluida la escritura de la captura | Media | Percentil 95 |
+| --- | --- | --- |
+| 800 × 450 | 15,0 ms | 22,9 ms |
+| 1280 × 720 | 16,4 ms | 34,2 ms |
+
+El reloj de esta prueba avanza un paso por imagen y espera la señal de dibujo. En la última pasada del proyecto las medias fueron 16,9 y 16,6 ms respectivamente. En el ejecutable de Windows a 1920 × 1080, dos pasadas de desarrollo dieron medias de 16,3 y 14,0 ms y percentiles 95 de 34,6 y 21,1 ms. En la copia final del ZIP se midieron 12,3 ms de media y 17,3 ms en el percentil 95. Hay picos por encima de los 16,67 ms y variación entre muestras. Queda para F03 medir el peor frente de forma sostenida y alcanzar el objetivo también en el percentil 95.
+
+### J04 · Rutas de las seis clases
+
+Exploradora, Cazador, Soldado, Francotiradora y Comando tienen cada uno tres ramas de ocho nodos y un aspecto definitivo. Las rutas se bifurcan y vuelven a unirse antes de la maestría. Dominar dos ramas permite activar el aspecto definitivo sin gastar otro punto. La XP del Voluntario permite obtener doce puntos y cada nueva zona aporta cuatro más. Se puede deshacer la última elección antes de reanudar. Las maestrías del formato anterior conservan su validez. Equipo y H combinan sus efectos, incluida la carabina, y el aspecto muestra piezas e insignia de dominio.
+
+[Prueba de habilidades](pruebas/habilidades_v07.gd) comprobó los 125 nodos nuevos o revisados, condiciones, devolución, evolución y diez configuraciones en combate. Con la misma semilla, las dos configuraciones de Comando infligieron 19 179 y 11 554 de daño y dejaron 14 y 20 PV máximos por tramo. Los ensayos de estas configuraciones usan un pelotón deliberadamente pequeño para aislar diferencias. Las victorias completas se comprobaron por separado.
+
+En Equipo las tarjetas muestran el daño y el efecto adicional de cada pieza. La recomendación lleva a la clase concreta cuando dispone de las siete piezas y de dinero para invertir. La prueba comprueba que la consulta conserva las monedas y la rama, y visita la ficha de cada clase.
+
+### Verificación local
+
+- `& '.\Zona Cero.cmd' --comprobar` completó las 32 pruebas de producción. [El recorrido del juego](juego/pruebas/flujo07.gd) usa entradas del teclado, botones y decisiones automatizadas sobre la simulación del juego. Comprobó portada, Campamento, mapa, derrota sin mejoras, premio y reintento, 12 líderes, créditos, 24 lugares, 12 pasivas y otra expedición. En el recorrido visual sobrevivieron cuatro de los siete defensores al final.
+- Se hicieron dos cargas consecutivas en El Pinar, zonas 4, 7 y 12, el duelo con la Reina y el regreso tras los créditos. Se comparó el estado inmediato y la evolución posterior de los combates. Las pruebas de interfaz en 800 × 450 y 1280 × 720 terminaron sin fallos. Las capturas del proyecto quedan en `capturas/j01-*.png` y se regeneran pasando `-- --prueba-flujo07 --capturas` a Godot con dibujo.
+- La carpeta de la entrega para Windows es `exportaciones/Zona-Cero-0.7-Windows-x64`. El exportador usa una copia aislada para nueve pruebas, incluida la campaña completa con `--prueba-flujo07`. El arranque directo comprueba la selección de la ranura de prueba. El ZIP incluye el juego, el acceso en silencio y las licencias. Las exportaciones anteriores se conservan.
+
+- En este PC, `capturas/Recorrido-0.7.html` permite revisar treinta escenas en las dos resoluciones del proyecto. Se verificaron los enlaces a las 60 imágenes y los controles de navegación. La copia de código de esta entrega es `respaldo/ZonaCero-0.7-local-sobre-62826ae.zip`. Contiene solo los archivos modificados o nuevos del proyecto sobre la base indicada. Se verificó que el ejecutable empaquetado coincide con el de la carpeta de exportación.
+
+<a id="prueba-jugador-07"></a>
+
+## Prueba con jugador en El Pinar y Las Eras · 23 de diciembre de 2026
+
+Se observó una partida independiente de Windows, desde el final de El Pinar hasta el regreso al Campamento tras Las Eras. Las imágenes puntuales se contrastaron con el guardado de prueba. Los primeros gastos de El Pinar se reconstruyeron a partir de ese registro. No se recogió una valoración verbal del jugador sobre dificultad o diversión.
+
+### Qué ocurrió
+
+| Momento | Resultado |
+| --- | --- |
+| El Pinar | Dos Voluntarios. Se eligieron Apoyo, Pulso firme, Enfoque, Carabina, Temple y Salva, después Carga y Punta de acero. El Velocista llegó a 0 PV y se mantuvo el aviso de su último zarpazo. La zona se liberó tras 180 bajas con 184 monedas. |
+| Primera vuelta al Campamento | Se construyó el Almacén de Suministros y se encendieron Pólvora Seca y Bolsillos Hondos. En esta ruta se aplazó la Exploradora hasta después de Las Eras. |
+| Las Eras | Segundo Voluntario hacia el segundo 2. A los 9 segundos se veían 22/198 bajas, nivel 7 máximo y 8 puntos de habilidad disponibles. Al entrar el Gigante seguían disponibles los 8 puntos, con 351 monedas, 42/42 de barricada y ambos defensores a 25 PV. |
+| Duelo y resultado | El Gigante abrió la brecha 02. En el ataque 3 de 3 cayó un Voluntario. La victoria a 01:23 mostró 198/198 infectados, 3700 de daño, un superviviente con 25 PV y 416 monedas. El resultado explicó que se resistió el último golpe. |
+| Segundo regreso | Se descubrió la Exploradora, se activó la doctrina de Balística y se encendió Calibre Pesado. La interfaz distinguía la obra construida de la doctrina activa. |
+
+### Incidencias abiertas
+
+| Tarea | Evidencia y reproducción | Resultado esperado |
+| --- | --- | --- |
+| R01 · Resistencia | Abrir Campamento con el Refugio y entrar en Las Eras sin mejoras de muro. La ficha anuncia 45 PV por tramo y la barricada muestra 14 por tramo. Además, el texto de Puesto avanzado anuncia 65 y la ficha de la era define 70. Esta segunda diferencia se comprobó en código. | La vista previa debe coincidir con la resistencia que se aplica, diferenciando los bonos del daño recibido. |
+| R02 · Ayuda de combate | Tras la baja de un Voluntario, con el Gigante aún en pantalla y a 1/820 PV, apareció «Aguanta hasta el líder». [La barra táctica](juego/partida/barra_tactica.gd#L331) elige el mensaje de baja sin distinguir el duelo. | Indicar cómo sobrevivir al duelo actual y cuándo se puede ocupar la vacante. Aclarar a quién pertenecen los valores de «0 + 25 PV». |
+| R03 · Redacción | Con una unidad de cada recurso se ven «1 Componentes», «1 Comp. disponibles», «Faltan 1 Comp. (2)» y «1 Méritos». La mejora de Operaciones dice «a acero Operaciones». | Usar singular cuando corresponda y separar el coste total de lo que falta. Revisar la descripción de la era. |
+| K02 · Escenario | En Las Eras, con la cámara general, se ve un borde vertical abrupto en el encuentro del tejado y el campo junto al carro. | Revisar el recorte a varias resoluciones durante la pasada artística. |
+
+Para R01, comparar [la ficha de eras](juego/datos/mando.gd), [los textos de obras](juego/datos/mejoras_campamento.gd), [el panel](juego/partida/ejercito_panel.gd#L692) y [el cálculo al iniciar la ronda](juego/simulacion/partida.gd#L1925). La era inicial conserva la resistencia del catálogo. Subir de 14 a 45 sin medir el efecto cambiaría el combate.
+
+### R04 · Cuestiones de diseño que requieren más partidas
+
+- En Las Eras transcurrió casi toda la oleada sin otra compra tras el refuerzo. Los impactos se concentraban cerca del granero en las muestras de 00:09 y 00:38. Contrastar esa ruta con otra que incluya a la Exploradora. Medir el tiempo hasta la siguiente decisión y preguntar al jugador cómo vivió la espera.
+- El Almacén y Bolsillos Hondos suman 35 monedas al comenzar una expedición nueva. Comprobar si se entiende la diferencia entre iniciar otra expedición y avanzar de zona dentro de la misma.
+- El cambio de arma, el cuarto disparo de Salva y la relación entre PV y posición del defensor merecen una prueba de lectura sin indicaciones. No se ha comprobado si el jugador los reconoció.
+
+**Estado de la entrega.** La batería de 32 comprobaciones de Windows se repitió con `& '.\Zona Cero.cmd' --comprobar` sobre el código de `1cc5ab4` y terminó con código 0. Las incidencias quedan documentadas y abiertas en el [plan](PLAN_1_0.md). La propuesta 0.7.1 empieza por R01. El equilibrio general y la duración siguen en F01. El repositorio conserva el código, las pruebas y la documentación. La partida, las capturas y los paquetes de Windows permanecen locales.
 
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.

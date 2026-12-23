@@ -4,16 +4,25 @@ Defensa automática incremental y roguelite en **Godot 4.8 2D**. El pelotón apu
 
 ## Estado del proyecto e incorporación
 
-> **Base publicada: 0.6 · Siguiente hito: 0.7 (núcleo jugable).** El último corte de código trazable antes de esta actualización documental es [62826ae](https://github.com/pablomartiniagency-sys/ZonaCero/commit/62826ae72868023d1c8317349c4beee3b838654e). El plan conserva J01–J04 como pendientes; cualquier avance de 0.7 hecho en otro PC debe sincronizarse y verificarse antes de darlo por finalizado.
+> **Versión jugable en la rama de desarrollo · [0.7 · 1cc5ab4](https://github.com/pablomartiniagency-sys/ZonaCero/commit/1cc5ab4bc28ef6c3781da0ecc9b0e31de994b1ac).** Campaña de doce zonas verificada en Windows. Las [incidencias de la prueba con jugador](GUIA_DE_PRODUCCION.md#prueba-jugador-07) quedan abiertas en la [hoja de ruta](PLAN_1_0.md) para una revisión 0.7.1.
 
-**Si te incorporas al equipo, empieza por [TRASPASO_0_7.md](TRASPASO_0_7.md)**: qué funciona, qué queda, cómo arrancar, rutas de código, arte reutilizable y criterios concretos para continuar sin pisar el trabajo de otra persona.
+Para incorporarte al equipo, empieza por la [guía de traspaso](TRASPASO_0_7.md). Recoge las rutas de código y arte, las pruebas y el trabajo que falta.
+
+## Jugar a la 0.7
+
+Al exportar en Windows se genera la copia en `exportaciones/Zona-Cero-0.7-Windows-x64`. Abre **Probar 0.7.cmd** dentro de esa carpeta. Para jugar desde el código fuente, abre [Probar 0.7.cmd](Probar%200.7.cmd) en la raíz con el kit de Godot instalado. También puedes usar `& '.\Zona Cero.cmd' --prueba07`. El juego arranca en silencio y guarda en `user://prueba-local-07`, separado de la campaña personal. La portada ofrece **Continuar** al volver a abrirlo.
+
+Con la ranura vacía, pulsa **Intro** en cada pantalla para pasar por Jugar, Camioneta y Combatir y reclutar al primer Voluntario. Empiezas con 30 monedas y el recluta cuesta 25. El pelotón dispara solo. Al ganar experiencia, abre **H** y elige una mejora. Si la barricada sufre daños, **B** muestra qué recuperarías y cuánto cuesta. **R** confirma la reparación con monedas. Para liberar la zona debes abatir al líder y conservar al menos un superviviente.
+
+Consulta los [controles de campaña](MANUAL.md), las [pruebas y decisiones](GUIA_DE_PRODUCCION.md) y el [tablero](Plan.html). Los enlaces de descarga de esta página corresponden a versiones anteriores.
 
 ### Objetivos y hoja de ruta
 
 | Hito | Alcance |
 | --- | --- |
 | 0.6 | Base visual y técnica consolidada: 12 zonas, 6 clases, 4 eras, catálogo de arte y pruebas de regresión. |
-| 0.7 | J01: flujo único y primeros 3 minutos. J02: economía y ritmo. J03: pasillos, carriles y cámara. J04: árboles H de las 6 clases. |
+| 0.7 | Implementados el flujo de campaña, la economía, los pasillos y las habilidades de las seis clases. |
+| 0.7.1 | Revisión propuesta de las cifras de defensa, avisos de duelo, textos del Campamento y ritmo de Aldeas. |
 | 0.8 | Arte final y Campamento/Base viva. |
 | 0.9 | Audio, ajustes, rendimiento, equilibrio y QA. |
 | 1.0 | Empaquetado y lanzamiento tras aprobación. |
@@ -69,11 +78,13 @@ Extrae el ZIP de prueba y abre **Jugar Aldeas.exe** sin cambiarle el nombre. El 
 3. Abre **Zona Cero.cmd** para jugar. Para editar, ejecuta `& '.\Zona Cero.cmd' --editor` en PowerShell o importa [juego/project.godot](juego/project.godot) en Godot 4.8 estándar. La primera vez se preparan los recursos.
 4. Abre la carpeta **ZonaCero** en Codex. Abre `Plan.html` desde el explorador para consultar el tablero interactivo. El [plan en Markdown](PLAN_1_0.md) se puede leer directamente en GitHub.
 
-Para generar los dos ZIP de D01.3 en Windows, ejecuta `.\exportar.ps1` con el kit instalado. Se guardan en `exportaciones`. El paquete **Prueba** solo tiene un ejecutable, **Jugar Aldeas.exe**, con partida independiente y sin campo de tiro. El completo incluye **Visitar El Pinar.cmd** para ir directamente a la reconstrucción en silencio y sin guardado.
+Con el kit instalado, `& '.\Zona Cero.cmd' --comprobar` importa los recursos y ejecuta las 32 pruebas de producción. Para generar y verificar la copia local de Windows, ejecuta `.\exportar.ps1`. El ZIP y la carpeta de la 0.7 quedan en `exportaciones`. El preset `Windows` incluye la característica `prueba_local_07`, que mantiene la partida de prueba separada incluso al abrir el ejecutable directamente.
 
 ## Por dónde seguir
 
-> Retomemos Zona Cero en Godot 2D desde el último código publicado (0.6) y el trabajo de 0.7 que se haya sincronizado. Lee [TRASPASO_0_7.md](TRASPASO_0_7.md), [AGENTS.md](AGENTS.md), el final de [GUIA_DE_PRODUCCION.md](GUIA_DE_PRODUCCION.md) y [PLAN_1_0.md](PLAN_1_0.md). Comprueba el estado de Git, acuerda una tarea del hito J01–J04 y conserva la campaña y los guardados. Al terminar registra pruebas reales, actualiza plan y tablero y comparte un commit pequeño que no pise los cambios de otros.
+La campaña enlaza las 12 zonas, el final y el regreso al Campamento. Revisa [AGENTS.md](AGENTS.md), la [guía de traspaso](TRASPASO_0_7.md) y el [plan](PLAN_1_0.md). La primera tarea propuesta es R01. El equilibrio de toda la campaña, el rendimiento y la decisión comercial siguen pendientes.
+
+### Resultados históricos de Aldeas
 
 | Tarea | Resultado comprobado en C |
 | --- | --- |
