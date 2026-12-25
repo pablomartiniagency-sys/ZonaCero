@@ -14,8 +14,8 @@ const TRAMOS_Y := [472.0, 566.0, 660.0]
 
 var lugares := 0               # 0..24 -> define la era construida (Refugio..Mando)
 var puntos_rango := 0          # 0..16 -> define el rango (Recluta..General)
-var pv_max_tramo := 45
-var tramos: Array[int] = [45, 45, 45]
+var pv_max_tramo := 14
+var tramos: Array[int] = [14, 14, 14]
 var golpes_tramo: Array[int] = [-500, -500, -500]
 
 var armamento: Arma

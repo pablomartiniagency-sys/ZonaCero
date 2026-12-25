@@ -314,26 +314,63 @@ func _dibujar_unidades() -> void:
 			var txt_b := "Reclutar · %d m" % int(info.coste) if (puede and r.size.x >= 165.0) else ("%d m" % int(info.coste) if puede else motivo.replace("Disponible en ", ""))
 			_texto(txt_b, btn2.position.x + 4.0, btn2.position.y + 22.0, 17 if r.size.x >= 140.0 else 16, NEGRO if puede else NUBE, TEXTO, btn2.size.x - 8.0, true)
 
+static func texto_ayuda_refuerzo(info: Dictionary, estado: Dictionary, reparable: bool = false) -> Dictionary:
+	var defs: Array = estado.get("defensores", [])
+	var totales := {}
+	for d in defs:
+		var cl := str(d.get("clase", "exploradora" if d.get("exploradora", false) else "voluntario"))
+		totales[cl] = int(totales.get(cl, 0)) + 1
+	var vistos := {}
+	var vivo_nom := ""
+	var vivo_pv := 0
+	for d in defs:
+		var cl := str(d.get("clase", "exploradora" if d.get("exploradora", false) else "voluntario"))
+		var idx := int(vistos.get(cl, 0)) + 1
+		vistos[cl] = idx
+		var pv := maxi(0, int(d.get("vida", 0)))
+		if pv > 0 and vivo_nom.is_empty():
+			var base_n: String = str(Eq.NOMBRES.get(cl, cl.capitalize()))
+			vivo_nom = ("%s %d" % [base_n, idx]) if int(totales[cl]) > 1 else base_n
+			vivo_pv = pv
+	var titulo := "Segundo Voluntario"
+	var paso := "Reúne %d monedas para reclutar." % int(info.get("coste", 0))
+	var pista := "Ambos usan las mejoras de H."
+	var tono := ORO
+	if bool(info.get("puede", false)):
+		paso = "Pulsa Reclutar a la izquierda."
+	elif int(info.get("desplegados", 0)) >= int(info.get("tope", 1)):
+		titulo = "Pelotón completo"
+		paso = "Abre Clases [C] y elige Equipo."
+		pista = "Las piezas cuestan monedas."
+	elif int(info.get("desplegados", 0)) == 0 or "Baja" in str(info.get("motivo", "")):
+		var en_pie_txt := ("En pie: %s (%d PV)." % [vivo_nom, vivo_pv]) if not vivo_nom.is_empty() else "Sin defensores en pie."
+		var duelo_v = estado.get("duelo", {})
+		var en_duelo: bool = duelo_v is Dictionary and not duelo_v.is_empty()
+		var jefe_vida := int(duelo_v.get("jefe", {}).get("vida", 0)) if en_duelo else 0
+		if en_duelo and jefe_vida <= 0:
+			titulo = "Resiste el último golpe"
+			paso = en_pie_txt
+			pista = "Vacante libre al pasar de zona."
+			tono = ROJO
+		elif en_duelo:
+			var accion := "Repara [B]" if reparable else ("Mejora [H]" if int(estado.get("puntos", 0)) > 0 else "Equipo [C]")
+			titulo = "Sobrevive al duelo"
+			paso = en_pie_txt
+			pista = "%s · Vacante en sig. zona." % accion
+		else:
+			titulo = "Aguanta hasta el líder"
+			paso = en_pie_txt
+			pista = "Vacante libre al pasar de zona."
+	return {"titulo": titulo, "paso": paso, "pista": pista, "tono": tono}
+
 func _pista_refuerzo(info: Dictionary) -> void:
 	var r := Rect2(808, 746, 360, 142)
 	draw_rect(r, TARJETA)
 	draw_rect(r, BORDE, false, 2.)
-	var titulo := "Segundo Voluntario"
-	var paso := "Reúne %d monedas para reclutar." % info.coste
-	var pista := "Ambos usan las mejoras de H."
-	if info.puede:
-		paso = "Pulsa Reclutar a la izquierda."
-	elif info.desplegados >= info.tope:
-		titulo = "Pelotón completo"
-		paso = "Abre Clases [C] y elige Equipo."
-		pista = "Las piezas cuestan monedas."
-	elif info.desplegados == 0 or "Baja" in info.motivo:
-		titulo = "Aguanta hasta el líder"
-		paso = "Los caídos dejan su puesto libre"
-		pista = "al entrar en la siguiente zona."
-	_texto(titulo, 824, 786, 30, ORO, TITULO, 326)
-	_texto(paso, 824, 828, 20, PAPEL, TEXTO, 326)
-	_texto(pista, 824, 860, 20, CIELO, TEXTO, 326)
+	var ayuda := texto_ayuda_refuerzo(info, _estado, _tiene_dano_reparable())
+	_texto(str(ayuda.titulo), 824, 786, 30, ayuda.tono, TITULO, 326)
+	_texto(str(ayuda.paso), 824, 828, 20, PAPEL, TEXTO, 326)
+	_texto(str(ayuda.pista), 824, 860, 20, CIELO, TEXTO, 326)
 
 func _dibujar_defensas() -> void:
 	# Tarjeta 1: Reparar barricada (activa)

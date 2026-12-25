@@ -1865,7 +1865,7 @@ func siguiente_objetivo() -> Dictionary:
 	if mer > 0:
 		return {
 			"titulo": "Méritos listos para la Gran Constelación",
-			"detalle": "Tienes %d mérito(s) permanente(s). Enciende estrellas en el Telescopio del Campamento." % mer,
+			"detalle": ("Tienes 1 mérito permanente. Enciende estrellas en el Telescopio del Campamento." if mer == 1 else "Tienes %d méritos permanentes. Enciende estrellas en el Telescopio del Campamento." % mer),
 			"tab": 2,
 			"urgente": true,
 		}
@@ -1922,6 +1922,49 @@ func lugares_reconstruidos() -> int:
 		return 24
 	return maxi(lug_m, mini(24, lib * 2 - 1 + int(progreso.taller or progreso.recogido)))
 
+func desglose_muro() -> Dictionary:
+	var era := era_efectiva()
+	var base_era := _resistencia_inicial if (era == 0 and _resistencia_inicial > 0) else int(MandoD06.ERAS[era].resistencia_base)
+	var estrellas := constelacion.bonos()
+	var obras_camp := campamento.bonos()
+	var pasivas := mundo.bonos_pasivas()
+	var bonos := maestria.bonos_combate(_clases_desplegadas(), zona + 1)
+	var bono_plano := (3 if "estacas" in base else 0) + int(obras_camp.muro_pv) + int(bonos.muro_pv)
+	var bono_pct := int(estrellas.muro_pct) + int(pasivas.muro_pct)
+	var tras_pct := roundi((base_era + bono_plano) * (100 + bono_pct) / 100.0)
+	var bono_habilidades := 0
+	for id in _talentos:
+		if Talentos.EFECTOS.has(id):
+			bono_habilidades += int(Talentos.EFECTOS[id][4])
+	for cl in _talentos_clases:
+		for id in _talentos_clases[cl]:
+			var nodo := HabClases.ficha_nodo(cl, id)
+			bono_habilidades += int(nodo.get("efecto", {}).get("muro_pv", 0))
+	var pv_proxima_ronda := tras_pct + bono_habilidades
+	var en_combate := _paso > 0 and _estado == MARCHA and not _descanso
+	var pv_actual := int(_datos.muro.resistencia) if (en_combate and _datos.has("muro")) else pv_proxima_ronda
+	var dano_actual := 0
+	var brechas := 0
+	if en_combate:
+		for pv in _tramos:
+			var v := int(pv)
+			dano_actual += maxi(0, pv_actual - v)
+			if v <= 0:
+				brechas += 1
+	return {
+		"era": era,
+		"base_era": base_era,
+		"bono_plano": bono_plano,
+		"bono_pct": bono_pct,
+		"bono_habilidades": bono_habilidades,
+		"bono_total": pv_actual - base_era,
+		"pv_proxima_ronda": pv_proxima_ronda,
+		"pv_actual": pv_actual,
+		"en_combate": en_combate,
+		"dano_actual": dano_actual,
+		"brechas": brechas,
+	}
+
 func aplicar_bonos_inicio_ronda() -> void:
 	if not _expedicion or _paso != 0:
 		return
@@ -1935,22 +1978,8 @@ func aplicar_bonos_inicio_ronda() -> void:
 		_saldo += int(estrellas.monedas_ini) + int(obras_camp.monedas_ini) + int(pasivas.monedas_ini) + int(bonos.capital_extra)
 		_capital_aplicado = true
 	# Recalcular a partir del catálogo impide multiplicar un porcentaje cada vez que se viaja.
-	var resistencia := _resistencia_inicial
-	var era := era_efectiva()
-	if era > 0:
-		resistencia = int(MandoD06.ERAS[era].resistencia_base)
-	if "estacas" in base:
-		resistencia += 3
-	resistencia += int(obras_camp.muro_pv) + int(bonos.muro_pv)
-	var porcentaje := int(estrellas.muro_pct) + int(pasivas.muro_pct)
-	resistencia = roundi(resistencia * (100 + porcentaje) / 100.0)
-	for id in _talentos:
-		if Talentos.EFECTOS.has(id):
-			resistencia += int(Talentos.EFECTOS[id][4])
-	for cl in _talentos_clases:
-		for id in _talentos_clases[cl]:
-			var nodo := HabClases.ficha_nodo(cl, id)
-			resistencia += int(nodo.get("efecto", {}).get("muro_pv", 0))
+	var dm := desglose_muro()
+	var resistencia := int(dm.pv_proxima_ronda)
 	_datos.muro.resistencia = resistencia
 	_tramos.fill(resistencia)
 
@@ -2163,9 +2192,10 @@ func estado_ejercito() -> Dictionary:
 	sincronizar_ejercito()
 	var lugares := lugares_reconstruidos()
 	var pts_rango := maestria.puntos_rango()
-	var era := MandoD06.era_por_lugares(lugares)
+	var era: Dictionary = MandoD06.ERAS[era_efectiva()].duplicate(true)
 	var rango := MandoD06.rango_por_puntos(pts_rango)
 	var fort := MandoD06.estado_fortificacion(lugares, _tramos, _datos.muro.resistencia if _datos.has("muro") else 25)
+	var muro_desglose := desglose_muro()
 	var reclutas_info := {}
 	for cl in descubrimiento.conocidas:
 		reclutas_info[cl] = estado_recluta_clase(cl)
@@ -2188,6 +2218,7 @@ func estado_ejercito() -> Dictionary:
 		"era": era,
 		"rango": rango,
 		"fortificacion": fort,
+		"muro_desglose": muro_desglose,
 		"conocidas": descubrimiento.conocidas.duplicate(),
 		"descuento_equipo": int(constelacion.bonos().equipo_desc_pct),
 		"panel_clases": descubrimiento.vista_panel_clases(),

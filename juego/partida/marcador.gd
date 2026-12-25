@@ -94,19 +94,66 @@ func _resultado(s:Dictionary,id:String)->String:
 	if bono[0]: return "%s   ·   %d DE DAÑO POR BALA" % [nombre,s.arma.dano]
 	return ("%s   ·   %.1f DISPAROS POR SEGUNDO" % [nombre,float(HZ)/s.arma.intervalo]).replace(".",",")
 
+const ABR_CLASE := {
+	"voluntario": "Vol.",
+	"exploradora": "Expl.",
+	"cazador": "Caz.",
+	"soldado": "Sold.",
+	"francotiradora": "Franc.",
+	"comando": "Com.",
+}
+
+static func _etiqueta_defensor(d: Dictionary, idx_clase: int, total_clase: int) -> String:
+	var cl := str(d.get("clase", "exploradora" if d.get("exploradora", false) else "voluntario"))
+	var abr: String = str(ABR_CLASE.get(cl, "Def."))
+	return ("%s %d" % [abr, idx_clase]) if total_clase > 1 else abr
+
+static func resumen_peloton(estado: Dictionary) -> String:
+	var defs: Array = estado.get("defensores", [])
+	if defs.is_empty():
+		return ""
+	var totales := {}
+	for d in defs:
+		var cl := str(d.get("clase", "exploradora" if d.get("exploradora", false) else "voluntario"))
+		totales[cl] = int(totales.get(cl, 0)) + 1
+	var vistos := {}
+	var vivos := []
+	var caidos := []
+	var vida_total := 0
+	for d in defs:
+		var cl := str(d.get("clase", "exploradora" if d.get("exploradora", false) else "voluntario"))
+		var idx := int(vistos.get(cl, 0)) + 1
+		vistos[cl] = idx
+		var etiq := _etiqueta_defensor(d, idx, int(totales[cl]))
+		var pv := maxi(0, int(d.get("vida", 0)))
+		if pv > 0:
+			vivos.append({"etiq": etiq, "vida": pv})
+			vida_total += pv
+		else:
+			caidos.append({"etiq": etiq})
+	var n_bajas := caidos.size()
+	if vivos.is_empty():
+		return "Sin supervivientes (%d baja%s)" % [n_bajas, "" if n_bajas == 1 else "s"]
+	if defs.size() == 1:
+		var arma_txt := "Carabina" if bool(estado.get("mejorada", false)) else "Pistola"
+		return "%s  ·  %s: %d PV" % [arma_txt, str(vivos[0].etiq), int(vivos[0].vida)]
+	if defs.size() == 2:
+		if n_bajas == 0:
+			return "%s: %d PV · %s: %d PV" % [str(vivos[0].etiq), int(vivos[0].vida), str(vivos[1].etiq), int(vivos[1].vida)]
+		return "En pie: %s (%d PV) · %s caído" % [str(vivos[0].etiq), int(vivos[0].vida), str(caidos[0].etiq)]
+	if n_bajas == 0:
+		return "Pelotón %d/%d · %d PV" % [vivos.size(), defs.size(), vida_total]
+	if vivos.size() == 1:
+		return "En pie: %s (%d PV) · %d baja%s" % [str(vivos[0].etiq), int(vivos[0].vida), n_bajas, "" if n_bajas == 1 else "s"]
+	return "En pie %d/%d (%d PV) · %d baja%s" % [vivos.size(), defs.size(), vida_total, n_bajas, "" if n_bajas == 1 else "s"]
+
 func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, repeticion: String, segundo: int,
 		arma: bool, refuerzo: bool) -> void:
 	var fase: String = "pausa" if pausa else estado.estado
 	var contactos := 0
 	for z in estado.enemigos:
 		if not z.objetivo.is_empty(): contactos += 1
-	var situacion: String
-	if estado.defensores.size() > 2:
-		situacion = "Pelotón (%d)  ·  %d PV" % [estado.defensores.size(), int(estado.vida)]
-	else:
-		var vidas := PackedStringArray()
-		for d in estado.defensores: vidas.append(str(d.vida))
-		situacion = ("Carabina" if estado.mejorada else "Pistola") + "  ·  " + " + ".join(vidas) + " PV"
+	var situacion := resumen_peloton(estado)
 	var espera := maxi(0,segundo-floori(estado.paso/60.)) if repeticion in ["carabina","refuerzo"] else 0
 	var segundos := floori(float(estado.paso)/HZ) if estado.has("fase") else 0
 	var modo: String = estado.get("fase", "Asedio" if oleada == "asedio_pinar" else "Patrulla")
@@ -453,10 +500,13 @@ func _parte() -> void:
 		if not _duelo.is_empty():
 			detalle = _duelo.jefe.nombre+" derrotado" if not perdido else _duelo.ataque
 			if perdido: consejo = "Refuerza antes del duelo"
+		var tam_c := 24
+		while tam_c > 16 and TEXTO.get_string_size(consejo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam_c).x > 360.0:
+			tam_c -= 1
 		draw_string(MONO,Vector2(1200,738),"OBJETIVO" if inicio else "RESULTADO",HORIZONTAL_ALIGNMENT_LEFT,-1,21,tono)
-		draw_string(TITULO,Vector2(1199,785),titulo,HORIZONTAL_ALIGNMENT_LEFT,-1,50,MARFIL)
-		draw_string(TEXTO,Vector2(1200,826),detalle,HORIZONTAL_ALIGNMENT_LEFT,-1,28,tono)
-		draw_string(TEXTO,Vector2(1200,862),consejo,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MARFIL)
+		draw_string(TITULO,Vector2(1199,785),titulo,HORIZONTAL_ALIGNMENT_LEFT,360,50,MARFIL)
+		draw_string(TEXTO,Vector2(1200,826),detalle,HORIZONTAL_ALIGNMENT_LEFT,360,28,tono)
+		draw_string(TEXTO,Vector2(1200,862),consejo,HORIZONTAL_ALIGNMENT_LEFT,360,tam_c,MARFIL)
 		return
 	var n_car := Region.carriles(_zona)
 	var car_lbl := "CARRIL  01" if n_car == 1 else "CARRILES  0%d" % n_car
@@ -479,5 +529,8 @@ func _parte() -> void:
 			var fases_l: Array = lid_z.get("fases", Region.FASES)
 			var etapa := int(_duelo.get("etapa", clampi(3 * int(_duelo.indice) / tot_atq, 0, 2)))
 			texto = "Fase %d de %d   ·   %s" % [etapa + 1, fases_l.size(), str(fases_l[etapa])]
-	draw_string(TEXTO,Vector2(1200,826),texto,HORIZONTAL_ALIGNMENT_LEFT,-1,28,ROJO if _contactos or _tramos.has(0) else MENTA)
-	draw_string(TEXTO,Vector2(1200,862),_situacion,HORIZONTAL_ALIGNMENT_LEFT,-1,24,MARFIL)
+	var tam_s := 24
+	while tam_s > 16 and TEXTO.get_string_size(_situacion, HORIZONTAL_ALIGNMENT_LEFT, -1, tam_s).x > 360.0:
+		tam_s -= 1
+	draw_string(TEXTO,Vector2(1200,826),texto,HORIZONTAL_ALIGNMENT_LEFT,360,28,ROJO if _contactos or _tramos.has(0) else MENTA)
+	draw_string(TEXTO,Vector2(1200,862),_situacion,HORIZONTAL_ALIGNMENT_LEFT,360,tam_s,MARFIL)

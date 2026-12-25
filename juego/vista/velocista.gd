@@ -289,16 +289,20 @@ func _draw() -> void:
 
 # El aviso forma parte del HUD. El sprite y la cámara no deben tapar el tramo ni la cuenta atrás.
 func _aviso_carga(tramo: int, doble: bool, etapa: int, carga: float) -> void:
+	var c := clampf(carga, 0.0, 1.0)
 	var tono := ROJO if d.ultimo or doble or etapa == 2 else ORO
 	var lugar := "PELOTÓN" if d.objetivo <= 155 else "TRAMO %02d" % (tramo + 1)
 	var rotulo := "%s  ·  %s%s" % [lugar, d.ataque.to_upper(), " ×2" if doble else ""]
 	if d.ultimo: rotulo = "ÚLTIMO GOLPE  ·  " + rotulo
-	var ancho := MONO.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 80
+	var tam_r := 24
+	var ancho := minf(1504.0, MONO.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam_r).x + 80.0)
+	while tam_r > 16 and MONO.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam_r).x > ancho - 68.0:
+		tam_r -= 1
 	draw_set_transform_matrix(global_transform.affine_inverse())
 	var pos := Vector2(48, 177)
 	draw_rect(Rect2(pos, Vector2(ancho, 60)), Color("210f1bf5"))
 	draw_rect(Rect2(pos, Vector2(ancho, 60)), tono, false, 2)
-	draw_rect(Rect2(pos + Vector2(0, 54), Vector2(ancho * carga, 6)), tono)
+	draw_rect(Rect2(pos + Vector2(0, 54), Vector2(ancho * c, 6)), tono)
 	_rotulo("!", pos + Vector2(17, 44), 53, tono)
-	_rotulo(rotulo, pos + Vector2(52, 36), 24, HUESO, MONO)
+	_rotulo(rotulo, pos + Vector2(52, 36), tam_r, HUESO, MONO)
 	draw_set_transform_matrix(Transform2D.IDENTITY)

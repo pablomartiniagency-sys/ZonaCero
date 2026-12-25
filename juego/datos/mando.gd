@@ -11,7 +11,7 @@ const ERAS := [
 		"min_lugares": 0,
 		"max_lugares": 4,
 		"material": "Madera y sacos civiles",
-		"resistencia_base": 45,
+		"resistencia_base": 14,
 		"color_base": Color("7d5336"),
 		"color_borde": Color("d99b52"),
 		"color_acento": Color("ffc05c"),
@@ -87,8 +87,9 @@ static func rango_por_puntos(puntos: int) -> Dictionary:
 			actual = RANGOS[i]
 			siguiente = RANGOS[i + 1] if i + 1 < RANGOS.size() else {}
 	var faltan := maxi(0, int(siguiente.min_pts) - pts) if not siguiente.is_empty() else 0
-	var explicacion := "Rango máximo alcanzado." if siguiente.is_empty() else \
-		"Faltan %d pt(s) para %s (medallas o Base)." % [faltan, str(siguiente.nombre)]
+	var explicacion := "Rango máximo alcanzado." if siguiente.is_empty() else (
+		"Falta 1 pt para %s (medallas o Base)." % str(siguiente.nombre) if faltan == 1 else
+		"Faltan %d pts para %s (medallas o Base)." % [faltan, str(siguiente.nombre)])
 	return {
 		"indice": int(actual.indice),
 		"nombre": str(actual.nombre),

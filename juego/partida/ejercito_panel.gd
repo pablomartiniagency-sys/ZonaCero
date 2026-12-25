@@ -581,7 +581,8 @@ func _dibujar_clases(est: Dictionary) -> void:
 			var btn_desc := Rect2(546, y + 15, 372, 50)
 			draw_rect(btn_desc, CIELO if puede_d else Color("17232f"))
 			draw_rect(btn_desc, PAPEL if puede_d else BORDE, false, 1.5)
-			var txt_d := "Descubrir ahora · %d Comp." % int(item.coste_componentes) if puede_d else "Falta %d Comp. (libera zona)" % maxi(1, int(item.coste_componentes) - int(est.componentes))
+			var falta_c := maxi(1, int(item.coste_componentes) - int(est.componentes))
+			var txt_d := "Descubrir ahora · %d Comp." % int(item.coste_componentes) if puede_d else ("Falta 1 Comp. (libera zona)" if falta_c == 1 else "Faltan %d Comp. (libera zona)" % falta_c)
 			_texto(txt_d, btn_desc.position.x + 8, btn_desc.position.y + 32, 18, NEGRO if puede_d else NUBE, TEXTO, 356, true)
 		else:
 			_dibujar_retrato(i, Rect2(170, y + 8, 64, 64), true)
@@ -669,10 +670,15 @@ func _dibujar_clases(est: Dictionary) -> void:
 		_texto("Auto   ·   Recluta con monedas si lo activas.", 968, 552, 19, NUBE, TEXTO, 444)
 		draw_rect(Rect2(968, 578, 444, 2), BORDE)
 		Parapeto.pintar_era(self, Vector2(1024, 694), Vector2(96, 70), 1.0, false, int(era.nivel), 0.0)
-		_texto("%s · %d/24 lugares" % [str(era.nombre), int(est.lugares)], 1086, 626, 22, PAPEL, TITULO, 326)
+		var dm_c: Dictionary = est.get("muro_desglose", {})
+		var res_c := "%d PV/tramo" % int(dm_c.get("pv_actual", fort.pv_max))
+		if int(dm_c.get("bono_total", 0)) > 0:
+			res_c += " (Base %d + %d)" % [int(dm_c.get("base_era", 14)), int(dm_c.get("bono_total", 0))]
+		_texto("%s · %d/24 lugares" % [str(era.nombre), int(est.lugares)], 1086, 618, 22, PAPEL, TITULO, 326)
+		_texto(res_c, 1086, 642, 14, era.color_acento, MONO, 326)
 		var tono_tramo := VERDE if int(fort.brechas) == 0 else ROJO
-		_texto("  ".join(tr_cortos.slice(0, 4)), 1086, 654, 15, tono_tramo, MONO, 326)
-		if tr_cortos.size() > 4: _texto("  ".join(tr_cortos.slice(4)), 1086, 678, 15, tono_tramo, MONO, 326)
+		_texto("  ".join(tr_cortos.slice(0, 4)), 1086, 668, 15, tono_tramo, MONO, 326)
+		if tr_cortos.size() > 4: _texto("  ".join(tr_cortos.slice(4)), 1086, 692, 15, tono_tramo, MONO, 326)
 		_texto("Tu base conserva su nivel aunque caiga el muro.", 968, 725, 17, NUBE, TEXTO, 444)
 
 func _efecto_equipo(ficha: Dictionary) -> String:
@@ -779,23 +785,33 @@ func _dibujar_equipo(est: Dictionary) -> void:
 		arm.nombre_aspecto_definitivo(clase_sel) if arm.aspecto_definitivo(clase_sel) else "en progreso"
 	], 160, 738, 16, CIELO, MONO, 1280)
 
+func _texto_desglose_muro(dm: Dictionary, fallback_pv: int) -> String:
+	if dm.is_empty():
+		return "%d PV/tramo" % fallback_pv
+	var pv_act := int(dm.get("pv_actual", fallback_pv))
+	var base_e := int(dm.get("base_era", pv_act))
+	var bono := int(dm.get("bono_total", 0))
+	var s := "%d PV/tramo (Base %d)" % [pv_act, base_e] if bono == 0 else (
+		"%d PV/tramo (Base %d + %d bonos)" % [pv_act, base_e, bono] if bono > 0 else
+		"%d PV/tramo (Base %d %d)" % [pv_act, base_e, bono]
+	)
+	if bool(dm.get("en_combate", false)) and int(dm.get("dano_actual", 0)) > 0:
+		s += " · Daño -%d PV" % int(dm.get("dano_actual", 0))
+	return s
+
 func _dibujar_base_tecnologia(est: Dictionary) -> void:
 	# Cabecera limpia: muestra la resistencia REAL aplicada (R01) + singular/plural limpio (R03)
 	var era: Dictionary = est.era
 	var era_niv := clampi(int(era.get("nivel", 0)), 0, 3)
 	var comp: int = int(est.componentes)
-	var pv_real: int = int(est.get("fortificacion", {}).get("pv_max", era.resistencia_base))
+	var dm: Dictionary = est.get("muro_desglose", {})
+	var pv_real: int = int(dm.get("pv_actual", est.get("fortificacion", {}).get("pv_max", era.resistencia_base)))
+	var txt_muro := _texto_desglose_muro(dm, pv_real)
 	var lat := _es_lateral()
 
 	if lat:
-		var pv_calc: int = pv_real
-		if int(partida._paso) == 0:
-			var base_e: int = int(era.resistencia_base) if era_niv > 0 else 14
-			var extra_e: int = int(partida.campamento.bonos().muro_pv) + (3 if "estacas" in partida.base else 0)
-			var pct_e: int = int(partida.constelacion.bonos().muro_pct) + int(partida.mundo.bonos_pasivas().muro_pct)
-			pv_calc = roundi((base_e + extra_e) * (100 + pct_e) / 100.0)
 		UiEra.panel(self, Rect2(800, 214, 760, 56), era_niv, UiEra.SECUNDARIA, 8.0)
-		_texto("MURO ACTUAL: %d PV/tramo  ·  Era %s" % [pv_calc, str(era.nombre)], 816, 238, 17, era.color_acento, MONO, 520)
+		_texto("MURO: %s  ·  %s" % [txt_muro, str(era.nombre)], 816, 238, 16, era.color_acento, MONO, 728)
 		_texto("Las Eras también suben gratis al liberar cada región (Z03, Z06, Z09).", 816, 258, 13, NUBE, TEXTO, 720)
 		_texto("OBRAS DEL CAMPAMENTO (SOLO COMPONENTES)", 800, 286, 14, VERDE, MONO, 760)
 		var desc_obras_cortas := {
@@ -853,7 +869,7 @@ func _dibujar_base_tecnologia(est: Dictionary) -> void:
 
 	UiEra.panel(self, Rect2(160, 190, 1280, 72), era_niv, UiEra.PRINCIPAL, 10.0)
 	Parapeto.pintar_era(self, Vector2(214, 254), Vector2(84, 56), 1.0, false, era_niv, 0.0)
-	_texto("CAMPAMENTO · ERA %s (%d PV/tramo actual)" % [str(era.nombre).to_upper(), pv_real], 272, 220, 24, era.color_acento, TITULO, 720)
+	_texto("CAMPAMENTO · ERA %s  ·  %s" % [str(era.nombre).to_upper(), txt_muro], 272, 220, 22, era.color_acento, TITULO, 860)
 	_texto("Las Eras suben gratis al liberar regiones (o adelántalas aquí con Comp.). La veteranía se sube en combate (H).", 272, 246, 14, NUBE, TEXTO, 840)
 	draw_texture_rect(COMP_TEX, Rect2(1148, 210, 32, 32), false)
 	_texto(("%d Comp. disponible" if comp == 1 else "%d Comp. disponibles") % comp, 1184, 233, 18, CIELO, MONO, 244)
