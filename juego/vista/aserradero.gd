@@ -11,6 +11,7 @@ const LATERAL_RECT := Pasillos.ASERRADERO
 const TEJADO=[103,513,255,464,388,421,494,505,493,643,103,647]
 const ROCA=[7,947,53,816,124,778,179,677,270,656,435,645,650,586,846,532,976,569,1012,783,1008,957,829,963,526,947,135,963]
 const ORILLA := [8,212,130,114,293,76,351,85,516,19,705,72,845,82,1016,215,972,239,974,362,1017,469,870,473,740,464,262,464,30,473,44,297]
+const Ajustes := preload("res://datos/ajustes.gd")
 const Sello := preload("res://vista/sellado.gd")
 const PortalesVista := preload("res://vista/portales_vista.gd")
 const HORDA := preload("res://arte/especiales.png")
@@ -44,6 +45,7 @@ func _ready() -> void:
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_M:
 		_reducido = not _reducido
+		Ajustes.fijar("movimiento_reducido", _reducido)
 	if _pausa or _inicio < 0: return
 	if (e is InputEventMouseButton and e.pressed) or (e is InputEventKey and e.pressed and not e.echo):
 		_omitir = true
@@ -124,7 +126,8 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 		zoom += .06 * smoothstep(64, 110, edad)
 	if _reducido: zoom = .92
 	var t := float(paso-_sacudida)+_final
-	var temblor := Vector2.ZERO if _reducido else Vector2(sin(t*1.41),cos(t*1.73))*_fuerza*9.*exp(-t*.15)
+	var sin_sacudida: bool = _reducido or not Ajustes.vibracion_activa()
+	var temblor := Vector2.ZERO if sin_sacudida else Vector2(sin(t*1.41),cos(t*1.73))*_fuerza*9.*exp(-t*.15)
 	var ancla := Vector2(250,492)
 	var nivel := smoothstep(0.,1.,_acercamiento)
 	# Dejar libre la entrada del líder. En el duelo deben caber ambos extremos de la carga.
@@ -152,7 +155,8 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 		var foco_sello := destino-puerta*zoom-ancla*(1.-zoom)
 		foco = foco.lerp(foco_sello, acercar)
 		var golpe := maxf(0.,_final-Sello.CAIDA)
-		temblor.y += 8.*sin(golpe*.83)*exp(-golpe*.21)
+		if not sin_sacudida:
+			temblor.y += 8.*sin(golpe*.83)*exp(-golpe*.21)
 	position = ancla*(1.-zoom)+temblor+foco
 	scale = Vector2.ONE*zoom
 	var padre := get_parent()

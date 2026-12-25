@@ -689,4 +689,24 @@ Esta revisión mantiene el juego en la rama **0.7** y publica los arreglos visua
 - Nueva prueba de regresión [pruebas/r01_r02_revision.gd](pruebas/r01_r02_revision.gd) añadida a `Zona Cero.cmd`: comprueba `[14, 70, 100, 140]`, coincidencia con `mejoras_campamento.gd`, bonos planos y porcentuales, daño/brecha y doble carga `v6` en las 4 eras, además de todos los casos de `resumen_peloton()` y `texto_ayuda_refuerzo()`.
 - Batería completa de 33 comprobaciones de producción verificada con `& '.\Zona Cero.cmd' --comprobar` el 25 de diciembre de 2026 con **código de salida 0** (3m46s).
 
+<a id="f02-audio-ajustes"></a>
+
+## F02 · Audio completo, ajustes y accesibilidad · 25 de diciembre de 2026
+
+Sin tocar arte nuevo mientras Nano Banana no tiene capacidad, se completa la infraestructura de audio, menú de Ajustes, accesibilidad y gestión de perfiles de la **0.9**.
+
+### Qué se implementa en F02
+
+- **Ajustes persistentes y buses ([ajustes.gd](juego/datos/ajustes.gd)):** guardado atómico `.tmp` + rename con saneado estricto de JSON corrupto o fuera de rango, modo aislado para pruebas, buses dedicados `Musica` y `SFX` enviados a `Master`, arranque seguro en silencio con activación suave al **`25 %`** (`< -21 dB`, preservando el criterio `B06`), resoluciones `1280×720`, `1920×1080` y `2560×1440` + pantalla completa, y toggles independientes de **vibración de cámara** y **movimiento reducido**.
+- **Gestión de 3 perfiles:** `Perfil 1 · Principal` (`expedicion-campana`, compatible con las partidas ya existentes), `Perfil 2` (`expedicion-campana-p2`) y `Perfil 3` (`expedicion-campana-p3`), con resumen real de campaña, cambio de ranura desde portada, duplicado hacia ranura vacía y reinicio con confirmación en dos pasos y copia `.respaldo-anterior`.
+- **Música procedural local ([musica.gd](juego/vista/musica.gd)):** 7 temas loopables `AudioStreamWAV` de 16 bits (`campamento`, `region_0..3`, `jefe_mini`, `jefe_regional`) sintetizados bajo demanda con crossfade entre dos reproductores en el bus `Musica` y atenuación suave en pausa. En `headless`/`Dummy` no crea reproductores.
+- **SFX completos ([sonido_duelo.gd](juego/vista/sonido_duelo.gd)):** enrutados al bus `SFX` con perfiles diferenciados para las armas de las 6 clases (`pistola`, `carabina`, `rifle`, `escopeta`, `rafaga`, `francotirador`, `granada`) y 6 acentos de interfaz (`clic`, `compra`, `mejora`, `reparar`, `era`, `error`).
+- **Menú de Ajustes ([ajustes_panel.gd](juego/inicio/ajustes_panel.gd)) e integración:** panel de 3 pestañas (`1 · Audio`, `2 · Pantalla y Acces.`, `3 · Perfiles`) accesible desde la portada (`Ajustes`), el Campamento y durante el combate (`F9`, pausando reloj y audio y restaurando el estado previo al cerrar). Integrado también en [volumen.gd](juego/inicio/volumen.gd), [inicio.gd](juego/inicio/inicio.gd) (corrigiendo guardas `if nodo is CanvasItem:` al ocultar/mostrar hijos para no tocar el nodo `Musica`), [aserradero.gd](juego/vista/aserradero.gd), [defensa.gd](juego/partida/defensa.gd) y [campamento.gd](juego/campamento/campamento.gd).
+
+### Verificación de F02
+
+- **Prueba automatizada [pruebas/f02_audio_ajustes.gd](pruebas/f02_audio_ajustes.gd):** `0 fallos` (valores por defecto, saneado de JSON corrupto, doble carga atómica, buses `Master`/`Musica`/`SFX`, silencio por defecto y al perder el foco, 7 temas loopables audibles, 7 SFX de armas, 6 SFX de UI y los 3 perfiles aislados).
+- **Capturas reales en Vulkan:** 12 capturas revisadas a `800×450`, `1280×720` y `1920×1080` (portada con botón `Ajustes` y las 3 pestañas del panel) sin solapamientos ni recortes.
+- **Batería completa de 34 pruebas:** `& '.\Zona Cero.cmd' --comprobar` ejecutada el 25 de diciembre de 2026 con **código de salida `0`** (3m19s), incluyendo `B06` (`Activación suave`), `C06`, `D01`, `D01.3`, `D06 Vista`, `R01/R02` y `F02`.
+
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.

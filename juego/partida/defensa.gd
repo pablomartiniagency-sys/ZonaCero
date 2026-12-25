@@ -5,7 +5,11 @@ signal abrir_final_campana(partida_ref)
 
 const AusenteD05 := preload("res://simulacion/ausente.gd")
 const EjercitoGuardado := preload("res://datos/ejercito_guardado.gd")
+const Ajustes := preload("res://datos/ajustes.gd")
+const Musica := preload("res://vista/musica.gd")
 var _escenario: Node2D
+var _ajustes_panel: Control
+var _pausa_ajustes := false
 var _rifle := Button.new()
 var _regreso := Button.new()
 var _btn_ejercito := Button.new()
@@ -34,7 +38,42 @@ var _pausa_previa := false
 var _foco_previo: Control
 
 func _consultando() -> bool:
-	return (_consultas != null and _consultas.pagina >= 0) or (_ejercito != null and _ejercito.abierto)
+	return (_consultas != null and _consultas.pagina >= 0) or (_ejercito != null and _ejercito.abierto) or (_ajustes_panel != null and _ajustes_panel.visible)
+
+func _abrir_ajustes() -> void:
+	if _consultando() or _ajustes_panel != null: return
+	_pausa_ajustes = reloj.pausado if reloj else false
+	if reloj: reloj.pausado = true
+	process_mode = Node.PROCESS_MODE_DISABLED
+	if _consultas: _consultas.process_mode = Node.PROCESS_MODE_DISABLED
+	if _escenario: _escenario.suspender_sonido(true)
+	var panel: Control = preload("res://inicio/ajustes_panel.gd").new()
+	panel.permitir_perfiles = false
+	if reloj and reloj.partida:
+		panel.tema_actual = Musica.tema_para_combate(int(reloj.partida.zona), reloj.partida._duelo != null)
+	panel.cerrar.connect(_cerrar_ajustes, CONNECT_DEFERRED)
+	panel.ajustes_cambiados.connect(_al_cambiar_ajustes)
+	_ajustes_panel = panel
+	add_child(panel)
+
+func _al_cambiar_ajustes() -> void:
+	if _escenario:
+		_escenario._reducido = Ajustes.movimiento_reducido()
+	var padre := get_parent()
+	if padre != null and padre.get("volumen") != null and padre.volumen.has_method("sincronizar_desde_ajustes"):
+		padre.volumen.sincronizar_desde_ajustes()
+
+func _cerrar_ajustes() -> void:
+	if _ajustes_panel == null: return
+	_ajustes_panel.queue_free()
+	_ajustes_panel = null
+	if _consultas: _consultas.process_mode = Node.PROCESS_MODE_ALWAYS
+	process_mode = Node.PROCESS_MODE_INHERIT
+	if reloj: reloj.pausado = _pausa_ajustes
+	if _escenario:
+		_escenario._reducido = Ajustes.movimiento_reducido()
+		_escenario.suspender_sonido(_pausa_ajustes)
+	_presentar(0.)
 
 func _abrir_ejercito(tab_ini: int = -1) -> void:
 	if not reloj or oleada != "expedicion_pinar" or not _ejercito or _consultando(): return
@@ -298,6 +337,7 @@ func _ready() -> void:
 	if oleada in ["duelo_pinar","expedicion_pinar"]:
 		$Fondo.material = $Fondo.material.duplicate()
 		_escenario = preload("res://vista/aserradero.gd").new()
+		_escenario._reducido = Ajustes.movimiento_reducido()
 		add_child(_escenario)
 		move_child(_escenario,$Frente.get_index())
 		_informe = preload("res://partida/informe.gd").new()
@@ -652,6 +692,11 @@ func _input(e: InputEvent) -> void:
 	if oleada == "expedicion_pinar" and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_E:
 		if not _consultando():
 			_abrir_ejercito()
+			get_viewport().set_input_as_handled()
+			return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F9:
+		if not _consultando():
+			_abrir_ajustes()
 			get_viewport().set_input_as_handled()
 			return
 	if _regreso.visible and e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_V:

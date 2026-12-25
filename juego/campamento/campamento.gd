@@ -14,6 +14,7 @@ const ConstCamp := preload("res://datos/constelacion_campamento.gd")
 const MejCamp := preload("res://datos/mejoras_campamento.gd")
 const DefEvo := preload("res://vista/defensor_evo.gd")
 const UiEra := preload("res://vista/ui_era.gd")
+const Ajustes := preload("res://datos/ajustes.gd")
 const Iconos := preload("res://partida/iconos.gd")
 const Art := preload("res://datos/manifiesto_arte.gd")
 const GALONES_TEX := preload("res://arte/iconos/galones.png")
@@ -203,6 +204,7 @@ var _ing_entusiasmo := 0.0
 var _perro_feliz_t := 0.0
 var _proximo_taller := 1.2
 var _fondo_sprite: Sprite2D
+var _ajustes_panel: Control
 var _fondo_mat: ShaderMaterial
 var _mask_imgs: Array[Image] = []
 var _glow_tex: ImageTexture
@@ -453,7 +455,24 @@ func vincular_partida(p: Partida, demo: bool = false) -> void:
 	queue_redraw()
 
 func _modal_abierto() -> bool:
-	return (_panel_mando != null and _panel_mando.abierto) or (_mapa_estelar != null and _mapa_estelar.abierto) or _combate != null
+	return (_panel_mando != null and _panel_mando.abierto) or (_mapa_estelar != null and _mapa_estelar.abierto) or (_ajustes_panel != null and _ajustes_panel.visible) or _combate != null
+
+func _abrir_ajustes() -> void:
+	if _modal_abierto():
+		return
+	var panel: Control = preload("res://inicio/ajustes_panel.gd").new()
+	panel.permitir_perfiles = false
+	panel.tema_actual = "campamento"
+	panel.cerrar.connect(_cerrar_ajustes, CONNECT_DEFERRED)
+	_ajustes_panel = panel
+	add_child(panel)
+
+func _cerrar_ajustes() -> void:
+	if _ajustes_panel == null:
+		return
+	_ajustes_panel.queue_free()
+	_ajustes_panel = null
+	queue_redraw()
 
 func _cerrar_modales() -> void:
 	if _panel_mando and _panel_mando.abierto:
@@ -688,7 +707,8 @@ func _actualizar_shader_fondo() -> void:
 	if ocultar:
 		return
 	_fondo_sprite.texture = FONDOS[clampi(_fase_actual, 0, FONDOS.size() - 1)]
-	var sh_off := Vector2(sin(_tiempo * 55.0), cos(_tiempo * 48.0)) * _shake if _shake > 0.0 else Vector2.ZERO
+	var sin_vib: bool = not Ajustes.vibracion_activa() or Ajustes.movimiento_reducido()
+	var sh_off := Vector2.ZERO if sin_vib else (Vector2(sin(_tiempo * 55.0), cos(_tiempo * 48.0)) * _shake if _shake > 0.0 else Vector2.ZERO)
 	_fondo_sprite.position = sh_off
 	_fondo_mat.set_shader_parameter("prev_tex", FONDOS[clampi(_fase_anterior, 0, FONDOS.size() - 1)])
 	_fondo_mat.set_shader_parameter("fade_t", _fade_fase)
@@ -727,7 +747,7 @@ func _input(e: InputEvent) -> void:
 		var prev := _hover_est
 		var mp: Vector2 = get_local_mouse_position()
 		_hover_est = _estacion_en_punto(mp)
-		var sobre_salir := Rect2(1408, 16, 174, 46).has_point(mp)
+		var sobre_salir := Rect2(1408, 16, 174, 46).has_point(mp) or Rect2(1308, 16, 92, 46).has_point(mp)
 		var sobre_perro := _hover_est.is_empty() and mp.distance_to(PERRO_POS + Vector2(0, -20)) <= 48.0
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if (not _hover_est.is_empty() or sobre_salir or sobre_perro) else Input.CURSOR_ARROW)
 		if prev != _hover_est:
@@ -766,6 +786,9 @@ func _input(e: InputEvent) -> void:
 					_banner_obra_t = 2.6
 					_actualizar_shader_fondo()
 					get_viewport().set_input_as_handled()
+			KEY_F9:
+				_abrir_ajustes()
+				get_viewport().set_input_as_handled()
 			KEY_ESCAPE:
 				if "--campamento" in OS.get_cmdline_user_args():
 					get_tree().quit()
@@ -775,6 +798,10 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		var pos: Vector2 = get_local_mouse_position()
+		if Rect2(1308, 16, 92, 46).has_point(pos):
+			_abrir_ajustes()
+			get_viewport().set_input_as_handled()
+			return
 		if Rect2(1408, 16, 174, 46).has_point(pos):
 			if "--campamento" in OS.get_cmdline_user_args():
 				get_tree().quit()
@@ -1243,6 +1270,10 @@ func _draw() -> void:
 		if _tiene_alerta("estrellas", est_ej):
 			_dibujar_luz_suave(Vector2(r_st.end.x - 10, r_st.position.y + 10), 11.0 + pulso * 3.0, Color(ORO, 0.55))
 			draw_circle(Vector2(r_st.end.x - 10, r_st.position.y + 10), 4.0, ORO)
+
+	var r_aj := Rect2(1308, 16, 92, 46)
+	UiEra.panel(self, r_aj, era_niv, UiEra.SECUNDARIA, 8.0)
+	_texto("Ajustes", r_aj.position.x + 4, r_aj.position.y + 30, 16, PAPEL, TEXTO, r_aj.size.x - 8, true)
 
 	var r_salir := Rect2(1408, 16, 174, 46)
 	UiEra.panel(self, r_salir, era_niv, UiEra.PRINCIPAL, 8.0)

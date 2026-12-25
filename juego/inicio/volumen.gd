@@ -1,17 +1,20 @@
 extends Control
-## Solo actúa sobre la mezcla de esta instancia de Godot. Cada sesión empieza en silencio.
+## Solo actúa sobre la mezcla de esta instancia de Godot. Cada sesión empieza en silencio
+## salvo que el jugador desactive el silencio o mueva el volumen.
+const Ajustes := preload("res://datos/ajustes.gd")
 const TEXTO := preload("res://fuentes/barlow-700.ttf")
-const PICO_DB := -10.
 var boton := Button.new()
 var nivel := HSlider.new()
 var anterior := 25.
 var _foco := true
+var _sincronizando := false
 
 func _ready() -> void:
 	name = "Volumen"
 	size = Vector2(322,50)
 	z_index = 14
 	position = Vector2(1230,32)
+	Ajustes.asegurar_buses()
 	boton.name = "Sonido"
 	boton.size = Vector2(166,50)
 	boton.mouse_default_cursor_shape = CURSOR_POINTING_HAND
@@ -38,23 +41,48 @@ func _ready() -> void:
 	nivel.tooltip_text = "Volumen de Zona Cero"
 	nivel.value_changed.connect(_mezclar)
 	add_child(nivel)
-	_mezclar(0.)
+	sincronizar_desde_ajustes()
 
 func _draw() -> void:
 	draw_rect(Rect2(163,0,159,50),Color("102132"))
 	draw_rect(Rect2(163,0,159,50),Color("577188"),false,2.)
 
+func sincronizar_desde_ajustes() -> void:
+	_sincronizando = true
+	var vg: int = clampi(int(Ajustes.datos.get("vol_general", 25)), 0, 100)
+	var sil: bool = bool(Ajustes.datos.get("silencio", true))
+	if vg > 0:
+		anterior = float(vg)
+	nivel.value = 0.0 if sil else float(vg)
+	boton.text = "Sonido %d %%" % vg if (not sil and vg > 0) else "Sin sonido   F10"
+	Ajustes.aplicar_audio(_foco)
+	_sincronizando = false
+
 func alternar() -> void:
-	nivel.value = anterior if nivel.value==0. else 0.
+	var sil_actual: bool = bool(Ajustes.datos.get("silencio", true)) or int(nivel.value) == 0
+	if sil_actual:
+		var destino: int = clampi(int(round(anterior)) if anterior > 0. else 25, 5, 100)
+		Ajustes.fijar("vol_general", destino, false)
+		Ajustes.fijar("silencio", false, true)
+	else:
+		Ajustes.fijar("silencio", true, true)
+	sincronizar_desde_ajustes()
 
 func _mezclar(valor: float) -> void:
-	if valor>0.: anterior = valor
-	boton.text = "Sonido %d %%" % int(valor) if valor>0. else "Sin sonido   F10"
-	AudioServer.set_bus_volume_db(0,PICO_DB+linear_to_db(maxf(.001,valor/100.)))
-	AudioServer.set_bus_mute(0,not _foco or valor==0.)
+	if _sincronizando:
+		return
+	var iv: int = clampi(int(round(valor)), 0, 100)
+	if iv > 0:
+		anterior = float(iv)
+		Ajustes.fijar("vol_general", iv, false)
+		Ajustes.fijar("silencio", false, true)
+	else:
+		Ajustes.fijar("silencio", true, true)
+	boton.text = "Sonido %d %%" % iv if iv > 0 else "Sin sonido   F10"
+	Ajustes.aplicar_audio(_foco)
 
 func _notification(que: int) -> void:
 	if not is_node_ready(): return
 	if que in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN]:
 		_foco = que==NOTIFICATION_APPLICATION_FOCUS_IN
-		_mezclar(nivel.value)
+		Ajustes.aplicar_audio(_foco)

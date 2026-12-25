@@ -13,9 +13,14 @@ const TINTA := Color("0d1826")
 @onready var pantalla: Button = $Pantalla
 
 const Guardado := preload("res://datos/guardado.gd")
+const Ajustes := preload("res://datos/ajustes.gd")
+const Musica := preload("res://vista/musica.gd")
 var persistir := true
 var expedicion := false
 var volumen: Control
+var musica: Node
+var _ajustes_panel: Control
+var _btn_ajustes: Button
 var externa := false
 var archivo: Guardado
 var carga := {}
@@ -99,11 +104,19 @@ func _ready() -> void:
 		else:
 			add_child(preload("res://inicio/peloton.gd").new())
 		return
+	var argumentos := OS.get_cmdline_user_args()
+	externa = "--prueba-externa" in argumentos or OS.get_executable_path().get_file().to_lower().begins_with("jugar aldeas")
+	var modo_aislado_aj: bool = _es_modo_prueba() or not persistir or externa or ("--prueba07" in argumentos) or (not perfil_prueba.is_empty()) or ("--pinar-aislado" in argumentos)
+	Ajustes.cargar("user://ajustes.json", modo_aislado_aj)
+	Ajustes.asegurar_buses()
+	if not modo_aislado_aj:
+		Ajustes.aplicar_pantalla(get_window())
+	musica = Musica.new()
+	add_child(musica)
+	musica.reproducir("campamento")
 	volumen = preload("res://inicio/volumen.gd").new()
 	add_child(volumen)
 	rotulos.draw.connect(_dibujar)
-	var argumentos := OS.get_cmdline_user_args()
-	externa = "--prueba-externa" in argumentos or OS.get_executable_path().get_file().to_lower().begins_with("jugar aldeas")
 	if "--primera-linea" in argumentos or "--oro1000" in argumentos:
 		expedicion=true
 		get_window().title="Zona Cero · El Pinar · 1000 monedas (sin guardado)" if "--oro1000" in argumentos else "Zona Cero · El Pinar · Sin guardado"
@@ -154,7 +167,7 @@ func _ready() -> void:
 		if aislada: get_window().title = "Zona Cero · D01 · Prueba independiente"
 		var previa := "user://prueba-expedicion" if aislada else "user://expedicion"
 		if externa: get_window().title = "Zona Cero · Aldeas"
-		var carpeta := "user://prueba-externa-c06" if externa else previa+"-campana"
+		var carpeta := "user://prueba-externa-c06" if externa else (previa + "-campana" if aislada else Ajustes.carpeta_perfil(Ajustes.perfil_activo()))
 		DirAccess.make_dir_recursive_absolute(carpeta)
 		archivo = Guardado.new(carpeta,true)
 		# La versión anterior queda intacta. Solo se importa si la campaña aún no existe.
@@ -265,16 +278,26 @@ func _portada() -> void:
 	$Ensayo.hide()
 	$Horda.hide()
 	visita.hide()
-	$Jugar.position = Vector2(520, 752)
-	$Jugar.size = Vector2(460, 76)
+	if _btn_ajustes == null:
+		_btn_ajustes = Button.new()
+		_btn_ajustes.name = "Ajustes"
+		_btn_ajustes.text = "Ajustes"
+		add_child(_btn_ajustes)
+		_preparar_boton(_btn_ajustes, false)
+		_btn_ajustes.pressed.connect(_abrir_ajustes)
+	_btn_ajustes.show()
+	$Jugar.position = Vector2(440, 752)
+	$Jugar.size = Vector2(400, 76)
 	$Jugar.text = "Continuar" if not carga.is_empty() else "Jugar"
-	pantalla.position = Vector2(1010, 758)
-	pantalla.size = Vector2(260, 64)
-	$Salir.position = Vector2(1296, 758)
-	$Salir.size = Vector2(180, 64)
+	_btn_ajustes.position = Vector2(858, 758)
+	_btn_ajustes.size = Vector2(186, 64)
+	pantalla.position = Vector2(1062, 758)
+	pantalla.size = Vector2(254, 64)
+	$Salir.position = Vector2(1334, 758)
+	$Salir.size = Vector2(170, 64)
 	if not carga.is_empty() and not archivo.bloqueado:
-		$Jugar.position = Vector2(392, 752)
-		$Jugar.size = Vector2(320, 76)
+		$Jugar.position = Vector2(356, 752)
+		$Jugar.size = Vector2(276, 76)
 		if _btn_nueva == null:
 			_btn_nueva = Button.new()
 			_btn_nueva.name = "NuevaPartida"
@@ -282,13 +305,15 @@ func _portada() -> void:
 			add_child(_btn_nueva)
 			_preparar_boton(_btn_nueva, false)
 			_btn_nueva.pressed.connect(_pedir_nueva_partida)
-		_btn_nueva.position = Vector2(728, 758)
-		_btn_nueva.size = Vector2(256, 64)
+		_btn_nueva.position = Vector2(646, 758)
+		_btn_nueva.size = Vector2(224, 64)
 		_btn_nueva.show()
-		pantalla.position = Vector2(1000, 758)
-		pantalla.size = Vector2(260, 64)
-		$Salir.position = Vector2(1276, 758)
-		$Salir.size = Vector2(180, 64)
+		_btn_ajustes.position = Vector2(884, 758)
+		_btn_ajustes.size = Vector2(172, 64)
+		pantalla.position = Vector2(1070, 758)
+		pantalla.size = Vector2(254, 64)
+		$Salir.position = Vector2(1338, 758)
+		$Salir.size = Vector2(166, 64)
 	elif _btn_nueva != null:
 		_btn_nueva.hide()
 
@@ -414,7 +439,7 @@ func probar_duelo() -> void:
 func _campo() -> void:
 	if not expedicion or ensayo or explorando or probador or externa: return
 	probador=preload("res://inicio/campo.gd").new()
-	for b in [$Jugar,$Duelo,$Ensayo,$Horda,$Salir,pantalla,visita,volumen]:
+	for b in [$Jugar,$Duelo,$Ensayo,$Horda,$Salir,pantalla,visita,volumen,_btn_ajustes]:
 		if b: b.hide()
 	probador.cerrar.connect(_cerrar_equipo.bind(true),CONNECT_DEFERRED)
 	add_child(probador)
@@ -536,7 +561,7 @@ func _cerrar_campamento() -> void:
 func probar_equipo() -> void:
 	if not expedicion or ensayo or explorando or probador: return
 	probador=preload("res://inicio/probador.gd").new()
-	for b in [$Jugar,$Duelo,$Ensayo,$Horda,$Salir,pantalla,visita,volumen]:
+	for b in [$Jugar,$Duelo,$Ensayo,$Horda,$Salir,pantalla,visita,volumen,_btn_ajustes]:
 		if b: b.hide()
 	probador.cerrar.connect(_cerrar_equipo)
 	add_child(probador)
@@ -576,7 +601,7 @@ func _abrir(escena: PackedScene, foco: String, origen: Button, oleada := "") -> 
 		_preparar_boton(ensayo.get_node("Cambiar"))
 		_preparar_boton(ensayo.get_node("Comparar"))
 	for nodo in get_children():
-		nodo.hide()
+		if nodo is CanvasItem: nodo.hide()
 	ensayo.volver.connect(_volver.bind(origen), CONNECT_DEFERRED)
 	if ensayo.has_signal("abrir_campamento"):
 		ensayo.abrir_campamento.connect(_ir_a_campamento_desde_batalla, CONNECT_DEFERRED)
@@ -603,7 +628,7 @@ func _volver(boton: Button) -> void:
 	ensayo = null
 	volumen.position = Vector2(1230, 32)
 	for nodo in get_children():
-		nodo.show()
+		if nodo is CanvasItem: nodo.show()
 	_portada()
 	boton.grab_focus()
 
@@ -621,12 +646,56 @@ func _pantalla_completa() -> void:
 	var completa := get_window().mode == Window.MODE_FULLSCREEN
 	get_window().mode = Window.MODE_WINDOWED if completa else Window.MODE_FULLSCREEN
 	pantalla.text = "Pantalla completa" if completa else "Volver a ventana"
+	Ajustes.fijar("pantalla_completa", not completa)
+
+func _abrir_ajustes() -> void:
+	if _ajustes_panel != null or ensayo or campamento_nodo or mapa_nodo or probador:
+		return
+	var panel: Control = preload("res://inicio/ajustes_panel.gd").new()
+	panel.permitir_perfiles = expedicion and not externa and not _es_modo_prueba() and perfil_prueba.is_empty()
+	panel.tema_actual = musica.tema_actual() if musica != null else "campamento"
+	panel.cerrar.connect(_cerrar_ajustes, CONNECT_DEFERRED)
+	panel.ajustes_cambiados.connect(_al_cambiar_ajustes)
+	panel.perfil_cambiado.connect(_al_cambiar_perfil)
+	_ajustes_panel = panel
+	add_child(panel)
+
+func _cerrar_ajustes() -> void:
+	if _ajustes_panel == null:
+		return
+	_ajustes_panel.queue_free()
+	_ajustes_panel = null
+	_al_cambiar_ajustes()
+	$Jugar.grab_focus()
+
+func _al_cambiar_ajustes() -> void:
+	if volumen != null and volumen.has_method("sincronizar_desde_ajustes"):
+		volumen.sincronizar_desde_ajustes()
+	var full: bool = bool(Ajustes.datos.get("pantalla_completa", false))
+	pantalla.text = "Volver a ventana" if full else "Pantalla completa"
+
+func _al_cambiar_perfil(perfil_id: String) -> void:
+	if not expedicion or externa or _es_modo_prueba() or not perfil_prueba.is_empty():
+		return
+	var carpeta: String = Ajustes.carpeta_perfil(perfil_id)
+	DirAccess.make_dir_recursive_absolute(carpeta)
+	archivo = Guardado.new(carpeta, true)
+	sesion = null
+	vista_campana = {}
+	_leer_partida()
+	_portada()
+	rotulos.queue_redraw()
 
 func _input(evento: InputEvent) -> void:
-	if probador: return
+	if probador or _ajustes_panel != null: return
 	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode==KEY_F10:
 		volumen.alternar()
 		get_viewport().set_input_as_handled()
+		return
+	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_F9:
+		if not ensayo and not campamento_nodo and not mapa_nodo:
+			_abrir_ajustes()
+			get_viewport().set_input_as_handled()
 		return
 	if ensayo or campamento_nodo or mapa_nodo:
 		if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_F11:
@@ -654,7 +723,16 @@ func _process(delta: float) -> void:
 	if ensayo:
 		if ensayo.has_node("Consultas"):
 			volumen.visible = not ensayo._consultando() and not ensayo._informe.visible and (not ensayo.campana_unica or ensayo.reloj.pausado)
+		if musica != null and ensayo.reloj != null and ensayo.reloj.partida != null:
+			var p_act = ensayo.reloj.partida
+			var en_duelo: bool = p_act._duelo != null
+			var t_id: String = Musica.tema_para_combate(int(p_act.zona), en_duelo)
+			musica.reproducir(t_id)
+			musica.fijar_pausa(bool(ensayo.reloj.pausado) or (ensayo.has_method("_consultando") and ensayo._consultando()))
 		return
+	if musica != null:
+		musica.reproducir("campamento")
+		musica.fijar_pausa(false)
 	if campamento_nodo or mapa_nodo: return
 	tiempo += delta
 	transicion = move_toward(transicion, 1. if explorando else 0., delta * 1.4)
