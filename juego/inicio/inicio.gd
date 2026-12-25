@@ -28,6 +28,8 @@ const Catalogo := preload("res://datos/catalogo.gd")
 var sesion: Reloj
 var vista_campana: Dictionary
 var perfil_prueba := ""
+var _btn_nueva: Button
+var _confirm_nueva: Control
 var explorando := false
 var transicion := 0.0
 var tiempo := 0.0
@@ -270,6 +272,92 @@ func _portada() -> void:
 	pantalla.size = Vector2(260, 64)
 	$Salir.position = Vector2(1296, 758)
 	$Salir.size = Vector2(180, 64)
+	if not carga.is_empty() and not archivo.bloqueado:
+		$Jugar.position = Vector2(392, 752)
+		$Jugar.size = Vector2(320, 76)
+		if _btn_nueva == null:
+			_btn_nueva = Button.new()
+			_btn_nueva.name = "NuevaPartida"
+			_btn_nueva.text = "Nueva partida"
+			add_child(_btn_nueva)
+			_preparar_boton(_btn_nueva, false)
+			_btn_nueva.pressed.connect(_pedir_nueva_partida)
+		_btn_nueva.position = Vector2(728, 758)
+		_btn_nueva.size = Vector2(256, 64)
+		_btn_nueva.show()
+		pantalla.position = Vector2(1000, 758)
+		pantalla.size = Vector2(260, 64)
+		$Salir.position = Vector2(1276, 758)
+		$Salir.size = Vector2(180, 64)
+	elif _btn_nueva != null:
+		_btn_nueva.hide()
+
+func _pedir_nueva_partida() -> void:
+	if _confirm_nueva != null:
+		_confirm_nueva.show()
+		return
+	var capa := ColorRect.new()
+	capa.name = "ConfirmarNueva"
+	capa.color = Color("040a12d8")
+	capa.size = Vector2(1600, 900)
+	capa.z_index = 40
+	add_child(capa)
+	var caja := Panel.new()
+	caja.position = Vector2(470, 290)
+	caja.size = Vector2(660, 300)
+	caja.add_theme_stylebox_override("panel", _estilo(Color("0f1e2ef8"), AMBAR, 2))
+	capa.add_child(caja)
+	var tit := Label.new()
+	tit.text = "¿EMPEZAR NUEVA PARTIDA?"
+	tit.position = Vector2(36, 28)
+	tit.size = Vector2(588, 56)
+	tit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tit.add_theme_font_override("font", TITULO)
+	tit.add_theme_font_size_override("font_size", 46)
+	tit.add_theme_color_override("font_color", AMBAR)
+	caja.add_child(tit)
+	var msg := Label.new()
+	msg.text = "Tu campaña actual se guardará en una copia de seguridad automática\nantes de empezar desde cero en Z01 · El Pinar."
+	msg.position = Vector2(36, 98)
+	msg.size = Vector2(588, 86)
+	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	msg.autowrap_mode = TextServer.AUTOWRAP_WORD
+	msg.add_theme_font_override("font", BOTON)
+	msg.add_theme_font_size_override("font_size", 22)
+	msg.add_theme_color_override("font_color", MARFIL)
+	caja.add_child(msg)
+	var b_ok := Button.new()
+	b_ok.text = "Empezar de cero"
+	b_ok.position = Vector2(72, 206)
+	b_ok.size = Vector2(246, 58)
+	_preparar_boton(b_ok, true)
+	b_ok.pressed.connect(_confirmar_nueva_partida)
+	caja.add_child(b_ok)
+	var b_no := Button.new()
+	b_no.text = "Cancelar"
+	b_no.position = Vector2(342, 206)
+	b_no.size = Vector2(246, 58)
+	_preparar_boton(b_no, false)
+	b_no.pressed.connect(func(): capa.hide(); $Jugar.grab_focus())
+	caja.add_child(b_no)
+	_confirm_nueva = capa
+
+func _confirmar_nueva_partida() -> void:
+	if _confirm_nueva != null:
+		_confirm_nueva.hide()
+	if archivo != null and FileAccess.file_exists(archivo.ruta):
+		var respaldo := archivo.ruta + ".respaldo-anterior"
+		DirAccess.copy_absolute(archivo.ruta, respaldo)
+		DirAccess.remove_absolute(archivo.ruta)
+	if archivo != null and FileAccess.file_exists(archivo.ruta + ".bak"):
+		DirAccess.remove_absolute(archivo.ruta + ".bak")
+	carga = {}
+	sesion = null
+	vista_campana = {}
+	if archivo != null:
+		archivo.aviso = "Copia previa guardada · Nueva campaña lista"
+	_portada()
+	jugar()
 
 func _vista_inicial() -> Dictionary:
 	return {
@@ -612,7 +700,7 @@ func _dibujar() -> void:
 		_centrado("Mueve el ratón o usa las flechas para recorrer la aldea", BOTON, 24, 682, MARFIL)
 	rotulos.draw_rect(Rect2(54, 761, 5, 65), AMBAR)
 	_texto("01   /   ALDEAS", MONO, 18, Vector2(77, 780), AMBAR)
-	_texto("Aldea del Pinar", TITULO, 51, Vector2(76, 829), MARFIL)
+	_texto("Aldea del Pinar", TITULO, 44, Vector2(76, 825), MARFIL)
 	_centrado("EL PINAR   /   %s" % ProjectSettings.get_setting("application/config/version"), MONO, 16, 876, Color("b1c2d4"))
 
 func _dibujar_guardado() -> void:

@@ -9,6 +9,7 @@ extends Control
 signal cerrar
 signal cambio_estado
 signal simular_ausencia(segundos: float)
+signal obra_construida(id: String)
 
 const Eq := preload("res://datos/equipo.gd")
 const Mando := preload("res://datos/mando.gd")
@@ -52,6 +53,7 @@ const ROLES := {
 var partida = null
 var abierto := false
 var es_ensayo := false
+var modo_lateral := false  # En Campamento + tab 2 deja ver la base viva a la izquierda
 var tab := 0               # 0 Clases, 1 Equipo, 2 Campamento (Solo Componentes)
 var clase_sel := "voluntario"
 var aviso := ""
@@ -67,9 +69,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()
 
-func abrir_panel(p, tab_inicial: int = -1, ensayo_libre: bool = false) -> void:
+func abrir_panel(p, tab_inicial: int = -1, ensayo_libre: bool = false, lateral_base: bool = false) -> void:
 	partida = p
 	es_ensayo = ensayo_libre
+	modo_lateral = lateral_base
 	if tab_inicial >= 0 and tab_inicial < TABS.size():
 		tab = tab_inicial
 	abierto = true
@@ -103,11 +106,24 @@ func _texto(t: String, x: float, y: float, tam: int, c: Color, f: Font = TEXTO, 
 			s -= 1
 	draw_string(f, Vector2(x, y), t, HORIZONTAL_ALIGNMENT_CENTER if centrar else HORIZONTAL_ALIGNMENT_LEFT, w, s, c)
 
+func _es_lateral() -> bool:
+	return modo_lateral and tab == 2
+
+func _rect_panel() -> Rect2:
+	return Rect2(780, 88, 800, 774) if _es_lateral() else Rect2(130, 52, 1340, 796)
+
 func _rect_tab(i: int) -> Rect2:
+	if _es_lateral():
+		return Rect2(800 + i * 204, 150, 194, 46)
 	return Rect2(160 + i * 356, 122, 344, 50)
 
 func _rect_cerrar() -> Rect2:
+	if _es_lateral():
+		return Rect2(1414, 150, 146, 46)
 	return Rect2(1260, 122, 180, 50)
+
+func _plural(n: int, sing: String, plur: String) -> String:
+	return ("%d %s" if n == 1 else "%d %s") % [n, sing if n == 1 else plur]
 
 func _input(e: InputEvent) -> void:
 	if not abierto or partida == null:
@@ -137,7 +153,7 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _clic(pos: Vector2) -> void:
-	if _rect_cerrar().has_point(pos) or not Rect2(130, 52, 1340, 796).has_point(pos):
+	if _rect_cerrar().has_point(pos) or not _rect_panel().has_point(pos):
 		cerrar.emit()
 		return
 	for i in TABS.size():
@@ -302,14 +318,16 @@ func _clic_equipo(pos: Vector2) -> void:
 					return
 
 func _clic_base_tecnologia(pos: Vector2) -> void:
+	var lat := _es_lateral()
 	# 6 Mejoras físicas del Campamento (solo Componentes)
 	for idx in MejCamp.OBRAS_ORDEN.size():
 		var id: String = MejCamp.OBRAS_ORDEN[idx]
-		var r := Rect2(160 + (idx % 3) * 432, 294 + floori(float(idx) / 3.0) * 124, 416, 112)
+		var r := Rect2(800 + (idx % 2) * 384, 294 + floori(float(idx) / 2.0) * 98, 372, 90) if lat else Rect2(160 + (idx % 3) * 432, 294 + floori(float(idx) / 3.0) * 124, 416, 112)
 		if r.has_point(pos):
 			var res: Dictionary = partida.construir_obra_campamento(id)
 			if bool(res.ok):
-				aviso = "¡Construida obra %s! (-%d Componentes)." % [str(MejCamp.OBRAS[id].nombre), int(res.coste)]
+				aviso = "¡Construida: %s! (-%s)." % [str(MejCamp.OBRAS[id].nombre), _plural(int(res.coste), "Componente", "Componentes")]
+				obra_construida.emit(id)
 				cambio_estado.emit()
 			else:
 				aviso = str(res.get("motivo", "No disponible"))
@@ -317,11 +335,12 @@ func _clic_base_tecnologia(pos: Vector2) -> void:
 	# 4 Doctrinas tácticas del Ingeniero (desbloquear con 1 Comp., cambiar gratis)
 	for di in MejCamp.DOCTRINAS_ORDEN.size():
 		var d_id: String = MejCamp.DOCTRINAS_ORDEN[di]
-		var rd := Rect2(160 + di * 324, 576, 308, 168)
+		var rd := Rect2(800 + (di % 2) * 384, 616 + floori(float(di) / 2.0) * 94, 372, 86) if lat else Rect2(160 + di * 324, 576, 308, 168)
 		if rd.has_point(pos):
 			var res_d: Dictionary = partida.desbloquear_doctrina_campamento(d_id)
 			if bool(res_d.ok):
 				aviso = "Doctrina activa: %s." % str(MejCamp.DOCTRINAS[d_id].nombre)
+				obra_construida.emit("doctrina_" + d_id)
 				cambio_estado.emit()
 			else:
 				aviso = str(res_d.get("motivo", "Faltan Componentes"))
@@ -349,34 +368,51 @@ func _draw() -> void:
 	var acento: Color = era.color_acento
 	var era_niv := clampi(int(era.get("nivel", 0)), 0, 3)
 
-	draw_rect(Rect2(0, 0, 1600, 900), Color("030912d0"))
-	UiEra.panel(self, Rect2(130, 52, 1340, 796), era_niv, UiEra.PRINCIPAL, 14.0)
+	var lat := _es_lateral()
+	var rp := _rect_panel()
+	if not lat:
+		draw_rect(Rect2(0, 0, 1600, 900), Color("030912d0"))
+	else:
+		# Sombra suave solo a la derecha para dejar ver toda la base viva a la izquierda
+		draw_rect(Rect2(760, 82, 840, 818), Color("03091266"))
+	UiEra.panel(self, rp, era_niv, UiEra.PRINCIPAL, 14.0)
 
 	# Cabecera: 3 divisas con icono y origen explícito + Era/Rango
-	var r_mon := Rect2(160, 66, 286, 46)
-	UiEra.panel(self, r_mon, era_niv, UiEra.SECUNDARIA, 8.0)
-	Iconos.pintar(self, Iconos.MONEDA, Vector2(184, 89), 2)
-	_texto("%d Monedas" % int(est.monedas), 204, 87, 19, ORO, MONO, 234)
-	_texto("Combate · Reclutar y Equipo", 204, 105, 13, NUBE, TEXTO, 234)
+	if not lat:
+		var r_mon := Rect2(160, 66, 286, 46)
+		UiEra.panel(self, r_mon, era_niv, UiEra.SECUNDARIA, 8.0)
+		Iconos.pintar(self, Iconos.MONEDA, Vector2(184, 89), 2)
+		_texto("%d Monedas" % int(est.monedas), 204, 87, 19, ORO, MONO, 234)
+		_texto("Combate · Reclutar y Equipo", 204, 105, 13, NUBE, TEXTO, 234)
 
-	var r_comp := Rect2(458, 66, 306, 46)
-	UiEra.panel(self, r_comp, era_niv, UiEra.SECUNDARIA, 8.0)
-	draw_texture_rect(COMP_TEX, Rect2(466, 73, 32, 32), false)
-	_texto("%d Componentes" % int(est.componentes), 504, 87, 19, CIELO, MONO, 250)
-	_texto("Liberar zonas · Clases y Camp.", 504, 105, 13, NUBE, TEXTO, 250)
+		var r_comp := Rect2(458, 66, 306, 46)
+		UiEra.panel(self, r_comp, era_niv, UiEra.SECUNDARIA, 8.0)
+		draw_texture_rect(COMP_TEX, Rect2(466, 73, 32, 32), false)
+		_texto(_plural(int(est.componentes), "Componente", "Componentes"), 504, 87, 19, CIELO, MONO, 250)
+		_texto("Liberar zonas · Clases y Camp.", 504, 105, 13, NUBE, TEXTO, 250)
 
-	var r_mer := Rect2(776, 66, 286, 46)
-	UiEra.panel(self, r_mer, era_niv, UiEra.SECUNDARIA, 8.0)
-	UiEra.icono_merito(self, Rect2(783, 73, 32, 32))
-	_texto("%d Méritos" % int(est.meritos), 820, 87, 19, VERDE, MONO, 234)
-	_texto("Rondas · Gran Constelación", 820, 105, 13, NUBE, TEXTO, 234)
+		var r_mer := Rect2(776, 66, 286, 46)
+		UiEra.panel(self, r_mer, era_niv, UiEra.SECUNDARIA, 8.0)
+		UiEra.icono_merito(self, Rect2(783, 73, 32, 32))
+		_texto(_plural(int(est.meritos), "Mérito", "Méritos"), 820, 87, 19, VERDE, MONO, 234)
+		_texto("Rondas · Gran Constelación", 820, 105, 13, NUBE, TEXTO, 234)
 
-	var r_era := Rect2(1074, 66, 366, 46)
-	UiEra.panel(self, r_era, era_niv, UiEra.ACTIVA, 8.0)
-	var rg_idx := clampi(int(rango.get("indice", 0)), 0, 7)
-	draw_texture_rect_region(GALONES_TEX, Rect2(1082, 70, 38, 38), Art.rect_galon(GALONES_TEX, rg_idx))
-	_texto("%s · %s" % [str(era.nombre).to_upper(), str(rango.nombre)], 1126, 87, 18, acento, MONO, 304)
-	_texto("Ronda %d · Lugares %d/24 · Progreso permanente" % [int(est.ronda), int(est.lugares)], 1126, 105, 13, NUBE, TEXTO, 304)
+		var r_era := Rect2(1074, 66, 366, 46)
+		UiEra.panel(self, r_era, era_niv, UiEra.ACTIVA, 8.0)
+		var rg_idx := clampi(int(rango.get("indice", 0)), 0, 7)
+		draw_texture_rect_region(GALONES_TEX, Rect2(1082, 70, 38, 38), Art.rect_galon(GALONES_TEX, rg_idx))
+		_texto("%s · %s" % [str(era.nombre).to_upper(), str(rango.nombre)], 1126, 87, 18, acento, MONO, 304)
+		_texto("Ronda %d · Lugares %d/24 · Progreso permanente" % [int(est.ronda), int(est.lugares)], 1126, 105, 13, NUBE, TEXTO, 304)
+	else:
+		var r_comp_l := Rect2(800, 100, 304, 42)
+		UiEra.panel(self, r_comp_l, era_niv, UiEra.SECUNDARIA, 8.0)
+		draw_texture_rect(COMP_TEX, Rect2(808, 105, 32, 32), false)
+		_texto(_plural(int(est.componentes), "Componente", "Componentes"), 846, 128, 18, CIELO, MONO, 248)
+		var r_era_l := Rect2(1116, 100, 444, 42)
+		UiEra.panel(self, r_era_l, era_niv, UiEra.ACTIVA, 8.0)
+		var rg_l := clampi(int(rango.get("indice", 0)), 0, 7)
+		draw_texture_rect_region(GALONES_TEX, Rect2(1124, 104, 34, 34), Art.rect_galon(GALONES_TEX, rg_l))
+		_texto("TALLER EN DIRECTO · %s" % str(era.nombre).to_upper(), 1164, 128, 18, acento, MONO, 386)
 
 	# Pestañas con subtítulo de divisa + aviso de acciones disponibles
 	var comp_disp: int = int(est.componentes)
@@ -399,8 +435,11 @@ func _draw() -> void:
 	var rc := _rect_cerrar()
 	draw_rect(rc, Color("2e4459") if rc.has_point(_hover) else Color("253748"))
 	draw_rect(rc, PAPEL, false, 2.0)
-	_texto("Volver  (Esc)", rc.position.x + 6, rc.position.y + 32, 19, PAPEL, TEXTO, rc.size.x - 12, true)
-	draw_rect(Rect2(160, 180, 1280, 2), BORDE)
+	_texto("Volver (Esc)", rc.position.x + 6, rc.position.y + (29 if lat else 32), 18 if lat else 19, PAPEL, TEXTO, rc.size.x - 12, true)
+	if lat:
+		draw_rect(Rect2(800, 204, 760, 2), BORDE)
+	else:
+		draw_rect(Rect2(160, 180, 1280, 2), BORDE)
 
 	match tab:
 		0: _dibujar_clases(est)
@@ -408,14 +447,21 @@ func _draw() -> void:
 		2: _dibujar_base_tecnologia(est)
 
 	# Pie de estado + pausa garantizada
-	draw_rect(Rect2(160, 774, 1280, 2), BORDE)
-	var pie_txt := "PAUSA  ·  H mejora el pelotón durante la expedición. Las estrellas del Campamento son permanentes."
-	if not partida.en_marcha():
-		pie_txt = "El equipo viaja con tus tropas. Conservas las clases descubiertas aunque pierdas la expedición."
-	if partida.preparando() and tab == 1: pie_txt = "Guardamos 25 monedas para tu primer Voluntario."
-	if not aviso.is_empty(): pie_txt = aviso
-	_texto(pie_txt, 160, 814, 19, VERDE if aviso.is_empty() else ORO, TEXTO, 1020)
-	_texto("1–3 Pestañas · Esc Volver", 1190, 814, 17, NUBE, MONO, 250, true)
+	if lat:
+		draw_rect(Rect2(800, 804, 760, 2), BORDE)
+		var pie_l := "Pulsa Construir y mira tu base cambiar en directo."
+		if not aviso.is_empty(): pie_l = aviso
+		_texto(pie_l, 800, 836, 16, VERDE if aviso.is_empty() else ORO, TEXTO, 550)
+		_texto("1–3 · Esc Volver", 1364, 836, 15, NUBE, MONO, 196, true)
+	else:
+		draw_rect(Rect2(160, 774, 1280, 2), BORDE)
+		var pie_txt := "PAUSA  ·  H mejora el pelotón durante la expedición. Las estrellas del Campamento son permanentes."
+		if not partida.en_marcha():
+			pie_txt = "El equipo viaja con tus tropas. Conservas las clases descubiertas aunque pierdas la expedición."
+		if partida.preparando() and tab == 1: pie_txt = "Guardamos 25 monedas para tu primer Voluntario."
+		if not aviso.is_empty(): pie_txt = aviso
+		_texto(pie_txt, 160, 814, 19, VERDE if aviso.is_empty() else ORO, TEXTO, 1020)
+		_texto("1–3 Pestañas · Esc Volver", 1190, 814, 17, NUBE, MONO, 250, true)
 
 func _dibujar_retrato(clase_idx: int, rect: Rect2, oculta: bool = false) -> void:
 	if oculta:
@@ -683,16 +729,81 @@ func _dibujar_equipo(est: Dictionary) -> void:
 	], 160, 738, 16, CIELO, MONO, 1280)
 
 func _dibujar_base_tecnologia(est: Dictionary) -> void:
-	# Cabecera limpia: el Campamento se mejora EXCLUSIVAMENTE con Componentes (skin 9-slice + iconos Fase 6)
+	# Cabecera limpia: muestra la resistencia REAL aplicada (R01) + singular/plural limpio (R03)
 	var era: Dictionary = est.era
 	var era_niv := clampi(int(era.get("nivel", 0)), 0, 3)
 	var comp: int = int(est.componentes)
+	var pv_real: int = int(est.get("fortificacion", {}).get("pv_max", era.resistencia_base))
+	var lat := _es_lateral()
+
+	if lat:
+		var pv_calc: int = pv_real
+		if int(partida._paso) == 0:
+			var base_e: int = int(era.resistencia_base) if era_niv > 0 else 14
+			var extra_e: int = int(partida.campamento.bonos().muro_pv) + (3 if "estacas" in partida.base else 0)
+			var pct_e: int = int(partida.constelacion.bonos().muro_pct) + int(partida.mundo.bonos_pasivas().muro_pct)
+			pv_calc = roundi((base_e + extra_e) * (100 + pct_e) / 100.0)
+		UiEra.panel(self, Rect2(800, 214, 760, 56), era_niv, UiEra.SECUNDARIA, 8.0)
+		_texto("MURO ACTUAL: %d PV/tramo  ·  Era %s" % [pv_calc, str(era.nombre)], 816, 238, 17, era.color_acento, MONO, 520)
+		_texto("Las Eras también suben gratis al liberar cada región (Z03, Z06, Z09).", 816, 258, 13, NUBE, TEXTO, 720)
+		_texto("OBRAS DEL CAMPAMENTO (SOLO COMPONENTES)", 800, 286, 14, VERDE, MONO, 760)
+		var desc_obras_cortas := {
+			"estacas_camp": "+6 PV a cada tramo de barricada.",
+			"taller_camp": "Reparar cura +12 PV y cuesta 12 m.",
+			"almacen_camp": "+20 monedas iniciales por expedición.",
+			"era_puesto": "Sube a Puesto avanzado (70 PV/tramo).",
+			"era_operaciones": "Sube a Operaciones (100 PV/tramo).",
+			"era_mando": "Cuartel Mando (140 PV/tramo, +1 rep.).",
+		}
+		for idx in MejCamp.OBRAS_ORDEN.size():
+			var id: String = MejCamp.OBRAS_ORDEN[idx]
+			var info: Dictionary = MejCamp.OBRAS[id]
+			var r := Rect2(800 + (idx % 2) * 384, 294 + floori(float(idx) / 2.0) * 98, 372, 90)
+			var construida: bool = id in partida.campamento.obras
+			var chk: Dictionary = partida.campamento.puede_construir_obra(id, comp, era_niv)
+			var alcanzada: bool = bool(chk.get("alcanzada", false))
+			var completada: bool = construida or alcanzada
+			var puede: bool = bool(chk.ok)
+			var hov := r.has_point(_hover)
+			UiEra.panel(self, r, era_niv, UiEra.ACTIVA if completada else (UiEra.PRINCIPAL if puede else UiEra.SECUNDARIA), 8.0, Color.WHITE.lightened(0.08) if (hov and puede) else Color.WHITE)
+			var r_ico := Rect2(r.position.x + 10, r.position.y + 8, 44, 44)
+			UiEra.icono_obra(self, r_ico, id, Color.WHITE if (completada or puede) else Color(0.55, 0.62, 0.72, 0.85))
+			_texto(str(info.nombre), r.position.x + 62, r.position.y + 24, 19, PAPEL if (completada or puede) else NUBE, TITULO, 298)
+			_texto(str(desc_obras_cortas.get(id, info.desc)), r.position.x + 62, r.position.y + 44, 12, NUBE, TEXTO, 298)
+			var pill := Rect2(r.position.x + 10, r.position.y + 56, 352, 26)
+			draw_rect(pill, VERDE if completada else (CIELO if puede else Color("162330")))
+			_texto(str(chk.motivo), pill.position.x + 6, pill.position.y + 18, 14, NEGRO if (completada or puede) else NUBE, MONO, 340, true)
+
+		var desc_doc_cortas := {
+			"sanidad": "+20 % vida y +3 PV c/10 bajas.",
+			"balistica": "+15 % daño y +1 perf. cada 4.º tiro.",
+			"logistica": "+20 % monedas por bajas.",
+			"tacticas": "+25 % vs Blindados/Jefes, -25 % contraat.",
+		}
+		_texto("DOCTRINAS TÁCTICAS (1 COMP. · CAMBIO GRATIS)", 800, 606, 14, CIELO, MONO, 760)
+		for di in MejCamp.DOCTRINAS_ORDEN.size():
+			var d_id: String = MejCamp.DOCTRINAS_ORDEN[di]
+			var d_info: Dictionary = MejCamp.DOCTRINAS[d_id]
+			var rd := Rect2(800 + (di % 2) * 384, 616 + floori(float(di) / 2.0) * 94, 372, 86)
+			var inv: bool = d_id in partida.campamento.doctrinas
+			var act: bool = partida.campamento.doctrina_activa == d_id
+			var chk_d: Dictionary = partida.campamento.puede_desbloquear_doctrina(d_id, comp)
+			var puede_d: bool = bool(chk_d.ok)
+			UiEra.panel(self, rd, era_niv, UiEra.ACTIVA if act else (UiEra.PRINCIPAL if (inv or puede_d) else UiEra.SECUNDARIA), 8.0)
+			UiEra.icono_doctrina(self, Rect2(rd.position.x + 10, rd.position.y + 8, 40, 40), d_id, Color.WHITE if (act or inv or puede_d) else Color(0.55, 0.62, 0.72, 0.85))
+			_texto(str(d_info.nombre), rd.position.x + 56, rd.position.y + 24, 19, ORO if act else d_info.color, TITULO, 304)
+			_texto(str(desc_doc_cortas.get(d_id, d_info.desc)), rd.position.x + 56, rd.position.y + 44, 12, PAPEL if (inv or puede_d) else NUBE, TEXTO, 304)
+			var btn_d := Rect2(rd.position.x + 10, rd.position.y + 53, 352, 26)
+			draw_rect(btn_d, ORO if act else (VERDE if inv else (CIELO if puede_d else Color("162330"))))
+			_texto(str(chk_d.motivo), btn_d.position.x + 6, btn_d.position.y + 18, 14, NEGRO if (act or inv or puede_d) else NUBE, MONO, 340, true)
+		return
+
 	UiEra.panel(self, Rect2(160, 190, 1280, 72), era_niv, UiEra.PRINCIPAL, 10.0)
 	Parapeto.pintar_era(self, Vector2(214, 254), Vector2(84, 56), 1.0, false, era_niv, 0.0)
-	_texto("CAMPAMENTO · ERA %s (%d PV/tramo)" % [str(era.nombre).to_upper(), int(era.resistencia_base)], 272, 220, 24, era.color_acento, TITULO, 720)
-	_texto("Mejora el campamento y sus doctrinas SOLO con Componentes (ganados al liberar zonas). La veteranía se sube en combate (H).", 272, 246, 14, NUBE, TEXTO, 840)
+	_texto("CAMPAMENTO · ERA %s (%d PV/tramo actual)" % [str(era.nombre).to_upper(), pv_real], 272, 220, 24, era.color_acento, TITULO, 720)
+	_texto("Las Eras suben gratis al liberar regiones (o adelántalas aquí con Comp.). La veteranía se sube en combate (H).", 272, 246, 14, NUBE, TEXTO, 840)
 	draw_texture_rect(COMP_TEX, Rect2(1148, 210, 32, 32), false)
-	_texto("%d Comp. disponibles" % comp, 1184, 233, 18, CIELO, MONO, 244)
+	_texto(("%d Comp. disponible" if comp == 1 else "%d Comp. disponibles") % comp, 1184, 233, 18, CIELO, MONO, 244)
 
 	# Bloque 1: 6 Mejoras Físicas del Campamento (Caja de herramientas) con sus 6 iconos pixel-art
 	_texto("CAJA DE HERRAMIENTAS · OBRAS Y EVOLUCIÓN DEL CAMPAMENTO (COMPONENTES)", 160, 284, 15, VERDE, MONO, 1280)
@@ -701,19 +812,21 @@ func _dibujar_base_tecnologia(est: Dictionary) -> void:
 		var info: Dictionary = MejCamp.OBRAS[id]
 		var r := Rect2(160 + (idx % 3) * 432, 294 + floori(float(idx) / 3.0) * 124, 416, 112)
 		var construida: bool = id in partida.campamento.obras
-		var chk: Dictionary = partida.campamento.puede_construir_obra(id, comp)
+		var chk: Dictionary = partida.campamento.puede_construir_obra(id, comp, era_niv)
+		var alcanzada: bool = bool(chk.get("alcanzada", false))
+		var completada: bool = construida or alcanzada
 		var puede: bool = bool(chk.ok)
 		var hov := r.has_point(_hover)
-		var var_o := UiEra.ACTIVA if construida else (UiEra.PRINCIPAL if puede else UiEra.SECUNDARIA)
+		var var_o := UiEra.ACTIVA if completada else (UiEra.PRINCIPAL if puede else UiEra.SECUNDARIA)
 		UiEra.panel(self, r, era_niv, var_o, 10.0, Color.WHITE.lightened(0.08) if (hov and puede) else Color.WHITE)
 		var r_ico := Rect2(r.position.x + 12, r.position.y + 12, 52, 52)
 		draw_rect(r_ico, Color("0a1420"))
-		UiEra.icono_obra(self, r_ico.grow(-2), id, Color.WHITE if (construida or puede) else Color(0.55, 0.62, 0.72, 0.85))
-		_texto(str(info.nombre), r.position.x + 74, r.position.y + 30, 21, PAPEL if (construida or puede) else NUBE, TITULO, 330)
+		UiEra.icono_obra(self, r_ico.grow(-2), id, Color.WHITE if (completada or puede) else Color(0.55, 0.62, 0.72, 0.85))
+		_texto(str(info.nombre), r.position.x + 74, r.position.y + 30, 21, PAPEL if (completada or puede) else NUBE, TITULO, 330)
 		_texto(str(info.desc), r.position.x + 74, r.position.y + 54, 14, NUBE, TEXTO, 330)
 		var pill := Rect2(r.position.x + 12, r.position.y + 72, 392, 30)
-		draw_rect(pill, VERDE if construida else (CIELO if puede else Color("162330")))
-		_texto(str(chk.motivo), pill.position.x + 6, pill.position.y + 21, 15, NEGRO if (construida or puede) else NUBE, MONO, 380, true)
+		draw_rect(pill, VERDE if completada else (CIELO if puede else Color("162330")))
+		_texto(str(chk.motivo), pill.position.x + 6, pill.position.y + 21, 15, NEGRO if (completada or puede) else NUBE, MONO, 380, true)
 
 	# Bloque 2: 4 Doctrinas Tácticas (Ingeniero — desbloquear con 1 Comp., cambiar gratis) con 4 sellos pixel-art
 	_texto("INGENIERO · DOCTRINAS TÁCTICAS (1 COMP. PARA DESBLOQUEAR · CAMBIO GRATUITO)", 160, 566, 15, CIELO, MONO, 1280)

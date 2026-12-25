@@ -104,7 +104,9 @@ static func panel(canvas: CanvasItem, rect: Rect2, era: int = 0, variante: int =
 static func icono_crec(canvas: CanvasItem, rect: Rect2, col: int, fila: int, tint: Color = Color.WHITE) -> void:
 	var c := clampi(col, 0, 9)
 	var f := clampi(fila, 0, 1)
-	canvas.draw_texture_rect_region(CREC, rect, Rect2(float(c) * 64.0, float(f) * 64.0, 64.0, 64.0), tint)
+	var cw := float(CREC.get_width()) / 10.0
+	var ch := float(CREC.get_height()) / 2.0
+	canvas.draw_texture_rect_region(CREC, rect, Rect2(float(c) * cw, float(f) * ch, cw, ch), tint)
 
 static func icono_obra(canvas: CanvasItem, rect: Rect2, obra_id: String, tint: Color = Color.WHITE) -> void:
 	icono_crec(canvas, rect, int(OBRAS_COL.get(obra_id, 0)), 0, tint)
@@ -128,4 +130,6 @@ static func icono_hud(canvas: CanvasItem, rect: Rect2, idx: int, tint: Color = C
 	var i := clampi(idx, 0, 15)
 	var c := i % 8
 	var f := i / 8
-	canvas.draw_texture_rect_region(HUD, rect, Rect2(float(c) * 32.0, float(f) * 32.0, 32.0, 32.0), tint)
+	var cw := float(HUD.get_width()) / 8.0
+	var ch := float(HUD.get_height()) / 2.0
+	canvas.draw_texture_rect_region(HUD, rect, Rect2(float(c) * cw, float(f) * ch, cw, ch), tint)

@@ -35,7 +35,7 @@ const OBRAS := {
 		"coste": 2,
 		"req": [],
 		"era_otorga": 1,
-		"desc": "Evoluciona el Campamento a Puesto avanzado (65 PV/tramo).",
+		"desc": "Evoluciona el Campamento a Puesto avanzado (70 PV/tramo).",
 		"efecto": {"era": 1},
 	},
 	"era_operaciones": {
@@ -43,7 +43,7 @@ const OBRAS := {
 		"coste": 3,
 		"req": ["era_puesto"],
 		"era_otorga": 2,
-		"desc": "Evoluciona el Campamento a acero Operaciones (100 PV/tramo).",
+		"desc": "Evoluciona el Campamento a Centro de Operaciones (100 PV/tramo).",
 		"efecto": {"era": 2},
 	},
 	"era_mando": {
@@ -112,22 +112,29 @@ func nivel_era() -> int:
 	if "era_puesto" in obras: return 1
 	return 0
 
-func puede_construir_obra(id: String, comp_disp: int) -> Dictionary:
+func puede_construir_obra(id: String, comp_disp: int, era_actual: int = 0) -> Dictionary:
 	if not OBRAS.has(id):
 		return {"ok": false, "motivo": "Obra desconocida"}
 	if id in obras:
 		return {"ok": false, "motivo": "Construida ✓"}
 	var info: Dictionary = OBRAS[id]
+	var era_otorga: int = int(info.era_otorga)
+	if era_otorga > 0 and era_actual >= era_otorga:
+		return {"ok": false, "motivo": "Alcanzada por campaña ✓", "alcanzada": true}
 	for req_id in info.req:
 		if req_id not in obras:
+			var req_era: int = int(OBRAS[req_id].era_otorga)
+			if req_era > 0 and era_actual >= req_era:
+				continue
 			return {"ok": false, "motivo": "Construye antes: %s" % str(OBRAS[req_id].nombre)}
 	var coste: int = int(info.coste)
 	if comp_disp < coste:
-		return {"ok": false, "motivo": "Faltan %d Comp. (%d)" % [coste - comp_disp, coste]}
+		var falta := coste - comp_disp
+		return {"ok": false, "motivo": ("Falta 1 Comp. (coste: %d)" % coste) if falta == 1 else ("Faltan %d Comp. (coste: %d)" % [falta, coste])}
 	return {"ok": true, "motivo": "Construir · %d Comp." % coste, "coste": coste}
 
-func construir_obra(id: String, comp_disp: int) -> Dictionary:
-	var chk := puede_construir_obra(id, comp_disp)
+func construir_obra(id: String, comp_disp: int, era_actual: int = 0) -> Dictionary:
+	var chk := puede_construir_obra(id, comp_disp, era_actual)
 	if not bool(chk.ok):
 		return chk
 	obras.append(id)
@@ -140,7 +147,8 @@ func puede_desbloquear_doctrina(id: String, comp_disp: int) -> Dictionary:
 		return {"ok": false, "motivo": "ACTIVA ★" if doctrina_activa == id else "Equipar gratis"}
 	var coste: int = int(DOCTRINAS[id].coste)
 	if comp_disp < coste:
-		return {"ok": false, "motivo": "Falta %d Comp." % (coste - comp_disp)}
+		var falta := coste - comp_disp
+		return {"ok": false, "motivo": "Falta 1 Comp." if falta == 1 else ("Faltan %d Comp." % falta)}
 	return {"ok": true, "motivo": "Investigar · %d Comp." % coste, "coste": coste}
 
 func desbloquear_doctrina(id: String, comp_disp: int) -> Dictionary:

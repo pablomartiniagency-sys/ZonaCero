@@ -659,4 +659,29 @@ Para R01, comparar [la ficha de eras](juego/datos/mando.gd), [los textos de obra
 
 **Estado de la entrega.** La batería de 32 comprobaciones de Windows se repitió con `& '.\Zona Cero.cmd' --comprobar` sobre el código de `1cc5ab4` y terminó con código 0. Las incidencias quedan documentadas y abiertas en el [plan](PLAN_1_0.md). La propuesta 0.7.1 empieza por R01. El equilibrio general y la duración siguen en F01. El repositorio conserva el código, las pruebas y la documentación. La partida, las capturas y los paquetes de Windows permanecen locales.
 
+<a id="revision-071"></a>
+
+## Revisión 0.7.1 · Campamento vivo, siluetas, Gran Constelación y portada · 24 de diciembre de 2026
+
+Esta revisión mantiene el juego en la rama **0.7** y publica los arreglos visuales, de usabilidad y de progresión del Campamento y la portada antes de cerrar el resto de incidencias hacia la 0.8.
+
+### Qué se implementa en 0.7.1
+
+- **Campamento vivo en 5 Eras (Nano Banana):** nuevos fondos pixel art en perspectiva 3/4 (`era0_refugio.png` a `era4_amanecer.png`, `1600×900`, con la hoguera alineada en `(799, 636)`), dos hojas de personajes relajados/animados (`personajes_camp_1.png` y `personajes_camp_2.png`: Voluntario, Exploradora tomando café con vapor, Cazador fumando con brasa y humo, Soldado, Francotiradora, Comando, Ingeniero martilleando con chispas sincronizadas y Perro del campamento), iconos renovados (`crecimiento_f6.png`, `hud_ui_f6.png`, `telescopio.png`) y marcos `9-slice` (`marcos_eras.png`).
+- **Iluminación real por silueta:** cinco máscaras (`era0_mask.png` a `era4_mask.png`) y el shader [campamento_resalte.gdshader](juego/campamento/campamento_resalte.gdshader) iluminan el contorno completo de la Hoguera, el Edificio/Taller, el Observatorio y el Vehículo al pasar el ratón. Se retiran los circulitos permanentes `[1]..[4]`; solo queda un aviso `!` discreto cuando hay una compra o desbloqueo disponible y tooltips contextuales (con amenaza y jefe en el Vehículo).
+- **Gran Constelación:** nuevo fondo astrolábico Nano Banana (`constelacion_fondo.png`) con brújula de latón, nebulosas cardinales y aurora, pulsos de energía en aristas encendidas y encuadre limpio a `1280×720` y `800×450`.
+- **Evolución de Eras, Taller en Directo y portada:** las Eras suben automáticamente al liberar cada región (`Z03 → Puesto Avanzado`, `Z06 → Operaciones`, `Z09 → Mando`, `Z12 → Amanecer`). Se impide gastar Componentes en Eras ya alcanzadas por campaña (`"Alcanzada por campaña ✓"`). El Taller se abre como panel lateral derecho manteniendo visible la base para ver la transformación y destello en directo al construir. La vista previa `--campamento` arranca en Era 0 con 8 Componentes para probar la evolución paso a paso y sincroniza el título superior al pulsar `F5`. En la portada (`inicio.gd`), junto a **Continuar** aparece **Nueva partida** con confirmación y respaldo `.respaldo-anterior`.
+- **Cierre de R03 y avance parcial de R01:** se corrige singular/plural en Componentes, Méritos y avisos de coste (`Falta 1 Comp.` / `Faltan N Comp.`) y la redacción `"a Centro de Operaciones"`. En R01 se unifica el texto de Puesto avanzado (`65 → 70 PV/tramo`) y el Taller lateral muestra la resistencia efectiva real.
+
+### Qué queda pendiente
+
+- **0.7.1:** cierre completo de **R01** (contraste 45/14 en ficha y doble carga en todas las eras), **R02** (ayuda en duelo con caídos) y **R04** (medición de ritmo entre decisiones en Aldeas).
+- **0.8:** **K01** (sustitución artística restante), **K02** (coherencia de píxel y corte del granero en Las Eras) y cierre definitivo de **K03** tras K02.
+- **0.9–1.0:** **F01–F05**, **G01–G04**, **H01–H02** y la decisión comercial **E01**.
+
+### Verificación local de 0.7.1
+
+- Capturas reales en Godot 4.8 (Vulkan) a `1280×720` y `800×450` comprobando las 5 Eras, hover por silueta en Hoguera/Cabaña/Observatorio/Vehículo, evolución en directo `Refugio → Puesto Avanzado`, Gran Constelación y portada (`Continuar` + `Nueva partida`).
+- Batería completa de 32 pruebas de producción verificada con **0 fallos** el 24–25 de diciembre de 2026: las pruebas 0–27 pasaron en `Zona Cero.cmd --comprobar`, y tras ajustar `pruebas/economia_v07.gd` (`era_efectiva() == 3`) y el resguardo en `era_por_region()` para preservar intacto el guardado histórico `v5` de Aldeas (C06), pasaron con código 0 `--prueba-expedicion` (`Prueba C06 · 0 fallos`), `campamento_estrellas.gd`, `economia_v07.gd --fortificar`, `--prueba-clases`, `--prueba-formacion` y `--prueba-mando`.
+
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.

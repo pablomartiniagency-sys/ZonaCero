@@ -68,7 +68,7 @@ func _init() -> void:
 	if especializar:
 		ok = ok and p.armamento.rama_activa.voluntario == "perforante" and p.armamento.rama_activa.comando == "napalm"
 		ok = ok and p.resumen().monedas < 3000
-	ok = ok and (p.campamento.nivel_era() == 3 if fortificar else p.desplegados_clase("comando") > 0 and impactos_totales > 0)
+	ok = ok and (p.era_efectiva() == 3 if fortificar else p.desplegados_clase("comando") > 0 and impactos_totales > 0)
 	print("J02 · %s · %.1f s · %d líderes · %d avisos · %d impactos · %s" % [
 		"fortificar" if fortificar else ("especializar" if especializar else "reclutar"), duracion / 60., jefes, avisos, impactos_totales, "OK" if ok else "FALLO"])
 	quit(0 if ok else 1)

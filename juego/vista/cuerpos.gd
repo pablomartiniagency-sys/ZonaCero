@@ -19,6 +19,12 @@ func colocar(lienzo: CanvasItem, pie: Vector2, escala: float, tinta: Color):
 	base.origin-=base.basis_xform(Vector2(0,734))
 	color=tinta
 
+func colocar_espejado(lienzo: CanvasItem, pie: Vector2, escala: float, tinta: Color, voltear_x: bool = false):
+	capa=lienzo
+	base=Transform2D(0.,Vector2(-escala if voltear_x else escala,escala),0.,pie)
+	base.origin-=base.basis_xform(Vector2(0,734))
+	color=tinta
+
 func reset():
 	capa.draw_set_transform_matrix(base)
 func part(key:String,src:String="",z:bool=false,tint:Color=Color.WHITE):

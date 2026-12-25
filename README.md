@@ -4,7 +4,7 @@ Defensa automática incremental y roguelite en **Godot 4.8 2D**. El pelotón apu
 
 ## Estado del proyecto e incorporación
 
-> **Versión jugable en la rama de desarrollo · [0.7 · 1cc5ab4](https://github.com/pablomartiniagency-sys/ZonaCero/commit/1cc5ab4bc28ef6c3781da0ecc9b0e31de994b1ac).** Campaña de doce zonas verificada en Windows. Las [incidencias de la prueba con jugador](GUIA_DE_PRODUCCION.md#prueba-jugador-07) quedan abiertas en la [hoja de ruta](PLAN_1_0.md) para una revisión 0.7.1.
+> **Versión jugable en la rama de desarrollo · 0.7.1** (sobre [0.7 · 1cc5ab4](https://github.com/pablomartiniagency-sys/ZonaCero/commit/1cc5ab4bc28ef6c3781da0ecc9b0e31de994b1ac)). Campaña de doce zonas en Windows con Campamento vivo de 5 Eras, iluminación por silueta, Taller en Directo, Gran Constelación renovada y **Nueva partida** en portada. **R03** cerrada; **R01** en curso, **K03** en revisión y siguen abiertas **R02**, **R04** y el resto de la [hoja de ruta](PLAN_1_0.md).
 
 Para incorporarte al equipo, empieza por la [guía de traspaso](TRASPASO_0_7.md). Recoge las rutas de código y arte, las pruebas y el trabajo que falta.
 
@@ -22,7 +22,7 @@ Consulta los [controles de campaña](MANUAL.md), las [pruebas y decisiones](GUIA
 | --- | --- |
 | 0.6 | Base visual y técnica consolidada: 12 zonas, 6 clases, 4 eras, catálogo de arte y pruebas de regresión. |
 | 0.7 | Implementados el flujo de campaña, la economía, los pasillos y las habilidades de las seis clases. |
-| 0.7.1 | Revisión propuesta de las cifras de defensa, avisos de duelo, textos del Campamento y ritmo de Aldeas. |
+| 0.7.1 | En curso: Campamento vivo (5 Eras + siluetas), Gran Constelación, Taller en Directo, `Nueva partida`, R03 cerrada y avance de R01. Pendientes cierre de R01, R02 y R04. |
 | 0.8 | Arte final y Campamento/Base viva. |
 | 0.9 | Audio, ajustes, rendimiento, equilibrio y QA. |
 | 1.0 | Empaquetado y lanzamiento tras aprobación. |

@@ -236,10 +236,12 @@ static func _dibujar_comp(capa: CanvasItem, hoja: Texture2D, fila: int, col: int
 
 static func dibujar(capa: CanvasItem, clase_id: String, evo_id: String, pie: Vector2, altura_visual: float,
 		comps: Array, tiro: float, recarga: bool, intervalo: float, t: float, golpe: float, muerte: float,
-		color: Color, fogonazo: float, reducido: bool, definitivo_extra: bool = false, mostrar_guias: bool = false) -> Dictionary:
+		color: Color, fogonazo: float, reducido: bool, definitivo_extra: bool = false, mostrar_guias: bool = false, voltear_x: bool = false) -> Dictionary:
 	var info := anclas_en_mundo(clase_id, evo_id, pie, altura_visual, tiro, recarga, intervalo, golpe, muerte, t, reducido, comps)
 	var k: float = float(info.k)
 	var tf: Transform2D = info.tf
+	if voltear_x:
+		tf = Transform2D(tf.x * -1.0, tf.y, tf.origin)
 	var p_pies: Vector2 = info.pies_loc
 	var celda: Array = info.celda
 	var cw := float(celda[0])

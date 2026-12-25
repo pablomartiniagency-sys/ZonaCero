@@ -206,3 +206,59 @@ func pintar(id:int):
 		caja(-22,-7+j*12,34,8,ACENTO[h])
 		caja(-20,-7+j*12,23,3,ACENTO[h].lightened(.6))
 	pieza("puño",b.guante,metal)
+
+## Pose tranquila de campamento (guardia baja, sin apuntar a nadie) + ciclo real de piernas al caminar.
+## No afecta a ninguna animación ni regla de combate.
+func preparar_campamento(id: int, t: float, caminando: bool, fase_paso: float) -> void:
+	preparar(id, t, 5.0, false, 1.0, 0.72)
+	var b: Dictionary = p.bones
+	var c: Transform2D = b.cuerpo
+	var h := id % 3
+	# Suave vistazo de cabeza alrededor del campamento
+	var mirada := sin(t * 0.85 + float(id) * 1.7) * 0.08
+	b.pelo = Transform2D(c.get_rotation() * 0.5 + mirada, b.pelo.origin)
+	# Relajar el arma claramente hacia abajo (guardia baja apuntando al suelo, ~50°)
+	var baja_ang := 0.88 if id < 3 else (0.82 if h == 0 else (0.94 if h == 1 else 0.78))
+	var off_arma := Vector2(-10.0, 34.0) if id < 3 else Vector2(-14.0, 42.0)
+	var mano_base: Vector2 = b.arma.origin + off_arma
+	var arma := Transform2D(baja_ang, mano_base)
+	b.arma = arma
+	var hombro: Vector2 = p.joints.sarm[0]
+	var lejos: Vector2 = p.joints.sfar[0]
+	var apoyo: Vector2 = arma * Vector2(48.0 if id < 3 else 78.0, 8.0)
+	if id == 0:
+		apoyo = arma * Vector2(26.0, 6.0)
+	b.guante = Transform2D(baja_ang, mano_base)
+	b.dedos = Transform2D(baja_ang + 0.12, apoyo)
+	p.joints.sarm = [hombro, p.bend(hombro, mano_base, 88.0, 96.0, 1.0), mano_base]
+	p.joints.sfar = [lejos, p.bend(lejos, apoyo, 85.0, 92.0, 1.0), apoyo]
+	# Ciclo real de zancada cuando pasea por el patio
+	if caminando:
+		var s := sin(fase_paso)
+		var lift0 := -maxf(0.0, cos(fase_paso)) * 32.0
+		var lift1 := -maxf(0.0, -cos(fase_paso)) * 32.0
+		var bob_y := absf(s) * -10.0
+		c.origin.y += bob_y
+		c = Transform2D(c.get_rotation() + 0.045, c.origin)
+		b.cuerpo = c
+		b.cadera.origin.y += bob_y
+		b.pelo.origin.y += bob_y
+		b.arma.origin.y += bob_y
+		b.guante.origin.y += bob_y
+		b.dedos.origin.y += bob_y
+		p.joints.sarm[0].y += bob_y
+		p.joints.sarm[1].y += bob_y
+		p.joints.sarm[2].y += bob_y
+		p.joints.sfar[0].y += bob_y
+		p.joints.sfar[1].y += bob_y
+		p.joints.sfar[2].y += bob_y
+		for i in 2:
+			var suf := "2" if i else ""
+			var j: Array = p.joints["sleg" + suf]
+			var dx_p := (-s if i else s) * 62.0
+			var dy_p := lift1 if i else lift0
+			var hip := Vector2(j[0].x, j[0].y + bob_y)
+			var foot := Vector2(j[2].x + dx_p, j[2].y + dy_p)
+			var knee := p.bend(hip, foot, 92.0, 94.0, 1.0)
+			p.joints["sleg" + suf] = [hip, knee, foot]
+			b["bota" + suf] = Transform2D(dx_p * 0.002, foot)

@@ -1533,7 +1533,7 @@ func componentes_campana() -> int:
 func construir_obra_campamento(id: String) -> Dictionary:
 	if not _expedicion:
 		return {"ok": false, "motivo": "Solo disponible en campaña"}
-	var r := campamento.construir_obra(id, componentes_campana())
+	var r := campamento.construir_obra(id, componentes_campana(), era_efectiva())
 	if bool(r.ok):
 		_ejercito_activo = true
 	return r
@@ -1855,7 +1855,7 @@ func siguiente_objetivo() -> Dictionary:
 				"clase_equipo": cl, "tab": 1, "urgente": true,
 			}
 	for obra_id in MejCamp.OBRAS_ORDEN:
-		if bool(campamento.puede_construir_obra(obra_id, comp).ok):
+		if bool(campamento.puede_construir_obra(obra_id, comp, era_efectiva()).ok):
 			return {
 				"titulo": "Mejora el Campamento con Componentes",
 				"detalle": "Tienes %d comp.: construye %s en 3 · Campamento." % [comp, str(MejCamp.OBRAS[obra_id].nombre)],
@@ -1893,11 +1893,25 @@ func fijar_auto_campana(clase: String, activo: bool) -> bool:
 		_ejercito_activo = true
 	return ok
 
+func era_por_region() -> int:
+	if not campana_extendida and not _ejercito_activo:
+		return 0
+	var lib := maxi(visitar(), maestria.zonas_liberadas)
+	if lib >= 9: return 3
+	if lib >= 6: return 2
+	if lib >= 3: return 1
+	return 0
+
+func era_efectiva() -> int:
+	if era_ensayo >= 0:
+		return clampi(era_ensayo, 0, 3)
+	return maxi(era_por_region(), campamento.nivel_era())
+
 func lugares_reconstruidos() -> int:
 	if era_ensayo >= 0:
 		return [0, 7, 13, 24][clampi(era_ensayo, 0, 3)]
 	var lug_m := mundo.lugares_reconstruidos()
-	var era_c := campamento.nivel_era()
+	var era_c := era_efectiva()
 	if era_c > 0:
 		return maxi(lug_m, [0, 7, 13, 24][era_c])
 	# Cada zona liberada aporta 2 lugares cuando aún no se construyeron mejoras de Era con Componentes
@@ -1922,7 +1936,7 @@ func aplicar_bonos_inicio_ronda() -> void:
 		_capital_aplicado = true
 	# Recalcular a partir del catálogo impide multiplicar un porcentaje cada vez que se viaja.
 	var resistencia := _resistencia_inicial
-	var era := maxi(int(obras_camp.era), era_ensayo)
+	var era := era_efectiva()
 	if era > 0:
 		resistencia = int(MandoD06.ERAS[era].resistencia_base)
 	if "estacas" in base:

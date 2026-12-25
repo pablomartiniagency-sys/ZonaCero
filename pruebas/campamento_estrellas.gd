@@ -101,15 +101,19 @@ func _probar() -> void:
 	var comp_antes_obras: int = p.componentes_campana()
 	var mer_antes_obras: int = p.meritos_campana()
 	verificar(bool(p.construir_obra_campamento("estacas_camp").ok), "Construir Estacas perimetrales con 1 Componente")
-	verificar(bool(p.construir_obra_campamento("era_puesto").ok), "Ascender Campamento a Era Puesto avanzado con 2 Componentes")
-	verificar(p.campamento.nivel_era() == 1 and p.lugares_reconstruidos() == 7,
-		"Era del Campamento asciende a Puesto avanzado (nivel=%d, lugares=%d)" % [p.campamento.nivel_era(), p.lugares_reconstruidos()])
-	verificar(p.componentes_campana() == comp_antes_obras - 3 and p.meritos_campana() == mer_antes_obras,
-		"Obras del Campamento gastan SOLO Componentes (3) y 0 Méritos/Veteranía")
+	verificar(bool(p.construir_obra_campamento("taller_camp").ok), "Construir Taller de Campamento con 1 Componente")
+	verificar(bool(p.campamento.puede_construir_obra("era_puesto", 2, 0).ok), "En Era 0 sí se puede adelantar Era Puesto avanzado con 2 Componentes")
+	var res_era_alc: Dictionary = p.construir_obra_campamento("era_puesto")
+	verificar(not bool(res_era_alc.ok) and bool(res_era_alc.get("alcanzada", false)),
+		"Con 12 zonas liberadas (Mando) se impide gastar Componentes en Era Puesto avanzado ya alcanzada por campaña")
+	verificar(p.era_efectiva() == 3 and p.lugares_reconstruidos() == 24,
+		"Con 12 zonas liberadas la era efectiva es Mando (lugares=%d)" % p.lugares_reconstruidos())
+	verificar(p.componentes_campana() == comp_antes_obras - 2 and p.meritos_campana() == mer_antes_obras,
+		"Obras del Campamento gastan SOLO Componentes (2) y 0 Méritos/Veteranía")
 	verificar(bool(p.desbloquear_doctrina_campamento("balistica").ok), "Desbloquear doctrina Balística con 1 Componente")
 	verificar(bool(p.desbloquear_doctrina_campamento("sanidad").ok), "Desbloquear doctrina Sanidad con 1 Componente")
 	verificar(bool(p.desbloquear_doctrina_campamento("balistica").ok), "Cambiar a doctrina ya desbloqueada es gratuito")
-	verificar(p.campamento.doctrina_activa == "balistica" and p.componentes_campana() == comp_antes_obras - 5,
+	verificar(p.campamento.doctrina_activa == "balistica" and p.componentes_campana() == comp_antes_obras - 4,
 		"Cambio gratuito entre doctrinas sin gastar Componentes extra")
 
 	# 11. Abrir estación Caja de herramientas (base) -> Tab 2 (3 · Campamento) y capturar

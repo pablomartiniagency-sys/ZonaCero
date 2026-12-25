@@ -9,6 +9,7 @@ signal cambio_estrellas
 const ConstCamp := preload("res://datos/constelacion_campamento.gd")
 const UiEra := preload("res://vista/ui_era.gd")
 const COMP_TEX := preload("res://arte/iconos/componente.png")
+const FONDO_ESTELAR := preload("res://arte/campamento/constelacion_fondo.png")
 const TITULO := preload("res://fuentes/jersey-10-400.ttf")
 const TEXTO := preload("res://fuentes/barlow-700.ttf")
 const MONO := preload("res://fuentes/ibm-plex-mono-600.ttf")
@@ -36,6 +37,7 @@ var _seleccion_id := "E0"
 var _aviso := ""
 var _tiempo := 0.0
 var _fondo_estrellas: Array[Dictionary] = []
+var _rafaga_estelar: Array[Dictionary] = []
 
 func _ready() -> void:
 	name = "MapaEstelar"
@@ -75,8 +77,8 @@ func ocultar() -> void:
 	queue_redraw()
 
 func centrar() -> void:
-	cam_centro = Vector2(0, -45)
-	cam_zoom = 0.54
+	cam_centro = Vector2(0, -56)
+	cam_zoom = 0.50
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -252,32 +254,36 @@ func _draw() -> void:
 	UiEra.panel(self, r_cerrar, era_niv, UiEra.PRINCIPAL, 8.0)
 	_texto("Campamento  (Esc)", r_cerrar.position.x + 6, r_cerrar.position.y + 29, 18, PAPEL, TEXTO, r_cerrar.size.x - 12, true)
 
-	# Lienzo estelar (con recorte visual suave mediante bordes)
-	draw_rect(LIENZO, Color("070f1d"))
-	# Nebulosas suaves multicapa por cuadrante
-	var halos := [
-		[Vector2(0, -320), Color(1.0, 0.43, 0.23, 0.024), 250.0],
-		[Vector2(-360, 0), Color(0.36, 0.79, 1.0, 0.024), 250.0],
-		[Vector2(360, 0), Color(1.0, 0.79, 0.29, 0.024), 250.0],
-		[Vector2(0, 310), Color(0.43, 0.91, 0.70, 0.024), 250.0],
-		[Vector2(0, -640), Color(1.0, 0.94, 0.66, 0.030), 200.0],
-	]
-	for h in halos:
-		var ph := _a_pantalla(h[0])
-		if LIENZO.grow(180).has_point(ph):
-			var c_h: Color = h[1]
-			var r_h: float = float(h[2]) * cam_zoom
-			for hi in 5:
-				draw_circle(ph, r_h * (1.0 - float(hi) * 0.16), c_h)
+	# Lienzo estelar con carta astronómica pixel art Nano Banana + parallax suave
+	var px_off := Vector2(clampf(-cam_centro.x * 0.06, -32.0, 32.0), clampf(-(cam_centro.y + 56.0) * 0.06, -24.0, 24.0))
+	var bg_w := LIENZO.size.x + 80.0
+	var bg_h := LIENZO.size.y + 60.0
+	var r_bg := Rect2(LIENZO.position.x - 40.0 + px_off.x, LIENZO.position.y - 30.0 + px_off.y, bg_w, bg_h)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_texture_rect(FONDO_ESTELAR, r_bg, false, Color(0.92, 0.94, 1.0, 0.96))
+	# Veladura sutil para garantizar contraste perfecto de estrellas y aristas
+	draw_rect(LIENZO, Color(0.02, 0.04, 0.08, 0.16))
+	# Sutil marco dorado/era superpuesto alrededor del lienzo
+	draw_rect(LIENZO, Color(0.02, 0.04, 0.08, 1.0), false, 6.0)
+	# Tapar posible reborde del parallax tras el borde del lienzo con franjas sólidas limpias
+	draw_rect(Rect2(0, 0, 1600, LIENZO.position.y), Color("050b14"))
+	draw_rect(Rect2(0, LIENZO.end.y, 1600, 900.0 - LIENZO.end.y), Color("050b14"))
+	draw_rect(Rect2(0, 0, LIENZO.position.x, 900), Color("050b14"))
+	draw_rect(Rect2(LIENZO.end.x, 0, 1600.0 - LIENZO.end.x, 900), Color("050b14"))
+	# Re-dibujar cabecera encima de la franja limpia
+	_texto("GRAN CONSTELACIÓN DEL CAMPAMENTO", 24, 48, 34, ORO, TITULO, 540)
+	_texto("Arrastra para explorar · Rueda para zoom · Clic 2 veces para encender · %d / %d estrellas" % [constel.encendidas.size(), ConstCamp.ESTRELLAS.size()], 540, 44, 16, NUBE, TEXTO, 820)
+	UiEra.panel(self, r_cerrar, era_niv, UiEra.PRINCIPAL, 8.0)
+	_texto("Campamento  (Esc)", r_cerrar.position.x + 6, r_cerrar.position.y + 29, 18, PAPEL, TEXTO, r_cerrar.size.x - 12, true)
 
 	# Estrellas ambientales titilantes
 	for es in _fondo_estrellas:
 		var a := 0.25 + 0.35 * (0.5 + 0.5 * sin(_tiempo * float(es.vel) + float(es.fase)))
-		draw_circle(es.pos, float(es.tam), Color(0.82, 0.90, 1.0, a))
+		draw_circle(es.pos, float(es.tam), Color(0.88, 0.94, 1.0, a * 0.7))
 
 	# Etiquetas de cuadrantes en el espacio
 	var rotulos_q := [
-		["NORTE · FUEGO", Vector2(0, -540), ConstCamp.COLORES_RAMA.fuego],
+		["NORTE · FUEGO", Vector2(-195, -490), ConstCamp.COLORES_RAMA.fuego],
 		["OESTE · MURO", Vector2(-575, -62), ConstCamp.COLORES_RAMA.muro],
 		["ESTE · SUMINISTROS", Vector2(575, -62), ConstCamp.COLORES_RAMA.suministros],
 		["SUR · PELOTÓN", Vector2(0, 622), ConstCamp.COLORES_RAMA.peloton],
@@ -308,8 +314,13 @@ func _draw() -> void:
 		var es_puente: bool = str(ConstCamp.ESTRELLAS[a_id].rama) == "puente" or str(ConstCamp.ESTRELLAS[b_id].rama) == "puente"
 		var en_prev: bool = aristas_preview.has(a_id + "|" + b_id)
 		if enc_a and enc_b:
-			draw_line(pa, pb, Color("ffcf6240"), 7.0)
+			draw_line(pa, pb, Color("ffcf6244"), 7.5)
 			draw_line(pa, pb, ORO, 3.0)
+			# Pulso luminoso viajando lentamente por la constelación encendida
+			var u_p := fmod(_tiempo * 0.38 + float(par[0].hash() % 10) * 0.1, 1.0)
+			var pt_p := pa.lerp(pb, u_p)
+			draw_circle(pt_p, 5.5, Color(1.0, 0.94, 0.68, 0.42))
+			draw_circle(pt_p, 2.5, Color(1.0, 0.99, 0.88, 0.95))
 		elif en_prev:
 			draw_line(pa, pb, Color("72dcffaa"), 3.5)
 		elif enc_a or enc_b:
@@ -353,11 +364,15 @@ func _draw() -> void:
 			UiEra.icono_estrella(self, r_sp.grow(-rad * 0.28), tipo_st, Color(0.28, 0.36, 0.48, 0.62))
 
 		if id == _seleccion_id or id == _hover_id:
-			draw_arc(p, rad + 8.5, 0.0, TAU, 28, PAPEL, 2.5)
+			var ang_o := _tiempo * 1.4
+			draw_arc(p, rad + 9.0, 0.0, TAU, 32, Color(PAPEL, 0.92), 2.2)
+			for oi in 2:
+				var op := p + Vector2(cos(ang_o + float(oi) * PI), sin(ang_o + float(oi) * PI)) * (rad + 9.0)
+				draw_circle(op, 3.0, ORO)
 		if cam_zoom >= 0.56 or es_mayor or id == _seleccion_id or id == _hover_id:
 			_texto(str(info.nombre), p.x - 74, p.y + rad + 18, 12 if not es_mayor else 13, PAPEL if (enc or id == _seleccion_id) else NUBE, TEXTO, 148, true)
 
-	draw_rect(LIENZO, BORDE, false, 2.0)
+	draw_rect(LIENZO, Color(0.85, 0.68, 0.32, 0.72), false, 2.0)
 
 	# Controles de zoom + Leyenda en esquina inferior del lienzo
 	for bi in 3:
@@ -372,7 +387,7 @@ func _draw() -> void:
 	# Divisas disponibles con iconos reales
 	UiEra.panel(self, Rect2(1208, 90, 170, 54), era_niv, UiEra.SECUNDARIA, 8.0)
 	UiEra.icono_merito(self, Rect2(1214, 99, 32, 32))
-	_texto("%d Méritos" % mer_disp, 1250, 116, 18, VERDE, MONO, 122)
+	_texto(("%d Mérito" if mer_disp == 1 else "%d Méritos") % mer_disp, 1250, 116, 18, VERDE, MONO, 122)
 	_texto("De rondas", 1250, 136, 12, NUBE, TEXTO, 122)
 
 	UiEra.panel(self, Rect2(1390, 90, 170, 54), era_niv, UiEra.SECUNDARIA, 8.0)
@@ -407,10 +422,14 @@ func _draw() -> void:
 		_texto(linea, 1224, ly, 16, PAPEL, TEXTO, 320)
 
 	var ruta_sel: Array[String] = constel.camino_mas_corto(sel_id)
-	var coste_txt := "Estrella inicial" if sel_id == "E0" else ("Coste: %d Mérito(s)%s" % [int(s_info.meritos), (" + %d Comp." % int(s_info.componentes)) if int(s_info.componentes) > 0 else ""])
+	var coste_txt := "Estrella inicial" if sel_id == "E0" else ("Coste: %s%s" % [
+		("1 Mérito" if int(s_info.meritos) == 1 else "%d Méritos" % int(s_info.meritos)),
+		(" + %d Comp." % int(s_info.componentes)) if int(s_info.componentes) > 0 else ""
+	])
 	_texto(coste_txt, 1224, 368, 15, ORO, MONO, 320)
 	if not s_enc and ruta_sel.size() > 2:
-		_texto("A %d pasos de tu red (ruta marcada en cian)." % (ruta_sel.size() - 1), 1224, 392, 13, CIELO, TEXTO, 320)
+		var n_pasos := ruta_sel.size() - 1
+		_texto(("A 1 paso de tu red (ruta marcada en cian)." if n_pasos == 1 else "A %d pasos de tu red (ruta marcada en cian)." % n_pasos), 1224, 392, 13, CIELO, TEXTO, 320)
 	elif s_enc:
 		_texto("Activa permanentemente en tus expediciones.", 1224, 392, 13, VERDE, TEXTO, 320)
 
