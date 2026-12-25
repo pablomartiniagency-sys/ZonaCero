@@ -371,9 +371,11 @@ func puede_comprar(id: String, meritos_disp: int, comp_disp: int) -> Dictionary:
 	if meritos_disp < cm and comp_disp < cc:
 		return {"ok": false, "motivo": "Faltan %d mér. y %d comp." % [cm - meritos_disp, cc - comp_disp]}
 	if meritos_disp < cm:
-		return {"ok": false, "motivo": "Faltan %d Mérito(s)" % (cm - meritos_disp)}
+		var fm := cm - meritos_disp
+		return {"ok": false, "motivo": "Falta 1 Mérito" if fm == 1 else "Faltan %d Méritos" % fm}
 	if comp_disp < cc:
-		return {"ok": false, "motivo": "Faltan %d Componente(s)" % (cc - comp_disp)}
+		var fc := cc - comp_disp
+		return {"ok": false, "motivo": "Falta 1 Componente" if fc == 1 else "Faltan %d Componentes" % fc}
 	var txt_c := "%d Mér." % cm + (" + %d Comp." % cc if cc > 0 else "")
 	return {"ok": true, "motivo": "Encender · " + txt_c, "meritos": cm, "componentes": cc}
 

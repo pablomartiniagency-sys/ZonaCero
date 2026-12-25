@@ -59,6 +59,9 @@ var clase_sel := "voluntario"
 var aviso := ""
 var ultimo_ausente := {}
 var _hover := Vector2(-1, -1)
+var _anim_entrada := 1.0
+var _pulso_recien_id := ""
+var _pulso_recien_t := 0.0
 
 func _ready() -> void:
 	name = "EjercitoPanel"
@@ -79,15 +82,41 @@ func abrir_panel(p, tab_inicial: int = -1, ensayo_libre: bool = false, lateral_b
 	aviso = ""
 	if partida != null and clase_sel not in partida.descubrimiento.conocidas:
 		clase_sel = "voluntario"
+	_anim_entrada = 0.0
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	show()
 	queue_redraw()
 
 func cerrar_panel() -> void:
 	abierto = false
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()
 	queue_redraw()
+
+func _exit_tree() -> void:
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+
+func _process(delta: float) -> void:
+	if not abierto:
+		return
+	var redibujar := false
+	if _anim_entrada < 1.0:
+		_anim_entrada = minf(1.0, _anim_entrada + delta * 5.0)
+		position = Vector2((1.0 - _ease_out(_anim_entrada)) * 140.0, 0.0) if _es_lateral() else Vector2.ZERO
+		redibujar = true
+	elif position != Vector2.ZERO:
+		position = Vector2.ZERO
+		redibujar = true
+	if _pulso_recien_t > 0.0:
+		_pulso_recien_t = maxf(0.0, _pulso_recien_t - delta)
+		redibujar = true
+	if redibujar:
+		queue_redraw()
+
+func _ease_out(t: float) -> float:
+	var inv := 1.0 - clampf(t, 0.0, 1.0)
+	return 1.0 - inv * inv * inv
 
 func registrar_ausencia(inf: Dictionary) -> void:
 	ultimo_ausente = inf
@@ -130,6 +159,26 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion:
 		_hover = get_local_mouse_position()
+		var sobre_btn := _rect_cerrar().has_point(_hover)
+		if not sobre_btn:
+			for i in TABS.size():
+				if _rect_tab(i).has_point(_hover):
+					sobre_btn = true
+					break
+		if not sobre_btn and tab == 2:
+			var lat_h := _es_lateral()
+			for idx in MejCamp.OBRAS_ORDEN.size():
+				var ro := Rect2(800 + (idx % 2) * 384, 294 + floori(float(idx) / 2.0) * 98, 372, 90) if lat_h else Rect2(160 + (idx % 3) * 432, 294 + floori(float(idx) / 3.0) * 124, 416, 112)
+				if ro.has_point(_hover):
+					sobre_btn = true
+					break
+			if not sobre_btn:
+				for di in MejCamp.DOCTRINAS_ORDEN.size():
+					var rd := Rect2(800 + (di % 2) * 384, 616 + floori(float(di) / 2.0) * 94, 372, 86) if lat_h else Rect2(160 + di * 324, 576, 308, 168)
+					if rd.has_point(_hover):
+						sobre_btn = true
+						break
+		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if sobre_btn else Input.CURSOR_ARROW)
 		queue_redraw()
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -327,6 +376,8 @@ func _clic_base_tecnologia(pos: Vector2) -> void:
 			var res: Dictionary = partida.construir_obra_campamento(id)
 			if bool(res.ok):
 				aviso = "¡Construida: %s! (-%s)." % [str(MejCamp.OBRAS[id].nombre), _plural(int(res.coste), "Componente", "Componentes")]
+				_pulso_recien_id = id
+				_pulso_recien_t = 0.85
 				obra_construida.emit(id)
 				cambio_estado.emit()
 			else:
@@ -371,10 +422,10 @@ func _draw() -> void:
 	var lat := _es_lateral()
 	var rp := _rect_panel()
 	if not lat:
-		draw_rect(Rect2(0, 0, 1600, 900), Color("030912d0"))
+		draw_rect(Rect2(0, 0, 1600, 900), Color(0.012, 0.035, 0.07, 0.82 * _ease_out(_anim_entrada)))
 	else:
 		# Sombra suave solo a la derecha para dejar ver toda la base viva a la izquierda
-		draw_rect(Rect2(760, 82, 840, 818), Color("03091266"))
+		draw_rect(Rect2(760, 82, 840, 818), Color(0.012, 0.035, 0.07, 0.40 * _ease_out(_anim_entrada)))
 	UiEra.panel(self, rp, era_niv, UiEra.PRINCIPAL, 14.0)
 
 	# Cabecera: 3 divisas con icono y origen explícito + Era/Rango
@@ -773,6 +824,8 @@ func _dibujar_base_tecnologia(est: Dictionary) -> void:
 			var pill := Rect2(r.position.x + 10, r.position.y + 56, 352, 26)
 			draw_rect(pill, VERDE if completada else (CIELO if puede else Color("162330")))
 			_texto(str(chk.motivo), pill.position.x + 6, pill.position.y + 18, 14, NEGRO if (completada or puede) else NUBE, MONO, 340, true)
+			if _pulso_recien_t > 0.0 and _pulso_recien_id == id:
+				draw_rect(r.grow(2.0), Color(ORO, clampf(_pulso_recien_t / 0.85, 0.0, 1.0)), false, 3.0)
 
 		var desc_doc_cortas := {
 			"sanidad": "+20 % vida y +3 PV c/10 bajas.",
@@ -827,6 +880,8 @@ func _dibujar_base_tecnologia(est: Dictionary) -> void:
 		var pill := Rect2(r.position.x + 12, r.position.y + 72, 392, 30)
 		draw_rect(pill, VERDE if completada else (CIELO if puede else Color("162330")))
 		_texto(str(chk.motivo), pill.position.x + 6, pill.position.y + 21, 15, NEGRO if (completada or puede) else NUBE, MONO, 380, true)
+		if _pulso_recien_t > 0.0 and _pulso_recien_id == id:
+			draw_rect(r.grow(2.0), Color(ORO, clampf(_pulso_recien_t / 0.85, 0.0, 1.0)), false, 3.0)
 
 	# Bloque 2: 4 Doctrinas Tácticas (Ingeniero — desbloquear con 1 Comp., cambiar gratis) con 4 sellos pixel-art
 	_texto("INGENIERO · DOCTRINAS TÁCTICAS (1 COMP. PARA DESBLOQUEAR · CAMBIO GRATUITO)", 160, 566, 15, CIELO, MONO, 1280)
