@@ -92,6 +92,10 @@ start "" /wait "%motor%" --headless --path juego --script ../pruebas/r01_r02_rev
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/f02_audio_ajustes.gd
 if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/f04_blindaje.gd
+if errorlevel 1 exit /b 1
+start "" /wait "%motor%" --headless --path juego --script ../pruebas/f03_rendimiento.gd
+if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/campana_d.gd
 if errorlevel 1 exit /b 1
 start "" /wait "%motor%" --headless --path juego --script ../pruebas/campamento_estrellas.gd

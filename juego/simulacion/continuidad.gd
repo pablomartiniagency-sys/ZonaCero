@@ -165,6 +165,14 @@ func _recuperar_v6(datos: Dictionary) -> Dictionary:
 	var vista: Dictionary = datos.vista
 	for clave in ["reposo", "reducido", "omitir"]:
 		if not vista.get(clave) is bool: return {}
+	if not _numero(vista.get("final"), 242) or not _numero(vista.get("transicion"), 1) or not _numero(vista.get("presion"), 1):
+		return {}
+	if not datos.get("descanso", false) is bool or (bool(vista.reposo) and not bool(datos.get("descanso", false))):
+		return {}
+	if not _entero(datos.get("paso", 0), MAX_PASOS * 20) or not _entero(datos.get("freno", 0), 120):
+		return {}
+	if not datos.get("rapido", false) is bool:
+		return {}
 	var reloj := Reloj.new(config, int(datos.semilla))
 	var sim := reloj.partida
 	if not sim.importar_estado_v6(instantanea):

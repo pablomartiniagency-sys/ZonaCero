@@ -39,6 +39,7 @@ static func por_defecto() -> Dictionary:
 		"vibracion": true,
 		"movimiento_reducido": false,
 		"pantalla_completa": false,
+		"graficos_bajos": false,
 		"resolucion": "1280x720",
 		"perfil_activo": "perfil_1",
 	}
@@ -62,6 +63,8 @@ static func sanear(raw: Variant) -> Dictionary:
 		out.movimiento_reducido = bool(d.movimiento_reducido)
 	if d.has("pantalla_completa") and d.pantalla_completa is bool:
 		out.pantalla_completa = bool(d.pantalla_completa)
+	if d.has("graficos_bajos") and d.graficos_bajos is bool:
+		out.graficos_bajos = bool(d.graficos_bajos)
 	var res: String = str(d.get("resolucion", "1280x720"))
 	if res in RESOLUCIONES:
 		out.resolucion = res
@@ -129,6 +132,9 @@ static func vibracion_activa() -> bool:
 
 static func movimiento_reducido() -> bool:
 	return bool(datos.get("movimiento_reducido", false))
+
+static func graficos_bajos() -> bool:
+	return bool(datos.get("graficos_bajos", false))
 
 static func perfil_activo() -> String:
 	var p: String = str(datos.get("perfil_activo", "perfil_1"))

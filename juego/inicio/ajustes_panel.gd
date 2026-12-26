@@ -183,29 +183,40 @@ func _dibujar_pantalla() -> void:
 		_texto(str(Ajustes.ETIQUETAS_RES[clave]), rr.position.x + 10, rr.position.y + 41, 21, NEGRO if act else PAPEL, MONO, rr.size.x - 20, true)
 		_reg("res_" + clave, rr)
 
-	# Accesibilidad
-	_texto("ACCESIBILIDAD Y COMODIDAD", 260, 498, 16, VERDE, MONO, 1080)
+	# Accesibilidad y calidad gráfica (F02 + F03)
+	_texto("ACCESIBILIDAD, COMODIDAD Y CALIDAD", 260, 488, 16, VERDE, MONO, 1080)
 	var vib: bool = bool(Ajustes.datos.get("vibracion", true))
-	var r_vib := Rect2(260, 514, 1080, 82)
+	var r_vib := Rect2(260, 502, 1080, 68)
 	UiEra.panel(self, r_vib, 1, UiEra.ACTIVA if vib else UiEra.SECUNDARIA, 8.0)
-	_texto("Vibración de cámara (sacudidas)", 288, 550, 26, PAPEL, TITULO, 660)
-	_texto("Desactívala para quitar sacudidas de impactos, saltos y explosiones sin ocultar efectos.", 288, 578, 16, NUBE, TEXTO, 740)
-	var b_vib := Rect2(1110, 534, 200, 42)
+	_texto("Vibración de cámara (sacudidas)", 288, 532, 24, PAPEL, TITULO, 660)
+	_texto("Quita sacudidas de impactos, saltos y explosiones sin ocultar efectos.", 288, 556, 15, NUBE, TEXTO, 740)
+	var b_vib := Rect2(1110, 516, 200, 40)
 	draw_rect(b_vib, VERDE if vib else Color("2a2222"))
 	draw_rect(b_vib, PAPEL if vib else BORDE, false, 1.5)
-	_texto("ACTIVADA" if vib else "DESACTIVADA", b_vib.position.x + 6, b_vib.position.y + 28, 18, NEGRO if vib else NUBE, MONO, b_vib.size.x - 12, true)
+	_texto("ACTIVADA" if vib else "DESACTIVADA", b_vib.position.x + 6, b_vib.position.y + 27, 17, NEGRO if vib else NUBE, MONO, b_vib.size.x - 12, true)
 	_reg("toggle_vib", r_vib)
 
 	var red: bool = bool(Ajustes.datos.get("movimiento_reducido", false))
-	var r_red := Rect2(260, 616, 1080, 82)
+	var r_red := Rect2(260, 582, 1080, 68)
 	UiEra.panel(self, r_red, 1, UiEra.ACTIVA if red else UiEra.SECUNDARIA, 8.0)
-	_texto("Movimiento reducido  (M)", 288, 652, 26, PAPEL, TITULO, 660)
-	_texto("Fija la cámara, atenúa destellos/partículas y acelera la persiana de sellado.", 288, 680, 16, NUBE, TEXTO, 740)
-	var b_red := Rect2(1110, 636, 200, 42)
+	_texto("Movimiento reducido  (M)", 288, 612, 24, PAPEL, TITULO, 660)
+	_texto("Fija la cámara, atenúa destellos/partículas y acelera la persiana de sellado.", 288, 636, 15, NUBE, TEXTO, 740)
+	var b_red := Rect2(1110, 596, 200, 40)
 	draw_rect(b_red, VERDE if red else Color("2a2222"))
 	draw_rect(b_red, PAPEL if red else BORDE, false, 1.5)
-	_texto("ACTIVADO" if red else "DESACTIVADO", b_red.position.x + 6, b_red.position.y + 28, 18, NEGRO if red else NUBE, MONO, b_red.size.x - 12, true)
+	_texto("ACTIVADO" if red else "DESACTIVADO", b_red.position.x + 6, b_red.position.y + 27, 17, NEGRO if red else NUBE, MONO, b_red.size.x - 12, true)
 	_reg("toggle_red", r_red)
+
+	var gb: bool = bool(Ajustes.datos.get("graficos_bajos", false))
+	var r_gb := Rect2(260, 662, 1080, 68)
+	UiEra.panel(self, r_gb, 1, UiEra.ACTIVA if gb else UiEra.SECUNDARIA, 8.0)
+	_texto("Calidad de efectos en batalla", 288, 692, 24, PAPEL, TITULO, 660)
+	_texto("En BAJA reduce chispas, manchas y partículas para equipos modestos (24M).", 288, 716, 15, NUBE, TEXTO, 740)
+	var b_gb := Rect2(1110, 676, 200, 40)
+	draw_rect(b_gb, CIELO if gb else Color("1c3144"))
+	draw_rect(b_gb, PAPEL if gb else BORDE, false, 1.5)
+	_texto("BAJA" if gb else "NORMAL", b_gb.position.x + 6, b_gb.position.y + 27, 17, NEGRO if gb else PAPEL, MONO, b_gb.size.x - 12, true)
+	_reg("toggle_gb", r_gb)
 
 func _dibujar_perfiles() -> void:
 	var activo: String = Ajustes.perfil_activo()
@@ -351,6 +362,13 @@ func _accion(id: String, pos: Vector2) -> void:
 		var nr: bool = not bool(Ajustes.datos.get("movimiento_reducido", false))
 		Ajustes.fijar("movimiento_reducido", nr, true)
 		_aviso = "Movimiento reducido activado." if nr else "Movimiento reducido desactivado."
+		ajustes_cambiados.emit()
+		queue_redraw()
+		return
+	if id == "toggle_gb":
+		var ng: bool = not bool(Ajustes.datos.get("graficos_bajos", false))
+		Ajustes.fijar("graficos_bajos", ng, true)
+		_aviso = "Calidad de efectos: BAJA (ideal para equipos modestos)." if ng else "Calidad de efectos: NORMAL."
 		ajustes_cambiados.emit()
 		queue_redraw()
 		return

@@ -30,10 +30,15 @@ func _decodificar(texto: String) -> Dictionary:
 		return {}
 	return json.data
 
+func _limpiar_tmp(nombre: String) -> void:
+	var tmp := nombre + ".tmp"
+	if FileAccess.file_exists(tmp):
+		DirAccess.remove_absolute(tmp)
+
 func guardar(datos: Dictionary) -> bool:
 	var cuerpo := JSON.stringify(datos, "", true, true)
 	var texto := JSON.stringify({"datos": cuerpo, "control": cuerpo.sha256_text()})
-	if texto.length() > MAX_BYTES:
+	if texto.to_utf8_buffer().size() > MAX_BYTES:
 		return false
 	var tmp := ruta + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
@@ -44,20 +49,29 @@ func guardar(datos: Dictionary) -> bool:
 	var err := f.get_error()
 	f.close()
 	if err != OK or _leer(tmp) != texto:
+		_limpiar_tmp(ruta)
 		return false
 	if DirAccess.rename_absolute(tmp, ruta) != OK:
+		_limpiar_tmp(ruta)
 		return false
-	# Copia de seguridad
+	# Copia de seguridad verificada antes de sustituir
 	var tmp_b := ruta + ".bak.tmp"
 	var fb := FileAccess.open(tmp_b, FileAccess.WRITE)
 	if fb:
 		fb.store_string(texto)
 		fb.flush()
+		var err_b := fb.get_error()
 		fb.close()
-		DirAccess.rename_absolute(tmp_b, ruta + ".bak")
+		if err_b == OK and _leer(tmp_b) == texto:
+			if DirAccess.rename_absolute(tmp_b, ruta + ".bak") != OK:
+				_limpiar_tmp(ruta + ".bak")
+		else:
+			_limpiar_tmp(ruta + ".bak")
 	return true
 
 func cargar() -> Dictionary:
+	_limpiar_tmp(ruta)
+	_limpiar_tmp(ruta + ".bak")
 	var d := _decodificar(_leer(ruta))
 	if d.is_empty():
 		d = _decodificar(_leer(ruta + ".bak"))

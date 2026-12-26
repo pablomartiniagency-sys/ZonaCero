@@ -31,11 +31,18 @@ func _abrir(texto: String) -> Dictionary:
 	if json.parse(sobre.datos) != OK or not json.data is Dictionary: return {}
 	return formato.recuperar(json.data)
 
+func _limpiar_tmp(nombre: String) -> void:
+	var temporal := nombre + ".tmp"
+	if FileAccess.file_exists(temporal):
+		DirAccess.remove_absolute(temporal)
+
 func cargar() -> Dictionary:
 	bloqueado = false
 	aviso = ""
+	_limpiar_tmp(ruta)
+	_limpiar_tmp(ruta + ".bak")
 	_anterior = _leer(ruta)
-	_copia = _leer(ruta+".bak")
+	_copia = _leer(ruta + ".bak")
 	if _anterior.is_empty() and _copia.is_empty(): return {}
 	var carga := _abrir(_anterior)
 	if carga.is_empty():
@@ -55,8 +62,13 @@ func _sustituir(nombre: String, texto: String) -> bool:
 	archivo.flush()
 	var error := archivo.get_error()
 	archivo.close()
-	if error != OK or _leer(temporal) != texto: return false
-	return DirAccess.rename_absolute(temporal,nombre) == OK
+	if error != OK or _leer(temporal) != texto:
+		_limpiar_tmp(nombre)
+		return false
+	if DirAccess.rename_absolute(temporal, nombre) != OK:
+		_limpiar_tmp(nombre)
+		return false
+	return true
 
 func guardar(reloj: RefCounted, vista: Dictionary) -> bool:
 	principal_escrito = false

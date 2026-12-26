@@ -709,4 +709,52 @@ Sin tocar arte nuevo mientras Nano Banana no tiene capacidad, se completa la inf
 - **Capturas reales en Vulkan:** 12 capturas revisadas a `800×450`, `1280×720` y `1920×1080` (portada con botón `Ajustes` y las 3 pestañas del panel) sin solapamientos ni recortes.
 - **Batería completa de 34 pruebas:** `& '.\Zona Cero.cmd' --comprobar` ejecutada el 25 de diciembre de 2026 con **código de salida `0`** (3m19s), incluyendo `B06` (`Activación suave`), `C06`, `D01`, `D01.3`, `D06 Vista`, `R01/R02` y `F02`.
 
+<a id="f03-f04-r04"></a>
+
+## Integración F03 + F04 y comparador de ritmo/builds (R04/F01) · 26 de diciembre de 2026
+
+### F03 · Rendimiento 24M y 4 carriles (Revisión)
+
+Integrado el commit paralelo de Codex (`e70c96b`) en [frente.gd](juego/vista/frente.gd), [sangre.gd](juego/vista/sangre.gd), [vfx_combate.gd](juego/vista/vfx_combate.gd) y [f03_rendimiento.gd](pruebas/f03_rendimiento.gd), reutilizando proyecciones y anclas de sprites, ordenando por profundidad y añadiendo el modo de detalle bajo (`--graficos=bajo`). Se ha enlazado además **`Calidad de efectos en batalla` (`NORMAL` / `BAJA`)** en [ajustes.gd](juego/datos/ajustes.gd), [ajustes_panel.gd](juego/inicio/ajustes_panel.gd) y [frente.gd](juego/vista/frente.gd) (verificado visualmente en `1280×720` y `800×450`).
+
+| Escenario (`1920×1080`, Vulkan RX 6800 XT, i7-8700K, sin VSync) | P95 Normal (debug) | P95 Bajo (debug) | P95 Normal (release Codex) | P95 Bajo (release Codex) |
+| --- | --- | --- | --- | --- |
+| 50 contra 300 (360 cuadros) | 7,982 ms | 7,620 ms | 8,986 ms | 6,115 ms |
+| 24M Estampida (pico 120 grupos) | 13,592 ms | 12,829 ms | 14,955 ms | 9,120 ms |
+| 24M Avalancha (pico 144 grupos) | 16,145 ms | 14,398 ms | 12,088 ms | 11,008 ms |
+
+Queda en **Revisión** únicamente para revalidarlo tras los cambios artísticos de `K02`.
+
+### F04 · Blindaje de progreso y guardado (Revisión)
+
+- [guardado.gd](juego/datos/guardado.gd) y [ejercito_guardado.gd](juego/datos/ejercito_guardado.gd): limpieza automática de archivos `.tmp` / `.bak.tmp` huérfanos tras cierre inesperado, validación real en bytes UTF-8, verificación de lectura de `.bak.tmp` antes de renombrar y preservación estricta del invariante de `B03` (una versión futura firmada bloquea para no sobrescribirla con `.bak`).
+- [continuidad.gd](juego/simulacion/continuidad.gd): validación estricta de `vista`, `paso`, `freno` y `rapido` en `_recuperar_v6()`.
+- [ausente.gd](juego/simulacion/ausente.gd): saneado de `max_segundos`, bloqueo si `automatizacion.pausado()` está activo y `clampf(..., 0.0, 0.999999)` en `_pendiente`.
+- Verificado en [pruebas/f04_blindaje.gd](pruebas/f04_blindaje.gd) (`0 fallos`) y en la batería completa.
+
+### R04 y base cuantitativa de F01 ([pruebas/r04_f01_builds.gd](pruebas/r04_f01_builds.gd))
+
+Mediciones sobre 3 semillas (`19026`, `20261`, `7741`) sin alterar ningún número del juego:
+
+**Las Eras (`Z02`, capital inicial `+35` único verificado en `Z01`):**
+- **2 Voluntarios:** 4 compras, hueco máximo **`69,0 s`**, 1.er golpe al muro en **`68,4 s`**, 3 golpes totales, 70 PV finales.
+- **+ Exploradora:** 6 compras, hueco máximo **`60,0 s`**, 1.er golpe en **`68,4 s`**, 3 golpes totales, 94 PV finales.
+
+**Matriz de 6 builds (`Z01..Z12` / 24M):**
+
+| Build | Limpia 24M | Zona media | Tiempo medio | Hueco máx. | Golpes Z12 | Oro final medio | Notas |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `pasiva` | 0/3 | Z01 | 40,4 s | 44,0 s | 0,0 | 0 | Cae en Z01 (esperado) |
+| `solo_voluntarios` | 0/3 | Z11 | 773,9 s | 69,0 s | 0,0 | 0 | Llega hasta Ciudad Central solo con 2 Voluntarios |
+| `sin_estrellas` | 3/3 | Z12 | 959,6 s | 93,0 s | 151,0 | 10 406 | Supera 24M sin Constelación comprando equipo rápido |
+| `muro_rafaga` | 3/3 | Z12 | 953,4 s | 112,0 s | 8,0 | 8 809 | Muy segura, gran excedente de oro |
+| `dps_perforante` | 3/3 | Z12 | 954,7 s | 98,0 s | 3,0 | 2 005 | La más eficiente contra Z12 |
+| `control_napalm` | 3/3 | Z12 | 955,9 s | 100,0 s | 71,0 | 2 095 | Viable y distinta a Ráfaga/Perforante |
+
+**Conclusiones para `F01`:** las tres especialidades funcionan y se diferencian (`3` vs `8` vs `71` golpes en Z12). Los tres ajustes a diseñar tras probarlo con jugador son: (1) reducir los huecos de `60–112 s` sin decisiones, (2) añadir presión real antes del jefe en Aldeas (`Z02`) y sumideros útiles para el oro sobrante en `sin_estrellas` / `muro_rafaga`, y (3) revisar si `solo_voluntarios` debería frenarse antes de `Z11` y si `sin_estrellas` debería requerir Constelación.
+
+### Verificación completa
+
+- Batería completa de **36 pruebas** ejecutada con `& '.\Zona Cero.cmd' --comprobar` el 26 de diciembre de 2026 con **código de salida `0`** (4m14s), incluyendo `F03`, `F04`, `R01/R02`, `F02`, `B03`, `B06`, `C06`, `D05` y `validar_sprites`.
+
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.

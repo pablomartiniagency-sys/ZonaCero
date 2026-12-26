@@ -17,6 +17,8 @@ static func simular(reloj: Reloj, segundos_ausente: float, opciones := {}) -> Di
 	var omitir_descanso: bool = bool(opciones.get("omitir_descanso", false))
 	var panel_abierto: bool = bool(opciones.get("panel_abierto", false))
 	var tope_s: float = float(opciones.get("max_segundos", TOPE_SEGUNDOS_DEFECTO))
+	if not is_finite(tope_s) or tope_s <= 0.0:
+		tope_s = TOPE_SEGUNDOS_DEFECTO
 	var acelerado: bool = bool(opciones.get("usar_recuperacion_x12", false))
 	if opciones.has("tranquilo"):
 		partida.tranquilo = bool(opciones.tranquilo)
@@ -27,7 +29,8 @@ static func simular(reloj: Reloj, segundos_ausente: float, opciones := {}) -> Di
 
 	if not is_finite(segundos_ausente) or segundos_ausente <= 0.0:
 		return _informe(t0, 0, 0.0, 0.0, "sin_tiempo", 0, 0, 0, partida)
-	if reloj.pausado or panel_abierto:
+	var auto_pausada: bool = partida.automatizacion != null and partida.automatizacion.pausado()
+	if reloj.pausado or panel_abierto or auto_pausada:
 		return _informe(t0, 0, 0.0, segundos_ausente, "pausa", 0, 0, 0, partida)
 	if partida.en_descanso():
 		return _informe(t0, 0, 0.0, segundos_ausente, "descanso", 0, 0, 0, partida)
@@ -90,7 +93,7 @@ static func simular(reloj: Reloj, segundos_ausente: float, opciones := {}) -> Di
 
 	partida.extraer_eventos()
 	if partida.en_marcha():
-		reloj._pendiente = clampf(fraccion_final, 0.0, 1.0)
+		reloj._pendiente = clampf(fraccion_final, 0.0, 0.999999)
 	else:
 		reloj._pendiente = 0.0
 
