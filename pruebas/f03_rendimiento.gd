@@ -1,0 +1,149 @@
+extends SceneTree
+## Desde la raíz, con Godot 4.8 y el proyecto ya importado:
+## --path juego --script ../pruebas/f03_rendimiento.gd --resolution 1920x1080 --disable-vsync --audio-driver Dummy
+## Tras -- se admite --graficos=bajo, --capturas-f03=<directorio> y --exigir-p95.
+## En headless se comprueba la carga y el combate, nunca se certifica el dibujo.
+##
+## Windows release ignora --script. Para exportar el banco en una COPIA temporal
+## de juego/, usar este archivo como script del único Node en inicio/inicio.tscn
+## adaptando solo el arranque en esa copia (SceneTree → Node, _initialize → _ready,
+## root → get_tree().root y quit → get_tree().quit). Exportar con el preset Windows
+## a una ruta nueva y ejecutar con --resolution 1920x1080 --disable-vsync
+## --audio-driver Dummy --log-file <ruta> -- --exigir-p95.
+
+const Defensa := preload("res://partida/defensa.tscn")
+const Formacion := preload("res://inicio/formacion.gd")
+const Ajustes := preload("res://datos/ajustes.gd")
+const Pasillos := preload("res://vista/pasillos.gd")
+const OBJETIVO_US := 16670
+const CUADROS := 360
+var grafico := DisplayServer.get_name() != "headless"
+var exigir := "--exigir-p95" in OS.get_cmdline_user_args()
+var bajo := "--graficos=bajo" in OS.get_cmdline_user_args()
+var capturas := ""
+var fallos := 0
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--capturas-f03="):
+			capturas = arg.trim_prefix("--capturas-f03=")
+	_probar.call_deferred()
+
+func _comprobar(ok: bool, mensaje: String) -> void:
+	if not ok:
+		fallos += 1
+		push_error("F03 · " + mensaje)
+
+func _probar() -> void:
+	Ajustes.cargar("", true)
+	print("F03 · detalle del frente ", "bajo" if bajo else "normal")
+	if grafico:
+		root.size_changed.connect(_cambio_resolucion, CONNECT_ONE_SHOT)
+		print("F03 · ", root.size, " · ", RenderingServer.get_video_adapter_name(),
+			" · ", RenderingServer.get_current_rendering_method(), " · ", OS.get_processor_name())
+	else:
+		print("F03 · Sin renderizado, solo comprobaciones funcionales")
+	if exigir:
+		_comprobar(grafico and root.size == Vector2i(1920, 1080)
+			and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED,
+			"Se requiere dibujo real a 1080p con --disable-vsync")
+	await _formacion()
+	await _horda(1, "estampida", 120)
+	await _horda(2, "avalancha", 144)
+	print("F03 · %d fallos" % fallos)
+	quit(0 if fallos == 0 else 1)
+
+func _cambio_resolucion() -> void:
+	_comprobar(false, "Muestra inválida por cambio de resolución a %s" % root.size)
+
+func _informar(nombre: String, tiempos: Array[int]) -> void:
+	if not grafico: return
+	_comprobar(tiempos.size() == CUADROS, "Muestra incompleta de " + nombre)
+	if tiempos.is_empty(): return
+	tiempos.sort()
+	var p95 := tiempos[ceili(tiempos.size() * .95) - 1]
+	print("%s · %d cuadros · media %.3f ms · P95 %.3f ms · máximo %.3f ms · %s" % [
+		nombre, tiempos.size(), tiempos.reduce(func(a, b): return a + b, 0) / (1000. * tiempos.size()),
+		p95 / 1000., tiempos.back() / 1000., "≤ 16,67 ms" if p95 <= OBJETIVO_US else "SUPERA 16,67 ms"])
+	if exigir: _comprobar(p95 <= OBJETIVO_US, "P95 de " + nombre)
+
+func _formacion() -> void:
+	var vista := Formacion.new()
+	vista.process_mode = Node.PROCESS_MODE_DISABLED
+	root.add_child(vista)
+	_comprobar(vista.sim.vivos == 50 and vista.sim.horda == 300 and vista.sim.figuras.size() == 350,
+		"La formación debe arrancar con 50 defensores y 300 enemigos")
+	var tiempos: Array[int] = []
+	var anterior := 0
+	# Repetir la apertura de D01.3, incluido el coste de reiniciar cada 96 pasos.
+	for i in 96 + CUADROS:
+		if vista.sim.paso == 96: vista._reiniciar(false)
+		vista.sim.avanzar()
+		vista._refrescar()
+		if grafico:
+			await RenderingServer.frame_post_draw
+			var ahora := Time.get_ticks_usec()
+			if i >= 96: tiempos.append(ahora - anterior)
+			anterior = ahora
+	_comprobar(vista.sim.tiros > 0, "Faltan disparos en la formación")
+	_informar("50 contra 300", tiempos)
+	vista.free()
+
+func _horda(indice: int, nombre: String, tope: int) -> void:
+	var escena := Defensa.instantiate()
+	escena.oleada = "expedicion_pinar"
+	escena.campana_unica = true
+	escena.process_mode = Node.PROCESS_MODE_DISABLED
+	root.add_child(escena)
+	var partida = escena.reloj.partida
+	var frente = escena.get_node("Frente")
+	partida.preparar_zona_mundial(11, true)
+	# Anticipar el evento al primer turno de la oleada, sin alterar enemigos ni armas.
+	partida._evento_idx = indice
+	escena._presentar(0.)
+	var inicial: Dictionary = frente._estado
+	_comprobar(inicial.total_escala == 24_000_000 and inicial.total == 2224
+		and Pasillos.carriles(inicial.tramos.size()) == 4 and inicial.defensores.size() == 6,
+		"Se esperaba Último Bastión con cuatro carriles y seis clases")
+	var tiempos: Array[int] = []
+	var anterior := 0
+	var pico := 0
+	var densos := 0
+	var chispas := 0
+	var explosiones := 0
+	var carriles := 0
+	# Descartar los 119 pasos anteriores al evento. Un paso de 1/60 s por cuadro.
+	for paso in range(1, 120 + CUADROS):
+		partida.avanzar()
+		escena._presentar(1. / 60.)
+		if grafico:
+			await RenderingServer.frame_post_draw
+			var ahora := Time.get_ticks_usec()
+			if paso >= 120: tiempos.append(ahora - anterior)
+			anterior = ahora
+		if paso < 120: continue
+		var estado: Dictionary = frente._estado
+		if estado.paso != paso or estado.get("evento_oleada", {}).get("tipo") != nombre:
+			_comprobar(false, "%s interrumpida en el paso %d" % [nombre, paso])
+			break
+		if carriles != 15:
+			for z in estado.enemigos: carriles |= 1 << (z.tramo >> 1)
+		pico = maxi(pico, estado.enemigos.size())
+		if estado.enemigos.size() >= 100: densos += 1
+		chispas = maxi(chispas, frente._chispas.size())
+		explosiones = maxi(explosiones, frente._explosiones.size())
+	print("%s · pico %d grupos · %d cuadros con ≥ 100 · impactos simultáneos %d · explosiones %d · %s" % [
+		nombre, pico, densos, chispas, explosiones, partida.resumen()])
+	_comprobar(carriles == 15 and pico == tope and densos >= CUADROS / 2 and chispas > 0 and explosiones > 0,
+		"Carga insuficiente o sin efectos de " + nombre)
+	_comprobar(frente.graficos_bajos == bajo and not frente.reducido, "Detalle y movimiento independientes")
+	if bajo:
+		_comprobar(chispas <= 10 and frente._vainas.is_empty() and frente._sangre.chorros.is_empty()
+			and frente._sangre.manchas.size() <= 32, "Presupuesto de efectos en calidad baja")
+	else:
+		_comprobar(chispas <= 18 and not frente._sangre.charcos.is_empty(), "Efectos de la panorámica")
+	_informar("24M " + nombre, tiempos)
+	if grafico and not capturas.is_empty():
+		var archivo := "%s_%d_%s.png" % [nombre, root.size.x, "bajo" if bajo else "normal"]
+		_comprobar(root.get_texture().get_image().save_png(capturas.path_join(archivo)) == OK, archivo)
+	escena.free()

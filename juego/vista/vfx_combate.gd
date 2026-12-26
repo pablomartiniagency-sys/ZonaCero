@@ -21,13 +21,13 @@ static func chispa_escudo(canvas: CanvasItem, pos: Vector2, u: float, tam: float
 	var s := tam * (0.75 + 0.45 * u)
 	canvas.draw_texture_rect_region(VFX_TEX, Rect2(pos - Vector2(s * 0.5, s * 0.5), Vector2(s, s)), _celda(6 + f, 0), Color(1.0, 1.0, 1.0, a))
 
-static func explosion(canvas: CanvasItem, centro: Vector2, u: float, tam: float = 160.0) -> void:
+static func explosion(canvas: CanvasItem, centro: Vector2, u: float, tam: float = 160.0, con_onda: bool = true) -> void:
 	var uf := clampf(u, 0.0, 0.999)
 	var f := clampi(int(floor(uf * 6.0)), 0, 5)
 	var s := tam * (0.55 + 0.65 * sqrt(uf))
 	var a := 1.0 - smoothstep(0.70, 1.0, uf)
 	canvas.draw_texture_rect_region(VFX_TEX, Rect2(centro - Vector2(s * 0.5, s * 0.5), Vector2(s, s)), _celda(f, 1), Color(1.0, 1.0, 1.0, a))
-	if uf < 0.55:
+	if con_onda and uf < 0.55:
 		var sw_f := 0 if uf < 0.25 else 1
 		var sw_s := tam * (0.60 + 0.85 * (uf / 0.55))
 		canvas.draw_texture_rect_region(VFX_TEX, Rect2(centro - Vector2(sw_s * 0.5, sw_s * 0.5), Vector2(sw_s, sw_s)), _celda(6 + sw_f, 1), Color(1.0, 1.0, 1.0, (1.0 - uf / 0.55) * 0.82))

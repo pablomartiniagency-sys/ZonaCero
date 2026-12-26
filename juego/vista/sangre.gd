@@ -19,6 +19,8 @@ const MAX_CHARCOS := 60
 const MAX_CHORROS := 56
 const MAX_TROZOS  := 64
 const MAX_FUENTES := 16
+const TONOS := [SANGRE_OSC, SANGRE_MED, SANGRE_VIVA, SANGRE_BRIL]
+const CHORROS_PANORAMICA := 18
 
 var manchas: Array[Dictionary] = []
 var charcos: Array[Dictionary] = []
@@ -29,6 +31,7 @@ var salpicaduras_muro: Array[Array] = [[], [], [], [], [], [], [], []]
 var _ultimo_rastro := {}
 # En los planos de dos a cuatro carriles cada enemigo ocupa muchos menos píxeles.
 var panoramica := false
+var graficos_bajos := false
 
 func limpiar() -> void:
 	manchas.clear()
@@ -45,6 +48,7 @@ func _azar(sem: int) -> int:
 
 func registrar_impacto(paso: int, id_z: int, bala: int, origen: Vector2, piso: float,
 		dir: Vector2, fuerza: float, amputado: bool, cabeza: bool, mortal: bool) -> void:
+	if graficos_bajos: return
 	var sem := paso * 31 + id_z * 97 + bala * 53 + (701 if amputado else 0)
 	var cant := 24 if cabeza else 16 if amputado else 12 if mortal else 6
 	if panoramica: cant = mini(cant, 4 if mortal else 2)
@@ -64,7 +68,7 @@ func registrar_impacto(paso: int, id_z: int, bala: int, origen: Vector2, piso: f
 		"paso": paso, "origen": origen, "piso": piso, "gotas": gotas,
 		"niebla": cabeza or amputado or mortal, "cabeza": cabeza, "dir": dir, "fuerza": fuerza,
 	})
-	while chorros.size() > (18 if panoramica else MAX_CHORROS):
+	while chorros.size() > (CHORROS_PANORAMICA if panoramica else MAX_CHORROS):
 		chorros.pop_front()
 
 	# Trozos de carne y esquirlas de hueso (gibs) al decapitar, amputar o rematar con carabina
@@ -115,6 +119,7 @@ func registrar_golpe_suelo(paso: int, id_z: int, pie: Vector2, decapitado: bool)
 	var sem := _azar(paso * 59 + id_z * 101)
 	var gotas: Array[Dictionary] = []
 	var n_g := 10 if decapitado else 6
+	if panoramica: n_g = 3
 	for i in n_g:
 		var s := _azar(sem + i * 47)
 		var lado := -1. if i % 2 == 0 else 1.
@@ -126,7 +131,7 @@ func registrar_golpe_suelo(paso: int, id_z: int, pie: Vector2, decapitado: bool)
 		"piso": pie.y + 1., "gotas": gotas, "niebla": false, "cabeza": false,
 		"dir": Vector2.RIGHT, "fuerza": 1.0,
 	})
-	while chorros.size() > MAX_CHORROS:
+	while chorros.size() > (CHORROS_PANORAMICA if panoramica else MAX_CHORROS):
 		chorros.pop_front()
 	for j in (4 if decapitado else 2):
 		var s := _azar(sem + 200 + j * 31)
@@ -135,7 +140,7 @@ func registrar_golpe_suelo(paso: int, id_z: int, pie: Vector2, decapitado: bool)
 
 func registrar_salpicadura_muro(tramo: int, paso: int, id_z: int, altura_rel: float) -> void:
 	var lista: Array = salpicaduras_muro[tramo]
-	if lista.size() >= 16:
+	if lista.size() >= (4 if graficos_bajos else 16):
 		return
 	var sem := _azar(paso * 23 + id_z * 71 + tramo * 19)
 	var px := 12. + float(sem % 44)
@@ -152,6 +157,9 @@ func registrar_baja(paso: int, id_z: int, pie: Vector2, decapitado: bool) -> voi
 	_ultimo_rastro.erase(id_z)
 	var sem := paso * 19 + id_z * 83
 	var centro := pie + Vector2(40. if decapitado else 28., -1.)
+	if graficos_bajos:
+		_agregar_mancha(centro, Vector2(20. + sem % 12, 5.), 1, paso)
+		return
 	var lobulos: Array[Dictionary] = []
 	var rx := (32. if decapitado else 22.) + float(sem % 11)
 	var ry := (7.0 if decapitado else 5.2) + float((sem / 7) % 3)
@@ -206,7 +214,7 @@ func registrar_gota_resto(paso: int, id_z: int, pos_suelo: Vector2, sem: int) ->
 
 func _agregar_mancha(pos: Vector2, tam: Vector2, tono: int, paso: int) -> void:
 	manchas.append({"pos": pos, "tam": tam, "tono": tono, "paso": paso})
-	while manchas.size() > (96 if panoramica else MAX_MANCHAS):
+	while manchas.size() > (32 if graficos_bajos else 96 if panoramica else MAX_MANCHAS):
 		manchas.pop_front()
 
 func podar(paso_actual: int, hz: int) -> void:
@@ -338,7 +346,7 @@ func dibujar_aire(capa: CanvasItem, paso_actual: int, hz: int, fin: float, reduc
 			var pos: Vector2 = ch.origen + vel * t + Vector2(0., 0.5 * g * t * t)
 			if pos.y > ch.piso + 2.:
 				continue
-			var col: Color = [SANGRE_OSC, SANGRE_MED, SANGRE_VIVA, SANGRE_BRIL][int(gota.tono)]
+			var col: Color = TONOS[int(gota.tono)]
 			col.a = 1. - u * u
 			var tam := roundf(float(gota.tam) * (1. - u * 0.35))
 			var v_inst := vel + Vector2(0., g * t)
