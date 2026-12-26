@@ -146,4 +146,32 @@ func _horda(indice: int, nombre: String, tope: int) -> void:
 	if grafico and not capturas.is_empty():
 		var archivo := "%s_%d_%s.png" % [nombre, root.size.x, "bajo" if bajo else "normal"]
 		_comprobar(root.get_texture().get_image().save_png(capturas.path_join(archivo)) == OK, archivo)
+	_comprobar_filas(frente)
 	escena.free()
+
+# Fuera del cronómetro. Los atacantes de cada tramo se leen en profundidad
+# aunque en la simulación todos estén a la misma distancia de contacto.
+func _comprobar_filas(frente) -> void:
+	var estado: Dictionary = frente._estado
+	var filas := [[], [], [], [], [], [], [], []]
+	for z in estado.enemigos:
+		if z.objetivo.is_empty(): continue
+		var pie: Vector2 = frente._pie(z)
+		var eje: float = Pasillos.EJES[3][z.tramo >> 1] + 76.
+		_comprobar(absf(pie.y - eje) < 30., "Grupo fuera de carril")
+		filas[z.tramo].append(pie.x)
+	var densas := 0
+	for fila in filas:
+		if fila.size() >= 6:
+			densas += 1
+			_comprobar(fila.max() - fila.min() > 100., "Atacantes apilados en la barricada")
+	_comprobar(densas > 0 and frente._reserva > 0, "Faltan filas o reserva en el portal")
+	for arma in frente._armas.values():
+		_comprobar(arma.vis.altura >= 90., "Defensor demasiado pequeño en cuatro carriles")
+	var proyecciones: Dictionary = frente._proyecciones.duplicate()
+	frente.presentar(estado, [], true, 0.)
+	_comprobar(frente._proyecciones == proyecciones, "Las filas se desplazan durante la pausa")
+	var final := estado.duplicate()
+	final.total = estado.bajas + estado.enemigos.size()
+	frente.presentar(final, [], true, 0.)
+	_comprobar(frente._reserva == 0, "El portal aún muestra reservas al agotar la oleada")
