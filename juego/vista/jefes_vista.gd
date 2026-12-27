@@ -95,16 +95,36 @@ static func dibujar_retrato_zona(canvas: CanvasItem, rect: Rect2, zona: int, tin
 		return true
 	return false
 
+static var _glow_tex: ImageTexture = null
+
+static func _glow() -> ImageTexture:
+	if _glow_tex == null:
+		var s := 128
+		var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
+		var c := float(s - 1) * 0.5
+		for y in s:
+			for x in s:
+				var dx := (float(x) - c) / c
+				var dy := (float(y) - c) / c
+				var r := sqrt(dx * dx + dy * dy)
+				var a := pow(clampf(1.0 - r, 0.0, 1.0), 2.0)
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+		_glow_tex = ImageTexture.create_from_image(img)
+	return _glow_tex
+
 ## Dibuja cualquiera de los 6 Minijefes (Z04–Z11) desde su hoja 4x1 (0=Marcha, 1=Telegrafía, 2=Ataque, 3=Derrota).
 static func dibujar_minijefe(canvas: CanvasItem, mini_idx: int, pie: Vector2, alto: float, giro: float,
 		modo: int, t_anim: float, tinta: Color, reducido: bool = false) -> void:
 	var m := clampi(mini_idx, 0, 5)
 	var col_m: Color = MINI_COLORES[m]
 	var col_idx := 3 if modo == DERROTA else (2 if modo == ATAQUE else (1 if modo in [TELEGRAFIA, FASE] else 0))
+	var g := _glow()
+	canvas.draw_texture_rect(g, Rect2(pie.x - alto * 0.42, pie.y - alto * 0.09, alto * 0.84, alto * 0.18), false, Color(0.03, 0.03, 0.06, 0.45 * tinta.a))
 	if modo != DERROTA and not reducido:
 		var pulso := 0.5 + 0.5 * sin(t_anim * 6.0)
-		var base_a := 0.16 if modo in [TELEGRAFIA, ATAQUE] else 0.09
-		canvas.draw_circle(pie + Vector2(0.0, -alto * 0.50), alto * (0.38 + 0.05 * pulso), Color(col_m.r, col_m.g, col_m.b, base_a * tinta.a))
+		var base_a := 0.24 if modo in [TELEGRAFIA, ATAQUE] else 0.14
+		var rg := alto * (0.52 + 0.07 * pulso)
+		canvas.draw_texture_rect(g, Rect2(pie.x - rg, pie.y - alto * 0.50 - rg, rg * 2.0, rg * 2.0), false, Color(col_m.r, col_m.g, col_m.b, base_a * tinta.a))
 	var bob := (sin(t_anim * 8.0) * 4.5) if modo == MARCHA else 0.0
 	var h_draw := alto * 1.22
 	var w_draw := h_draw
@@ -138,16 +158,19 @@ static func dibujar(canvas: CanvasItem, reg_idx: int, pie: Vector2, alto: float,
 	var r := clampi(reg_idx, 0, 3)
 	var col_j: Color = COLORES[r]
 
-	# 1. Aura trasera de fase y furia (solo cuando está vivo)
+	# 1. Sombra de contacto + aura radial suave trasera de fase y furia
+	var g := _glow()
+	canvas.draw_texture_rect(g, Rect2(pie.x - alto * 0.44, pie.y - alto * 0.09, alto * 0.88, alto * 0.18), false, Color(0.03, 0.03, 0.06, 0.48 * tinta.a))
 	if modo != DERROTA and not reducido:
 		var pulso := 0.5 + 0.5 * sin(t_anim * 6.5)
-		var base_a := 0.09 if etapa == 0 else (0.16 if etapa == 1 else 0.24)
+		var base_a := 0.16 if etapa == 0 else (0.24 if etapa == 1 else 0.34)
 		if modo == FASE or modo == TELEGRAFIA:
-			base_a += 0.08
+			base_a += 0.10
 		var centro := pie + Vector2(0.0, -alto * 0.52)
-		canvas.draw_circle(centro, alto * (0.42 + 0.06 * pulso), Color(col_j.r, col_j.g, col_j.b, base_a * tinta.a))
+		var rg := alto * (0.58 + 0.08 * pulso)
+		canvas.draw_texture_rect(g, Rect2(centro.x - rg, centro.y - rg, rg * 2.0, rg * 2.0), false, Color(col_j.r, col_j.g, col_j.b, base_a * tinta.a))
 		if etapa >= 2 or modo == FASE:
-			canvas.draw_arc(centro, alto * (0.48 + 0.08 * pulso), 0.0, TAU, 28, Color(col_j.r, col_j.g, col_j.b, 0.55 * tinta.a), 3.0)
+			canvas.draw_arc(centro, alto * (0.48 + 0.08 * pulso), 0.0, TAU, 28, Color(col_j.r, col_j.g, col_j.b, 0.42 * tinta.a), 2.5)
 
 	# 2. Sprite principal (marcha 4f de jefes.png o acción 4x1)
 	var h_draw := alto * (1.16 if modo == MARCHA else 1.24)

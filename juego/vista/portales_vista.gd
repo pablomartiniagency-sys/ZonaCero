@@ -6,6 +6,26 @@ const Art := preload("res://datos/manifiesto_arte.gd")
 const PORTALES_12 := preload("res://arte/escenarios/portales_12.png")
 const LATERALES := preload("res://arte/escenarios/laterales.png")
 
+static var _glow_tex: ImageTexture = null
+
+static func glow_tex() -> ImageTexture:
+	if _glow_tex == null:
+		var s := 128
+		var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
+		var c := float(s - 1) * 0.5
+		for y in s:
+			for x in s:
+				var dx := (float(x) - c) / c
+				var dy := (float(y) - c) / c
+				var r := sqrt(dx * dx + dy * dy)
+				var a := pow(clampf(1.0 - r, 0.0, 1.0), 2.0)
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+		_glow_tex = ImageTexture.create_from_image(img)
+	return _glow_tex
+
+static func dibujar_sombra_contacto(canvas: CanvasItem, centro: Vector2, ancho: float, alto: float, alpha: float = 0.42) -> void:
+	canvas.draw_texture_rect(glow_tex(), Rect2(centro.x - ancho * 0.5, centro.y - alto * 0.5, ancho, alto), false, Color(0.03, 0.03, 0.06, alpha))
+
 const NOMBRES_FOCOS := [
 	"Z01 · Aserradero", "Z02 · Granero", "Z03 · Mina",
 	"Z04 · Puerta de la Villa", "Z05 · Mercado", "Z06 · Almacén del Muelle",
@@ -83,15 +103,18 @@ static func dibujar_portal(canvas: CanvasItem, zona: int, rect: Rect2, sellado: 
 		rect.size.y * 0.60
 	)
 	var apertura := clampf(1.0 - sellado, 0.0, 1.0)
+	# Sombra elíptica suave de contacto para asentar el portal en el suelo.
+	dibujar_sombra_contacto(canvas, Vector2(rect.get_center().x, rect.end.y - rect.size.y * 0.03), rect.size.x * 0.96, rect.size.y * 0.16, 0.48 * tinte.a)
 	if not es_bajo:
 		# Portales con boca transparente: caverna + amenaza + persiana detrás del arco
 		canvas.draw_rect(boca, Color("0d0c16", tinte.a))
 		if apertura > 0.02:
 			var pulso := 0.78 + 0.22 * sin(t_anim * 4.2)
-			for k in 4:
-				var ins := float(k) * (boca.size.x * 0.08)
-				var rb := Rect2(boca.position.x + ins, boca.position.y + ins * 0.5, maxf(4.0, boca.size.x - ins * 2.0), maxf(4.0, boca.size.y - ins * 0.5))
-				canvas.draw_rect(rb, Color(col_f.r, col_f.g, col_f.b, (0.06 + 0.14 * amenaza) * pulso * apertura * tinte.a))
+			var g := glow_tex()
+			var r_g := boca.size.x * 0.95
+			var c_boca := boca.get_center()
+			canvas.draw_texture_rect(g, Rect2(c_boca.x - r_g * 0.5, c_boca.y - boca.size.y * 0.55, r_g, boca.size.y * 1.1), false,
+				Color(col_f.r, col_f.g, col_f.b, (0.20 + 0.34 * amenaza) * pulso * apertura * tinte.a))
 		_dibujar_persiana(canvas, boca, sellado, tinte)
 		canvas.draw_texture_rect_region(PORTALES_12, rect, Art.rect_portal_12(PORTALES_12, z), tinte)
 	else:
@@ -99,22 +122,27 @@ static func dibujar_portal(canvas: CanvasItem, zona: int, rect: Rect2, sellado: 
 		canvas.draw_texture_rect_region(PORTALES_12, rect, Art.rect_portal_12(PORTALES_12, z), tinte)
 		if apertura > 0.02:
 			var pulso := 0.78 + 0.22 * sin(t_anim * 4.2)
-			canvas.draw_rect(boca, Color(col_f.r, col_f.g, col_f.b, (0.08 + 0.16 * amenaza) * pulso * apertura * tinte.a))
+			var g := glow_tex()
+			var c_boca := boca.get_center()
+			canvas.draw_texture_rect(g, Rect2(boca.position.x, boca.position.y, boca.size.x, boca.size.y), false,
+				Color(col_f.r, col_f.g, col_f.b, (0.18 + 0.30 * amenaza) * pulso * apertura * tinte.a))
 		_dibujar_persiana(canvas, boca, sellado, tinte)
 
-## Dibuja los edificios laterales regionales de laterales.png en los márgenes del escenario.
+## Dibuja los edificios laterales regionales de laterales.png pegados al margen exterior real.
 static func dibujar_laterales(canvas: CanvasItem, zona: int, tinte: Color = Color.WHITE, suelo: float = 540.) -> void:
 	var reg := clampi(zona / 3, 0, 3)
 	var tw := float(LATERALES.get_width())
 	var fh := float(LATERALES.get_height()) / 4.0
 	var sub := zona % 3
-	# Borde izquierdo (edificios tras el pelotón) y borde derecho (tras el foco) con variación por subzona
-	var src_izq := Rect2(0.0, float(reg) * fh, tw * 0.30, fh)
-	var src_der := Rect2(tw * 0.70, float(reg) * fh, tw * 0.30, fh)
-	var op_lat := 0.72 if sub == 0 else (0.86 if sub == 1 else 0.94)
+	# Borde exterior real (sin efecto fantasma semitransparente encima de edificios centrales)
+	var src_izq := Rect2(0.0, float(reg) * fh, tw * 0.26, fh)
+	var src_der := Rect2(tw * 0.74, float(reg) * fh, tw * 0.26, fh)
+	var op_lat := 0.96
 	var c_lat := Color(tinte.r, tinte.g, tinte.b, tinte.a * op_lat)
 	var h_lat := minf(312. if reg < 2 else 356., suelo * .62)
 	var y_lat := suelo - h_lat
-	canvas.draw_texture_rect_region(LATERALES, Rect2(-108.0, y_lat, 270.0, h_lat), src_izq, c_lat)
+	dibujar_sombra_contacto(canvas, Vector2(-36.0, suelo + 4.0), 290.0, 44.0, 0.42 * tinte.a)
+	canvas.draw_texture_rect_region(LATERALES, Rect2(-164.0, y_lat, 248.0, h_lat), src_izq, c_lat)
 	if sub >= 1:
-		canvas.draw_texture_rect_region(LATERALES, Rect2(1476.0, y_lat - 18.0, 270.0, h_lat), src_der, c_lat)
+		dibujar_sombra_contacto(canvas, Vector2(1660.0, suelo - 12.0), 290.0, 44.0, 0.42 * tinte.a)
+		canvas.draw_texture_rect_region(LATERALES, Rect2(1542.0, y_lat - 18.0, 248.0, h_lat), src_der, c_lat)

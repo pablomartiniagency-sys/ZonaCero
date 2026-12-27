@@ -82,13 +82,13 @@ static func dibujar(canvas: CanvasItem, estado: Dictionary, luz: Color) -> void:
 		if n == 1:
 			_orilla_aldea(canvas, camino, borde)
 		else:
-			canvas.draw_polyline(camino, Color("101520bb"), 11.)
-			var pintura := Color("ffd87fa0") if borde in [0, n] else Color("fff4d594")
-			canvas.draw_dashed_line(camino[0], camino[1], pintura, 4., 40.)
+			canvas.draw_polyline(camino, Color("0a0e185a"), 5.0)
+			var pintura := Color("f2cf8458") if borde in [0, n] else Color("e8eef84a")
+			canvas.draw_dashed_line(camino[0], camino[1], pintura, 2.5, 42.)
 			for i in range(1, 33, 2):
-				canvas.draw_line(camino[i], camino[i + 1], pintura, 4.)
+				canvas.draw_line(camino[i], camino[i + 1], pintura, 2.5)
 			for i in [3, 10, 17, 24]:
-				canvas.draw_rect(Rect2(camino[i] - Vector2(5., 3.), Vector2(10., 6.)), Color("ffd16e"))
+				canvas.draw_rect(Rect2(camino[i] - Vector2(3., 1.5), Vector2(6., 3.)), Color("ffd16e99"))
 	if n == 1:
 		_atrezo(canvas, estado.get("zona", 0))
 	# Reflejo bajo la salida que desaparece al bajar la persiana.
@@ -118,8 +118,12 @@ static func _atrezo(canvas: CanvasItem, zona: int) -> void:
 		for i in 5:
 			canvas.draw_circle(Vector2(96., 449.), 8. + 10. * i, Color("ff9f3b14"))
 	elif zona == 1:
+		canvas.draw_texture_rect(FAROL, Rect2(18., 368., 136., 136.), false, Color("f0d6b2"))
+		canvas.draw_texture_rect(CAJA, Rect2(-14., 464., 88., 88.), false, Color("dec5a4"))
 		canvas.draw_texture_rect(CARRO, Rect2(821., 357., 168., 168.), false, Color("e6c6ab"))
 	else:
+		canvas.draw_texture_rect(FAROL, Rect2(18., 368., 136., 136.), false, Color("d4c4b8"))
+		canvas.draw_texture_rect(CAJA, Rect2(-14., 464., 88., 88.), false, Color("c4b2a8"))
 		canvas.draw_texture_rect(BOBINA, Rect2(930., 407., 110., 110.), false, Color("b4978c"))
 
 static func _avisar_contacto(canvas: CanvasItem, estado: Dictionary) -> void:

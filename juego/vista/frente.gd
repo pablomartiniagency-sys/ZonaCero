@@ -825,7 +825,7 @@ func _calcular_puesto(id: int) -> Vector2:
 		var puesto: Vector2 = FORMACIONES[n - 2][posicion]
 		return Vector2(puesto.x, Pasillos.EJES[n - 1][int(puesto.y)] + 76.)
 	if cl == 1:
-		return Vector2(184, 434) if _estado.get("eras", false) else Vector2(168, 578)
+		return Vector2(168, 578)
 	if cl == 2: return Vector2(278, 626)
 	if cl == 3: return Vector2(328, 568)
 	if cl == 4: return Vector2(126, 636)

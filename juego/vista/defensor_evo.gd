@@ -33,6 +33,22 @@ const COLOR_ANCLA := {
 
 static var _anclas_cache: Dictionary = {}
 static var _tex_cache: Dictionary = {}
+static var _glow_tex: ImageTexture = null
+
+static func _glow() -> ImageTexture:
+	if _glow_tex == null:
+		var s := 128
+		var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
+		var c := float(s - 1) * 0.5
+		for y in s:
+			for x in s:
+				var dx := (float(x) - c) / c
+				var dy := (float(y) - c) / c
+				var r := sqrt(dx * dx + dy * dy)
+				var a := pow(clampf(1.0 - r, 0.0, 1.0), 2.0)
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+		_glow_tex = ImageTexture.create_from_image(img)
+	return _glow_tex
 
 static func _anclas() -> Dictionary:
 	if _anclas_cache.is_empty():
@@ -258,12 +274,13 @@ static func dibujar(capa: CanvasItem, clase_id: String, evo_id: String, pie: Vec
 		return (Vector2(float(pt[0]), float(pt[1])) - p_pies) * k
 	var s_unit := altura_visual / 195.0
 
-	# Halo solar sutil si tiene Especialidad + Evolución Definitiva simultáneas
+	# Halo solar radial suave si tiene Especialidad + Evolución Definitiva simultáneas
 	if definitivo_extra and muerte < 0.0:
 		capa.draw_set_transform_matrix(Transform2D.IDENTITY)
 		var centro_h := pie + Vector2(0.0, -altura_visual * 0.52)
-		var pulso := 0.11 + 0.05 * sin(t * 4.5)
-		capa.draw_circle(centro_h, altura_visual * 0.36, Color(1.0, 0.84, 0.34, pulso))
+		var pulso := 0.20 + 0.08 * sin(t * 4.5)
+		var rh := altura_visual * 0.48
+		capa.draw_texture_rect(_glow(), Rect2(centro_h.x - rh, centro_h.y - rh, rh * 2.0, rh * 2.0), false, Color(1.0, 0.84, 0.34, pulso))
 
 	capa.draw_set_transform_matrix(tf)
 

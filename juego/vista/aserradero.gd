@@ -110,8 +110,8 @@ func presentar(s: Dictionary, eventos: Array, pausa: bool, recuperando := false)
 	var zona: int = s.get("zona", 0)
 	var puerta := _puerta()
 	_persiana.position = puerta
-	# Los portales del atlas llevan su propia persiana, ajustada a la boca.
-	_persiana.self_modulate.a = 1. if zona < 3 else 0.
+	# Los portales de portales_12 (Z02 Granero y Z04-Z12) llevan su propia persiana, ajustada a la boca.
+	_persiana.self_modulate.a = 1. if zona in [0, 2] else 0.
 	var zoom := .96 - .04 * _presion if zona < 3 else .935 - .035 * _presion
 	var foco := Vector2.ZERO
 	if zona == 0 and edad >= 0 and not _reducido:
@@ -256,7 +256,6 @@ func _draw() -> void:
 	if _reducido: pulso = 0.
 	var zona:int=_estado.get("zona",0)
 	var puerta := _puerta()
-	if zona in [1, 2]: _atalaya()
 	var lat := peso_lateral()
 	var frontal := 1. - lat
 	var tinte := tinte_acceso()
@@ -265,7 +264,8 @@ func _draw() -> void:
 		var col_lat := Color(tinte, lat)
 		draw_texture_rect(LATERAL_FONDO, LATERAL_RECT, false, col_lat)
 		var farol_izq := LATERAL_RECT.position + Vector2(146., 352.) * (LATERAL_RECT.size.x / 1077.)
-		for j in 8: draw_circle(farol_izq, 6 + j * 3.5, Color(1., .46, .08, (.05 + .025 * sin(t * 4.)) * lat))
+		draw_texture_rect(PortalesVista.glow_tex(), Rect2(farol_izq - Vector2(40., 40.), Vector2(80., 80.)), false,
+			Color(1., .46, .08, (.38 + .14 * sin(t * 4.)) * lat))
 		if pulso > .01:
 			draw_rect(Rect2(puerta.x - 100., puerta.y - 166., 200., 166.), Color(1., .16, .02, .18 * pulso * lat))
 	# Vista frontal (siempre en zonas 1-2; en El Pinar aparece al sellar la victoria con la persiana).
@@ -308,16 +308,16 @@ func _draw() -> void:
 		var sellado_u := 0.0
 		if _persiana.visible:
 			sellado_u = clampf((_final - 80.0) / float(Sello.CAIDA - 80), 0.0, 1.0)
-		var alto := 283. if zona < 6 else 247.
-		var rect_portal := Rect2(puerta - Vector2(alto * 2. / 3., alto * .98), Vector2(alto * 4. / 3., alto))
+		var alto := 312. if zona < 6 else 274.
+		var rect_portal := Rect2(puerta + Vector2(18.0 - alto * 2. / 3., -alto * .96), Vector2(alto * 4. / 3., alto))
 		PortalesVista.dibujar_portal(self, zona, rect_portal, sellado_u, _luz + pulso * 0.4, 0. if _reducido else t, osc.lightened(0.08))
 		_horda_en_espera(puerta, t)
 		Pasillos.dibujar(self, _estado, Color(perf_z.foco, 1. - sellado_u))
-		# Resplandor de amenaza y brasas saliendo de la boca antes del sellado
+		# Resplandor suave de amenaza y brasas saliendo de la boca antes del sellado
 		var col_foco: Color = perf_z.foco
 		if not (_persiana.visible and _final >= Sello.CAIDA):
-			for j in 6:
-				draw_circle(puerta + Vector2(0., -74.), 24. + j * 16., Color(col_foco, (.020 + .026 * _luz + .04 * pulso)))
+			draw_texture_rect(PortalesVista.glow_tex(), Rect2(puerta + Vector2(-130., -194.), Vector2(260., 240.)), false,
+				Color(col_foco, (.14 + .22 * _luz + .24 * pulso)))
 		if _reducido or (_persiana.visible and _final >= Sello.CAIDA): return
 		for j in 28:
 			var u := fposmod(t*(.23+.01*(j%12))+sin(j*3.12)*18.,1.)
@@ -325,41 +325,43 @@ func _draw() -> void:
 			draw_rect(Rect2(p,Vector2(3+j%3,3)),Color(col_foco,sin(PI*u)*(.22+.55*_luz)))
 		return
 	if frontal > .001:
-		var puntos := PackedVector2Array()
-		var uv := PackedVector2Array()
-		var borde:Array=[ORILLA,TEJADO,ROCA][zona]
-		var textura:=GRANERO if zona==1 else ACCESOS
-		var origen:Vector2=[Vector2(512,462),Vector2(320,642),Vector2(512,947)][zona]
-		var tam:Vector2=[Vector2(.81,.81),Vector2(2.15,1.6),Vector2(.81,.77)][zona]
-		for i in range(0,borde.size(),2):
-			var p := Vector2(borde[i],borde[i+1])
-			puntos.append(puerta+(p-origen)*tam)
-			uv.append(p/Vector2(textura.get_size()))
-		draw_polygon(puntos,PackedColorArray([Color(tinte, frontal)]),uv,textura)
-		if zona==1:
+		if zona == 1:
+			# Las Eras: usar el Granero completo con silueta transparente de portales_12.png (elimina el corte vertical de aldeas.png)
+			var sellado_g := 0.0
+			if _persiana.visible:
+				sellado_g = clampf((_final - 80.0) / float(Sello.CAIDA - 80), 0.0, 1.0)
+			var ancho_g := 580.0
+			var alto_g := 435.0
+			var rect_g := Rect2(puerta.x + 8.0 - ancho_g * 0.5, puerta.y + 10.0 - alto_g, ancho_g, alto_g)
+			PortalesVista.dibujar_portal(self, 1, rect_g, sellado_g, _luz + pulso * 0.4, 0. if _reducido else t, Color(tinte, frontal))
+		else:
+			var puntos := PackedVector2Array()
+			var uv := PackedVector2Array()
+			var borde:Array=[ORILLA,TEJADO,ROCA][zona]
+			var textura:=ACCESOS
+			var origen:Vector2=[Vector2(512,462),Vector2(320,642),Vector2(512,947)][zona]
+			var tam:Vector2=[Vector2(.81,.81),Vector2(2.15,1.6),Vector2(.81,.77)][zona]
+			for i in range(0,borde.size(),2):
+				var p := Vector2(borde[i],borde[i+1])
+				puntos.append(puerta+(p-origen)*tam)
+				uv.append(p/Vector2(textura.get_size()))
+			PortalesVista.dibujar_sombra_contacto(self, puerta + Vector2(0.0, 6.0), 760.0, 62.0, 0.44 * frontal)
+			draw_polygon(puntos,PackedColorArray([Color(tinte, frontal)]),uv,textura)
+			if zona==2:
+				for i in 2:
+					draw_line(puerta+Vector2(-53.+i*111.,-7.),puerta+Vector2(-250.+i*259.,94.),Color("211d25",frontal),13.)
+					draw_line(puerta+Vector2(-53.+i*111.,-7.),puerta+Vector2(-250.+i*259.,94.),Color("958478",frontal),4.)
 			for i in 2:
-				var x:=puerta.x-228.+i*443.
-				draw_rect(Rect2(x,puerta.y-200.,25,204),Color("291b1c",frontal))
-				draw_rect(Rect2(x+4,puerta.y-199.,14,197),Color("80422b",frontal))
-				draw_rect(Rect2(x+4,puerta.y-178.,9,24),Color("ffbb57",frontal))
-			draw_rect(Rect2(puerta.x-246.,puerta.y-199.,503,34),Color("281819",frontal))
-			draw_rect(Rect2(puerta.x-239.,puerta.y-195.,489,10),Color("ab5f38",frontal))
-			draw_rect(Rect2(puerta.x-235.,puerta.y-182.,492,9),Color("6c3927",frontal))
-			for i in 6: draw_rect(Rect2(puerta.x-221.+i*80.,puerta.y-189.,8,8),Color("151722",frontal))
-		if zona==2:
-			for i in 2:
-				draw_line(puerta+Vector2(-53.+i*111.,-7.),puerta+Vector2(-250.+i*259.,94.),Color("211d25",frontal),13.)
-				draw_line(puerta+Vector2(-53.+i*111.,-7.),puerta+Vector2(-250.+i*259.,94.),Color("958478",frontal),4.)
-		for i in 2:
-			var sitio := puerta+Vector2(-239 if i==0 else 239,-126)
-			for j in 10: draw_circle(sitio,8+j*4,Color(1.,.4,.05,(.058+.035*sin(t*4.))*frontal))
-		draw_rect(Rect2(puerta.x-199.,puerta.y-167.,398,166),Color("120f1b",frontal))
-		for j in 20:
-			var ancho := 398.-j*16.
-			draw_rect(Rect2(puerta.x-ancho*.5,puerta.y-166.+j*5,ancho,165-j*5),Color(1.,.135,.015,(.013+.021*_luz+.075*pulso)*frontal))
-		for i in 15:
-			if _persiana.visible and _final >= Sello.CAIDA: break
-			draw_line(puerta+Vector2(-195+i*27,1),puerta+Vector2(-320+i*43,54),Color(1.,.41,.1,(.035+.22*pulso)*frontal),4.)
+				var sitio := puerta+Vector2(-239 if i==0 else 239,-126)
+				draw_texture_rect(PortalesVista.glow_tex(), Rect2(sitio - Vector2(56., 56.), Vector2(112., 112.)), false,
+					Color(1., .44, .06, (.42 + .14 * sin(t * 4.)) * frontal))
+			draw_rect(Rect2(puerta.x-199.,puerta.y-167.,398,166),Color("0b0b12",frontal))
+			for j in 20:
+				var ancho := 398.-j*16.
+				draw_rect(Rect2(puerta.x-ancho*.5,puerta.y-166.+j*5,ancho,165-j*5),Color(1.,.135,.015,(.013+.021*_luz+.075*pulso)*frontal))
+			for i in 15:
+				if _persiana.visible and _final >= Sello.CAIDA: break
+				draw_line(puerta+Vector2(-195+i*27,1),puerta+Vector2(-320+i*43,54),Color(1.,.41,.1,(.035+.22*pulso)*frontal),4.)
 	Pasillos.dibujar(self, _estado, Color("ff922c", 1. - smoothstep(80., Sello.CAIDA, _final)))
 	if _reducido or (_persiana.visible and _final >= Sello.CAIDA): return
 	var boca_x := (LATERAL_RECT.position.x + 225.) if lat > .5 else puerta.x + 24.

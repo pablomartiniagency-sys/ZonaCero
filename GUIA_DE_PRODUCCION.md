@@ -784,4 +784,30 @@ Se sustituyeron al **100 %** todos los activos provisionales pendientes de `K01`
 - Capturas reales en Vulkan (Radeon RX 6800 XT) del Escaparate `--taller` revisadas visualmente a `1280×720` y `800×450`: `01_minijefes_ataque_1280x720.png`, `02_minijefes_marcha_800x450.png`, `03_vfx_1280x720.png`, `04_voluntario_comps_1280x720.png`, `05_cazador_comps_1280x720.png`, `06_soldado_comps_1280x720.png`, `07_francotiradora_comps_1280x720.png`, `08_comando_comps_1280x720.png` y `09_comando_comps_800x450.png` (cohesión plena, anclajes limpios y cero halos).
 - **Entrega en Git:** los 9 PNG, `PLAN_1_0.md`, `GUIA_DE_PRODUCCION.md` y `Plan.html` se integran en `codex/produccion` (`.vscode/` permanece local sin rastrear).
 
+<a id="k02-coherencia-visual"></a>
+
+## K02 y cierre de 0.8 (`K02` + `K03`) · 27 de diciembre de 2026
+
+Sin consumir cuota adicional de Nano Banana, se corrigieron los 6 puntos detectados en la auditoría visual de los 12 escenarios, defensores, horda y jefes, cerrando también **`K03`** (cuya única condición abierta era `K02`). Con esto el hito **`0.8`** queda **completo (`3/3`)**.
+
+### Qué se implementa en K02
+
+- **Limpieza de 3 bocas en canal alfa ([portales_12.png](juego/arte/escenarios/portales_12.png) y [accesos.png](juego/arte/accesos.png)):** el mosaico gris/blanco de `Z01 Aserradero`, `Z03 Mina` y `Z08 Urgencias` estaba codificado en el canal alfa semitransparente; se reemplazó el interior exacto de cada vano por caverna oscura opaca limpia con degradado sutil, preservando faroles, vagonetas y luces fluorescentes (verificado en `qa_portales_k02.png`).
+- **Unión de Las Eras (`Z02`), retirada de `_atalaya()` y Exploradora en suelo:**
+  - En [aserradero.gd](juego/vista/aserradero.gd) se sustituyó el recorte poligonal `TEJADO` de `aldeas.png` y las vigas `draw_rect` por el **Granero completo con silueta transparente** de `portales_12.png` (`z=1`, `580×435`) con su persiana ajustada (`_persiana.self_modulate.a = 1. if zona in [0, 2] else 0.`), eliminando por completo el corte vertical junto al carro.
+  - Se retiró la llamada a `_atalaya()` en `Z02` y `Z03` y se añadió atrezo pixel art (`FAROL` + `CAJA`) en [pasillos.gd](juego/vista/pasillos.gd) coherente con `El Pinar`.
+  - En [frente.gd](juego/vista/frente.gd#L827-L828) se bajó la posición de la **Exploradora** en `Z02/Z03` de `Vector2(184, 434)` a `Vector2(168, 578)` para que apoye firmemente en el suelo igual que en `El Pinar`.
+- **Portales, laterales y carriles en `Z04–Z12` ([portales_vista.gd](juego/vista/portales_vista.gd), [aserradero.gd](juego/vista/aserradero.gd), [pasillos.gd](juego/vista/pasillos.gd)):** textura radial suave `128×128` cacheada (`glow_tex()`), sombras elípticas suaves de contacto bajo cada portal, escala de portales ajustada (`alto 312/274`, `+18 px`), laterales pegados al margen exterior real (`x=-164` / `x=1542`, opacidad `0.96` sin efecto fantasma) y líneas de carril refinadas (`5.0 px` oscuro suave + discontinua `2.5 px` + catadióptricos `6×3`) sin modificar ninguna constante ni función geométrica.
+- **Auras radiales suaves y sombras de contacto ([jefes_vista.gd](juego/vista/jefes_vista.gd), [defensor_evo.gd](juego/vista/defensor_evo.gd)):** se sustituyeron los discos planos `draw_circle` por brillo radial suave `128×128` cacheado y sombras suaves bajo los pies de los 4 jefes regionales y 6 minijefes.
+
+### Verificación de K02 y revalidación de F03
+
+- **Reimportación y sprites:** [validar_sprites.gd](pruebas/validar_sprites.gd) con código `0` — `0 fallos · 51 recursos auditados · 327 celdas OK · 48/48 anclas + 4/4 vehículos + 4 skins Era + 10 Jefes + 12 Portales + 32 VFX OK · Escaparate 6 pestañas OK`.
+- **Capturas reales en Vulkan (`800×450`, `1280×720` y `1920×1080`):** revisadas `z01_pinar_1280x720.png`, `z02_eras_{800x450,1280x720,1920x1080}.png`, `z03_presa_1280x720.png`, `z04_piedralba_1280x720.png`, `z07_rioclaro_1280x720.png`, `z08_urgencias_1280x720.png`, `z12_bastion_1920x1080.png`, `taller_jefes_reg_1280x720.png` y `taller_portales_1280x720.png` (cero corte vertical, Exploradora en suelo, 12 portales limpios y auras suaves).
+- **Revalidación `F03` a `1920×1080` Vulkan (`--disable-vsync --exigir-p95`, RX 6800 XT):**
+  - **Normal (`0 fallos`):** `50×300` media `6,551 ms` / P95 **`9,622 ms`** · `24M estampida` media `10,448 ms` / P95 **`13,986 ms`** · `24M avalancha` media `10,510 ms` / P95 **`12,757 ms`**.
+  - **Bajo (`0 fallos`):** `50×300` media `6,032 ms` / P95 **`7,766 ms`** · `24M estampida` media `8,347 ms` / P95 **`9,519 ms`** · `24M avalancha` media `9,367 ms` / P95 **`11,896 ms`**.
+- **Batería de pruebas:** pasaron con **`0 fallos`** todas las pruebas ejecutadas relacionadas (`f03_rendimiento`, `pasillos`, `validar_sprites`, `d06_mando`, `r01_r02_revision`, `f02_audio_ajustes`, `f04_blindaje`, `flujo07`, `economia_v07` ×3, `habilidades_v07`, `guardado`, `--prueba-guardado`, `--prueba-paneles`, `combate`, `--prueba-arte`, `--prueba-pinar`, `--prueba-expedicion`, `--prueba-clases`, `--prueba-formacion`, `--prueba-mando`).
+- **Incidencia preexistente detectada (no modificada en K02):** `pruebas/campana_v05.gd` falla en `Z12 · Último Bastión` (`4 fallos`) porque su atajo interno (`_salidos`/`_bajas = cantidad`, líneas `155–160`) no actualiza `_perimetro`, introducido en el commit previo `bb29466` (`F03 · Simular 24 millones de infectados individuales`). Por ello `F03` permanece en `Revisión` hasta decidir si actualizar ese atajo de prueba.
+
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.
