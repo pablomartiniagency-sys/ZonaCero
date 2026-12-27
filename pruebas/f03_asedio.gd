@@ -273,12 +273,7 @@ func _peloton() -> void:
 		guarnicion.draw_set_transform(suelo,0.,Vector2(1.,.26))
 		guarnicion.draw_circle(Vector2.ZERO,11.+19.*u,Color("690d1f99"))
 	guarnicion.draw_set_transform_matrix(Transform2D.IDENTITY)
-	var celda := MURO.get_size()*.5
-	for j in Campo.MUROS:
-		var p := s.estacas[j]
-		var estado := 3 if s.muro[j] == 0 else (155-s.muro[j])/52
-		var origen := Vector2(estado%2,estado/2)*celda
-		guarnicion.draw_texture_rect_region(MURO,Rect2(p-Vector2(50,56),Vector2(97,74)),Rect2(origen,celda))
+	_parapetos()
 	for d in Campo.D:
 		var arma: int = Campo.ARMAS[d%10]
 		var tex: Texture2D = TROPAS[(d/5+arma)%3]
@@ -300,6 +295,14 @@ func _peloton() -> void:
 			guarnicion.draw_rect(Rect2(p+Vector2(-19,3),Vector2(.38*s.salud[d],4)),MENTA if s.salud[d]>44 else ROJO)
 		if s.salud[d] > 0 and retroceso > .55:
 			Vfx.fogonazo(guarnicion,p+Vector2(30,-58),arma,50.*retroceso)
+
+func _parapetos() -> void:
+	var celda := MURO.get_size()*.5
+	for j in Campo.MUROS:
+		var p := s.estacas[j]
+		var estado := 3 if s.muro[j] == 0 else (155-s.muro[j])/52
+		var origen := Vector2(estado%2,estado/2)*celda
+		guarnicion.draw_texture_rect_region(MURO,Rect2(p-Vector2(50,56),Vector2(97,74)),Rect2(origen,celda))
 
 func _depositar(c: Dictionary) -> void:
 	var i: int = c.id

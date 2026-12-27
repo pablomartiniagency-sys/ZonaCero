@@ -1,14 +1,15 @@
 extends "res://../pruebas/f03_asedio.gd"
 ## Desde la raíz, con el proyecto importado, Godot 4.8
 ## --path juego --audio-driver Dummy --script ../pruebas/f03_bastion.gd
-## Tras -- se admite --demo (órdenes grabadas) o --medir. En headless
+## Tras -- se admite --eras (vídeo), --era=1 a --era=4, --demo o --medir. En headless
 ## se comprueban además los límites de las órdenes y la recuperación del arma.
 const Apoyo := preload("res://../pruebas/f03_apoyo.gd")
-const PUESTO := preload("res://arte/biblioteca/estructuras/puesto.png")
-const CAJA := preload("res://arte/biblioteca/pinar/caja.png")
-const SACOS := preload("res://arte/biblioteca/habilidades/sacos.png")
+const Arte := preload("res://../pruebas/f03_fortificacion.gd")
+const DURACION_ERA := 540
+var arte := Arte.new()
+var muestra := opciones.has("--eras")
+var ambiente := Node2D.new()
 const AZUL := Color("78dcff")
-const NARANJA := Color("ff9f3f")
 const CENTRO := Vector2(800,434)
 const RADAR := Rect2(1490,234,98,400)
 var a := Apoyo.new()
@@ -17,16 +18,16 @@ var estado := "preparar"
 var dedo := false
 var pulsado := false
 var general := false
-var centro := Vector2(555,710)
+var centro := Vector2(254,528)
 var raton := Vector2(1170,434)
-var escala := 1.04
+var escala := .94
 var aviso := ""
 var hasta := 0
 var repetir := false
 
 func _ejecutar() -> void:
 	var grafico := DisplayServer.get_name() != "headless"
-	ensayo = not grafico or medir or opciones.has("--demo")
+	ensayo = not grafico or medir or muestra or opciones.has("--demo")
 	s = a
 	if ensayo:
 		estado = "jugar"
@@ -35,11 +36,17 @@ func _ejecutar() -> void:
 		root.focus_exited.connect(_sin_foco)
 		root.mouse_exited.connect(_soltar)
 	if grafico:
+		for i in 4:
+			if opciones.has("--era="+str(i+1)): arte.era = i
+		if not arte.cargar():
+			push_error("No se pudo cargar el arte del bastión")
+			quit(1)
+			return
 		_montar()
 		_presentar()
 		for i in (45 if medir else 1): await RenderingServer.frame_post_draw
 	else:
-		for nodo in [mundo,fondo,guarnicion,accion,panel,vivos,restos]: nodo.free()
+		for nodo in [ambiente,mundo,fondo,guarnicion,accion,panel,vivos,restos]: nodo.free()
 		if not _comprobar_ordenes():
 			push_error("Error en límites, activación o recarga del apoyo")
 			quit(1)
@@ -73,12 +80,21 @@ func _ejecutar() -> void:
 			dedo = false
 		if final >= 0 and s.paso-final >= DURACION: estado = "fin"
 		if grafico:
+			ambiente.queue_redraw()
 			_presentar()
 			if ensayo: await RenderingServer.frame_post_draw
 			if medir:
 				var ahora := Time.get_ticks_usec()
 				tiempos.append((ahora-antes)*.001)
 				antes = ahora
+		if grafico and muestra and s.paso == DURACION_ERA:
+			print("Era ",arte.era+1," | paso ",s.paso," | bajas ",s.bajas," | cuerpos ",depositados)
+			if arte.era == 3:
+				quit()
+				return
+			_cambiar_era(arte.era+1)
+			_reiniciar()
+			estado = "jugar"
 		if ensayo and ((final >= 0 and s.paso-final >= 170) or s.paso > 3000): break
 	print("Bastión | ",s.bajas," muertos / ",depositados," cuerpos / ",s.aliados,
 		" aliados / ",s.brechas," brechas / paso ",final," / bajas por arma ",a.propias,
@@ -113,8 +129,8 @@ func _reiniciar() -> void:
 	a = Apoyo.new()
 	s = a
 	estado = "preparar"
-	centro = Vector2(555,710)
-	escala = 1.04
+	centro = Vector2(254,528)
+	escala = .94
 	final = -1
 	depositados = 0
 	max_caidas = 0
@@ -164,6 +180,9 @@ func _orden(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_LEFT and not e.pressed: dedo = false
 		if e.pressed: boton = e.button_index
 	if e is InputEventKey and e.keycode == KEY_SPACE: general = e.pressed
+	if tecla >= KEY_1 and tecla <= KEY_4:
+		_cambiar_era(tecla-KEY_1)
+		return
 	if tecla == KEY_ESCAPE:
 		quit()
 		return
@@ -208,132 +227,60 @@ func _desplazar() -> void:
 	centro += v.limit_length()*(13./escala)
 	var ancho := 800./escala
 	var alto := minf(710.,350./escala)
-	centro.x = clampf(centro.x,ancho-245.,3500.-ancho)
+	centro.x = clampf(centro.x,ancho-635.,3500.-ancho)
 	centro.y = clampf(centro.y,alto,1420.-alto)
 	_camara()
 
 func _camara() -> void:
 	var z := escala
 	var foco := centro
-	if ensayo:
+	if muestra:
+		var t := s.paso/60.
+		var abrir := smoothstep(.15,3.55,t)
+		var empuje := smoothstep(4.,6.,t)-smoothstep(7.,8.95,t)
+		z = lerpf(1.175,.89,abrir)+empuje*.30
+		foco = Vector2(-41,343).lerp(Vector2(255,435),abrir).lerp(Vector2(412,654),empuje)
+	elif ensayo:
 		var t := s.paso/60.
 		var entrada := smoothstep(.5,3.2,t)
 		var detalle := smoothstep(4.5,7.,t)-smoothstep(10.,12.5,t)
 		var salida := smoothstep(18.,21.7,t)
 		z = lerpf(lerpf(.434,1.17,entrada)+detalle*.19,.54,salida)
-		foco = Vector2(1580,710).lerp(Vector2(482,680),entrada).lerp(Vector2(470,665),detalle)
+		foco = Vector2(1390,710).lerp(Vector2(482,680),entrada).lerp(Vector2(470,665),detalle)
 		foco = foco.lerp(Vector2(860,710),salida)
 	elif general:
-		z = .434
-		foco = Vector2(1580,710)
+		z = .38
+		foco = Vector2(1390,710)
 	mundo.scale = Vector2.ONE*z
 	mundo.position = CENTRO-foco*z
 
+func _montar() -> void:
+	super()
+	mundo.add_child(ambiente)
+	mundo.move_child(ambiente,1)
+	ambiente.draw.connect(_animar_era)
+
+func _animar_era() -> void:
+	arte.ambiente(ambiente,s.paso)
+
 func _suelo() -> void:
 	super()
-	# Plataforma elevada de acero, borde de seguridad y polvorines.
-	fondo.draw_rect(Rect2(-305,-20,842,1461),Color("101724"))
-	for i in 6:
-		for j in 13:
-			var p := Vector2(-247+i*127,j*111)
-			fondo.draw_rect(Rect2(p,Vector2(125,109)),Color("56606a"))
-			fondo.draw_rect(Rect2(p+Vector2(1,3),Vector2(124,106)),Color("303a45") if (i+j)%3 else Color("37414e"))
-			for dx in [6,117]:
-				for dy in [8,101]:
-					fondo.draw_circle(p+Vector2(dx,dy),3.,Color("171f28"))
-					fondo.draw_circle(p+Vector2(dx,dy-1),1.6,Color("79808a"))
-			if i in [1,4]:
-				for k in 6: fondo.draw_rect(Rect2(p+Vector2(37,13+k*6),Vector2(51,3)),Color("1c242c"))
-	fondo.draw_texture_rect(grava,Rect2(-248,0,761,1420),false,Color("10182d4c"))
-	for x in [-226,496]:
-		fondo.draw_rect(Rect2(x,0,27,1420),Color("1b2029"))
-		for y in range(0,1410,26):
-			fondo.draw_line(Vector2(x+4,y+3),Vector2(x+22,y+17),Color("c68a42"),8.)
-		fondo.draw_rect(Rect2(x+28,0,5,1420),Color("889097"))
-	for y in [90,345,606,862,1119,1375]:
-		var p := Vector2(526,y)
-		fondo.draw_colored_polygon(PackedVector2Array([p,p+Vector2(322,-110),p+Vector2(322,110)]),Color("ffe5a112"))
-		fondo.draw_rect(Rect2(p-Vector2(18,33),Vector2(36,66)),Color("171d28"))
-		fondo.draw_rect(Rect2(p-Vector2(14,29),Vector2(28,58)),Color("566273"))
-		fondo.draw_rect(Rect2(p-Vector2(7,23),Vector2(20,46)),Color("262634"))
-		for j in [-15,0,15]:
-			fondo.draw_rect(Rect2(p+Vector2(-2,j-5),Vector2(15,10)),Color("fff0b0"))
-		_luz(fondo,p,54.,ORO)
-	for y in [260,1330]:
-		fondo.draw_texture_rect(PUESTO,Rect2(-260,y-222,318,222),false)
-	for y in [330,433,955,1060]:
-		fondo.draw_texture_rect(CAJA,Rect2(-172,y-65,89,92),false,Color("c7baa6"))
-		fondo.draw_texture_rect(SACOS,Rect2(-111,y-40,142,100),false,Color("c2b9ae"))
-	for y in [300,865]:
-		var p := Vector2(-180,y)
-		fondo.draw_rect(Rect2(p-Vector2(5,0),Vector2(10,242)),Color("0c121c"))
-		fondo.draw_rect(Rect2(p-Vector2(3,0),Vector2(4,242)),Color("a5a9ae"))
-		fondo.draw_colored_polygon(PackedVector2Array([p,p+Vector2(118,17),p+Vector2(95,50),p+Vector2(118,84),p+Vector2(0,71)]),Color("b33231"))
-		for h in [17,34]:
-			fondo.draw_polyline(PackedVector2Array([p+Vector2(20,h),p+Vector2(49,h+16),p+Vector2(78,h+8)]),ORO,7.)
-		fondo.draw_circle(p,6.,ORO)
-	var base := Apoyo.TORRE
-	for i in 4:
-		fondo.draw_circle(base+Vector2(0,34-5*i),123.-4.*i,[Color("111621"),Color("505767"),Color("131d2b"),Color("344454")][i],true,-1.,false)
-	for j in 20:
-		var angulo := TAU*j/20.
-		fondo.draw_arc(base+Vector2(0,19),100.,angulo,angulo+.20,5,Color("cf964a"),8.)
-	for y in [550,855]:
-		for x in [-185,-133,-81,-29]:
-			fondo.draw_texture_rect(SACOS,Rect2(x,y-38,105,73),false,Color("c3afa2"))
+	arte.suelo(fondo,grava)
+
+func _parapetos() -> void:
+	arte.parapetos(guarnicion,s)
+
+func _cambiar_era(n: int) -> void:
+	arte.era = n
+	for capa in [fondo,ambiente,guarnicion,accion,panel]: capa.queue_redraw()
 
 func _luz(c: CanvasItem, p: Vector2, radio: float, color: Color) -> void:
 	for i in range(4,0,-1):
 		c.draw_circle(p,radio*i*.25,Color(color,.064))
 
-func _torreta() -> void:
-	var p := Apoyo.TORRE
-	var delta := a.destino-p if s.paso-a.rafaga <= 2 else a.objetivo-p
-	var angulo := clampf(delta.angle(),-1.42,1.42)
-	var destello := s.paso-a.rafaga < 3
-	var salida := 14. if a.usos[0]%2 else -14.
-	var brasa := ROJO if a.enfriando else Color("ffd579")
-	accion.draw_circle(p+Vector2(0,16),78.,Color("0f1522"))
-	accion.draw_circle(p,75.,Color("647589"))
-	accion.draw_circle(p,68.,Color("1f2636"))
-	accion.draw_arc(p,69.,-2.8,-.4,28,AZUL,4.)
-	accion.draw_set_transform(p,angulo,Vector2.ONE)
-	for lado in [-14,14]:
-		var x := 31 if destello and salida==lado else 39
-		accion.draw_rect(Rect2(x,lado-12,112,24),Color("0e1321"))
-		accion.draw_rect(Rect2(x,lado-8,108,15),Color("506476"))
-		accion.draw_rect(Rect2(x,lado-7,107,4),Color("b3c2ca"))
-		for k in 6: accion.draw_rect(Rect2(x+16+9*k,lado-11,4,22),Color("1b2532"))
-		accion.draw_rect(Rect2(x+85,lado-13,25,26),Color("212639"))
-		accion.draw_rect(Rect2(x+89,lado-11,6,22),NARANJA)
-		if destello and salida == lado:
-			_luz(accion,Vector2(x+112,lado),75.,ORO)
-			Vfx.fogonazo(accion,Vector2(x+107,lado),3,88.)
-	for j in [-1,1]:
-		var y: int = j*37
-		accion.draw_rect(Rect2(-57,y-18,104,36),Color("0f1723"))
-		accion.draw_rect(Rect2(-53,y-15,96,29),Color("7d8995"))
-		accion.draw_rect(Rect2(-52,y-11,94,23),Color("374963"))
-		accion.draw_rect(Rect2(18,y-12,15,25),NARANJA)
-		for k in 6: accion.draw_rect(Rect2(-42+k*8,y-7,5,14),Color("162333"))
-	accion.draw_rect(Rect2(-64,-30,112,60),Color("121c2d"))
-	accion.draw_rect(Rect2(-59,-26,102,52),Color("8da5ac"))
-	accion.draw_rect(Rect2(-58,-20,101,44),Color("44566e"))
-	accion.draw_rect(Rect2(-58,-17,13,35),brasa)
-	for x in [-25,-6]:
-		accion.draw_polyline(PackedVector2Array([Vector2(x,-13),Vector2(x+11,0),Vector2(x,13)]),Color("f7ddb3"),6.)
-	accion.draw_rect(Rect2(25,-19,8,36),AZUL)
-	accion.draw_set_transform_matrix(Transform2D.IDENTITY)
-	if destello:
-		var boca := p+Vector2(146,salida).rotated(angulo)
-		accion.draw_line(boca,a.destino,Color("ff86376b"),8.)
-		accion.draw_line(boca,a.destino,Color("fff8be"),2.8)
-		_luz(accion,a.destino,30.,ORO)
-		accion.draw_circle(a.destino,6.,Color.WHITE)
-
 func _efectos() -> void:
 	super()
-	_torreta()
+	arte.torreta(accion,a)
 	for m in a.minas:
 		var activa: bool = s.paso-m.paso >= Apoyo.ARMADO
 		var p: Vector2 = m.p
@@ -348,7 +295,7 @@ func _efectos() -> void:
 		var p: Vector2 = g.p
 		accion.draw_arc(p,Apoyo.RADIO_G,0,TAU,48,ORO,2.)
 		accion.draw_arc(p,Apoyo.RADIO_G*(1.-u),0,TAU,48,Color(ORO,.6),3.)
-		var b := Apoyo.TORRE.lerp(p,u)-Vector2(0,490.*u*(1.-u))
+		var b := Arte.ANCLA.lerp(p,u)-Vector2(0,490.*u*(1.-u))
 		_luz(accion,b,36.,ORO)
 		accion.draw_circle(b,10.,TINTA)
 		accion.draw_circle(b,7.,ORO)
@@ -394,11 +341,34 @@ func _radar() -> void:
 	var y1 := clampf(mundo.to_local(Vector2(0,792)).y/Campo.ALTO,0.,1.)
 	panel.draw_rect(Rect2(1492,234+400*y0,94,400*(y1-y0)),AZUL,false,2.)
 
+func _cartela() -> void:
+	var luz: Color = Arte.LUZ[arte.era]
+	panel.draw_rect(Rect2(0,0,1600,66),TINTA)
+	panel.draw_rect(Rect2(0,64,1600,2),Color(luz,.53))
+	_texto(32,46,"ZONA CERO",43,Color.WHITE,true)
+	_texto(230,41,"BASTIÓN 07",20,luz)
+	_texto(925,42,"DEFENSORES",19,MENTA)
+	_texto(1063,47,str(s.aliados),40,Color.WHITE,true)
+	_texto(1156,42,"ZOMBIS",19,ROJO)
+	_texto(1248,47,_numero(Campo.N-s.bajas),40,Color.WHITE,true)
+	_texto(1389,42,"BAJAS",19,ORO)
+	_texto(1466,47,_numero(s.bajas),40,Color.WHITE,true)
+	panel.draw_rect(Rect2(0,812,1600,88),TINTA)
+	panel.draw_rect(Rect2(30,833,6,44),luz)
+	_texto(54,863,"ERA "+Arte.NUM[arte.era],26,luz)
+	_texto(192,872,Arte.NOMBRES[arte.era],54,Color.WHITE,true)
+	_texto(785,863,Arte.ARMAS[arte.era].to_upper(),22,luz)
+	for j in 4:
+		panel.draw_rect(Rect2(1310+j*65,852,54,8),luz if j <= arte.era else Color("37455a"))
+
 func _marcador() -> void:
+	if muestra:
+		_cartela()
+		return
 	panel.draw_rect(Rect2(0,0,1600,79),TINTA)
 	panel.draw_rect(Rect2(0,76,1600,3),Color("7f3b35"))
 	panel.draw_rect(Rect2(0,76,1600.*s.bajas/Campo.N,3),ORO)
-	_texto(26,53,"BASTIÓN  07",48,ORO,true)
+	_texto(26,53,"BASTIÓN  "+Arte.NUM[arte.era],42,Arte.LUZ[arte.era],true)
 	var cuentas := [s.aliados,Campo.N-s.bajas,s.bajas,a.total_apoyo(),s.brechas]
 	for i in 5:
 		var x := 266+268*i
@@ -416,7 +386,7 @@ func _marcador() -> void:
 	else:
 		_texto(1118,824,"WASD  MOVER     RUEDA  ZOOM",20,Color.WHITE)
 		_texto(1118,851,"ESPACIO  VISTA GENERAL",20,Color.WHITE)
-		_texto(1118,878,"P  PAUSA        ESC  SALIR",20,Color.WHITE)
+		_texto(1118,878,"P PAUSA   1–4 ERA   ESC SALIR",20,Color.WHITE)
 	if estado == "jugar" and final < 0:
 		if not general: _radar()
 		var p := mundo.to_global(a.objetivo)
@@ -430,7 +400,7 @@ func _marcador() -> void:
 			panel.draw_circle(p,2.5,Color.WHITE)
 		if hasta > s.paso: _texto(630,752,aviso,23,ROJO)
 	if estado != "jugar":
-		var titulo := "DEFIENDE EL BASTIÓN"
+		var titulo: String = "ERA "+Arte.NUM[arte.era]+"   "+Arte.NOMBRES[arte.era]
 		var linea := "Apunta con el ratón. El pelotón dispara por su cuenta."
 		var pie := "CLIC O ENTER PARA EMPEZAR"
 		if estado == "pausa":
