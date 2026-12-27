@@ -1,13 +1,17 @@
 extends "res://../pruebas/f03_asedio.gd"
 ## Desde la raíz, con el proyecto importado, Godot 4.8
 ## --path juego --audio-driver Dummy --script ../pruebas/f03_bastion.gd
-## Tras -- se admite --eras (vídeo), --era=1 a --era=4, --demo o --medir. En headless
-## se comprueban además los límites de las órdenes y la recuperación del arma.
+## Tras -- se admite --evolucion (batalla continua), --eras (comparativa),
+## --era=1 a --era=4, --demo o --medir. --cambios activa el ensayo de tres mejoras.
+## En headless se comprueban además los límites de las órdenes y la recuperación del arma.
 const Apoyo := preload("res://../pruebas/f03_apoyo.gd")
 const Arte := preload("res://../pruebas/f03_fortificacion.gd")
 const DURACION_ERA := 540
+const MEJORAS := [240,525,960]
 var arte := Arte.new()
-var muestra := opciones.has("--eras")
+var evolucion := opciones.has("--evolucion")
+var cambios := evolucion or opciones.has("--cambios")
+var muestra := opciones.has("--eras") and not cambios
 var ambiente := Node2D.new()
 const AZUL := Color("78dcff")
 const CENTRO := Vector2(800,434)
@@ -27,7 +31,7 @@ var repetir := false
 
 func _ejecutar() -> void:
 	var grafico := DisplayServer.get_name() != "headless"
-	ensayo = not grafico or medir or muestra or opciones.has("--demo")
+	ensayo = not grafico or medir or muestra or cambios or opciones.has("--demo")
 	s = a
 	if ensayo:
 		estado = "jugar"
@@ -37,16 +41,18 @@ func _ejecutar() -> void:
 		root.mouse_exited.connect(_soltar)
 	if grafico:
 		for i in 4:
-			if opciones.has("--era="+str(i+1)): arte.era = i
+			if not cambios and not muestra and opciones.has("--era="+str(i+1)): arte.era = i
 		if not arte.cargar():
 			push_error("No se pudo cargar el arte del bastión")
 			quit(1)
 			return
 		_montar()
+		arte.reiniciar(s.muro)
 		_presentar()
 		for i in (45 if medir else 1): await RenderingServer.frame_post_draw
 	else:
 		for nodo in [ambiente,mundo,fondo,guarnicion,accion,panel,vivos,restos]: nodo.free()
+		arte.reiniciar(s.muro)
 		if not _comprobar_ordenes():
 			push_error("Error en límites, activación o recarga del apoyo")
 			quit(1)
@@ -66,9 +72,11 @@ func _ejecutar() -> void:
 			pulsado = false
 		else:
 			_demostracion()
+			if cambios and s.paso in MEJORAS: arte.cambiar(arte.era+1,s.paso,true)
 		var t := Time.get_ticks_usec()
 		s.avanzar()
 		if medir: simulacion.append((Time.get_ticks_usec()-t)*.001)
+		arte.actualizar(s)
 		caidas.append_array(s.bajas_paso)
 		while not caidas.is_empty() and s.paso-caidas[0].paso >= DURACION:
 			var c: Dictionary = caidas.pop_front()
@@ -80,7 +88,6 @@ func _ejecutar() -> void:
 			dedo = false
 		if final >= 0 and s.paso-final >= DURACION: estado = "fin"
 		if grafico:
-			ambiente.queue_redraw()
 			_presentar()
 			if ensayo: await RenderingServer.frame_post_draw
 			if medir:
@@ -103,7 +110,16 @@ func _ejecutar() -> void:
 		print(root.size," · ",RenderingServer.get_video_adapter_name())
 		_resumen("sim",simulacion)
 		_resumen("total",tiempos)
+		if cambios:
+			var lento := 0
+			for i in tiempos.size():
+				if tiempos[i] > tiempos[lento]: lento = i
+			print("Fotograma más lento ",lento+1)
+			for paso in MEJORAS:
+				_resumen("Despliegue %d" % paso,tiempos.slice(paso,paso+Arte.DURACION))
 	var ok: bool = s.bajas == Campo.N and depositados == Campo.N and s.aliados > 0 and a.propias.min() > 0
+	ok = ok and arte.integridad == s.muro and arte.roturas == s.brechas
+	if cambios: ok = ok and arte.era == 3 and arte.avance == 1.
 	quit(0 if ok else 1)
 
 func _comprobar_ordenes() -> bool:
@@ -128,6 +144,7 @@ func _reiniciar() -> void:
 	repetir = false
 	a = Apoyo.new()
 	s = a
+	arte.reiniciar(s.muro)
 	estado = "preparar"
 	centro = Vector2(254,528)
 	escala = .94
@@ -234,7 +251,18 @@ func _desplazar() -> void:
 func _camara() -> void:
 	var z := escala
 	var foco := centro
-	if muestra:
+	if evolucion:
+		var t := s.paso/60.
+		# La cámara recorre el pelotón y sigue el asalto al flanco sur.
+		var detalle := 1.-smoothstep(2.4,3.98,t)+smoothstep(5.85,6.9,t)-smoothstep(7.5,8.7,t)
+		var sur := smoothstep(10.55,12.85,t)
+		var rotura := sur-smoothstep(14.85,16.,t)
+		var final_sur := smoothstep(17.85,19.5,t)-smoothstep(20.3,22.2,t)
+		z = .89+1.23*detalle+1.46*rotura+1.06*final_sur
+		foco = Vector2(260,435+560.*sur)
+		foco = foco.lerp(Vector2(257+35.*sin(t*1.6),525),detalle)
+		foco = foco.lerp(Vector2(483,1062),rotura).lerp(Vector2(454,1190),final_sur)
+	elif muestra:
 		var t := s.paso/60.
 		var abrir := smoothstep(.15,3.55,t)
 		var empuje := smoothstep(4.,6.,t)-smoothstep(7.,8.95,t)
@@ -256,23 +284,31 @@ func _camara() -> void:
 
 func _montar() -> void:
 	super()
+	_crear_grava()
+	arte.preparar(mundo.get_window(),grava)
 	mundo.add_child(ambiente)
 	mundo.move_child(ambiente,1)
 	ambiente.draw.connect(_animar_era)
 
 func _animar_era() -> void:
-	arte.ambiente(ambiente,s.paso)
+	arte.plataforma(ambiente,s.paso,encuadre)
 
-func _suelo() -> void:
+func _presentar() -> void:
 	super()
-	arte.suelo(fondo,grava)
+	ambiente.queue_redraw()
+
+func _defensores() -> void:
+	arte.soldados(guarnicion,s,encuadre)
+
+func _origen_tiro(d: int) -> Vector2:
+	return arte.origen(s.puestos[d],Campo.ARMAS[d%10])
 
 func _parapetos() -> void:
 	arte.parapetos(guarnicion,s)
 
 func _cambiar_era(n: int) -> void:
-	arte.era = n
-	for capa in [fondo,ambiente,guarnicion,accion,panel]: capa.queue_redraw()
+	arte.cambiar(n,s.paso,estado == "jugar" and not muestra)
+	for capa in [ambiente,guarnicion,accion,panel]: capa.queue_redraw()
 
 func _luz(c: CanvasItem, p: Vector2, radio: float, color: Color) -> void:
 	for i in range(4,0,-1):
@@ -280,6 +316,7 @@ func _luz(c: CanvasItem, p: Vector2, radio: float, color: Color) -> void:
 
 func _efectos() -> void:
 	super()
+	arte.impactos(accion,s,encuadre)
 	arte.torreta(accion,a)
 	for m in a.minas:
 		var activa: bool = s.paso-m.paso >= Apoyo.ARMADO
@@ -357,12 +394,17 @@ func _cartela() -> void:
 	panel.draw_rect(Rect2(30,833,6,44),luz)
 	_texto(54,863,"ERA "+Arte.NUM[arte.era],26,luz)
 	_texto(192,872,Arte.NOMBRES[arte.era],54,Color.WHITE,true)
-	_texto(785,863,Arte.ARMAS[arte.era].to_upper(),22,luz)
+	var leyenda: String = Arte.ARMAS[arte.era].to_upper()
+	if evolucion:
+		leyenda = ["SUPERVIVIENTES","INFANTERÍA","COMANDOS BLINDADOS","EXOESQUELETOS"][arte.era]
+		if arte.avance < 1.: leyenda = "DESPLIEGUE   %02d%%" % int(100.*arte.avance)
+		_texto(540,42,"BRECHAS  "+str(s.brechas),21,ROJO if s.brechas>0 else MENTA)
+	_texto(785,863,leyenda,22,luz)
 	for j in 4:
 		panel.draw_rect(Rect2(1310+j*65,852,54,8),luz if j <= arte.era else Color("37455a"))
 
 func _marcador() -> void:
-	if muestra:
+	if muestra or evolucion:
 		_cartela()
 		return
 	panel.draw_rect(Rect2(0,0,1600,79),TINTA)

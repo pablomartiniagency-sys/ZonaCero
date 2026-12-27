@@ -76,6 +76,7 @@ var restos := MultiMeshInstance2D.new()
 var datos := PackedFloat32Array()
 var caidas: Array[Dictionary] = []
 var visibles: Array[Dictionary] = []
+var encuadre := Rect2()
 var balas: Array[Dictionary] = []
 var estallidos: Array[Dictionary] = []
 var depositados := 0
@@ -197,11 +198,12 @@ func _montar() -> void:
 
 func _presentar() -> void:
 	_camara()
+	encuadre = Rect2(-mundo.position/mundo.scale,Vector2(1600,900)/mundo.scale)
 	# El margen cubre incluso el vuelo, los fragmentos y el arco de una
 	# granada. Al mover la cámara se recupera la fase de caída correcta.
 	visibles.clear()
 	if animar:
-		var campo := Rect2(-mundo.position/mundo.scale,Vector2(1600,900)/mundo.scale).grow(210.)
+		var campo := encuadre.grow(210.)
 		for c in caidas:
 			if campo.has_point(c.p): visibles.append(c)
 	for c in s.bajas_paso:
@@ -241,13 +243,16 @@ func _camara() -> void:
 	mundo.scale = Vector2.ONE*zoom
 	mundo.position = Vector2(800,483) - foco*zoom
 
-func _suelo() -> void:
-	fondo.draw_rect(Rect2(-1000,-1400,5400,4200),Color("2e2c36"))
-	fondo.draw_texture_rect_region(FONDO,Rect2(-410,-230,4240,250),Rect2(0,75,1600,548))
+func _crear_grava() -> void:
 	if grava == null:
 		var ruido := FastNoiseLite.new()
 		ruido.frequency = .028
 		grava = ImageTexture.create_from_image(ruido.get_image(1024,512))
+
+func _suelo() -> void:
+	fondo.draw_rect(Rect2(-1000,-1400,5400,4200),Color("2e2c36"))
+	fondo.draw_texture_rect_region(FONDO,Rect2(-410,-230,4240,250),Rect2(0,75,1600,548))
+	_crear_grava()
 	var campo := Rect2(-690,0,4510,1830)
 	fondo.draw_rect(campo,Color("28262e"))
 	fondo.draw_texture_rect(grava,campo,false,Color("958b8761"))
@@ -274,6 +279,9 @@ func _peloton() -> void:
 		guarnicion.draw_circle(Vector2.ZERO,11.+19.*u,Color("690d1f99"))
 	guarnicion.draw_set_transform_matrix(Transform2D.IDENTITY)
 	_parapetos()
+	_defensores()
+
+func _defensores() -> void:
 	for d in Campo.D:
 		var arma: int = Campo.ARMAS[d%10]
 		var tex: Texture2D = TROPAS[(d/5+arma)%3]
@@ -347,11 +355,14 @@ func _caida(c: Dictionary) -> void:
 			p.y += 230.*u*u-97.*u
 			accion.draw_line(p,p+direccion*(10.-u*12.),Color("fa3737") if j%3 == 0 else Color("8b0d1d"),3.-2.*u)
 
+func _origen_tiro(d: int) -> Vector2:
+	return s.puestos[d]+Vector2(33,-57)
+
 func _efectos() -> void:
 	for c in visibles: _caida(c)
 	for b in balas:
 		var u: float = (s.paso-b.paso)*.2
-		var origen := s.puestos[b.d]+Vector2(33,-57)
+		var origen := _origen_tiro(b.d)
 		var destino: Vector2 = b.p-Vector2(0,34)
 		var tint := Color("ffdb82") if b.arma != 4 else Color("a6f5ff")
 		tint.a = .93*(1.-u)
@@ -359,7 +370,7 @@ func _efectos() -> void:
 		accion.draw_circle(destino,4.*(1.-u),tint)
 	for b in s.bombas:
 		var u: float = (s.paso-b.paso)/22.
-		var p := (s.puestos[b.d]+Vector2(33,-57)).lerp(b.p,u)-Vector2(0,310.*u*(1.-u))
+		var p := _origen_tiro(b.d).lerp(b.p,u)-Vector2(0,310.*u*(1.-u))
 		accion.draw_circle(p,6.,TINTA)
 		accion.draw_circle(p,3.,ORO)
 	for e in estallidos:
