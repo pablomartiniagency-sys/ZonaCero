@@ -157,7 +157,7 @@ Alcanzar el estándar artístico final con Nano Banana en todo el catálogo visi
 
 | Código | Estado | Área | Tarea | Cierre verificable | Requiere | Evidencia o incidencia |
 | --- | --- | --- | --- | --- | --- | --- |
-| K01 | Pendiente | Arte | Sustitución artística Nano Banana de provisionales | Reemplazar con arte pixel-art final los 4 minijefes provisionales (`Acechador`, `Cirujano`, `Coloso`, `Matriarca`), `vfx_combate.png`, los 48 complementos pequeños y los iconos de crecimiento/HUD revisados en `--taller`. | V05 J03 | — |
+| K01 | Cerrada | Arte | Sustitución artística Nano Banana de provisionales | Reemplazar con arte pixel-art final los 4 minijefes provisionales (`Acechador`, `Cirujano`, `Coloso`, `Matriarca`), `vfx_combate.png`, los 48 complementos pequeños y los iconos de crecimiento/HUD revisados en `--taller`. | V05 J03 | 2026-12-27 GUIA_DE_PRODUCCION.md#k01-arte-final |
 | K02 | Pendiente | Arte | Revisión gráfica integral y coherencia de píxel | Unificar densidad de píxel, paletas, siluetas, iluminación y acabados en los 12 escenarios, defensores, horda y jefes. Revisar la unión del granero con el campo junto al carro de Las Eras. Validar en `--taller` y en combate a 720p y 1080p. | K01 | 2026-12-23 · Corte vertical en Las Eras |
 | K03 | Revisión | Mundo | Base / Campamento vivo entre misiones | Construir la base interactiva a la que se regresa tras cada misión con 4 estaciones diferenciadas, personajes vivos y evolución arquitectónica visible conforme se construyen Obras y se avanza de Era. | J01 K02 | 2026-12-24 · Base viva 5 Eras, personajes Nano Banana, siluetas y Constelación en 0.7.1; pendiente cierre de K02 |
 

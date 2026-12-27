@@ -757,4 +757,31 @@ Mediciones sobre 3 semillas (`19026`, `20261`, `7741`) sin alterar ningún núme
 
 - Batería completa de **36 pruebas** ejecutada con `& '.\Zona Cero.cmd' --comprobar` el 26 de diciembre de 2026 con **código de salida `0`** (4m14s), incluyendo `F03`, `F04`, `R01/R02`, `F02`, `B03`, `B06`, `C06`, `D05` y `validar_sprites`.
 
+<a id="k01-arte-final"></a>
+
+## K01 · Sustitución artística Nano Banana (cerrada) · 27 de diciembre de 2026
+
+Se sustituyeron al **100 %** todos los activos provisionales pendientes de `K01` con **14 láminas pixel art** generadas en Nano Banana (reemplazo previo de `crecimiento_f6.png`, `hud_ui_f6.png`, `marcos_eras.png` y `telescopio.png` ya hecho en `0.7.1`).
+
+### Sustituidos y verificados
+
+- **4 minijefes provisionales (`1024×256`, `4×1`, mirando a la izquierda, escala uniforme y pies en `y=244`):**
+  - [acechador_acciones.png](juego/arte/jefes/acechador_acciones.png) (Z07 · acento `#4DE1C1`, `chroma_leak=0`)
+  - [cirujano_acciones.png](juego/arte/jefes/cirujano_acciones.png) (Z08 · acento `#79FF9E`, `chroma_leak=1`)
+  - [coloso_acciones.png](juego/arte/jefes/coloso_acciones.png) (Z10 · acento `#C786FF`, `chroma_leak=5`)
+  - [matriarca_acciones.png](juego/arte/jefes/matriarca_acciones.png) (Z11 · acento `#FF5CC8`, `chroma_leak=3`)
+- **Retratos de minijefes (`384×64`, `6×1`):** [retratos_minijefes.png](juego/arte/jefes/retratos_minijefes.png) conserva intactas las columnas `0–1` (`Escudero`, `Carnicero`) y reconstruye las columnas `2–5` desde los nuevos bustos con el mismo marco pixel art exacto (`0/63` transparente, `1/62` y `4/59` negro `(10,14,22)`, `2..3/60..61` color acento).
+- **Hoja VFX unificada (`512×256`, `8×4` = 32 sprites):** [vfx_combate.png](juego/arte/vfx/vfx_combate.png) completo (`magenta_leak=0`, `green_leak_r0r1=0`): 6 fogonazos por clase apuntando a la derecha + 2 chispas de escudo, 6 frames de explosión + 2 ondas expansivas, 4 llamas Napalm + 4 ácido/charcos y 4 subida de nivel + 4 sellado de foco.
+- **48 de 48 complementos tácticos (`1024×256`, `8×2`, `128×128` por pieza, apuntando a la derecha):**
+  - [complementos_f3.png](juego/arte/defensores/complementos_f3.png): **Voluntario** (fila 0) + **Exploradora** (fila 1).
+  - [complementos_f4.png](juego/arte/defensores/complementos_f4.png): **Cazador** (fila 0, `8` píxeles verdes residuales eliminados) + **Soldado** (fila 1, `0` fugas magenta; cierre de contorno izquierdo en guardamanos `(0,0)`).
+  - [complementos_f5.png](juego/arte/defensores/complementos_f5.png): **Francotiradora** (fila 0, `0` fugas verdes) + **Comando** (fila 1, `0` fugas verdes).
+
+### Verificación de K01
+
+- Reimportación headless de Godot 4.8: todos los PNG actualizados importados sin errores (`complementos_f3/f4/f5`, `vfx_combate`, 4 hojas de minijefes y `retratos_minijefes`).
+- [validar_sprites.gd](pruebas/validar_sprites.gd): código `0` — `0 fallos · 51 recursos auditados · 327 celdas OK · 48/48 anclas + 4/4 vehículos + 4 skins Era + 10 Jefes + 12 Portales + 32 VFX OK · Escaparate 6 pestañas OK`.
+- Capturas reales en Vulkan (Radeon RX 6800 XT) del Escaparate `--taller` revisadas visualmente a `1280×720` y `800×450`: `01_minijefes_ataque_1280x720.png`, `02_minijefes_marcha_800x450.png`, `03_vfx_1280x720.png`, `04_voluntario_comps_1280x720.png`, `05_cazador_comps_1280x720.png`, `06_soldado_comps_1280x720.png`, `07_francotiradora_comps_1280x720.png`, `08_comando_comps_1280x720.png` y `09_comando_comps_800x450.png` (cohesión plena, anclajes limpios y cero halos).
+- **Entrega en Git:** los 9 PNG, `PLAN_1_0.md`, `GUIA_DE_PRODUCCION.md` y `Plan.html` se integran en `codex/produccion` (`.vscode/` permanece local sin rastrear).
+
 Al retomar, consultar el [tablero](Plan.html) y el estado de Git del repositorio de producción. Revisar cambios concurrentes, conservar el juego web y los prototipos y trabajar solo en la tarea acordada. Al cerrar una tarea, registrar evidencia fechada y actualizar el plan y el tablero en la raíz del repositorio. Mantener una referencia de recuperación por entrega.
