@@ -793,6 +793,32 @@ func _arma_voluntario() -> Dictionary:
 	reforzada.perforacion += 1
 	return reforzada
 
+# Ventana de 190 a cada lado. Los extremos de la ventana solo avanzan.
+# El índice original desempata entre enemigos a la misma distancia.
+func _blanco_comando() -> Dictionary:
+	var orden: Array[Vector3i] = []
+	for i in _enemigos.size():
+		var z := _enemigos[i]
+		orden.append(Vector3i(z.distancia, i, 1 + (z.tramo >> 1)))
+	orden.sort()
+	var por_carril := [0, 0, 0, 0, 0, 0]
+	var primero := 0
+	var fin := 0
+	var mejor := -1
+	var indice := 0
+	for punto in orden:
+		while fin < orden.size() and orden[fin].x <= punto.x + 190:
+			por_carril[orden[fin].z] += 1
+			fin += 1
+		while orden[primero].x < punto.x - 190:
+			por_carril[orden[primero].z] -= 1
+			primero += 1
+		var n: int = por_carril[punto.z - 1] + por_carril[punto.z] + por_carril[punto.z + 1]
+		if n > mejor:
+			mejor = n
+			indice = punto.y
+	return _enemigos[indice]
+
 func _disparar(tirador: Dictionary) -> void:
 	if tirador.vida <= 0 or _paso < tirador.siguiente or _enemigos.is_empty(): return
 	var arma: Dictionary = tirador.arma if tirador.has("arma") else _arma_voluntario()
@@ -917,7 +943,9 @@ func _disparar(tirador: Dictionary) -> void:
 	# Elegir blanco principal según el rol real de la clase
 	var blanco: Dictionary = _enemigos[0]
 	if not _tramos.is_empty():
-		if clase_t == "comando":
+		if clase_t == "comando" and _perimetro != null and not _duelo:
+			blanco = _blanco_comando()
+		elif clase_t == "comando":
 			var mejor_g := -1
 			for z in _enemigos:
 				var cuenta := 0
@@ -1009,6 +1037,10 @@ func _disparar(tirador: Dictionary) -> void:
 			_anotar("tiro", bid, origen)
 			_eventos.back().tirador = tirador.id
 			_eventos.back().carabina = _mejorada
+			if _perimetro != null and not _duelo and _salidos < _datos.ola.cantidad:
+				var sector: int = obj_p.tramo >> 1
+				if _perimetro.marcar(_paso, sector):
+					_eventos.back().apoyo = sector
 			if clase_t != "voluntario": _eventos.back().clase = clase_t
 			if b_dict.has("objetivo"): _eventos.back().objetivo = b_dict.objetivo
 
@@ -1201,7 +1233,6 @@ func _curar_tras_bajas(cura_comun: int) -> void:
 			d.vida = maxi(int(d.vida), mini(int(d.vida) + cura, _vida_maxima_defensor(d)))
 
 func _avanzar_caminante(z: Dictionary) -> void:
-	var ficha:Dictionary=z.get("tipo",_datos.enemigo)
 	var tramo: int = z.get("tramo", -1)
 	var destino := 0
 	var protegido := tramo >= 0 and _tramos[tramo] > 0
@@ -1209,6 +1240,12 @@ func _avanzar_caminante(z: Dictionary) -> void:
 		z.anterior = z.distancia
 		destino = _datos.muro.frente[tramo] if protegido else _datos.muro.contacto
 		if not protegido and _defensores[0].vida == 0: destino -= RETRASO_PUESTO
+		# En contacto, conservar la distancia anterior para las balas y
+		# omitir el cálculo de marcha hasta el golpe o el cambio de blanco.
+		if _perimetro != null and z.distancia == destino and _paso < z.ataque:
+			z.objetivo = "muro" if protegido else "defensor"
+			return
+	var ficha: Dictionary = z.get("tipo", _datos.enemigo)
 	var paso_avance: int = Anatomia.avance(z,ficha.avance,_paso) if _expedicion and z.has("faltan") else ficha.avance
 	if int(z.get("freno_hasta", -1)) >= _paso:
 		paso_avance = maxi(1, int(round(float(paso_avance) * 0.62)))
@@ -1417,7 +1454,8 @@ func _cerrar_ronda() -> void:
 			_parte.monedas_rescatadas = rescate
 	if zona: _parte.zona=zona
 	if zona == 11:
-		_parte.bajas_perimetro = _perimetro.bajas if _perimetro != null else 0
+		_parte.bajas_apoyo = _perimetro.bajas_apoyo if _perimetro != null else 0
+		_parte.bajas_perimetro = _perimetro.bajas - _perimetro.bajas_apoyo if _perimetro != null else 0
 		_parte.total_escala = _parte.total
 		_parte.bajas_escala = _bajas
 	elif zona >= 3:
@@ -1452,7 +1490,11 @@ func instantanea() -> Dictionary:
 			salida.duracion=_datos.ola.duracion
 			if zona >= 3:
 				if zona == 11:
-					salida.bajas_perimetro = _perimetro.bajas if _perimetro != null else 0
+					salida.bajas_apoyo = _perimetro.bajas_apoyo if _perimetro != null else 0
+					salida.bajas_perimetro = _perimetro.bajas - _perimetro.bajas_apoyo if _perimetro != null else 0
+					if _perimetro != null and not _duelo:
+						salida.exterior = salida.total - _salidos
+						salida.marcas = _perimetro.marcas.duplicate()
 					salida.total_escala = salida.total
 					salida.bajas_escala = _bajas
 				else:

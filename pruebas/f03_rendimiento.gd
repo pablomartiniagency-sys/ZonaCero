@@ -38,6 +38,7 @@ func _comprobar(ok: bool, mensaje: String) -> void:
 
 func _probar() -> void:
 	Ajustes.cargar("", true)
+	_comprobar_apoyo()
 	if "--auditar-24m" in OS.get_cmdline_user_args():
 		await _auditar_horda()
 		quit(0 if fallos == 0 else 1)
@@ -58,6 +59,21 @@ func _probar() -> void:
 	await _horda(2, "avalancha", 144)
 	print("F03 · %d fallos" % fallos)
 	quit(0 if fallos == 0 else 1)
+
+func _comprobar_apoyo() -> void:
+	const Perimetro := preload("res://simulacion/perimetro.gd")
+	var solo := Perimetro.new(19026)
+	var dirigido := Perimetro.new(19026)
+	var tramos: Array[int] = [1,1,1,1,1,1,1,1]
+	var salidos := 0
+	_comprobar(dirigido.marcar(0, 1) and not dirigido.marcar(1, 1), "Salvas superpuestas")
+	for paso in range(1, Perimetro.VUELO + 1):
+		solo.avanzar(paso, salidos, 100000, tramos, false)
+		salidos = dirigido.avanzar(paso, salidos, 100000, tramos, false)
+		if paso < Perimetro.VUELO:
+			_comprobar(solo.bajas == dirigido.bajas and dirigido.bajas_apoyo == 0, "Salva prematura")
+	_comprobar(dirigido.bajas > solo.bajas and dirigido.bajas_apoyo > 0 and solo.bajas_apoyo == 0,
+		"El apoyo debe eliminar enemigos que atravesarían la primera cortina")
 
 func _cambio_resolucion() -> void:
 	_comprobar(false, "Muestra inválida por cambio de resolución a %s" % root.size)
@@ -143,6 +159,8 @@ func _horda(indice: int, nombre: String, tope: int) -> void:
 	_comprobar(carriles == 15 and pico == tope and densos >= CUADROS / 2 and chispas > 0 and explosiones > 0,
 		"Carga insuficiente o sin efectos de " + nombre)
 	_comprobar(frente.graficos_bajos == bajo and not frente.reducido, "Detalle y movimiento independientes")
+	_comprobar(frente._horizonte.visible and frente._horizonte.multimesh.instance_count == (720 if bajo else 1800)
+		and frente._estado.bajas_apoyo > 0 and frente._estado.bajas_perimetro > 0, "Falta la batalla exterior")
 	if bajo:
 		_comprobar(chispas <= 10 and frente._vainas.is_empty() and frente._sangre.chorros.is_empty()
 			and frente._sangre.manchas.size() <= 32, "Presupuesto de efectos en calidad baja")
@@ -185,7 +203,9 @@ func _comprobar_filas(frente) -> void:
 	_comprobar(frente._proyecciones == proyecciones, "Las filas se desplazan durante la pausa")
 	var final := estado.duplicate()
 	final.total = estado.bajas + estado.enemigos.size()
+	final.exterior = 0
 	frente.presentar(final, [], true, 0.)
+	_comprobar(not frente._horizonte.visible, "La multitud sigue avanzando tras agotar el exterior")
 	_comprobar(frente._reserva == 0, "El portal aún muestra reservas al agotar la oleada")
 
 func _auditar_horda() -> void:
@@ -252,7 +272,11 @@ func _auditar_horda() -> void:
 		_comprobar(p._bajas == unicos, "Contador distinto de las bajas registradas")
 		if fallos: return
 	if escena: escena.free()
-	_comprobar(unicos == TOTAL and frente > 0 and p._perimetro.bajas + frente == TOTAL
+	var apoyo := p._perimetro.bajas_apoyo
+	var automaticas := p._perimetro.bajas - apoyo
+	_comprobar(unicos == TOTAL and frente > 0 and apoyo > 0 and automaticas > 0
+		and automaticas + apoyo + frente == TOTAL and p._parte.get("bajas_apoyo") == apoyo
+		and p._parte.get("bajas_perimetro") == automaticas
 		and p._parte.get("bajas_escala") == TOTAL and p._parte.get("sellado", false), "Victoria incompleta")
-	print("Z12 · %d ID únicos · %d perímetro · %d pelotón · duelo %.2f s · %s · %d fallos" % [
-		unicos, p._perimetro.bajas, frente, inicio_duelo / 60., p.resumen(), fallos])
+	print("Z12 · %d ID únicos · %d perímetro autónomo · %d apoyo dirigido · %d frente · duelo %.2f s · %s · %d fallos" % [
+		unicos, automaticas, apoyo, frente, inicio_duelo / 60., p.resumen(), fallos])

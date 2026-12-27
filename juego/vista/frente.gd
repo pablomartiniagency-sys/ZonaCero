@@ -4,6 +4,7 @@ const Identidad=preload("res://vista/identidad.gd")
 const Cuadros=preload("res://vista/cuadros.gd")
 const DefEvo=preload("res://vista/defensor_evo.gd")
 const VfxCombate=preload("res://vista/vfx_combate.gd")
+const Perimetro=preload("res://simulacion/perimetro.gd")
 const Anatomia=preload("res://simulacion/anatomia.gd")
 const ASERRADERO_FRENTE := preload("res://arte/aserradero_lateral_frente.png")
 const Pasillos := preload("res://vista/pasillos.gd")
@@ -42,6 +43,8 @@ var _contactos: Dictionary[int, Vector4] = {}
 var _puestos: Dictionary[int, Vector2] = {}
 var _luz_portal := GradientTexture2D.new()
 var _reserva := 0
+var _horizonte: MultiMeshInstance2D
+var _salvas := {}
 const FRENTES := [230., 340., 450.]
 const PIES := Vector2(284, 706)
 const BOCA := Vector2(304, 515)
@@ -119,6 +122,8 @@ func _ready() -> void:
 	_muro_nodo = get_node_or_null("../Puesto")
 
 func iniciar(semilla: int, hz: int, total: int) -> void:
+	_salvas.clear()
+	if _horizonte: _horizonte.hide()
 	_proyecciones.clear()
 	_anteriores.clear()
 	_contactos.clear()
@@ -163,7 +168,9 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 		match e.tipo:
 			"recluta":
 				if _puesto(e.id)==PIES: _entrada=e.paso
-			"tiro": _tiros[e.tirador] = e.duplicate()
+			"tiro":
+				_tiros[e.tirador] = e.duplicate()
+				if e.has("apoyo"): _salvas[e.apoyo] = _tiros[e.tirador]
 			"explosion":
 				var ex: Dictionary = e.duplicate()
 				ex.centro = _pie_base(e) - Vector2(0., 34.)
@@ -229,7 +236,7 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 	_armas.clear()
 	if not reducido and not graficos_bajos:
 		for z in estado.enemigos:
-			if z.has("lider"): continue
+			if not z.has("faltan") or z.has("lider"): continue
 			var fl: int = z.get("faltan", 0)
 			if Anatomia.arrastra(fl):
 				_sangre.registrar_rastro(estado.paso, z.id, _pie(z), true, false)
@@ -237,6 +244,7 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 				_sangre.registrar_rastro(estado.paso, z.id, _pie(z), false, true)
 	for d in estado.defensores:
 		_preparar_arma(d)
+	_actualizar_exterior()
 	for e in nuevos:
 		if _edad(e.paso)>.34: continue
 		e.centro=_blanco_parte(e)
@@ -385,10 +393,13 @@ func _distribuir_filas(estado: Dictionary) -> void:
 # su propia distancia e incluso pueden compartir id con un enemigo.
 func _proyectar(z: Dictionary) -> Vector3:
 	var id: int = z.id
-	if not _proyecciones.has(id):
-		var pie := _pie(z)
-		_proyecciones[id] = Vector3(pie.x, pie.y, _altura(z))
-	return _proyecciones[id]
+	var p: Vector3 = _proyecciones.get(id, Vector3.ZERO)
+	if p.z > 0.: return p
+	# Puede caer un enemigo entre dos presentaciones, antes de proyectarse.
+	var pie := _pie_base(z)
+	p = Vector3(pie.x, pie.y, _altura(z))
+	_proyecciones[id] = p
+	return p
 
 func _preparar_sombra(tex: GradientTexture2D, color: Color, opacidades: Array) -> void:
 	var gradiente := Gradient.new()
@@ -421,6 +432,59 @@ func _dibujar_suelo() -> void:
 	if _reserva > 0: _dibujar_reserva()
 	_sangre.dibujar_suelo(_suelo, _estado.paso, _hz, _fin, reducido)
 
+func _actualizar_exterior() -> void:
+	if _estado.get("exterior", 0) <= 0 or _estado.estado != "en_curso":
+		if _horizonte: _horizonte.hide()
+		_salvas.clear()
+		return
+	var cantidad := 720 if graficos_bajos else 1800
+	if not _horizonte or _horizonte.multimesh.instance_count != cantidad:
+		if _horizonte: _horizonte.queue_free()
+		_horizonte = VfxCombate.crear_horizonte(SPR_ESPECIALES, cantidad)
+		_horizonte.show_behind_parent = true
+		add_child(_horizonte)
+		move_child(_horizonte, 0)
+	_horizonte.show()
+	var impactos := Vector4.ZERO
+	for sector in 4:
+		var edad: int = _estado.paso - _estado.marcas[sector] - Perimetro.VUELO
+		if edad >= 0 and not reducido:
+			impactos[sector] = 1. - smoothstep(0., Perimetro.SALVA, edad)
+	var material_h := _horizonte.material as ShaderMaterial
+	material_h.set_shader_parameter("reloj", 0. if reducido else float(_estado.paso) / _hz)
+	material_h.set_shader_parameter("densidad", minf(1., _estado.exterior / 480000.))
+	material_h.set_shader_parameter("impactos", impactos)
+
+func _dibujar_exterior() -> void:
+	# Pretil de la carretera elevada. Las salvas llegan a la franja que
+	# señaló cada tirador, con el mismo retardo que en la simulación.
+	draw_rect(Rect2(0, 390, 1294, 10), Color("171421"))
+	draw_rect(Rect2(0, 390, 1294, 2), Color("95614e"))
+	for i in 16:
+		var x := 36. + i * 81.
+		draw_rect(Rect2(x, 387, 5, 14), Color("372c32"))
+		draw_rect(Rect2(x, 387, 5, 3), Color("e1a15a"))
+	for sector in 4:
+		var edad: int = _estado.paso - _estado.marcas[sector]
+		if edad < 0 or edad >= Perimetro.VUELO + Perimetro.SALVA: continue
+		var meta := Vector2(327. + sector * 274., 349.)
+		if edad < Perimetro.VUELO:
+			if reducido or not _salvas.has(sector): continue
+			var origen: Vector2 = _salvas[sector].get("salida", BOCA)
+			var t := float(edad) / Perimetro.VUELO
+			var punta := origen.lerp(meta, t)
+			var cola := origen.lerp(meta, maxf(0., t - .19))
+			draw_line(cola, punta, Color("75e9ffad"), 3.)
+			draw_circle(punta, 3.5, Color("dcffff"))
+			continue
+		var u := float(edad - Perimetro.VUELO) / Perimetro.SALVA
+		var brillo := .32 if reducido else .94 * (1. - u)
+		draw_texture_rect(_luz_portal, Rect2(meta - Vector2(126.,100.), Vector2(252.,151.)), false, Color(1.,.96,.28,brillo))
+		if not reducido:
+			VfxCombate.explosion(self, meta - Vector2(0., 22.), u, 127., not graficos_bajos)
+			if not graficos_bajos and u > .2:
+				VfxCombate.explosion(self, meta + Vector2(-62., -9.), (u-.2)*1.25, 78., false)
+
 # Profundidad dentro de la boca del búnker. Se conserva la capa entre pasos
 # del suelo y se vacía al salir la última reserva, antes de entrar el líder.
 func _dibujar_reserva() -> void:
@@ -445,6 +509,7 @@ func _dibujar_reserva() -> void:
 
 func _draw() -> void:
 	if _estado.is_empty(): return
+	if _horizonte and _horizonte.visible: _dibujar_exterior()
 	if _muro_nodo != null and _muro_nodo.has_method("dibujar_sombras_en"):
 		_muro_nodo.dibujar_sombras_en(self, 76.)
 	for d in _estado.defensores:
@@ -780,6 +845,7 @@ func _tam(id: int) -> float:
 	var k_mult := 1.
 	if int(_estado.get("zona", 0)) >= 3:
 		k_mult = ESCALAS[Pasillos.carriles(_estado.tramos.size()) - 2]
+		if _estado.has("bajas_apoyo"): k_mult *= 1.13
 	if cl == 1: return .82 * k_mult
 	if cl == 2: return .88 * k_mult
 	if cl == 3: return .82 * k_mult
