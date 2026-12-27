@@ -28,6 +28,7 @@ var escala := .94
 var aviso := ""
 var hasta := 0
 var repetir := false
+var fuentes_listas := false
 
 func _ejecutar() -> void:
 	var grafico := DisplayServer.get_name() != "headless"
@@ -115,6 +116,7 @@ func _ejecutar() -> void:
 			for i in tiempos.size():
 				if tiempos[i] > tiempos[lento]: lento = i
 			print("Fotograma más lento ",lento+1)
+			if final >= 0: print("Primer fotograma del balance %.3f ms" % tiempos[final+DURACION-1])
 			for paso in MEJORAS:
 				_resumen("Despliegue %d" % paso,tiempos.slice(paso,paso+Arte.DURACION))
 	var ok: bool = s.bajas == Campo.N and depositados == Campo.N and s.aliados > 0 and a.propias.min() > 0
@@ -407,6 +409,12 @@ func _marcador() -> void:
 	if muestra or evolucion:
 		_cartela()
 		return
+	if not fuentes_listas:
+		# Rasterizar en el tamaño real antes de cubrir la banda superior.
+		# Así la primera aparición del resultado no crea un atlas en combate.
+		_texto(0,51,"BASTIÓN EN PIE PERDIDO EN PAUSA",58,TINTA,true)
+		_texto(0,36,"Torreta Granadas Minas 0123456789 BALANCE DEL APOYO OTRA BATALLA ESC SALIR",21,TINTA)
+		fuentes_listas = true
 	panel.draw_rect(Rect2(0,0,1600,79),TINTA)
 	panel.draw_rect(Rect2(0,76,1600,3),Color("7f3b35"))
 	panel.draw_rect(Rect2(0,76,1600.*s.bajas/Campo.N,3),ORO)
