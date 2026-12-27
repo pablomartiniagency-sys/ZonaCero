@@ -499,7 +499,9 @@ func _tabla_peloton(filas: Array, total: int, tiros: int, impactos: int, bajas: 
 	for j in 4:
 		_derecha(["DAÑO", "APORTE", "OBJETIVOS" if masiva else "BAJAS", "TIROS"][j], [688, 1050, 1206, 1382][j], 391, 20, NUBE, MONO, 164)
 	var h := mini(80, (305 if masiva else 326) / filas.size())
-	if masiva:
+	if masiva and _s.has("bajas_perimetro"):
+		_texto("Las dos cortinas de fuego abatieron a %s infectados antes del portal. Aquí solo cuenta el pelotón." % Region.Mundo.formato_horda_exacto(_s.bajas_perimetro), 194, 732, 22, NUBE, TEXTO, 1200)
+	elif masiva:
 		_texto("Cada grupo de la horda cuenta como un objetivo. El líder cuenta por separado.", 194, 732, 22, NUBE)
 	var tam := mini(36, h - 8)
 	for i in filas.size():

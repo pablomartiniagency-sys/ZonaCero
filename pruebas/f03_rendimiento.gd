@@ -3,6 +3,8 @@ extends SceneTree
 ## --path juego --script ../pruebas/f03_rendimiento.gd --resolution 1920x1080 --disable-vsync --audio-driver Dummy
 ## Tras -- se admite --graficos=bajo, --capturas-f03=<directorio> y --exigir-p95.
 ## En headless se comprueba la carga y el combate, nunca se certifica el dibujo.
+## -- --auditar-24m recorre la campaña y registra cada ID de la última oleada.
+## Añadir --final-24m con --write-movie para ver el final de esa misma partida.
 ##
 ## Windows release ignora --script. Para exportar el banco en una COPIA temporal
 ## de juego/, usar este archivo como script del único Node en inicio/inicio.tscn
@@ -36,6 +38,10 @@ func _comprobar(ok: bool, mensaje: String) -> void:
 
 func _probar() -> void:
 	Ajustes.cargar("", true)
+	if "--auditar-24m" in OS.get_cmdline_user_args():
+		await _auditar_horda()
+		quit(0 if fallos == 0 else 1)
+		return
 	print("F03 · detalle del frente ", "bajo" if bajo else "normal")
 	if grafico:
 		root.size_changed.connect(_cambio_resolucion, CONNECT_ONE_SHOT)
@@ -102,7 +108,7 @@ func _horda(indice: int, nombre: String, tope: int) -> void:
 	partida._evento_idx = indice
 	escena._presentar(0.)
 	var inicial: Dictionary = frente._estado
-	_comprobar(inicial.total_escala == 24_000_000 and inicial.total == 2224
+	_comprobar(inicial.total_escala == 24_000_000 and inicial.total == 24_000_000
 		and Pasillos.carriles(inicial.tramos.size()) == 4 and inicial.defensores.size() == 6,
 		"Se esperaba Último Bastión con cuatro carriles y seis clases")
 	var tiempos: Array[int] = []
@@ -132,7 +138,7 @@ func _horda(indice: int, nombre: String, tope: int) -> void:
 		if estado.enemigos.size() >= 100: densos += 1
 		chispas = maxi(chispas, frente._chispas.size())
 		explosiones = maxi(explosiones, frente._explosiones.size())
-	print("%s · pico %d grupos · %d cuadros con ≥ 100 · impactos simultáneos %d · explosiones %d · %s" % [
+	print("%s · pico %d atacantes · %d cuadros con ≥ 100 · impactos simultáneos %d · explosiones %d · %s" % [
 		nombre, pico, densos, chispas, explosiones, partida.resumen()])
 	_comprobar(carriles == 15 and pico == tope and densos >= CUADROS / 2 and chispas > 0 and explosiones > 0,
 		"Carga insuficiente o sin efectos de " + nombre)
@@ -154,17 +160,23 @@ func _horda(indice: int, nombre: String, tope: int) -> void:
 func _comprobar_filas(frente) -> void:
 	var estado: Dictionary = frente._estado
 	var filas := [[], [], [], [], [], [], [], []]
+	var alturas := [[], [], [], [], [], [], [], []]
 	for z in estado.enemigos:
 		if z.objetivo.is_empty(): continue
 		var pie: Vector2 = frente._pie(z)
 		var eje: float = Pasillos.EJES[3][z.tramo >> 1] + 76.
-		_comprobar(absf(pie.y - eje) < 30., "Grupo fuera de carril")
+		_comprobar(absf(pie.y - eje) < 30., "Atacante fuera de carril")
 		filas[z.tramo].append(pie.x)
+		alturas[z.tramo].append(pie.y)
 	var densas := 0
-	for fila in filas:
+	var dispersas := 0
+	for i in filas.size():
+		var fila: Array = filas[i]
 		if fila.size() >= 6:
 			densas += 1
+			if alturas[i].max() - alturas[i].min() > 16.: dispersas += 1
 			_comprobar(fila.max() - fila.min() > 100., "Atacantes apilados en la barricada")
+	_comprobar(dispersas * 2 >= densas, "Los atacantes vuelven a marchar en línea recta")
 	_comprobar(densas > 0 and frente._reserva > 0, "Faltan filas o reserva en el portal")
 	for arma in frente._armas.values():
 		_comprobar(arma.vis.altura >= 90., "Defensor demasiado pequeño en cuatro carriles")
@@ -175,3 +187,72 @@ func _comprobar_filas(frente) -> void:
 	final.total = estado.bajas + estado.enemigos.size()
 	frente.presentar(final, [], true, 0.)
 	_comprobar(frente._reserva == 0, "El portal aún muestra reservas al agotar la oleada")
+
+func _auditar_horda() -> void:
+	const Jugador := preload("res://pruebas/jugador07.gd")
+	var p := Jugador.Partida.new(Jugador.Catalogo.cargar("expedicion_pinar"), 19026)
+	p.campana_extendida = true
+	p.aplicar_bonos_inicio_ronda()
+	p.reclutar()
+	for zona in 11:
+		while p.en_marcha() and p.paso_actual() < 18000:
+			if p.paso_actual() % 60 == 0: Jugador.decidir(p, false)
+			p.avanzar()
+			p.extraer_eventos()
+		if not p.descansar():
+			_comprobar(false, "Interrumpida en Z%d" % (zona + 1))
+			return
+		Jugador.preparar_viaje(p, false)
+		if not p.siguiente():
+			_comprobar(false, "No se puede pasar a Z%d" % (zona + 2))
+			return
+	const TOTAL := 24_000_000
+	var vistos := PackedByteArray()
+	vistos.resize(TOTAL + 1)
+	var unicos := 0
+	var frente := 0
+	var inicio_duelo := 0
+	var grabar := grafico and "--final-24m" in OS.get_cmdline_user_args()
+	var escena
+	p._perimetro.auditoria = true
+	while p.en_marcha() and p.paso_actual() < 18000:
+		if grabar and not escena and p._bajas >= 22_500_000:
+			escena = Defensa.instantiate()
+			escena.oleada = "expedicion_pinar"
+			escena.campana_unica = true
+			escena.process_mode = Node.PROCESS_MODE_DISABLED
+			root.add_child(escena)
+			escena.reloj.partida = p
+			escena.get_node("Frente").iniciar(19026, p.HZ, TOTAL)
+			print("Inicio de la captura en el paso ", p.paso_actual())
+		if p.paso_actual() % 60 == 0: Jugador.decidir(p, false)
+		p.avanzar()
+		var muertos := p._perimetro.muertos
+		p._perimetro.muertos = PackedInt32Array()
+		for evento in p._eventos:
+			if evento.tipo == "baja":
+				muertos.append(evento.id)
+				frente += 1
+		if escena:
+			escena._presentar(1. / 60.)
+			await RenderingServer.frame_post_draw
+		else:
+			p.extraer_eventos()
+		for id in muertos:
+			if id <= 0 or id > TOTAL or vistos[id]:
+				_comprobar(false, "ID repetido o ajeno a la oleada %d" % id)
+				return
+			vistos[id] = 1
+			unicos += 1
+		if p._duelo == null:
+			_comprobar(p._salidos == unicos + p._enemigos.size() + p._perimetro.pendientes(), "Faltan individuos")
+		elif inicio_duelo == 0:
+			inicio_duelo = p.paso_actual()
+			_comprobar(unicos == TOTAL and p._vida > 0, "Duelo prematuro")
+		_comprobar(p._bajas == unicos, "Contador distinto de las bajas registradas")
+		if fallos: return
+	if escena: escena.free()
+	_comprobar(unicos == TOTAL and frente > 0 and p._perimetro.bajas + frente == TOTAL
+		and p._parte.get("bajas_escala") == TOTAL and p._parte.get("sellado", false), "Victoria incompleta")
+	print("Z12 · %d ID únicos · %d perímetro · %d pelotón · duelo %.2f s · %s · %d fallos" % [
+		unicos, p._perimetro.bajas, frente, inicio_duelo / 60., p.resumen(), fallos])

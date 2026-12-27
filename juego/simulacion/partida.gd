@@ -52,6 +52,8 @@ const MandoD06 := preload("res://datos/mando.gd")
 const ConstCamp := preload("res://datos/constelacion_campamento.gd")
 const MejCamp := preload("res://datos/mejoras_campamento.gd")
 const Mundo := preload("res://datos/campana_mundial.gd")
+const Perimetro := preload("res://simulacion/perimetro.gd")
+var _perimetro: Perimetro
 var progreso:=preload("res://simulacion/progreso.gd").new()
 var armamento := ArmaD02.new()
 var maestria := MaestriaD03.new()
@@ -124,6 +126,7 @@ func siguiente() -> bool:
 	veterania+=_parte.premio
 	zona+=1
 	_datos.ola=Region.oleada(zona)
+	_perimetro = Perimetro.new(_azar.seed) if zona == 11 else null
 	_datos.lider=Region.lider_de_zona(zona)
 	_proxima_entrada=1
 	_experiencia+=_dano_util
@@ -546,7 +549,13 @@ func _entrada() -> void:
 	var ola: Dictionary = _datos.ola
 	if zona >= 3:
 		_actualizar_evento_oleada()
-	if _salidos >= ola.cantidad or _paso < _proxima_entrada:
+	if _perimetro != null:
+		var embestida := not _evento_tipo.is_empty() and _paso < _evento_fin - _evento_dur + 60
+		var antes := _perimetro.bajas
+		_salidos = _perimetro.avanzar(_paso, _salidos, ola.cantidad, _tramos, embestida)
+		_bajas += _perimetro.bajas - antes
+		if _perimetro.portal.is_empty(): return
+	elif _salidos >= ola.cantidad or _paso < _proxima_entrada:
 		return
 	if zona >= 3:
 		# Alternar picos de cantidad, velocidad o resistencia. Entre eventos
@@ -560,21 +569,31 @@ func _entrada() -> void:
 			if _evento_tipo == "avalancha" or (_evento_tipo == "estampida" and zona < 9):
 				rafaga *= 2
 		var tope_vivos := (56 if zona < 6 else (84 if zona < 9 else 120)) + (24 if _evento_tipo == "avalancha" else 0)
+		if _perimetro != null:
+			rafaga = mini(rafaga, _perimetro.portal.size())
 		if _enemigos.size() >= tope_vivos:
 			_proxima_entrada = _paso + 5
 			return
 		_proxima_entrada = _paso + intervalo
 		var escala_hp := 1.0 + float(zona - 2) * 0.52
 		for r_i in rafaga:
-			if _salidos >= ola.cantidad or _enemigos.size() >= tope_vivos:
+			if (_perimetro == null and _salidos >= ola.cantidad) or _enemigos.size() >= tope_vivos:
 				break
 			var lugar_m: int = ola.distancia + _azar.randi_range(-int(ola.variacion), int(ola.variacion)) + r_i * 20
-			_salidos += 1
-			# Cada tanda cubre todos los carriles y alterna el tramo que defiende cada uno.
+			var id := _salidos + 1
+			var pv := Perimetro.PV
+			if _perimetro != null:
+				var ficha := _perimetro.portal[0]
+				_perimetro.portal.remove_at(0)
+				id = ficha >> 3
+				pv = (ficha & 7) + 1
+			else:
+				_salidos = id
 			var carriles: int = ola.carriles
-			var tr_m: int = ((_salidos - 1) % carriles) * 2 + ((_salidos - 1) / carriles) % 2
-			var tipo_z := Region.tipo_enemigo(ola, _salidos)
-			var columna := (r_i + floori(float(_salidos - 1) / rafaga)) % rafaga
+			var tr_m: int = (id & 7) if _perimetro != null else ((id - 1) % carriles) * 2 + ((id - 1) / carriles) % 2
+			var tipo_z := Region.tipo_enemigo(ola, id)
+			var columna := (r_i + floori(float(id - 1) / rafaga)) % rafaga
+			if _perimetro != null: columna = (id >> 8) % carriles
 			if _evento_tipo == "estampida" and columna != 0:
 				tipo_z = "corredor"
 			elif _evento_tipo == "muro_carne":
@@ -582,7 +601,7 @@ func _entrada() -> void:
 			var vida_z := int(round((14.0 + float(zona) * 3.5) * escala_hp))
 			var ficha_z := {"vida": vida_z, "avance": 4 + int(zona >= 9), "golpe": 3, "intervalo": 60, "monedas": 1}
 			var ez := {
-				"id": _salidos, "distancia": lugar_m, "origen": lugar_m,
+				"id": id, "distancia": lugar_m, "origen": lugar_m,
 				"vida": vida_z, "vida_max": vida_z, "ataque": _paso,
 				"tramo": tr_m, "anterior": lugar_m, "golpe": -1000, "objetivo": "",
 				"tipo": ficha_z,
@@ -611,8 +630,14 @@ func _entrada() -> void:
 				ez.tipo = {"vida": ez.vida, "avance": 3, "golpe": 8, "intervalo": 96, "monedas": 3}
 			else:
 				if _expedicion: Anatomia.iniciar(ez)
+			if _perimetro != null:
+				# Convertir las ocho unidades de resistencia a PV del tipo al
+				# entrar en alcance. Conservar la fracción de vida que le queda.
+				ez.vida_max *= 2
+				ez.tipo.vida = ez.vida_max
+				ez.vida = ceili(float(ez.vida_max) * pv / Perimetro.PV)
 			_enemigos.append(ez)
-			_anotar("entrada", _salidos, lugar_m)
+			_anotar("entrada", id, lugar_m)
 			if tipo_z == "corredor": _eventos.back().corredor = true
 			elif tipo_z == "blindado": _eventos.back().blindado = true
 			elif tipo_z == "mutante": _eventos.back().mutante = true
@@ -1137,7 +1162,8 @@ func _premiar_baja(victima: Dictionary, parte := 0, amputado := false) -> void:
 		_centesimas_moneda += premio * porcentaje
 		premio += floori(_centesimas_moneda / 100.0)
 		_centesimas_moneda %= 100
-		if _bajas % 10 == 0:
+		var bajas_peloton := _bajas - (_perimetro.bajas if _perimetro != null else 0)
+		if bajas_peloton % 10 == 0:
 			premio += int(estrellas.monedas_cada_10)
 			_curar_tras_bajas(int(doctrina.cura_10) + int(pasivas.cura_cada_10))
 	_saldo += premio
@@ -1390,7 +1416,11 @@ func _cerrar_ronda() -> void:
 			_parte.ganancia_meritos = maestria.meritos_totales() - meritos_antes
 			_parte.monedas_rescatadas = rescate
 	if zona: _parte.zona=zona
-	if zona >= 3:
+	if zona == 11:
+		_parte.bajas_perimetro = _perimetro.bajas if _perimetro != null else 0
+		_parte.total_escala = _parte.total
+		_parte.bajas_escala = _bajas
+	elif zona >= 3:
 		var h_tot_p := Mundo.horda_total_zona(zona)
 		_parte.total_escala = h_tot_p
 		_parte.bajas_escala = h_tot_p if _bajas >= int(_datos.ola.cantidad) else int(round(float(_bajas) * float(h_tot_p) / float(maxi(1, int(_datos.ola.cantidad)))))
@@ -1421,15 +1451,20 @@ func instantanea() -> Dictionary:
 			salida.total=_datos.ola.cantidad
 			salida.duracion=_datos.ola.duracion
 			if zona >= 3:
-				var h_tot := Mundo.horda_total_zona(zona)
-				salida.total_escala = h_tot
-				salida.bajas_escala = h_tot if _bajas >= int(_datos.ola.cantidad) else int(round(float(_bajas) * float(h_tot) / float(maxi(1, int(_datos.ola.cantidad)))))
+				if zona == 11:
+					salida.bajas_perimetro = _perimetro.bajas if _perimetro != null else 0
+					salida.total_escala = salida.total
+					salida.bajas_escala = _bajas
+				else:
+					var h_tot := Mundo.horda_total_zona(zona)
+					salida.total_escala = h_tot
+					salida.bajas_escala = h_tot if _bajas >= int(_datos.ola.cantidad) else int(round(float(_bajas) * float(h_tot) / float(maxi(1, int(_datos.ola.cantidad)))))
 				var segs_trans := maxf(1.0, float(_paso) / float(HZ))
 				salida.zombis_seg = float(salida.bajas_escala) / segs_trans
 				var ev_inf := _info_evento_oleada()
 				if not ev_inf.is_empty():
 					salida.evento_oleada = ev_inf
-				salida.fase = "Superhorda · 24M" if zona == 11 else ("Superhorda" if zona >= 9 else ("Muro de carne" if zona >= 6 else "Horda doble"))
+				salida.fase = "Superhorda · 24M" if _perimetro != null else ("Superhorda" if zona >= 9 else ("Muro de carne" if zona >= 6 else "Horda doble"))
 				if _paso < _datos.ola.inicio:
 					salida.fase = "Vanguardia %dc" % Region.carriles(zona)
 			else:
@@ -1988,6 +2023,7 @@ func preparar_zona_mundial(z_idx: int, peloton_demo: bool = false) -> void:
 		return
 	campana_extendida = true
 	zona = clampi(z_idx, 0, 11)
+	_perimetro = Perimetro.new(_azar.seed) if zona == 11 else null
 	if zona > 0:
 		_datos.ola = Region.oleada(zona)
 		_datos.lider = Region.lider_de_zona(zona)
@@ -2285,6 +2321,7 @@ func exportar_estado_v6(pausado_actual: bool) -> Dictionary:
 		"saldo": _saldo, "experiencia": _experiencia, "dano_util": _dano_util,
 		"centesimas_moneda": _centesimas_moneda, "capital_aplicado": _capital_aplicado,
 		"bajas": _bajas, "salidos": _salidos, "disparos": _disparos, "fase": _fase,
+		"perimetro": _perimetro.guardar() if _perimetro != null else {},
 		"reparaciones": _reparaciones, "proxima_entrada": _proxima_entrada,
 		"ultimo_golpe": _ultimo_golpe, "faltaron": _faltaron, "mejorada": _mejorada,
 		"veterania": veterania, "veterania_inicial": veterania_inicial,
@@ -2408,6 +2445,20 @@ func importar_estado_v6(s: Variant) -> bool:
 	else:
 		_duelo = null
 	_parte = Dictionary(s.get("parte", {})).duplicate(true)
+	_perimetro = null
+	if zona == 11:
+		var per = s.get("perimetro", {})
+		if not per is Dictionary: return false
+		if per.is_empty():
+			# Una partida anterior al perímetro termina con sus enemigos
+			# originales. No inventar bajas ni reiniciar un duelo en curso.
+			_datos.ola.cantidad = 2224
+			if not _parte.is_empty():
+				_parte.total_escala = _datos.ola.cantidad
+				_parte.bajas_escala = _bajas
+		else:
+			_perimetro = Perimetro.new(_azar.seed)
+			if _salidos > _datos.ola.cantidad or not _perimetro.cargar(per, _salidos, _bajas, _enemigos): return false
 	# PV y muro ya vienen en la instantánea. Reconstruir únicamente las armas.
 	for id in _talentos:
 		if Talentos.EFECTOS.has(id):

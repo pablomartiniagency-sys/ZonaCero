@@ -276,7 +276,7 @@ func presentar(estado: Dictionary, eventos: Array, pausa: bool, delta: float) ->
 	var intervalo_suelo := 12 if graficos_bajos else 6 if masiva else 1
 	var reserva := 0
 	if _cuatro_carriles and estado.estado == "en_curso" and not estado.has("duelo"):
-		# La fachada ya representa los primeros doce grupos dentro del vano.
+		# La fachada ya representa doce siluetas dentro del vano.
 		reserva = clampi(estado.total - estado.bajas - estado.enemigos.size() - 12, 0, 36)
 	if reserva != _reserva or estado.paso - _paso_suelo >= intervalo_suelo or estado.paso < _paso_suelo or _fin > 0.:
 		_reserva = reserva
@@ -305,8 +305,8 @@ func _pie_base(z: Dictionary) -> Vector2:
 		return Pasillos.recorrido(tramos, tramo, z.id, z.distancia, frente, origen) + Vector2(0., 76.)
 	return Vector2(LINEA + z.distancia * ESCALA, SUELO - (z.id % 3) * 11.)
 
-# Cada tramo conserva su primera línea. El resto de los grupos se apretuja
-# detrás de ella, en dos filas escalonadas por carril. Solo cambia el dibujo.
+# Cada atacante conserva el tramo de su objetivo. Su posición transversal,
+# ritmo y espacio hasta el de delante dependen de su ID, incluso tras pausar.
 func _distribuir_filas(estado: Dictionary) -> void:
 	var reutilizar := _anteriores
 	_anteriores = _proyecciones
@@ -339,8 +339,12 @@ func _distribuir_filas(estado: Dictionary) -> void:
 		if pie.x < 1010.:
 			_filas.append(Vector3(z.tramo, z.distancia, i))
 			var fondo := int(z.tramo) % 2 == 0
-			pie.y += (-2. if fondo else 4.) * (1. - smoothstep(830., 1010., pie.x))
-			pie.x = maxf(pie.x, 352. if fondo else 377.)
+			var semilla := absi(hash(id))
+			var mezcla := 1. - smoothstep(830., 1010., pie.x)
+			var lateral := float(semilla % 27) - 13.
+			pie.y += (lateral + (2. if fondo else -2.)) * mezcla
+			alto *= 1. + lateral * .004 * mezcla
+			pie.x = maxf(pie.x, (350. if fondo else 365.) + (semilla >> 6) % 29)
 			if not z.objetivo.is_empty():
 				_contactos[id] = Vector4(pie.x, pie.y, alto, z.distancia)
 		_proyecciones[id] = Vector3(pie.x, pie.y, alto)
@@ -353,14 +357,29 @@ func _distribuir_filas(estado: Dictionary) -> void:
 		if tramo != int(fila.x):
 			tramo = int(fila.x)
 			siguiente = p.x
-		var separacion := clampf(56. - (siguiente - p.x) * .085, 18., 56.)
-		var destino := clampf(siguiente, p.x, minf(p.x + 424., 1010.))
+		var semilla := absi(hash(id))
+		var hueco := 28. + (semilla >> 11) % 61
+		var separacion := maxf(19., hueco - maxf(0., siguiente - p.x) * .062)
+		var limite := minf(p.x + 445. + (semilla >> 17) % 140, 1010.)
+		var destino := clampf(siguiente, p.x, limite)
+		siguiente = destino + separacion
+		if not reducido:
+			var fase: float = estado.paso * (.034 + .001 * (semilla % 29)) + (semilla % 97)
+			var amplitud := 1. - smoothstep(860., 1010., p.x)
+			p.y += 3.8 * sin(fase) * amplitud
+			destino += 5. * sin(fase * .67) * amplitud
 		if _anteriores.has(id):
 			var previo := _anteriores[id].x
-			destino = maxf(p.x, move_toward(previo, destino, pasos * (3. if destino > previo else 12.)))
+			destino = move_toward(previo, destino, pasos * (3. if destino > previo else 12.))
 		p.x = destino
+		# Los de detrás rodean los atascos por los flancos. El desvío
+		# sigue la calle al avanzar y se disuelve en la curva del portal.
+		var carril := tramo >> 1
+		var eje: float = Pasillos.EJES[3][carril] + 76.
+		var curva := sin(p.x * .019 + carril * 4.2) + .55 * sin(p.x * .037 - carril)
+		var desvio := curva * 11. * (1. - smoothstep(855., 1010., p.x))
+		p.y = clampf(p.y + desvio, eje - 29., eje + 29.)
 		_proyecciones[id] = p
-		siguiente = destino + separacion
 
 # Pie y altura de la figura en esta instantánea. Los eventos y granadas tienen
 # su propia distancia e incluso pueden compartir id con un enemigo.
@@ -412,9 +431,15 @@ func _dibujar_reserva() -> void:
 	var celda := SPR_ESPECIALES.get_size() / Vector2(4, 3)
 	for i in _reserva:
 		var fila := i / 9
-		var tam := 23. + fila * 6. + i * 7 % 5
-		var pie := boca + Vector2((i % 9 - 4) * 12. + (fila % 2) * 5. - 2., -68. + fila * 17. + (i * 13) % 11)
-		var cuadro := Vector2((fase / (4 - fila) + i * 3) % 4, (i * 7 + fila) % 3)
+		if _estado.get("bajas_perimetro", 0) > 0 and i in [9, 27]:
+			for j in 5:
+				var origen := boca + Vector2(j * 22. - 44., -48. if i == 9 else -10.)
+				VfxCombate.llama_napalm(_suelo, origen, fase * .1 + j * .17, 33. + (j * 7) % 13, Color(1., .78, .5, .76))
+		var azar := absi(hash(i + 73))
+		var tam := 21. + fila * 6. + azar % 10
+		var pie := boca + Vector2((i % 9 - 4) * 12. + azar % 13 - 6., -72. + fila * 17. + (azar >> 8) % 19)
+		pie.x += 2. * sin(fase * .31 + i)
+		var cuadro := Vector2((fase / (4 - fila + azar % 2) + azar) % 4, (azar >> 12) % 3)
 		_suelo.draw_texture_rect_region(SPR_ESPECIALES, Rect2(pie - Vector2(.5,.94) * tam, Vector2.ONE * tam),
 			Rect2(cuadro * celda, celda), TINTES_RESERVA[fila])
 
@@ -657,7 +682,9 @@ func _caminante_libre(capa: Node2D, z: Dictionary, muerte: float) -> void:
 	var corredor:bool=z.get("corredor",false)
 	var blindado:bool=z.get("blindado",false)
 	var mutante:bool=z.get("mutante",false)
-	var avance:float=(z.origen-z.distancia)*ESCALA/((274. if corredor else 78.)*maxf(0.15, escala))+z.id*.713
+	var avance:float=(z.origen-z.distancia)*ESCALA/((274. if corredor else 78.)*maxf(0.15, escala))+(z.id % 997)*.713
+	if _cuatro_carriles and not reducido and not quieto:
+		avance *= .86 + (z.id % 31) * .01
 	if z_act >= 3 and (corredor or blindado or mutante):
 		var danado_e: bool = float(z.get("vida", 1)) <= float(z.get("vida_max", 1)) * 0.55
 		_dibujar_sprite_especial(capa, pie, alto, avance, quieto, golpe, carga, herida, muerte, color, corredor, mutante, danado_e)

@@ -481,7 +481,7 @@ static func oleada_zona(z: int) -> Dictionary:
 	var ciclo := maxi(75, 130 - (zi - 3) * 6)
 	var pausa := 3 if zi < 6 else 2
 	return {
-		"cantidad": avanzadilla + grupos * fila,
+		"cantidad": horda_total_zona(zi) if zi == 11 else avanzadilla + grupos * fila,
 		"horda_total": horda_total_zona(zi),
 		"rafaga": rafaga,
 		"distancia": 1240,

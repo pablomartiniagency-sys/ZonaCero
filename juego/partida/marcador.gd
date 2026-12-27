@@ -56,6 +56,7 @@ var _total := 0
 var _bajas_escala := 0
 var _total_escala := 0
 var _zombis_seg := 0.0
+var _perimetro := -1
 var _evento_oleada := {}
 var _prevision := {}
 var _fase := ""
@@ -207,6 +208,7 @@ func actualizar(estado: Dictionary, total: int, pausa: bool, oleada: String, rep
 	_bajas_escala = int(estado.get("bajas_escala", estado.bajas))
 	_total_escala = int(estado.get("total_escala", total))
 	_zombis_seg = float(estado.get("zombis_seg", 0.0))
+	_perimetro = int(estado.get("bajas_perimetro", -1))
 	_evento_oleada = Dictionary(estado.get("evento_oleada", {}))
 	_fase = fase
 	queue_redraw()
@@ -267,7 +269,13 @@ func _draw() -> void:
 	else:
 		_oleada()
 	_saldo_y_cartas()
-	if _expedicion and _duelo.is_empty(): _experiencia()
+	if _expedicion and _duelo.is_empty():
+		_experiencia()
+	elif _perimetro > 0 and _bajas == _total:
+		UiEra.panel(self, Rect2(700, 106, 446, 51), _era_nivel, UiEra.PRINCIPAL, 8.)
+		var cierre := "HORDA DESPEJADA · %s" % Region.Mundo.formato_horda_exacto(_bajas)
+		draw_string(MONO, Vector2(700, 128), cierre, HORIZONTAL_ALIGNMENT_CENTER, 446, 20, MENTA)
+		draw_string(MONO, Vector2(700, 149), _reparto(), HORIZONTAL_ALIGNMENT_CENTER, 446, 16, MARFIL)
 	if _duelo.is_empty(): _dibujar_banner_evento()
 
 func actualizar_ejercito(est: Dictionary, banner_ausente: String = "") -> void:
@@ -335,17 +343,26 @@ func _dibujar_banner_evento() -> void:
 	draw_string(TITULO, Vector2(rx + 78.0, ry + 41.0), titulo, HORIZONTAL_ALIGNMENT_CENTER, rw - 96.0, 40, col)
 	draw_string(TEXTO, Vector2(rx + 78.0, ry + 62.0), sub, HORIZONTAL_ALIGNMENT_CENTER, rw - 96.0, 20, MARFIL)
 
+func _reparto() -> String:
+	return "PERÍMETRO %s  ·  PELOTÓN %s" % [Region.Mundo.formato_horda_exacto(_perimetro), Region.Mundo.formato_horda_exacto(_bajas - _perimetro)]
+
 func _oleada() -> void:
 	var es_masiva := _total_escala >= 1000
+	if _perimetro >= 0:
+		draw_string(MONO, Vector2(497, 26), _reparto(), HORIZONTAL_ALIGNMENT_CENTER, 480, 17, MENTA)
 	UiEra.icono_hud(self, Rect2(562 if es_masiva else 570, 34, 22, 22), UiEra.HUD_CALAVERA)
 	draw_string(MONO,Vector2(588 if es_masiva else 598,53),"HORDA" if es_masiva else ("BAJAS" if _duracion else "OLEADA  01"),HORIZONTAL_ALIGNMENT_LEFT,-1,23,Color("ff88c8") if _total_escala >= 1000000 else MARFIL)
 	var txt_b := "%s / %s" % [Region.Mundo.formato_horda(_bajas_escala), Region.Mundo.formato_horda(_total_escala)] if es_masiva else "%d / %d" % [_bajas,_total]
-	draw_string(TITULO,Vector2(674 if es_masiva else 712,59),txt_b,HORIZONTAL_ALIGNMENT_RIGHT,226 if es_masiva else 188,36 if es_masiva else 39,MARFIL)
+	if _perimetro >= 0:
+		txt_b = "%s / %s" % [Region.Mundo.formato_horda_exacto(_bajas), Region.Mundo.formato_horda(_total)]
+		draw_string(TITULO, Vector2(672, 59), txt_b, HORIZONTAL_ALIGNMENT_RIGHT, 228, 29, MARFIL)
+	else:
+		draw_string(TITULO,Vector2(674 if es_masiva else 712,59),txt_b,HORIZONTAL_ALIGNMENT_RIGHT,226 if es_masiva else 188,36 if es_masiva else 39,MARFIL)
 	UiEra.panel(self, Rect2(592, 68, 312, 26), _era_nivel, UiEra.SECUNDARIA, 6.0)
 	if _duracion:
 		draw_rect(Rect2(598,75,300,12),Color("506173"))
 		draw_rect(Rect2(598,75,300.*_bajas/maxi(1,_total),12),Color("e06cff") if _total_escala >= 1000000 else MENTA)
-		if es_masiva and _zombis_seg > 0.1:
+		if _perimetro < 0 and es_masiva and _zombis_seg > 0.1:
 			var ritmo := ("%.1f zombis/s" % _zombis_seg).replace(".", ",") if _zombis_seg < 1000.0 else ("%s z/s" % Region.Mundo.formato_horda(int(round(_zombis_seg))))
 			draw_string(MONO, Vector2(576, 26), ritmo, HORIZONTAL_ALIGNMENT_RIGHT, 324, 14, MENTA)
 	else:

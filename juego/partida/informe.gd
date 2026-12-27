@@ -219,7 +219,7 @@ func _resultado() -> void:
 		if parte.lider < 0:
 			motivo = "La horda cruzó la brecha %02d." % parte.tramo
 			detalle = "Quedaban %d infectados para llegar al duelo." % (parte.total-parte.bajas)
-			if parte.has("total_escala"):
+			if parte.has("total_escala") and not parte.has("bajas_perimetro"):
 				detalle = "Quedaban %d grupos para llegar al duelo." % (parte.total - parte.bajas)
 		elif parte.lider == 0:
 			motivo = "El último zarpazo acabó con el pelotón." if parte.contraataque else "El pelotón cayó en el intercambio."
@@ -235,6 +235,8 @@ func _resultado() -> void:
 	var b_esc: int = int(parte.get("bajas_escala", parte.bajas))
 	var t_esc: int = int(parte.get("total_escala", parte.total))
 	var txt_inf := "%s / %s" % [Region.Mundo.formato_horda(b_esc), Region.Mundo.formato_horda(t_esc)] if t_esc >= 1000 else "%d / %d" % [parte.bajas, parte.total]
+	if parte.has("bajas_perimetro"):
+		txt_inf = Region.Mundo.formato_horda_exacto(b_esc)
 	_dato(62,345,"Infectados" if zona else "Caminantes",txt_inf,PAPEL)
 	_dato(388,345,"Daño infligido",str(parte.dano),PAPEL)
 	_dato(62,461,"Supervivientes","%d / %d" % [parte.vivos,parte.vivos+parte.caidos],_tono)
