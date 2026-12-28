@@ -2,6 +2,55 @@
 
 [Abrir el informe interactivo](equilibrio.html) · [Tablero de producción](../Plan.html) · [Plan y criterios de cierre](../PLAN_1_0.md)
 
+## 28 de diciembre de 2026 · Economía V2 en el laboratorio
+
+**Decisión provisional.** Mantener V2 en pruebas. El pelotón crece y absorbe más monedas, pero la primera derrota sigue sin enseñar a progresar y algunos ejércitos anulan el peligro del muro. La campaña jugable, sus compras manuales y los guardados siguen intactos.
+
+En **Actual frente a V2**, filtra por perfil, semilla e intento. Cada punto de la gráfica cuenta solo las parejas que alcanzaron esa zona. Consulta también los resultados finales para detectar quién se quedó atrás. En **V2 experimental** se pueden revisar las compras y bajas de una expedición concreta. El ensayo del Bastión con 3.000 zombis se presenta aparte.
+
+### Las cinco reglas que se ensayan juntas
+
+1. **Crecimiento del ejército.** Cada puesto tiene un combatiente individual. El cupo base por zona es 4, 6, 9, 10, 15, 21, 25, 34, 43, 50, 62 y 70. Cada avance de era y cada obra añaden dos plazas, con techo regional de 10, 25, 50 y 80. Hay límites por clase. Una baja bloquea su puesto hasta la zona siguiente.
+2. **Reclutar o equipar.** Cada clase conserva el precio de su primera unidad. Los refuerzos parten de 31, 60, 100, 160, 330 y 550 monedas según clase. Cada refuerzo posterior encarece el siguiente un 12 % en Voluntarios y un 6,5 % en las demás clases. Al comprar equipo común o especialización se suma un 5 % por cada miembro vivo adicional de la clase, hasta un 50 %.
+3. **Presión de la horda y del líder.** La dificultad depende de la zona. La vida del frente cercano alcanza 5,4 veces la inicial de referencia de Z12 y la del líder se multiplica por 6 en esa zona. También aumentan los golpes. Se mantiene la simulación exterior de producción.
+4. **Premios de expedición.** El primer cierre de cada región aporta un componente extra y la primera victoria final añade otros cuatro. Al caer se premian las regiones completadas y el récord de derrota. El retorno usa la progresión de la cuenta en memoria. Se distingue el premio bruto de lo que queda tras invertir.
+5. **Mando opcional.** Ocasional dispara un segundo cada 16. Activo dispara hasta dos cada siete y recibe una granada y una mina por zona. Especialista puede comprar niveles de torreta por 160, 420 y 950 monedas durante la expedición y un lote adicional por zona desde Z4 por 40, 90 o 180 según región. Se modela el calor y se apunta por programa al frente cercano. Quedan fuera los duelos y las bajas del perímetro exterior.
+
+### Resultados emparejados
+
+Referencia de campaña de la medición del día 27, reutilizada del informe de `67b7856`. Simulación V2 en `cd3819a`. Diez perfiles comunes, semillas 19026, 20261 y 7741 y dos expediciones consecutivas por cuenta. A las 60 expediciones actuales y 60 V2 se suman 18 V2 con mando. En total, 1.239 zonas y otros 21 asedios del Bastión. Los tiempos cuentan combate simulado y excluyen lectura, menús y planificación. Las decisiones son programadas. Al variar cinco reglas a la vez, queda pendiente aislar la contribución de cada una.
+
+| Indicador | Actual | V2 |
+| --- | ---: | ---: |
+| Victorias en las 60 parejas | 36 | 36 |
+| Media del mayor intervalo sin decidir en las 60 parejas | 72,3 s | 70,6 s |
+| Puestos ocupados en Z12, incluidos caídos, en las 36 victorias comunes | 6,6 | 77,0 |
+| Monedas al entrar en Z12 en esas victorias | 7.987 | 4.276 |
+| Monedas al cerrar esas victorias | 10.614 | 5.728 |
+| Gasto en reclutas por victoria | 6.887 | 15.272 |
+| Gasto en equipo por victoria | 9.787 | 6.306 |
+| Golpes al muro antes de los duelos por expedición ganada | 203,3 | 17,9 |
+
+**L01 · Primera compra.** Aprendiz vuelve a caer en Z1 las seis veces. Refuerzo llega a Z3 al repetir, frente a Z4 antes. Probar si se entiende cuándo comprar el segundo Voluntario por 31 monedas, compararlo con una mejora y explicar la próxima vacante. Validar con jugadores nuevos en R04.
+
+**L02 · Presión y gasto.** Reclutar, semilla 19026, primer intento, ocupa 2, 5, 7, 10, 17, 23, 29, 38, 47, 56, 68 y 76 puestos. Fortificar llega a 80 en las seis expediciones y evita todos los golpes al muro previos a los duelos. Perforante y Napalm terminan su primer intento con más dinero que antes. Probar por separado el coste de los refuerzos y la presión tardía. Revisar si hay motivos para comprar equipo cuando crece el pelotón.
+
+**L03 · Mando.** Las seis expediciones de cada variante ganan, igual que Reclutar V2 sin intervención. Ocasional, Activo y Especialista aportan el 0,11 %, 0,88 % y 4,16 % de las bajas del frente cercano. En Z12 aportan el 0,07 %, 0,39 % y 3,29 %. Especialista gasta 2.460 monedas de media y reduce los golpes previos a los duelos de 62 a 54,3. Los defensores caídos se mantienen en seis de media. De 63 granadas se atribuyen 14 remates y de 126 minas, 124. Medir también daño previo al remate, probar otra selección de objetivos y comparar a igual gasto. Quedan la puntería humana y el tiempo de fotograma P95 en juego.
+
+**L04 · Volver a jugar.** Reclutar obtiene 27 + 32 componentes brutos frente a 19 + 32 antes. Voluntarios cae en Z7 en vez de Z11 y recibe 15 + 2 frente a 27 + 11. La primera victoria da más por expedición, aunque en la primera vuelta Voluntarios aún consigue unos 2,1 componentes por minuto de combate frente a 1,7 de Reclutar. Testigo recibe un componente y un mérito al caer en Z1 y cero de ambos al repetir. Comprobar la recuperación del principiante, el rendimiento por minuto con tiempos de retorno reales y un objetivo territorial opcional.
+
+### Cómo mantener la comparación
+
+Desde la raíz, `node plan/simular.cjs` recalcula las dos economías y el Bastión, valida compras, saldos, formaciones y continuidad y regenera el informe. Para iterar con una selección sin sustituir el informe completo, ejecutar por ejemplo
+
+```powershell
+node plan/simular.cjs --perfiles=aprendiz,refuerzo,especialista --semillas=19026 --intentos=2
+```
+
+Se añade Reclutar como control de mando y se escribe `capturas/f01-parcial/informe.html`. Solo si la referencia sigue vigente, añadir `--referencia=plan/equilibrio.html` para reutilizar la campaña actual y el Bastión. Para recomponer el HTML de una ejecución existente, repetir sus opciones con `--reunir` y la misma carpeta de datos. En Godot directo, `f01_campana.gd` usa la economía actual salvo que se indique `--economia=v2` después de `--`.
+
+Pasaron las pruebas de ejército, mando y premios con doble carga en memoria, además de las comprobaciones de la matriz y de los filtros del informe. Antes de integrar, probar guardados en perfiles aislados. [Encargo visual para Gemini](encargo_gemini_v2.md).
+
 ## 27 de diciembre de 2026 · Primera medición de F01
 
 La referencia de juego es `39c65fe`. El laboratorio ejecuta la campaña en memoria y conserva sus resultados en el HTML. Se mantienen los precios, la dificultad y el límite actual de siete puestos de campaña. La torreta, las minas y las granadas manuales están en el ensayo independiente del Bastión.
@@ -66,4 +115,4 @@ Para regenerar el informe con los JSON ya calculados se añade `--reunir` al mis
 & '.\motor\Godot_v4.8-stable_win64_console.exe' --headless --path juego --script ../pruebas/f01_apoyo.gd -- --semillas=19026
 ```
 
-En cada revisión añadir aquí la fecha, revisión del juego, variable modificada, perfiles afectados, resultados comparables, decisión y tarea pendiente. Actualizar el estado del [plan](../PLAN_1_0.md) y regenerar el tablero. Los experimentos de cupo, armamento, contratos, veteranos individuales y nuevas dificultades siguen como propuestas.
+En cada revisión añadir aquí la fecha, revisión del juego, variable modificada, perfiles afectados, resultados comparables, decisión y tarea pendiente. Actualizar el estado del [plan](../PLAN_1_0.md) y regenerar el tablero. A fecha del 27 de diciembre, los experimentos de cupo, armamento, contratos, veteranos individuales y nuevas dificultades eran propuestas.
