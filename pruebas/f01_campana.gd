@@ -8,6 +8,8 @@ const H := preload("res://datos/habilidades_clases.gd")
 const Vet := preload("res://datos/veterania.gd")
 const Jugador := preload("res://pruebas/jugador07.gd")
 const V2 := preload("res://../pruebas/f01_partida_v2.gd")
+const V21 := preload("res://../pruebas/f01_v21.gd")
+var piloto := false
 const Mando := preload("res://../pruebas/f01_mando_v2.gd")
 const INTERVENCIONES := {
 	"ocasional":"Reclutar con ráfagas ocasionales de torreta básica.",
@@ -46,9 +48,13 @@ func _ejecutar() -> void:
 	var intentos := int(opciones.intentos)
 	if not str(opciones.intentos).is_valid_int() or intentos < 1 or intentos > 20:
 		return _fallar("Se admiten de 1 a 20 expediciones por cuenta")
-	if opciones.economia not in ["actual", "v2"]: return _fallar("Economía desconocida")
-	experimental = opciones.economia == "v2"
+	if opciones.economia not in ["actual", "v2", "v21"]: return _fallar("Economía desconocida")
+	piloto = opciones.economia == "v21"
+	experimental = piloto or opciones.economia == "v2"
 	var disponibles := PERFILES.duplicate()
+	if piloto:
+		disponibles.guiado = "Aprendiz que acepta el aviso de segundo Voluntario en su próxima decisión."
+		disponibles.equipar = "Reclutar con prioridad para las piezas de equipo antes de repetir clase."
 	if experimental: disponibles.merge(INTERVENCIONES)
 	if opciones.perfiles.is_empty(): opciones.perfiles = ",".join(disponibles.keys())
 	var perfiles := {}
@@ -93,12 +99,12 @@ func _cuenta(nombre: String, semilla: int, intentos: int) -> void:
 				error = "Se perdió progreso al reiniciar %s %d" % [nombre, semilla]
 				return
 		if experimental:
-			var variante := V2.new(reloj._config, reloj.semilla_inicial)
+			var variante: V2 = V21.new(reloj._config, reloj.semilla_inicial) if piloto else V2.new(reloj._config, reloj.semilla_inicial)
 			if not variante.adoptar_inicio(reloj.partida):
 				error = "No se pudo restaurar el progreso V2"
 				return
 			reloj.partida = variante
-			mando = Mando.new()
+			mando = V21.Apoyo.new() if piloto else Mando.new()
 		var p := reloj.partida
 		if vuelta > 0: _campamento(p, nombre)
 		p.aplicar_bonos_inicio_ronda()
@@ -143,7 +149,7 @@ func _campamento(p: Partida, nombre: String) -> void:
 		for clase in p.descubrimiento.conocidas:
 			for rama in Vet.RAMAS[clase]: p.comprar_veterania_campana(clase, rama.id)
 	if nombre != "voluntarios": p.descubrir_clase_campana()
-	if nombre in ["aprendiz","refuerzo","logistica"]: return
+	if nombre in ["aprendiz","refuerzo","guiado","logistica"]: return
 	if nombre == "perforante": p.desbloquear_doctrina_campamento("balistica")
 	if nombre == "napalm": p.desbloquear_doctrina_campamento("sanidad")
 	var ruta := ["N1","N2A","N2B","N3","O1","O2A","O2B","O3","S1","E1","E2A"]
@@ -163,7 +169,7 @@ func _zona(p: Partida, nombre: String) -> Dictionary:
 		f.gasto_mando = 0
 		f.capacidad = (p as V2).capacidad_v2()
 		f.presion_pct = V2.PRESION[p.zona]
-	var frecuencia := HZ * (12 if nombre in ["aprendiz","refuerzo"] else 1)
+	var frecuencia := HZ * (12 if nombre in ["aprendiz","refuerzo","guiado"] else 1)
 	var ultima := 0
 	var hueco := 0
 	var primer_golpe := -1
@@ -231,8 +237,8 @@ func _zona(p: Partida, nombre: String) -> Dictionary:
 
 func _decidir(p: Partida, nombre: String, f: Dictionary) -> int:
 	var n := 0
-	var lento := nombre in ["aprendiz","refuerzo"]
-	if nombre == "refuerzo" and p.maestria.derrotas > 0 and p.voluntarios() == 1:
+	var lento := nombre in ["aprendiz","refuerzo","guiado"]
+	if (nombre == "guiado" or (nombre == "refuerzo" and p.maestria.derrotas > 0)) and p.voluntarios() == 1:
 		var saldo := p._saldo
 		if p.reclutar_clase_campana("voluntario"):
 			f.gasto_reclutas += saldo - p._saldo
@@ -246,7 +252,8 @@ func _decidir(p: Partida, nombre: String, f: Dictionary) -> int:
 		if nombre == "voluntarios" and clase != "voluntario": continue
 		var saldo := p._saldo
 		# Este control mantiene el máximo de dos puestos en ambas versiones.
-		if (nombre != "voluntarios" or p.voluntarios() < 2) and p.reclutar_clase_campana(clase):
+		var reservar := nombre == "equipar" and p.desplegados_clase(clase) > 0 and not p.armamento.completo(clase)
+		if not reservar and (nombre != "voluntarios" or p.voluntarios() < 2) and p.reclutar_clase_campana(clase):
 			f.gasto_reclutas += saldo - p._saldo
 			n += 1
 			if lento: return n
@@ -269,6 +276,8 @@ func _decidir(p: Partida, nombre: String, f: Dictionary) -> int:
 				if id not in p.armamento.espec[clase][rama] and p.comprar_espec_campana(clase,id): n += 1
 		f.gasto_equipo += saldo - p._saldo
 		if lento and n > 0: return n
+		# El perfil distribuye las compras entre consultas sucesivas al taller.
+		if piloto and p.zona >= 3 and saldo > p._saldo: return n
 	if p._tramos.min() < p._datos.muro.resistencia - 8:
 		var saldo := p._saldo
 		if p.invertir("reparar"):
