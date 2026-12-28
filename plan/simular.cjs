@@ -1,5 +1,6 @@
 'use strict'
 // node plan/simular.cjs [--semillas=19026,20261,7741] [--intentos=2] [--tareas=4]
+// node plan/simular.cjs --perfiles=aprendiz,refuerzo --referencia=plan/equilibrio.html
 // También se puede llamar solo a pruebas/f01_campana.gd o pruebas/f01_apoyo.gd.
 const fs = require('node:fs')
 const path = require('node:path')
@@ -46,7 +47,7 @@ function validar(datos, semillas, intentos, campana) {
           assert.equal(f.zona, j + 1, k)
           assert.equal(f.semilla_efectiva, semilla + i - 1, k)
           assert.equal(f.formacion, f.vivos + f.caidos, k)
-          assert.equal(f.gasto, f.gasto_equipo + f.gasto_reclutas + f.gasto_reparar, k)
+          assert.equal(f.gasto, f.gasto_equipo + f.gasto_reclutas + f.gasto_reparar + (f.gasto_mando ?? 0), k)
           assert.equal(f.entrada + f.ingresos, f.gasto + f.perdidas + f.monedas, k)
           assert.ok(f.hueco_s <= f.duracion_s && f.duracion_s > 0, k)
           if (j) {
@@ -63,7 +64,7 @@ function validar(datos, semillas, intentos, campana) {
 }
 
 async function principal() {
-  const config = { semillas: '19026,20261,7741', intentos: '2', tareas: '4', datos: 'capturas/f01', salida: 'plan/equilibrio.html' }
+  const config = { semillas: '19026,20261,7741', intentos: '2', tareas: '4', datos: '', salida: '', referencia: '', perfiles: '' }
   const reunir = process.argv.includes('--reunir')
   for (const arg of process.argv.slice(2)) {
     if (arg === '--reunir') continue
@@ -74,26 +75,56 @@ async function principal() {
   const semillas = config.semillas.split(',').map(Number)
   const intentos = Number(config.intentos)
   const tareas = Number(config.tareas)
-  assert.ok(semillas.every(s => Number.isSafeInteger(s) && s > 0) && new Set(semillas).size === semillas.length, 'Semillas inválidas o duplicadas')
+  assert.ok(semillas.every(s => Number.isSafeInteger(s) && s > 0 && s < 2147483600) && new Set(semillas).size === semillas.length, 'Semillas inválidas o duplicadas')
   assert.ok(Number.isInteger(intentos) && intentos >= 1 && intentos <= 20, 'De 1 a 20 expediciones')
   assert.ok(Number.isInteger(tareas) && tareas >= 1 && tareas <= 10, 'De 1 a 10 procesos')
-  const dir = path.resolve(raiz, config.datos)
-  const salida = path.resolve(raiz, config.salida)
+  const parcial = Boolean(config.perfiles) || semillas.join(',') !== '19026,20261,7741' || intentos !== 2
+  const dir = path.resolve(raiz, config.datos || (parcial ? 'capturas/f01-parcial' : 'capturas/f01'))
+  const salida = path.resolve(raiz, config.salida || (parcial ? path.join(dir,'informe.html') : 'plan/equilibrio.html'))
   assert.equal(path.extname(salida), '.html')
-  const perfiles = ['testigo', 'aprendiz', 'refuerzo', 'reclutar', 'tranquilo', 'voluntarios', 'fortificar', 'perforante', 'napalm', 'logistica']
+  const actuales = ['testigo', 'aprendiz', 'refuerzo', 'reclutar', 'tranquilo', 'voluntarios', 'fortificar', 'perforante', 'napalm', 'logistica']
+  const mando = ['ocasional', 'activo', 'especialista']
+  const todos = [...actuales, ...mando]
+  const elegidos = config.perfiles ? config.perfiles.split(',') : todos
+  assert.ok(elegidos.every(id => todos.includes(id)) && new Set(elegidos).size === elegidos.length, 'Perfil desconocido o duplicado')
+  const experimentales = todos.filter(id => elegidos.includes(id) || (id === 'reclutar' && mando.some(m => elegidos.includes(m))))
+  const perfiles = actuales.filter(id => experimentales.includes(id))
   const archivo = id => path.join(dir, id + '.json')
   const leer = id => JSON.parse(fs.readFileSync(archivo(id), 'utf8'))
+  const guardar = (id, datos) => fs.writeFileSync(archivo(id), JSON.stringify(datos) + '\n')
+  fs.mkdirSync(dir, { recursive: true })
+  // Solo por petición explícita, con producción sin cambios. Nunca se importan
+  // los resultados experimentales de una versión anterior.
+  if (config.referencia) {
+    const pagina = fs.readFileSync(path.resolve(raiz, config.referencia), 'utf8')
+    const bloque = pagina.match(/<script id="resultados" type="application\/json">([\s\S]*?)<\/script>/)
+    if (!bloque) throw Error('Referencia sin resultados del laboratorio')
+    const [referencia, apoyo] = JSON.parse(bloque[1])
+    referencia.filas = referencia.filas.filter(f => semillas.includes(f.semilla) && f.intento <= intentos)
+    apoyo.filas = apoyo.filas.filter(f => semillas.includes(f.semilla))
+    apoyo.semillas = semillas
+    validar(referencia, semillas, intentos, true)
+    validar(apoyo, semillas, 1, false)
+    for (const id of perfiles) {
+      assert.ok(referencia.perfiles[id], 'Falta ' + id)
+      guardar('serie-' + id, { perfiles: { [id]: referencia.perfiles[id] }, filas: referencia.filas.filter(f => f.perfil === id) })
+    }
+    guardar('apoyo', apoyo)
+  }
   if (!reunir) {
-    fs.mkdirSync(dir, { recursive: true })
-    const cola = ['apoyo', ...perfiles.slice().reverse()]
+    const cola = config.referencia ? [] : ['apoyo', ...perfiles.slice().reverse()].map(perfil => ({ perfil }))
+    for (const semilla of semillas) {
+      for (const perfil of experimentales.slice().reverse()) cola.push({ perfil, semilla })
+    }
     async function simular() {
       while (cola.length) {
-        const perfil = cola.shift()
+        const { perfil, semilla } = cola.shift()
         const apoyo = perfil === 'apoyo'
-        const id = apoyo ? perfil : 'serie-' + perfil
+        const id = semilla ? 'v2-' + semilla + '-' + perfil : apoyo ? perfil : 'serie-' + perfil
         await ejecutar(motor, ['--headless', '--path', 'juego', '--log-file', path.join(dir, id + '.log'),
           '--script', '../pruebas/f01_' + (apoyo ? 'apoyo' : 'campana') + '.gd', '--',
-          '--salida=' + archivo(id), '--semillas=' + semillas.join(','),
+          '--salida=' + archivo(id), '--semillas=' + (semilla || semillas.join(',')),
+          ...(semilla ? ['--economia=v2'] : []),
           ...(apoyo ? [] : ['--perfiles=' + perfil, '--intentos=' + intentos])])
       }
     }
@@ -107,11 +138,24 @@ async function principal() {
     campana.filas.push(...serie.filas)
   }
   const apoyo = leer('apoyo')
+  const v2 = { perfiles: {}, filas: [] }
+  for (const id of experimentales) {
+    for (const semilla of semillas) {
+      const serie = leer('v2-' + semilla + '-' + id)
+      assert.deepEqual(Object.keys(serie.perfiles), [id])
+      validar(serie, [semilla], intentos, true)
+      Object.assign(v2.perfiles, serie.perfiles)
+      v2.filas.push(...serie.filas)
+    }
+  }
   validar(campana, semillas, intentos, true)
   validar(apoyo, semillas, 1, false)
-  fs.writeFileSync(archivo('campana'), JSON.stringify(campana) + '\n')
-  await ejecutar(process.execPath, [path.join(__dirname, 'laboratorio.cjs'), archivo('campana'), archivo('apoyo'), salida])
-  console.log(perfiles.length * semillas.length * intentos, 'expediciones ·', campana.filas.length, 'zonas jugadas ·', apoyo.filas.length, 'asedios')
+  validar(v2, semillas, intentos, true)
+  guardar('campana', campana)
+  guardar('v2', v2)
+  await ejecutar(process.execPath, [path.join(__dirname, 'laboratorio.cjs'), archivo('campana'), archivo('apoyo'), salida, archivo('v2')])
+  console.log('Expediciones por versión ·', perfiles.length * semillas.length * intentos, 'actuales ·',
+    experimentales.length * semillas.length * intentos, 'V2 ·', campana.filas.length + v2.filas.length, 'zonas ·', apoyo.filas.length, 'asedios')
 }
 
 principal().catch(e => { console.error(e.message); process.exitCode = 1 })

@@ -1,19 +1,21 @@
 'use strict'
 
-// node plan/laboratorio.cjs campana.json apoyo.json laboratorio.html
+// node plan/laboratorio.cjs campana.json apoyo.json laboratorio.html [v2.json]
 // El informe se puede abrir directamente, sin servidor ni archivos auxiliares.
 const fs = require('node:fs')
 const path = require('node:path')
+const comparar = require('./comparar.cjs')
 
-function cargar(archivo, campana) {
+function cargar(archivo, campana, v2 = false) {
   const datos = JSON.parse(fs.readFileSync(archivo, 'utf8').replace(/^\uFEFF/, ''))
   const { perfiles, filas } = datos
   if (!perfiles || typeof perfiles !== 'object' || Array.isArray(perfiles) ||
       !Array.isArray(filas) || !filas.length) throw Error(archivo + ' debe contener perfiles y filas con resultados')
-  const enteros = campana
+  let enteros = campana
     ? 'semilla intento zona monedas entrada gasto ingresos perdidas componentes meritos formacion vivos caidos golpes decisiones era clases bajas gasto_reclutas gasto_equipo gasto_reparar gana_componentes gana_meritos puntos_libres pasivas rango_pts tecnologias obras meritos_estrellas rescate premio_lider semilla_efectiva'
     : 'semilla torreta granadas minas vivos brechas golpes muro bajas'
   const vistos = new Set()
+  if (v2) enteros += ' capacidad gasto_mando nivel_torreta bajas_torreta bajas_granadas bajas_minas disparos_torreta granadas minas bajas_frente bajas_mando gasto_torreta gasto_suministros'
   const tiempos = campana ? ['duracion_s', 'hueco_s', 'duelo_s'] : ['duracion_s']
   for (const [i, f] of filas.entries()) {
     const error = campo => { throw Error(archivo + ' · Fila ' + (i + 1) + ' · Revisar ' + campo) }
@@ -24,7 +26,14 @@ function cargar(archivo, campana) {
     if (campana) {
       if (f.zona < 1 || f.zona > 12 || f.intento < 1 || typeof f.victoria !== 'boolean') error('zona, intento o victoria')
       if (!Number.isFinite(f.primer_golpe_s) || typeof f.doctrina !== 'string') error('primer golpe o doctrina')
-      if (f.gasto !== f.gasto_equipo + f.gasto_reclutas + f.gasto_reparar) error('desglose de gastos')
+      if (v2) {
+        if (!Number.isFinite(f.presion_pct) || f.presion_pct <= 0) error('presión de la horda')
+        if (f.formacion > f.capacidad || f.capacidad > 80) error('capacidad')
+        if (f.gasto_torreta + f.gasto_suministros !== f.gasto_mando) error('gasto de mando')
+        if (f.bajas_torreta + f.bajas_granadas + f.bajas_minas !== f.bajas_mando ||
+            f.bajas_mando > f.bajas_frente || f.bajas_frente > f.bajas) error('bajas de mando')
+      }
+      if (f.gasto !== f.gasto_equipo + f.gasto_reclutas + f.gasto_reparar + (v2 ? f.gasto_mando : 0)) error('desglose de gastos')
       if (f.entrada + f.ingresos - f.gasto - f.perdidas !== f.monedas) error('cuadre de monedas')
     } else if (f.torreta + f.granadas + f.minas > f.bajas) error('bajas de apoyo')
     const clave = JSON.stringify([f.perfil, f.semilla, f.intento, f.zona])
@@ -34,9 +43,9 @@ function cargar(archivo, campana) {
   return datos
 }
 
-function informe() {
+function informe(comparar) {
   const porId = id => document.getElementById(id)
-  const [campana, apoyo] = JSON.parse(porId('resultados').textContent)
+  const [actual, apoyo, v2] = JSON.parse(porId('resultados').textContent)
   const formato = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1, useGrouping: 'always' })
   const n = v => formato.format(v)
   const texto = v => String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
@@ -47,7 +56,7 @@ function informe() {
   const max = (lista, k) => lista.reduce((m, f) => Math.max(m, f[k]), 0)
   const mmss = s => Math.floor(Math.round(s) / 60) + ' min ' + String(Math.round(s) % 60).padStart(2, '0') + ' s'
   const zona = z => 'Z' + String(z).padStart(2, '0')
-  const colores = ['#ffc269', '#6ae1be', '#86beff', '#ff9281', '#d2adff', '#dee776', '#67ddea', '#fc9dce', '#a7ec88', '#f1f3f5']
+  const colores = ['#ffc269', '#6ae1be', '#86beff', '#ff9281', '#d2adff', '#dee776', '#67ddea', '#fc9dce', '#a7ec88', '#f1f3f5', '#d9ac73', '#9cafff', '#ff6492']
   const tono = i => colores[i % colores.length]
   const insignia = (perfil, i) => '<i style="background:' + tono(i) + '"></i>' + nombre(perfil)
   const zonas = ['El Pinar', 'Las Eras', 'Valle Verde', 'Piedralba', 'San Román', 'Puerto Viejo',
@@ -61,6 +70,21 @@ function informe() {
     gana_componentes: 'Componentes ganados', gana_meritos: 'Méritos ganados', puntos_libres: 'Puntos libres',
     rescate: 'Rescate', premio_lider: 'Premio del líder', duelo_s: 'Duelo (s)', pasivas: 'Pasivas recogidas',
     rango_pts: 'Puntos de rango', tecnologias: 'Tecnologías', meritos_estrellas: 'Méritos en estrellas', obras: 'Obras'
+  }
+  const cambios = {
+    capacidad: 'Plazas disponibles en total', presion_pct: 'Vida de la horda (%)', gasto_mando: 'Coste del mando',
+    gasto_torreta: 'Inversión en torreta', gasto_suministros: 'Suministros', bajas_frente: 'Bajas del frente cercano',
+    bajas_mando: 'Bajas del mando', cuota_mando: 'Cuota del mando en el frente (%)',
+    nivel_torreta: 'Nivel de torreta', bajas_torreta: 'Bajas por torreta', bajas_granadas: 'Bajas por granadas',
+    bajas_minas: 'Bajas por minas', disparos_torreta: 'Disparos de torreta', granadas: 'Granadas usadas', minas: 'Minas colocadas'
+  }
+
+  if (v2) {
+    for (const f of v2.filas) f.cuota_mando = f.bajas_frente ? 100 * f.bajas_mando / f.bajas_frente : 0
+    if (v2.filas.every(f => Number.isFinite(f.dano_mando) && Number.isFinite(f.sobrecalentamientos))) {
+      cambios.dano_mando = 'Daño útil del mando'
+      cambios.sobrecalentamientos = 'Sobrecalentamientos'
+    }
   }
 
   function agrupar(filas, clave) {
@@ -103,7 +127,7 @@ function informe() {
     const tope = Math.max(4, Math.ceil(max(series.flat(), 'valor') / 4) * 4)
     const x = z => 100 + (z - 1) * 79
     const y = v => 210 - 166 * v / tope
-    const svg = ['<title>' + indicadores[k] + ' por zona</title>']
+    const svg = ['<title>' + (indicadores[k] || cambios[k]) + ' por zona</title>']
     for (const [i, r] of ['ALDEAS', 'PUEBLOS', 'CIUDADES', 'METRÓPOLIS'].entries()) {
       const inicio = x(3 * i + 1) - 39
       svg.push('<rect x="' + inicio + '" width="236" height="222" fill="' + (i % 2 ? '#132434' : '#101e2b') + '"/>',
@@ -143,11 +167,25 @@ function informe() {
   }
 
   function actualizar() {
+    const vista = v2 ? porId('vista').value : 'actual'
+    const doble = vista === 'comparar'
+    const experimental = vista === 'v2'
+    const campana = vista === 'actual' ? actual : v2
+    if (v2) {
+      porId('parejas').hidden = !doble
+      porId('individual').hidden = doble
+    }
     let filas = filtro('semilla', campana.filas, 'semilla')
     const todosIntentos = filas
     filas = filtro('intento', filas, 'intento')
     opciones('perfil', [...new Set(filas.map(f => f.perfil))], 'Todos', nombre)
     filas = filas.filter(f => !porId('perfil').value || f.perfil === porId('perfil').value)
+    if (doble) {
+      comparar(actual, v2, filas, {porId, nombre, suma, max, n, zona, agrupar, tabla, opciones, zonas, indicadores})
+      return
+    }
+    const variables = experimental ? {...indicadores, ...cambios} : indicadores
+    opciones('metrica', Object.keys(variables), '', k => variables[k])
     const grupos = agrupar(filas, f => f.perfil)
     const resumen = grupos.map(g => {
       const expediciones = agrupar(g, f => f.semilla + '/' + f.intento)
@@ -156,7 +194,7 @@ function informe() {
       const duracion = suma(g, 'duracion_s') / expediciones.length
       const total = k => n(suma(g, k) / expediciones.length)
       return { perfil: g[0].perfil, cantidad: finales.length, victorias: ganadas.length, ganadas,
-        zona: media(finales, 'zona'), duracion, hueco: max(g, 'hueco_s'), total, saldo: media(finales, 'monedas') }
+        zona: media(finales, 'zona'), duracion, hueco: max(g, 'hueco_s'), total, saldo: ganadas.length ? n(media(ganadas, 'monedas')) : '—' }
     })
     const victorias = suma(resumen, 'victorias')
     const pausa = filas.reduce((a, b) => a.hueco_s > b.hueco_s ? a : b)
@@ -168,12 +206,12 @@ function informe() {
       [ricas.length ? n(media(ricas, 'monedas')) : '—', 'Monedas por victoria final']
     ].map(([v, t]) => '<div><b>' + v + '</b>' + t + '</div>').join('')
     grafica(grupos)
-    tabla('comparacion', ['Perfil', 'Victorias', 'Zona media', 'Combate', 'Decisiones', 'Hueco máx.', 'Golpes', 'Caídos', 'Gasto', 'Saldo final'],
+    tabla('comparacion', ['Perfil', 'Victorias', 'Zona media', 'Combate', 'Decisiones', 'Hueco máx.', 'Golpes', 'Caídos', 'Gasto', 'Saldo al ganar'],
       resumen.map((r, i) => [insignia(r.perfil, i), r.victorias + '/' + r.cantidad, n(r.zona), mmss(r.duracion),
-        r.total('decisiones'), n(r.hueco) + ' s', r.total('golpes'), r.total('caidos'), r.total('gasto'), n(r.saldo)]))
+        r.total('decisiones'), n(r.hueco) + ' s', r.total('golpes'), r.total('caidos'), r.total('gasto'), r.saldo]))
     leyenda('estrategias', grupos, campana.perfiles)
     const vueltas = agrupar(filas, f => f.perfil + '/' + f.intento)
-    tabla('premios', ['Perfil', 'Intento', 'Muestra', 'Zonas ganadas', 'Componentes', 'Comp./min', 'Méritos', 'Méritos/min', 'Reclutas', 'Equipo', 'Reparar', 'Retirado'],
+    tabla('premios', ['Perfil', 'Intento', 'Muestra', 'Zonas ganadas', 'Componentes', 'Comp./min', 'Méritos', 'Méritos/min', 'Reclutas', 'Equipo', 'Reparar', ...(experimental ? ['Mando'] : []), 'Retirado'],
       vueltas.map(g => {
         const cuentas = new Set(g.map(f => f.semilla)).size
         const porCuenta = k => n(suma(g, k) / cuentas)
@@ -181,7 +219,7 @@ function informe() {
         return [nombre(g[0].perfil), g[0].intento, cuentas, porCuenta('victoria'), porCuenta('gana_componentes'),
           minutos ? n(suma(g, 'gana_componentes') / minutos) : '—', porCuenta('gana_meritos'),
           minutos ? n(suma(g, 'gana_meritos') / minutos) : '—',
-          ...['gasto_reclutas','gasto_equipo','gasto_reparar','perdidas'].map(porCuenta)]
+          ...['gasto_reclutas','gasto_equipo','gasto_reparar',...(experimental ? ['gasto_mando'] : []),'perdidas'].map(porCuenta)]
       }))
     const causas = agrupar(filas.filter(f => !f.victoria), f => f.zona).sort((a, b) => b.length - a.length)
     const perdida = causas.length ? 'En ' + zona(causas[0][0].zona) + ' hubo ' + causas[0].length + ' derrotas de ' +
@@ -210,8 +248,9 @@ function informe() {
       'componentes', 'gana_componentes', 'meritos', 'gana_meritos', 'formacion', 'vivos', 'caidos',
       'golpes', 'decisiones', 'hueco_s', 'duracion_s', 'era', 'clases', 'puntos_libres', 'bajas', 'rescate',
       'premio_lider', 'duelo_s', 'pasivas', 'rango_pts', 'tecnologias', 'meritos_estrellas', 'obras']
+    if (experimental) campos.push(...Object.keys(cambios))
     tabla('detalle', ['Perfil', 'Semilla base', 'Intento', 'Semilla efectiva', 'Zona', 'Resultado',
-      ...campos.map(k => indicadores[k]), 'Primer golpe (s)', 'Doctrina'],
+      ...campos.map(k => variables[k]), 'Primer golpe (s)', 'Doctrina'],
       filas.map(f => [nombre(f.perfil), f.semilla, f.intento, f.semilla_efectiva, zona(f.zona) + ' · ' + zonas[f.zona - 1],
         f.victoria ? '<em>Superada</em>' : '<strong>Derrota</strong>', ...campos.map(k => n(f[k])),
         f.primer_golpe_s < 0 ? '—' : n(f.primer_golpe_s), nombre(f.doctrina) || '—']))
@@ -231,6 +270,10 @@ function informe() {
   }
   opciones('metrica', Object.keys(indicadores), '', k => indicadores[k])
   porId('metrica').value = 'monedas'
+  if (v2) {
+    porId('vista').onchange = actualizar
+    porId('medidaPar').onchange = actualizar
+  }
   for (const id of ['semilla', 'intento', 'perfil', 'metrica']) porId(id).onchange = actualizar
   porId('semillaB').onchange = actualizarApoyo
   actualizar()
@@ -238,11 +281,13 @@ function informe() {
 }
 
 function generar() {
-  const [campana, apoyo, salida, ...sobran] = process.argv.slice(2)
-  if (!salida || sobran.length || !/\.html?$/i.test(salida) || ![campana, apoyo].every(p => /\.json$/i.test(p))) {
-    throw Error('Uso · node plan/laboratorio.cjs campana.json apoyo.json salida.html')
+  const [campana, apoyo, salida, v2, ...sobran] = process.argv.slice(2)
+  if (!salida || sobran.length || !/\.html?$/i.test(salida) || ![campana, apoyo, ...(v2 ? [v2] : [])].every(p => /\.json$/i.test(p))) {
+    throw Error('Uso · node plan/laboratorio.cjs campana.json apoyo.json salida.html [v2.json]')
   }
-  const contenido = JSON.stringify([cargar(campana, true), cargar(apoyo, false)]).replaceAll('<', '\\u003c')
+  const datos = [cargar(campana, true), cargar(apoyo, false)]
+  if (v2) datos.push(cargar(v2, true, true))
+  const contenido = JSON.stringify(datos).replaceAll('<', '\\u003c')
   const html = `<!doctype html>
 <html lang="es">
 <head>
@@ -276,10 +321,13 @@ main>section{padding:22px 0 12px}
 label{color:var(--gris);max-width:100%}
 select{display:block;width:100%;margin-top:4px;padding:7px 24px 7px 10px;font:14px "Segoe UI",sans-serif;color:white;background:var(--panel);border:1px solid #485d70;border-radius:4px;cursor:pointer}
 :focus-visible{outline:2px solid var(--oro);outline-offset:2px}
-#datos{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-#datos div,.panel,details{background:var(--panel);border:1px solid var(--linea);border-radius:7px}
-#datos div{padding:12px 16px;color:var(--gris);font-size:14px}
-#datos b{display:block;font:700 clamp(20px,2.1vw,30px)/1.35 Consolas,monospace;color:#fff}
+#datos,#balance{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#datos div,#balance div,.panel,details{background:var(--panel);border:1px solid var(--linea);border-radius:7px}
+#datos div,#balance div{padding:12px 16px;color:var(--gris);font-size:14px}
+#datos b,#balance b{display:block;font:700 clamp(20px,2.1vw,30px)/1.35 Consolas,monospace;color:#fff}
+#balance b{font-size:clamp(18px,1.8vw,26px);margin:3px 0}
+.anterior{color:var(--oro)}
+.nueva{color:var(--luz)}
 #datos div:first-child b{color:var(--luz)}
 #datos div:nth-child(n+3) b{color:var(--oro)}
 .panel,details{margin-top:14px;padding:15px 18px}
@@ -307,7 +355,7 @@ strong{color:#ff998b}
 #apoyo{margin-top:12px;border-top:2px solid var(--luz)}
 #apoyo .placa{color:var(--luz)}
 footer{border-top:1px solid var(--linea);padding-top:14px;margin-top:24px}
-@media(max-width:850px){.panel,details{padding:12px}#datos{grid-template-columns:1fr 1fr}#datos div{padding:10px}th,td{padding:7px}body{width:96%}}
+@media(max-width:960px){.panel,details{padding:12px}#datos,#balance{grid-template-columns:1fr 1fr}#datos div,#balance div{padding:10px}th,td{padding:7px}body{width:96%}}
 </style>
 </head>
 <body>
@@ -319,10 +367,13 @@ footer{border-top:1px solid var(--linea);padding-top:14px;margin-top:24px}
 <p>Los perfiles toman decisiones programadas sobre la simulación de campaña. El reloj mide el combate, sin tiempo de lectura, menús ni planificación humana.</p>
 <div class="barra"><h2>Expediciones</h2>
 <div class="filtros">
+${v2 ? '<label>Vista<select id="vista"><option value="comparar">Actual frente a V2</option><option value="v2">V2 experimental</option><option value="actual">Economía actual</option></select></label>' : ''}
 <label>Perfil<select id="perfil"></select></label>
 <label>Semilla base<select id="semilla"></select></label>
 <label>Intento<select id="intento"></select></label>
 </div></div>
+${v2 ? comparar.plantilla : ''}
+<div id="individual"${v2 ? ' hidden' : ''}>
 <div id="datos" aria-live="polite"></div>
 <div class="panel">
 <div class="barra"><h3>Progresión por zona</h3><label>Indicador<select id="metrica"></select></label></div>
@@ -347,6 +398,7 @@ footer{border-top:1px solid var(--linea);padding-top:14px;margin-top:24px}
 <details><summary>Detalle de cada zona y desglose de recursos</summary>
 <p>Monedas al cierre = entrada + ingresos − gasto − retirado al caer. El importe retirado incluye el rescate. Los saldos de componentes y méritos se distinguen de los premios por zona. La semilla efectiva suma a la semilla base el número de intentos anteriores.</p>
 <div class="scroll" tabindex="0"><table id="detalle" aria-label="Resultados individuales por zona"></table></div></details>
+</div>
 </section>
 <section id="apoyo">
 <div class="placa">02 / Ensayo independiente · 80 contra 3.000</div>
@@ -360,7 +412,7 @@ footer{border-top:1px solid var(--linea);padding-top:14px;margin-top:24px}
 </main>
 <footer>Zona Cero · Simulación a 60 pasos por segundo · Informe local</footer>
 <script id="resultados" type="application/json">${contenido}</script>
-<script>(${informe.toString()})()</script>
+<script>(${informe.toString()})(${v2 ? comparar.toString() : ''})</script>
 </body>
 </html>
 `
