@@ -44,9 +44,50 @@ function panel() {
     golpes: 'Golpes al muro', caidos: 'Defensores caídos', duracion_s: 'Combate (s)'
   }
   const acumulados = new Set(['gana_componentes','gasto_componentes','gana_meritos','gasto_meritos','ingresos','gasto','victoria'])
+  const adicionales = {
+    estrellas: 'Estrellas', doctrinas: 'Doctrinas de Campamento', doctrinas_tecnologia: 'Doctrinas de tecnología',
+    obras_base: 'Obras de Base', distintivos: 'Distintivos', gasto_excedente: 'Herramientas en distintivos · acumulado'
+  }
+  const extra = Object.keys(adicionales).filter(k => datos.every(f => Number.isFinite(f[k])))
+  for (const k of extra) medidas[k] = adicionales[k]
+  acumulados.add('gasto_excedente')
   opciones('perfil', ['', ...perfiles], p => p ? nombre(p) : 'Todos')
-  opciones('horizonte', [...new Set([max(datos,'intento'), 20, 10, 5])].filter(h => h <= max(datos,'intento')), h => 'Hasta ' + h)
+  const limites = [...new Set([20, 10, 5, 1, ...cuentas.map(g => g.length)])].filter(h => h <= max(datos,'intento'))
+  opciones('horizonte', limites.sort((a,b) => b-a), h => 'Hasta ' + h)
   opciones('medida', Object.keys(medidas), k => medidas[k])
+
+  function primeraVictoria(muestra, horizonte) {
+    const reloj = segundos => {
+      const t = Math.round(segundos)
+      const dos = v => String(v).padStart(2, '0')
+      return Math.floor(t/3600) + ':' + dos(Math.floor(t/60)%60) + ':' + dos(t%60)
+    }
+    const avance = muestra.map(g => {
+      const fin = g.findIndex(f => f.victoria)
+      const tramo = fin < 0 ? g : g.slice(0,fin+1)
+      return { perfil:g[0].perfil, semilla:g[0].semilla, victoria:fin >= 0, intentos:g.length,
+        intento:fin + 1, segundos:suma(tramo,'duracion_s'), ultima:tramo.at(-1).zona }
+    })
+    const parciales = avance.filter(c => c.intentos < horizonte)
+    id('corte').innerHTML = parciales.length
+      ? '<strong>Corte parcial</strong> · ' + parciales.length + ' de ' + avance.length +
+        ' cuentas tienen menos de ' + horizonte + ' expediciones registradas. Se muestra el último intento disponible de cada cuenta.'
+      : 'Todas las cuentas de la selección tienen ' + horizonte + ' expediciones registradas en este corte.'
+    tabla('tiempos',['Perfil','Con victoria','Sin victoria','Mediana','Mínimo','Máximo','Intentos observados'],
+      agrupar(avance,c => c.perfil).map(cuentasPerfil => {
+        const ganadoras = cuentasPerfil.filter(c => c.victoria).map(c => c.segundos).sort((a,b) => a-b)
+        const cantidad = ganadoras.length
+        const centro = cantidad ? (ganadoras[Math.floor((cantidad-1)/2)] + ganadoras[Math.floor(cantidad/2)]) / 2 : 0
+        const min = Math.min(...cuentasPerfil.map(c => c.intentos))
+        const tope = max(cuentasPerfil,'intentos')
+        return [marca(cuentasPerfil[0].perfil), cantidad, cuentasPerfil.length-cantidad,
+          cantidad ? reloj(centro) : '—', cantidad ? reloj(ganadoras[0]) : '—', cantidad ? reloj(ganadoras.at(-1)) : '—',
+          min === tope ? min : min + '–' + tope]
+      }))
+    tabla('primeraCuenta',['Perfil','Semilla','Resultado','Intento de victoria','Combate hasta ganar','Combate sin victoria','Última zona del tramo'],
+      avance.map(c => [marca(c.perfil), c.semilla, c.victoria ? '<em>Victoria</em>' : '<strong>Sin victoria</strong>',
+        c.intento || '—', c.victoria ? reloj(c.segundos) : '—', c.victoria ? '—' : reloj(c.segundos), c.ultima]))
+  }
 
   function trazar(grupos, horizonte) {
     const k = id('medida').value
@@ -117,6 +158,15 @@ function panel() {
       ['Herramientas', n(media(cierres,'componentes')), 'Disponibles por cuenta'],
       ['Veteranía', n(media(cierres,'meritos')), 'Disponible por cuenta']
     ].map(([k,v,sub]) => '<div>' + k + '<b>' + v + '</b><small>' + sub + '</small></div>').join('')
+    if (id('tiempos')) primeraVictoria(muestra, horizonte)
+    if (id('piedralba')) {
+      tabla('piedralba',['Perfil','Intentos','Caídos Z1–3','Llegan a Z4','Superan Z4','Oro al entrar','Puestos','Equipo en oro','Acciones','Bajas enemigas'],
+        agrupar(muestra.flat(),f=>f.perfil).map(g=>{
+          const llegan=g.filter(f=>f.zona>=4)
+          return [marca(g[0].perfil),g.length,n(media(g,'caidos_aldeas')),llegan.length,llegan.filter(f=>f.supera_piedralba).length,
+            ...['oro','puestos','equipo','acciones','bajas'].map(k=>llegan.length?n(media(llegan,k+'_piedralba')):'—')]
+        }))
+    }
     trazar(grupos, horizonte)
     const hito = (lista, condicion) => {
       const primeras = lista.map(g => g.find(condicion)).filter(Boolean)
@@ -129,7 +179,7 @@ function panel() {
           hito(lista,f => f.obras >= 6), hito(lista,f => f.tecnologias >= 43), n(media(fin,'componentes')),
           fin.filter(f => f.gana_componentes > 0 && !f.gasto_componentes).length + ' / ' + fin.length]
       }))
-    const cortes = [...new Set([1,5,10,20,horizonte])].filter(t => t <= horizonte).sort((a,b) => a-b)
+    const cortes = [...new Set([1,5,10,20,horizonte,...muestra.map(g => g.length)])].filter(t => t <= horizonte).sort((a,b) => a-b)
     const hitos = [], recursos = [], combate = []
     for (const grupo of grupos) {
       const perfil = marca(grupo[0][0].perfil)
@@ -142,7 +192,8 @@ function panel() {
         const acumulado = k => n(suma(jugadas,k) / completas.length)
         const cabecera = [perfil,t,completas.length]
         hitos.push([...cabecera, suma(jugadas,'victoria') + ' / ' + jugadas.length, cierre('zona'),
-          ...['componentes','meritos','clases','tecnologias','obras','veterania'].map(cierre)])
+          ...['componentes','meritos','clases','tecnologias','obras','veterania'].map(cierre),
+          ...extra.map(k => k === 'gasto_excedente' ? acumulado(k) : cierre(k))])
         recursos.push([...cabecera,...['gana_componentes','gasto_componentes','gana_meritos','gasto_meritos','ingresos','gasto',
           'gasto_reclutas','gasto_equipo','gasto_mando','gasto_ordenes'].map(acumulado)])
         const frente = suma(jugadas,'bajas_frente')
@@ -152,7 +203,7 @@ function panel() {
           minutos ? n(suma(jugadas,'gana_componentes') / minutos) : '—', n(minutos / completas.length)])
       }
     }
-    tabla('hitos',['Perfil','Hasta','Cuentas','Victorias','Zona al cierre','Herramientas','Veteranía','Clases','Tecnologías','Obras','Niveles'],hitos)
+    tabla('hitos',['Perfil','Hasta','Cuentas','Victorias','Zona al cierre','Herramientas','Veteranía','Clases','Tecnologías','Obras','Niveles',...extra.map(k => medidas[k])],hitos)
     tabla('recursos',['Perfil','Hasta','Cuentas','Herram. ganadas','Usadas','Veteranía ganada','Usada','Oro ganado','Oro gastado','Reclutas','Equipo','Mando','Órdenes'],recursos)
     tabla('combate',['Perfil','Hasta','Cuentas','Golpes','Caídos','Decisiones','Órdenes','Pausa máx. (s)','Cuota mando','Herram./min','Min por cuenta'],combate)
     tabla('detalle',['Perfil','Semilla','Intento','Resultado','Zona','Oro al cierre','Herramientas','Veteranía','Clases','Tecnologías','Obras','Niveles','Caídos','Golpes','Órdenes','Pausa (s)'],
@@ -182,9 +233,12 @@ module.exports = function largoInforme(datos, real = false) {
   }
   for (const [k,v] of cuentas) if (Math.max(...v) !== v.size) throw Error('Faltan expediciones en ' + k)
   const json = JSON.stringify(datos).replaceAll('<','\\u003c')
-  const modo = real ? 'Simulación completa Godot V2.1 + Cobertura' : 'Modelo acelerado de economía'
+  const v22 = real && datos.some(f => ['mentor','reclutar','especialista','fortificar'].includes(f.perfil))
+  const excedente = !real && datos.some(f => f.perfil === 'excedente')
+  const modo = real ? (v22 ? 'Simulación completa Godot V2.2' : 'Simulación completa Godot V2.1 + Cobertura') : 'Modelo acelerado de economía'
   const descripcion = real
-    ? 'Testigo se queda con el recluta inicial. Aprendiz prima las habilidades. Guiado acepta el aviso de refuerzo. Cobertura juega como Guiado y paga 20 de oro para interceptar el primer golpe a un defensor expuesto en cada duelo si puede pagarlo.'
+    ? 'Testigo se queda con el recluta inicial. Aprendiz prima las habilidades. Guiado acepta el aviso de refuerzo. Cobertura usa la regla de V2.1 y paga 20 de oro para interceptar el primer golpe a un defensor expuesto en cada duelo si puede pagarlo.' +
+      (v22 ? ' Parcial amortigua un 65 % del daño de ese golpe por 20, 35, 50 o 65 de oro según la región. Mentor usa esa cobertura y aprende a invertir en clases, Veteranía y obras tras perder. Desde la derrota en Z4, Taller prioriza piezas y Relevos busca dos defensores por clase. Los tres pueden hacer una compra cada 12 segundos. Ritmo acorta el intervalo de Mentor a 6 segundos tras caer en Z4. Reclutar y Fortificar revisan sus compras cada segundo. Especialista añade torreta, explosivos y cobertura parcial.' : '')
     : 'Reserva dedica el mismo presupuesto al mando que Especialista sin intervenir. Especialista tiene un 70 % de probabilidad de reducir la presión cuando hay inversión de mando. Órdenes reparte encargos de 20 de oro en las pausas. Golpes, bajas y ritmo son estimaciones.'
   return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -225,11 +279,21 @@ footer{border-top:1px solid var(--linea);padding-top:14px;margin-top:24px}
 <h1>Progresión entre expediciones</h1>
 <p><b style="color:var(--oro)">${modo}.</b> ${descripcion}</p>
 <p>Oro equivale a monedas de expedición, herramientas a componentes y veteranía disponible a méritos. Los niveles comprados se muestran aparte. Cada intento empieza con 30 de oro, excluidos de los ingresos. Al perder se liquida el saldo.</p>
-${real ? '<p><b>Incidencia del Aprendiz.</b> El tercer intento suma una herramienta y dos méritos por sincronización al volver con la Exploradora descubierta. Se incluyen en los ingresos aunque El Pinar siga sin superar.</p>' : '<p>Escenario hipotético basado en el botín y los tiempos de Reclutar V2. La dificultad, la protección y los intervalos entre órdenes se han supuesto para explorar alternativas. Las victorias y las bajas de este panel requieren validación en combate completo.</p>'}
+${real ? (v22 ? '' : '<p><b>Incidencia del Aprendiz.</b> El tercer intento suma una herramienta y dos méritos por sincronización al volver con la Exploradora descubierta. Se incluyen en los ingresos aunque El Pinar siga sin superar.</p>') : '<p>Escenario hipotético basado en el botín y los tiempos de Reclutar V2. La dificultad, la protección y los intervalos entre órdenes se han supuesto para explorar alternativas. Las victorias y las bajas de este panel requieren validación en combate completo.</p>'}
+${excedente ? '<p><b>Excedente.</b> Tras desbloquear las 43 tecnologías, las 6 clases y las doctrinas de Campamento, este perfil puede gastar 24 herramientas por victoria en un distintivo conmemorativo sin efecto en combate. Reserva primero las herramientas para las estrellas y las mejoras de era pendientes.</p>' : ''}
 <div class="barra"><h2>Historial de cuentas</h2><div class="filtros">
 <label>Perfil<select id="perfil"></select></label><label>Semilla base<select id="semilla"></select></label>
 <label>Expediciones por cuenta<select id="horizonte"></select></label></div></div>
 <div id="datos" aria-live="polite"></div>
+${real && datos.every(f=>Number.isFinite(f.caidos_aldeas)) ? `<section><h2>De El Pinar a Piedralba</h2>
+<p>Compara Mentor y Ritmo para aislar la frecuencia de decisión. Guiado, Cobertura y Parcial permiten comparar la protección durante los duelos. Los caídos de Z1 a Z3 se promedian entre todos los intentos del perfil. Las cinco últimas columnas son medias solo de los intentos que llegaron a Z4.</p>
+<div class="scroll" tabindex="0"><table id="piedralba" aria-label="Progreso hasta la cuarta zona"></table></div></section>` : ''}
+${real ? `<section><h2>Tiempo de combate hasta la primera victoria final</h2>
+<p>Sumamos los combates de cada cuenta desde el primer intento hasta que supera Z12 por primera vez, incluidas las derrotas previas. La mediana y el rango en horas, minutos y segundos se calculan solo entre las cuentas que ganaron. Se excluyen menús, lectura y decisiones de personas reales.</p>
+<p id="corte"></p>
+<div class="scroll" tabindex="0"><table id="tiempos" aria-label="Mediana y rango hasta ganar"></table></div>
+<details><summary>Tiempo observado por cuenta, incluidas las que siguen sin victoria</summary>
+<div class="scroll" tabindex="0"><table id="primeraCuenta" aria-label="Tiempo de combate por perfil y semilla"></table></div></details></section>` : ''}
 <section><div class="barra"><h2>Evolución por intento</h2><label>Indicador<select id="medida"></select></label></div>
 <div class="scroll" tabindex="0"><svg id="curvas" viewBox="0 0 1020 246" role="img"></svg></div>
 <div id="claves"></div>
@@ -240,6 +304,7 @@ ${real ? '<p><b>Incidencia del Aprendiz.</b> El tercer intento suma una herramie
 <div class="scroll" tabindex="0"><table id="desbloqueos" aria-label="Primera victoria y progreso permanente"></table></div></section>
 <section><h2>Avance de la base</h2>
 <p>Victorias acumuladas sobre expediciones jugadas. Las demás cifras son medias al cierre del intento indicado. Solo cuentan las cuentas que lo han alcanzado.</p>
+${excedente ? '<p>Las estrellas excluyen la Hoguera. Las doctrinas de tecnología ya cuentan entre las 43 tecnologías. Las obras de Base usan puntos propios y las herramientas gastadas en distintivos ya se incluyen en el gasto total.</p>' : ''}
 <div class="scroll" tabindex="0"><table id="hitos" aria-label="Progreso en cada hito"></table></div></section>
 <section id="economia"><h2>Recursos acumulados por cuenta</h2>
 <p>Ingresos y gastos desde el inicio hasta cada corte, promediados por cuenta. Las cuatro últimas columnas detallan partidas del gasto en oro.</p>

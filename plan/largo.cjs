@@ -2,9 +2,10 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const assert = require('node:assert/strict')
-const {execFileSync} = require('node:child_process')
+const {execFile} = require('node:child_process')
+const ejecutarGodot = require('node:util').promisify(execFile)
 const informe = require('./largo-informe.cjs')
-const dir = path.resolve(__dirname,'../capturas/largo')
+const dir = path.resolve(__dirname,'../capturas/v22')
 process.chdir(path.resolve(__dirname,'..'))
 fs.mkdirSync(dir,{recursive:true})
 const archivo = id => path.join(dir,id+'.json')
@@ -20,50 +21,88 @@ for(const semilla of semillas){
   base[semilla]=zonas
 }
 fs.writeFileSync(archivo('base'),JSON.stringify(base))
-function ejecutar(id,perfiles){
+async function ejecutar(id,perfiles,series=semillas){
   const log = path.join(dir,id+'.log')
-  const args = perfiles ? ['../pruebas/f01_campana.gd','--','--economia=v21','--semillas='+semillas.join(','),
+  const args = perfiles ? ['../pruebas/f01_campana.gd','--','--economia=v22','--semillas='+series.join(','),
     '--perfiles='+perfiles,'--intentos=20','--salida='+archivo(id)] : ['../pruebas/f01_largo.gd','--',archivo('base'),archivo(id)]
-  execFileSync(process.env.GODOT || './motor/Godot_v4.8-stable_win64_console.exe',
-    ['--headless','--path','juego','--log-file',log,'--script',...args],{stdio:'inherit'})
+  const {stderr}=await ejecutarGodot(process.env.GODOT || './motor/Godot_v4.8-stable_win64_console.exe',
+    ['--headless','--path','juego','--log-file',log,'--script',...args],{windowsHide:true})
+  assert.doesNotMatch(stderr,/ERROR:/)
   assert.doesNotMatch(fs.readFileSync(log,'utf8'),/ERROR:/)
+  console.log('Completado',id)
 }
-if(!process.argv.includes('--reunir')){
-  ejecutar('control','guiado,aprendiz,testigo')
-  ejecutar('cobertura','cobertura')
-  ejecutar('proyeccion')
+const avanzados=['ritmo','reclutar','especialista','fortificar']
+const rapidos=['guiado','aprendiz','testigo','cobertura','parcial','mentor','taller','relevos']
+const inicio=[['guiado',rapidos.slice(0,3).join(',')],...rapidos.slice(3).map(p=>[p,p])]
+const tareas=inicio.slice()
+for(const p of avanzados) for(const s of semillas) tareas.push([p+s,p,[s]])
+async function principal(){
+  const soloProyeccion=process.argv.includes('--proyeccion')
+  const soloInicio=process.argv.includes('--inicio')
+  const reunir=process.argv.includes('--reunir')
+  assert.ok(process.argv.slice(2).every(arg=>['--reunir','--proyeccion','--inicio'].includes(arg)))
+  assert.ok(!(soloInicio && soloProyeccion))
+  const seleccion=soloInicio?inicio:tareas
+  if(!reunir){
+    const cola=soloProyeccion?[]:seleccion.slice()
+    if(!soloInicio) cola.push(['proyeccion'])
+    await Promise.all(Array.from({length:6},async()=>{
+      while(cola.length) await ejecutar(...cola.shift())
+    }))
+  }
+  if(!soloInicio) proyectar()
+  if(soloProyeccion) return
+  const perfiles=soloInicio?rapidos:[...rapidos,...avanzados]
+  const bruto=seleccion.flatMap(([id])=>leer(id).filas)
+  publicar(resumir(bruto,perfiles),perfiles,true,soloInicio?path.join(dir,'inicio.html'):'plan/controles.html')
 }
+function proyectar(){
+  const proy=leer('proyeccion')
+  for(const f of proy.filter(x=>x.perfil==='excedente')){
+    const r=proy.find(x=>x.perfil==='reclutar'&&x.semilla===f.semilla&&x.intento===f.intento)
+    for(const k of ['victoria','zona','tecnologias','estrellas','monedas','veterania','caidos','meritos']) assert.equal(f[k],r[k],k)
+    assert.equal(r.componentes-f.componentes,24*f.distintivos)
+    assert.equal(f.gasto_componentes-r.gasto_componentes,f.gasto_excedente)
+  }
+  publicar(proy,['reclutar','equipar','fortificar','ordenes','reserva','especialista','excedente'],false)
+}
+function resumir(bruto,perfiles){
 const controles=[]
-const bruto=[...leer('control').filas,...leer('cobertura').filas]
-for(const perfil of ['aprendiz','guiado','cobertura','testigo']) for(const semilla of semillas){
-  let h=0, v=0, clases=1
+for(const perfil of perfiles) for(const semilla of semillas){
+  let gastoH=0,gastoV=0
   for(let intento=1;intento<=20;intento++){
     const g=bruto.filter(f=>f.perfil===perfil && f.semilla===semilla && f.intento===intento)
     const fin=g.at(-1)
-    const f={perfil,semilla,intento,zona:fin.zona,victoria:fin.victoria && fin.zona===12,
-      hueco_s:Math.max(...g.map(x=>x.hueco_s)),veterania:0,entrada:g[0].entrada}
+    assert.ok(fin,perfil+semilla+' intento '+intento)
+    for(const [j,z] of g.entries()){
+      assert.equal(z.semilla_efectiva,semilla+intento-1)
+      assert.equal(z.zona,j+1)
+      if(j) assert.ok(g[j-1].victoria && g[j-1].monedas===z.entrada)
+      assert.equal(z.gasto,z.gasto_mando+z.gasto_equipo+z.gasto_reparar+z.gasto_reclutas+(z.gasto_ordenes||0))
+    }
+    if(fin.victoria) assert.ok(fin.zona===12 && fin.bajas===24000000 && fin.vivos>0)
+    const f={perfil,semilla,intento,zona:fin.zona,victoria:fin.victoria,
+      hueco_s:Math.max(...g.map(x=>x.hueco_s)),veterania:fin.veterania,entrada:g[0].entrada}
+    f.caidos_aldeas=g.slice(0,3).reduce((s,z)=>s+z.caidos,0)
+    f.supera_piedralba=Boolean(g[3]?.victoria)
+    f.oro_piedralba=g[3]?.entrada??null
+    f.puestos_piedralba=g[3]?.formacion??null
+    f.equipo_piedralba=g[3]?.gasto_equipo??null
+    f.acciones_piedralba=g[3]?.decisiones??null
+    f.bajas_piedralba=g[3]?.bajas_frente??null
     for(const k of ['componentes','meritos','monedas','clases','tecnologias','obras']) f[k]=fin[k]
     for(const k of 'ingresos gasto perdidas gana_componentes gana_meritos duracion_s decisiones ordenes gasto_ordenes caidos golpes bajas_mando bajas_frente gasto_reclutas gasto_equipo gasto_mando'.split(' '))
       f[k]=g.reduce((s,x)=>s+(x[k]??0),0)
-    // Los cuatro controles solo compran clases (costes sucesivos de 1 a 5).
-    f.gasto_componentes=(f.clases*(f.clases-1)-clases*(clases-1))/2
-    clases=f.clases
-    f.gasto_meritos=0
-    // sincronizar_ejercito puede registrar una liberación fuera del parte.
-    f.ajuste_h=f.componentes+f.gasto_componentes-h-f.gana_componentes
-    f.ajuste_v=f.meritos-v-f.gana_meritos
-    if(f.ajuste_h || f.ajuste_v){
-      console.log('Revisar hito fuera del parte',perfil,semilla,intento,f.ajuste_h,f.ajuste_v)
-      assert.deepEqual([perfil,intento,f.ajuste_h,f.ajuste_v],['aprendiz',3,1,2])
-      f.gana_componentes+=f.ajuste_h
-      f.gana_meritos+=f.ajuste_v
-    }
-    h=f.componentes
-    v=f.meritos
+    f.gasto_componentes=fin.total_h-f.componentes-gastoH
+    f.gasto_meritos=fin.total_v-f.meritos-gastoV
+    gastoH+=f.gasto_componentes
+    gastoV+=f.gasto_meritos
     controles.push(f)
   }
 }
-function publicar(datos,perfiles,real){
+return controles
+}
+function publicar(datos,perfiles,real,salida='plan/largo.html'){
   assert.equal(datos.length,perfiles.length*60)
   for(const p of perfiles) for(const semilla of semillas){
     const g=datos.filter(f=>f.perfil===p && f.semilla===semilla)
@@ -79,8 +118,7 @@ function publicar(datos,perfiles,real){
       v=f.meritos
     }
   }
-  fs.writeFileSync(real?'plan/controles.html':'plan/largo.html',informe(datos,real))
+  fs.writeFileSync(salida,informe(datos,real))
   console.log(datos.length,real?'expediciones completas':'proyecciones','· saldos verificados')
 }
-publicar(controles,['aprendiz','guiado','cobertura','testigo'],true)
-publicar(leer('proyeccion'),['reclutar','equipar','fortificar','ordenes','reserva','especialista'],false)
+principal().catch(e=>{console.error(e);process.exitCode=1})
