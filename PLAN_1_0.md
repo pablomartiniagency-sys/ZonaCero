@@ -4,7 +4,7 @@ Propuesta de trabajo del 19 de diciembre de 2026. Abre [el tablero local](Plan.h
 
 **Punto actual · 0.7.1 jugable en Windows, con R04 en curso.** K01–K03 cerradas en 0.8. En 0.9 está F01 en curso, F02 cerrada y F03 y F04 en revisión. Las doce zonas, el Campamento, la Constelación, los ajustes, los tres perfiles y la nueva expedición están disponibles. El Bastión de campo abierto con 80 defensores y apoyo manual sigue en pruebas.
 
-**Siguiente paso · validar el [piloto V2.1](plan/economia21.html) con más semillas.** Abrir el [laboratorio de equilibrio](plan/equilibrio.html) y el [registro de resultados y ajustes](plan/equilibrio.md). L02–L04 se ensayan fuera de producción. Revisar Aprendiz y Refuerzo, las decisiones al final de las oleadas y el valor de los suministros. R04 sigue pendiente de valoración con jugadores. E01 sigue abierta antes de G01.
+**Siguiente paso · revisar la progresión en Z1 y Z4.** [Controles en Godot](plan/controles.html) · [Proyección de 20 expediciones](plan/largo.html) · [Laboratorio](plan/equilibrio.html) · [Registro](plan/equilibrio.md). L01–L04 siguen en pruebas. Verificar el hito de Exploradora tras perder, ensayar una recomendación de inversión en Z4 y contrastar la curva regional con combates completos. R04 requiere jugadores. E01 sigue abierta antes de G01.
 
 ## La partida que queremos entregar
 

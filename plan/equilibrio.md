@@ -2,6 +2,30 @@
 
 [Abrir el informe interactivo](equilibrio.html) · [Tablero de producción](../Plan.html) · [Plan y criterios de cierre](../PLAN_1_0.md)
 
+## 28 de diciembre de 2026 · Seguimiento de 20 expediciones
+
+[Combate en Godot](controles.html) · [Proyección económica](largo.html). Tres semillas iniciales (19026, 20261 y 7741) y veinte expediciones consecutivas por cuenta. Los cortes de 5, 10 y 20 siguen las mismas cuentas. Cada intento usa la semilla inicial más el índice desde cero. El oro de expedición empieza en 30. Herramientas representa componentes y Veteranía disponible representa méritos. Los niveles de Veteranía se cuentan aparte.
+
+### Controles completos · 240 expediciones
+
+Testigo y Aprendiz caen en Z1. Guiado acepta el segundo Voluntario y cae en Z3. Cobertura usa la misma política, con una intercepción de 20 monedas en el primer ataque del líder contra un defensor expuesto por duelo. Los 60 intentos con Cobertura llegan a Z4 y caen allí. Hasta Z3 inclusive hay 240 caídos con Guiado y 6 con Cobertura. En Z4 se añaden 120. Son cifras acumuladas de bajas de unidades en combates programados. No miden la puntería humana.
+
+**Incidencia reproducida en las tres semillas.** Aprendiz descubre la Exploradora en el segundo intento. Al reiniciar, `visitar()` considera el hito inicial de despliegue y `sincronizar_ejercito()` registra la primera liberación aunque la cuenta ha perdido siempre en Z1. La diferencia de +1 herramienta y +2 méritos del intento 3 queda identificada en el informe y en los campos de ajuste. Revisar la compatibilidad con partidas antiguas antes de cambiar producción.
+
+### Proyección · 360 expediciones
+
+El modelo usa los catálogos, hitos y costes de Godot. Reutiliza ingresos, decisiones y tiempos del primer intento de Reclutar V2 por zona y semilla. Cada zona proyectada cuenta el botín del frente y solo paga el premio del líder si se supera. El presupuesto, el riesgo, la cuota de mando y los caídos son hipótesis. No se simulan proyectiles, anatomía, pasivas ni la Constelación. El escenario asigna presión creciente de 0,87, 1,08, 1,28 y 1,51 por región, incrementos por zona y variación por semilla. Los perfiles comparten las tiradas. Ninguno compra fuera del laboratorio.
+
+| Prueba | Lectura provisional | Qué queda por validar |
+|---|---|---|
+| 5, 10 y 20 | Reclutar dispone de 3, 12 y 308 herramientas de media. Al final las 18 cuentas tienen las 43 tecnologías. | Incluir otros destinos de componentes antes de ajustar precios. |
+| Curva regional | Reclutar gana por primera vez en los intentos 9, 9 y 7. | Comparar el tiempo total de juego con sesiones humanas. |
+| Órdenes | Dividir el mayor hueco con órdenes de 20 monedas deja un máximo de 30 s por construcción. | Probar aceptación parcial, utilidad y fatiga en combate. |
+| Mando | Reserva y Especialista presupuestan lo mismo por zona. Se ensaya una reducción de presión con probabilidad del 70 % y una cuota de bajas supuesta del 10 %. | Medir el beneficio real en zonas avanzadas. |
+| Estrategias | Equipar, Fortificar y Reclutar ganan 38 de 60 veces cada uno. | Su fuerza deriva de coeficientes del modelo. Contrastar las tres rutas en Godot. |
+
+Ejecutar `node plan/largo.cjs` para regenerar ambos informes desde la referencia V2. `--reunir` reutiliza las series de `capturas/largo/`. Se validan semillas, número de expediciones, continuidad de los saldos permanentes y liquidación del oro. Los resultados son experimentales.
+
 ## 28 de diciembre de 2026 · [Piloto V2.1](economia21.html)
 
 Una semilla (19026), dos intentos consecutivos, once perfiles. Se compara cada perfil existente con la misma cuenta de V2. Guiado y Equipar son variantes nuevas. Los cambios se ensayan juntos en memoria. Esta muestra sirve para detectar problemas y requiere más semillas y jugadores antes de elegir precios definitivos.
