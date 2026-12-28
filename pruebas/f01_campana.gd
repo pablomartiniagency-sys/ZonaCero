@@ -9,6 +9,7 @@ const Vet := preload("res://datos/veterania.gd")
 const Jugador := preload("res://pruebas/jugador07.gd")
 const V2 := preload("res://../pruebas/f01_partida_v2.gd")
 const V21 := preload("res://../pruebas/f01_v21.gd")
+const Cobertura := preload("res://../pruebas/f01_cobertura.gd")
 var piloto := false
 const Mando := preload("res://../pruebas/f01_mando_v2.gd")
 const INTERVENCIONES := {
@@ -53,6 +54,7 @@ func _ejecutar() -> void:
 	experimental = piloto or opciones.economia == "v2"
 	var disponibles := PERFILES.duplicate()
 	if piloto:
+		disponibles.cobertura = "Guiado con una intercepción de 20 monedas por duelo ante un golpe al defensor."
 		disponibles.guiado = "Aprendiz que acepta el aviso de segundo Voluntario en su próxima decisión."
 		disponibles.equipar = "Reclutar con prioridad para las piezas de equipo antes de repetir clase."
 	if experimental: disponibles.merge(INTERVENCIONES)
@@ -100,16 +102,18 @@ func _cuenta(nombre: String, semilla: int, intentos: int) -> void:
 				return
 		if experimental:
 			var variante: V2 = V21.new(reloj._config, reloj.semilla_inicial) if piloto else V2.new(reloj._config, reloj.semilla_inicial)
+			if nombre == "cobertura": variante = Cobertura.new(reloj._config, reloj.semilla_inicial)
 			if not variante.adoptar_inicio(reloj.partida):
 				error = "No se pudo restaurar el progreso V2"
 				return
 			reloj.partida = variante
 			mando = V21.Apoyo.new() if piloto else Mando.new()
 		var p := reloj.partida
-		if vuelta > 0: _campamento(p, nombre)
+		var politica := "guiado" if nombre=="cobertura" else nombre
+		if vuelta > 0: _campamento(p, politica)
 		p.aplicar_bonos_inicio_ronda()
 		for zona in 12:
-			var f := _zona(p, nombre)
+			var f := _zona(p, politica)
 			if not error.is_empty(): return
 			f.merge({"perfil":nombre, "semilla":semilla, "intento":vuelta+1, "zona":zona+1, "semilla_efectiva":reloj.semilla_inicial})
 			filas.append(f)
@@ -121,7 +125,7 @@ func _cuenta(nombre: String, semilla: int, intentos: int) -> void:
 				error = "No se pudo descansar"
 				return
 			_pasivas(p, nombre)
-			_campamento(p, nombre)
+			_campamento(p, politica)
 			if not p.siguiente() or p.zona != zona+1 or p._saldo != f.monedas:
 				error = "Transición de zona incoherente"
 				return
@@ -191,6 +195,13 @@ func _zona(p: Partida, nombre: String) -> Dictionary:
 		antes_final = p._saldo
 		if experimental and nombre in INTERVENCIONES: mando.intervenir(p)
 		p.avanzar()
+		if p is Cobertura and p.ordenes > 0 and not f.has("ordenes"):
+			f.ordenes = 1
+			f.gasto_ordenes = 20
+			f.decisiones += 1
+			hueco = maxi(hueco,p.paso_actual()-ultima)
+			ultima = p.paso_actual()
+			antes_final -= 20
 		if p._saldo > antes_final: f.ingresos += p._saldo - antes_final
 		for ev in p.extraer_eventos():
 			if ev.tipo == "golpe_muro" and not p._duelo:
@@ -202,6 +213,7 @@ func _zona(p: Partida, nombre: String) -> Dictionary:
 		return {}
 	var parte := p._parte
 	f.gasto = f.gasto_reclutas + f.gasto_equipo + f.gasto_reparar
+	f.gasto += int(f.get("gasto_ordenes",0))
 	if experimental:
 		f.gasto += f.gasto_mando
 		f.merge(mando.resumen())
