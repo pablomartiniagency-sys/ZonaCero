@@ -7,6 +7,15 @@ const Equipo := preload("res://datos/equipo.gd")
 const H := preload("res://datos/habilidades_clases.gd")
 const Vet := preload("res://datos/veterania.gd")
 const Jugador := preload("res://pruebas/jugador07.gd")
+const V2 := preload("res://../pruebas/f01_partida_v2.gd")
+const Mando := preload("res://../pruebas/f01_mando_v2.gd")
+const INTERVENCIONES := {
+	"ocasional":"Reclutar con ráfagas ocasionales de torreta básica.",
+	"activo":"Reclutar con torreta básica y las reservas de explosivos gratuitas.",
+	"especialista":"Reclutar, priorizando mejoras de la torreta y lotes de explosivos con monedas."
+}
+var experimental := false
+var mando: Mando
 const PERFILES := {
 	"testigo": "Solo el reclutamiento inicial, sin gestión. Control de derrota.",
 	"aprendiz": "Una acción cada 12 s como máximo. Gasta antes los puntos del Voluntario. Sin estrellas ni especialidades.",
@@ -28,7 +37,7 @@ func _init() -> void:
 	_ejecutar()
 
 func _ejecutar() -> void:
-	var opciones := {"semillas":"19026,20261,7741", "perfiles":",".join(PERFILES.keys()), "intentos":"2", "salida":""}
+	var opciones := {"semillas":"19026,20261,7741", "perfiles":"", "intentos":"2", "salida":"", "economia":"actual"}
 	for arg in OS.get_cmdline_user_args():
 		var par := arg.trim_prefix("--").split("=", true, 1)
 		if par.size() != 2 or not opciones.has(par[0]):
@@ -37,13 +46,18 @@ func _ejecutar() -> void:
 	var intentos := int(opciones.intentos)
 	if not str(opciones.intentos).is_valid_int() or intentos < 1 or intentos > 20:
 		return _fallar("Se admiten de 1 a 20 expediciones por cuenta")
+	if opciones.economia not in ["actual", "v2"]: return _fallar("Economía desconocida")
+	experimental = opciones.economia == "v2"
+	var disponibles := PERFILES.duplicate()
+	if experimental: disponibles.merge(INTERVENCIONES)
+	if opciones.perfiles.is_empty(): opciones.perfiles = ",".join(disponibles.keys())
 	var perfiles := {}
 	if not opciones.salida.is_empty() and (not opciones.salida.is_absolute_path() or opciones.salida.get_extension().to_lower() != "json"):
 		return _fallar("Se espera una ruta absoluta a un archivo JSON")
 	for nombre in str(opciones.perfiles).split(","):
-		if not PERFILES.has(nombre) or perfiles.has(nombre):
+		if not disponibles.has(nombre) or perfiles.has(nombre):
 			return _fallar("Perfil inválido o duplicado: " + nombre)
-		perfiles[nombre] = PERFILES[nombre]
+		perfiles[nombre] = disponibles[nombre]
 	var semillas: Array[int] = []
 	for valor in str(opciones.semillas).split(","):
 		if not valor.is_valid_int() or int(valor) < 1 or int(valor) in semillas:
@@ -78,6 +92,13 @@ func _cuenta(nombre: String, semilla: int, intentos: int) -> void:
 			if reloj.partida.maestria.guardar() != anterior.maestria.guardar() or reloj.partida.descubrimiento.conocidas != anterior.descubrimiento.conocidas:
 				error = "Se perdió progreso al reiniciar %s %d" % [nombre, semilla]
 				return
+		if experimental:
+			var variante := V2.new(reloj._config, reloj.semilla_inicial)
+			if not variante.adoptar_inicio(reloj.partida):
+				error = "No se pudo restaurar el progreso V2"
+				return
+			reloj.partida = variante
+			mando = Mando.new()
 		var p := reloj.partida
 		if vuelta > 0: _campamento(p, nombre)
 		p.aplicar_bonos_inicio_ronda()
@@ -137,6 +158,11 @@ func _zona(p: Partida, nombre: String) -> Dictionary:
 			error = "No se pudo contratar el Voluntario inicial"
 			return {}
 		f.gasto_reclutas = f.entrada - p._saldo
+	if experimental:
+		mando.iniciar_zona(p, nombre)
+		f.gasto_mando = 0
+		f.capacidad = (p as V2).capacidad_v2()
+		f.presion_pct = V2.PRESION[p.zona]
 	var frecuencia := HZ * (12 if nombre in ["aprendiz","refuerzo"] else 1)
 	var ultima := 0
 	var hueco := 0
@@ -146,12 +172,18 @@ func _zona(p: Partida, nombre: String) -> Dictionary:
 	while p.en_marcha() and p.paso_actual() < 300*HZ:
 		var paso := p.paso_actual()
 		if nombre != "testigo" and paso % frecuencia == 0:
-			var n := _decidir(p, nombre, f)
+			var n := 0
+			if experimental and nombre in INTERVENCIONES:
+				var saldo := p._saldo
+				n = mando.comprar(p)
+				f.gasto_mando += saldo - p._saldo
+			n += _decidir(p, nombre, f)
 			if n > 0:
 				f.decisiones += n
 				hueco = maxi(hueco, paso - ultima)
 				ultima = paso
 		antes_final = p._saldo
+		if experimental and nombre in INTERVENCIONES: mando.intervenir(p)
 		p.avanzar()
 		if p._saldo > antes_final: f.ingresos += p._saldo - antes_final
 		for ev in p.extraer_eventos():
@@ -164,6 +196,20 @@ func _zona(p: Partida, nombre: String) -> Dictionary:
 		return {}
 	var parte := p._parte
 	f.gasto = f.gasto_reclutas + f.gasto_equipo + f.gasto_reparar
+	if experimental:
+		f.gasto += f.gasto_mando
+		f.merge(mando.resumen())
+		var cercanas := int(parte.bajas) - int(parte.get("bajas_perimetro",0)) - int(parte.get("bajas_apoyo",0))
+		if f.bajas_mando > cercanas or f.gasto_mando != f.gasto_torreta + f.gasto_suministros or p._defensores.size() > f.capacidad:
+			error = "Revisar el mando o el cupo V2 en %s Z%d" % [nombre, p.zona+1]
+		f.bajas_frente = cercanas
+		var propias := int(f.bajas_mando)
+		var dano := int(f.dano_mando)
+		for fila in p._detalle:
+			propias += int(fila.horda.bajas)
+			dano += int(fila.horda.dano) + int(fila.lider.dano)
+		if propias != cercanas or dano != p._dano_util:
+			error = "Descuadre de bajas o daño %s Z%d" % [nombre, p.zona+1]
 	f.perdidas = parte.perdidas + parte.monedas_rescatadas
 	f.monedas = p._saldo
 	# El último paso de una derrota liquida el saldo. Si incluye bajas, sumar solo su premio.
@@ -199,7 +245,8 @@ func _decidir(p: Partida, nombre: String, f: Dictionary) -> int:
 	for clase in p.descubrimiento.conocidas:
 		if nombre == "voluntarios" and clase != "voluntario": continue
 		var saldo := p._saldo
-		if p.reclutar_clase_campana(clase):
+		# Este control mantiene el máximo de dos puestos en ambas versiones.
+		if (nombre != "voluntarios" or p.voluntarios() < 2) and p.reclutar_clase_campana(clase):
 			f.gasto_reclutas += saldo - p._saldo
 			n += 1
 			if lento: return n
