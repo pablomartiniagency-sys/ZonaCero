@@ -171,7 +171,10 @@ func siguiente() -> bool:
 	return true
 
 func visitar() -> int:
-	return maxi(maxi(record_inicial,int(despliegue.inicial>0)),zona+int(_parte.get("sellado",false)))
+	# C01 solo permitía descubrir tras vencer. En la campaña extendida el
+	# componente de una derrota también permite descubrir la Exploradora.
+	var record := record_inicial if campana_extendida else maxi(record_inicial, int(despliegue.inicial > 0))
+	return maxi(record, zona + int(_parte.get("sellado", false)))
 
 func recoger() -> bool:
 	if not _expedicion or visitar()<2 or not terminada() or progreso.taller or progreso.recogido: return false
@@ -196,9 +199,9 @@ func _campana() -> Dictionary:
 	var c:=despliegue.estado()
 	var antes:=maxi(record_inicial,zona)
 	var liberadas:=maxi(antes,zona+int(_parte.get("sellado",false)))
-	if zona or record_inicial>1:
+	if campana_extendida or zona or record_inicial>1:
 		c.primera=liberadas>antes
-		c.componentes=liberadas-int(c.descubierta)
+		c.componentes=liberadas
 		c.meritos=liberadas*Despliegue.MERITOS
 		c.liberadas=liberadas
 	var fin:=progreso.siguiente(_parte)
@@ -208,6 +211,9 @@ func _campana() -> Dictionary:
 		c.derrotas=fin.derrotas
 		c.bonos=fin.componentes
 		c.meta=[fin.zona,fin.paso]
+	# El primer componente puede proceder de la derrota o de la liberación.
+	if (campana_extendida or zona or record_inicial>1) and c.descubierta:
+		c.componentes=maxi(0, c.componentes-1)
 	if progreso.recogido or progreso.taller: c.taller=true
 	if progreso.taller: c.descuento=true
 	return c
