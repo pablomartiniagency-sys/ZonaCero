@@ -10,6 +10,8 @@ const Jugador := preload("res://pruebas/jugador07.gd")
 const V2 := preload("res://../pruebas/f01_partida_v2.gd")
 const V21 := preload("res://../pruebas/f01_v21.gd")
 const Cobertura := preload("res://../pruebas/f01_cobertura.gd")
+const V22 := preload("res://../pruebas/f01_v22.gd")
+var largo := false
 var piloto := false
 const Mando := preload("res://../pruebas/f01_mando_v2.gd")
 const INTERVENCIONES := {
@@ -49,10 +51,17 @@ func _ejecutar() -> void:
 	var intentos := int(opciones.intentos)
 	if not str(opciones.intentos).is_valid_int() or intentos < 1 or intentos > 20:
 		return _fallar("Se admiten de 1 a 20 expediciones por cuenta")
-	if opciones.economia not in ["actual", "v2", "v21"]: return _fallar("Economía desconocida")
-	piloto = opciones.economia == "v21"
+	if opciones.economia not in ["actual", "v2", "v21","v22"]: return _fallar("Economía desconocida")
+	largo = opciones.economia == "v22"
+	piloto = largo or opciones.economia == "v21"
 	experimental = piloto or opciones.economia == "v2"
 	var disponibles := PERFILES.duplicate()
+	if largo:
+		disponibles.mentor = "Guiado con recomendación de inversión tras derrota y cobertura parcial."
+		disponibles.taller = "Como Mentor, tras perder en Z4 prioriza una pieza cada 12 s antes de habilidades."
+		disponibles.relevos = "Como Mentor, tras perder en Z4 prioriza dos defensores por clase."
+		disponibles.ritmo = "Como Mentor, tras perder en Z4 toma una decisión cada 6 segundos."
+		disponibles.parcial = "Guiado con cobertura parcial y sin recomendaciones de inversión."
 	if piloto:
 		disponibles.cobertura = "Guiado con una intercepción de 20 monedas por duelo ante un golpe al defensor."
 		disponibles.guiado = "Aprendiz que acepta el aviso de segundo Voluntario en su próxima decisión."
@@ -103,18 +112,28 @@ func _cuenta(nombre: String, semilla: int, intentos: int) -> void:
 		if experimental:
 			var variante: V2 = V21.new(reloj._config, reloj.semilla_inicial) if piloto else V2.new(reloj._config, reloj.semilla_inicial)
 			if nombre == "cobertura": variante = Cobertura.new(reloj._config, reloj.semilla_inicial)
+			if largo and nombre in ["mentor","especialista","parcial","taller","relevos","ritmo"]:
+				var nueva := V22.new(reloj._config,reloj.semilla_inicial)
+				nueva.acepta = true
+				variante = nueva
 			if not variante.adoptar_inicio(reloj.partida):
 				error = "No se pudo restaurar el progreso V2"
 				return
 			reloj.partida = variante
 			mando = V21.Apoyo.new() if piloto else Mando.new()
 		var p := reloj.partida
-		var politica := "guiado" if nombre=="cobertura" else nombre
+		var politica := "guiado" if nombre in ["cobertura","parcial"] else nombre
 		if vuelta > 0: _campamento(p, politica)
 		p.aplicar_bonos_inicio_ronda()
 		for zona in 12:
 			var f := _zona(p, politica)
 			if not error.is_empty(): return
+			if largo:
+				f.total_h = p.maestria.componentes_totales()
+				f.total_v = p.maestria.meritos_totales()
+				f.veterania = 0
+				for clase in p.maestria.veterania.values():
+					for nivel in clase.values(): f.veterania += int(nivel)
 			f.merge({"perfil":nombre, "semilla":semilla, "intento":vuelta+1, "zona":zona+1, "semilla_efectiva":reloj.semilla_inicial})
 			filas.append(f)
 			if not f.victoria or zona == 11:
@@ -137,6 +156,16 @@ func _pasivas(p: Partida, nombre: String) -> void:
 
 func _campamento(p: Partida, nombre: String) -> void:
 	if nombre == "testigo": return
+	if nombre in ["mentor","taller","relevos","ritmo"]:
+		# El perfil simula aceptar la sugerencia. Nunca se ejecuta en una partida personal.
+		p.descubrir_clase_campana()
+		if p.maestria.derrotas > 0:
+			for clase in p.descubrimiento.conocidas:
+				for rama in Vet.RAMAS[clase]:
+					if p.comprar_veterania_campana(clase,rama.id): return
+			for obra in ["estacas_camp","taller_camp","almacen_camp"]:
+				if p.construir_obra_campamento(obra).ok: return
+		return
 	if nombre == "voluntarios":
 		for obra in ["estacas_camp","taller_camp","almacen_camp","era_puesto","era_operaciones","era_mando"]:
 			p.construir_obra_campamento(obra)
@@ -174,6 +203,9 @@ func _zona(p: Partida, nombre: String) -> Dictionary:
 		f.capacidad = (p as V2).capacidad_v2()
 		f.presion_pct = V2.PRESION[p.zona]
 	var frecuencia := HZ * (12 if nombre in ["aprendiz","refuerzo","guiado"] else 1)
+	if nombre in ["mentor","taller","relevos","ritmo"]: frecuencia = 12 * HZ
+	if nombre == "ritmo" and int(p.maestria.eventos_registrados.get("v2_derrota",0))>=4:
+		frecuencia = 6 * HZ
 	var ultima := 0
 	var hueco := 0
 	var primer_golpe := -1
@@ -197,13 +229,14 @@ func _zona(p: Partida, nombre: String) -> Dictionary:
 		p.avanzar()
 		if p is Cobertura and p.ordenes > 0 and not f.has("ordenes"):
 			f.ordenes = 1
-			f.gasto_ordenes = 20
+			f.gasto_ordenes = p.coste if p is V22 else 20
 			f.decisiones += 1
 			hueco = maxi(hueco,p.paso_actual()-ultima)
 			ultima = p.paso_actual()
-			antes_final -= 20
+			antes_final -= int(f.gasto_ordenes)
 		if p._saldo > antes_final: f.ingresos += p._saldo - antes_final
 		for ev in p.extraer_eventos():
+			if p is V22 and ev.tipo == "aviso_lider": p.reaccionar()
 			if ev.tipo == "golpe_muro" and not p._duelo:
 				f.golpes += 1
 				if primer_golpe < 0: primer_golpe = p.paso_actual()
@@ -249,12 +282,29 @@ func _zona(p: Partida, nombre: String) -> Dictionary:
 
 func _decidir(p: Partida, nombre: String, f: Dictionary) -> int:
 	var n := 0
-	var lento := nombre in ["aprendiz","refuerzo","guiado"]
-	if (nombre == "guiado" or (nombre == "refuerzo" and p.maestria.derrotas > 0)) and p.voluntarios() == 1:
+	var guiado := nombre in ["mentor","taller","relevos","ritmo"]
+	var lento := guiado or nombre in ["aprendiz","refuerzo","guiado"]
+	if (guiado or nombre == "guiado" or (nombre == "refuerzo" and p.maestria.derrotas > 0)) and p.voluntarios() == 1:
 		var saldo := p._saldo
 		if p.reclutar_clase_campana("voluntario"):
 			f.gasto_reclutas += saldo - p._saldo
 			return 1
+	if guiado and p.maestria.derrotas>0 and p.zona>=1:
+		var por_clase := 2 if nombre=="relevos" and int(p.maestria.eventos_registrados.get("v2_derrota",0))>=4 else 1
+		for clase in p.descubrimiento.conocidas:
+			if p.desplegados_clase(clase)>=por_clase: continue
+			var saldo := p._saldo
+			if p.reclutar_clase_campana(clase):
+				f.gasto_reclutas += saldo-p._saldo
+				return 1
+	if nombre=="taller" and int(p.maestria.eventos_registrados.get("v2_derrota",0))>=4 and p.zona>=1:
+		for clase in p.descubrimiento.conocidas:
+			if p.desplegados_clase(clase)==0: continue
+			for pieza in Equipo.PIEZAS:
+				var saldo := p._saldo
+				if pieza not in p.armamento.compradas(clase) and p.comprar_pieza_campana(clase,pieza):
+					f.gasto_equipo += saldo-p._saldo
+					return 1
 	for id in Jugador.TALENTOS:
 		if p._puntos() <= 0: break
 		if id not in p._talentos and p.invertir(id):
