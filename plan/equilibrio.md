@@ -2,6 +2,26 @@
 
 [Abrir el informe interactivo](equilibrio.html) · [Tablero de producción](../Plan.html) · [Plan y criterios de cierre](../PLAN_1_0.md)
 
+## 28 de diciembre de 2026 · C20 en curso
+
+[Abrir El Pinar por semilla](pinar.html) · [Jugar la prueba local](../El%20Pinar.cmd)
+
+La prueba aislada arranca con 36 de oro, un Voluntario y torreta I. La preparación no consume tiempo. Reclutar cuesta de 31 a 36 por unidad y mejorar la torreta cuesta 35 y 55. Las cuatro oleadas de 30, 38, 48 y 64 enemigos se desplazan por el claro. El Velocista sale tras la baja 180. Cada baja normal da un oro y el líder da 30. Hay que abatirlo con algún superviviente. Una victoria da 1 herramienta y 2 méritos, una derrota da 1 y 1. Son premios provisionales de sesión, sin conversión a Veteranía ni escritura en perfiles.
+
+Ejecutar `node plan/pinar.cjs` desde la raíz con el kit importado. Para regenerar el informe con la medición local basta `node plan/pinar.cjs --reunir`. Se verifica cada baja, saldo, supervivencia, líder y bloqueo de compras y premios tras el cierre. Los bots revisan compras cada segundo. Se mide el paso a 60 Hz sin dibujo. El tiempo de preparación queda fuera.
+
+| Estrategia | Victorias | Lectura |
+| --- | --- | --- |
+| Sin órdenes | 0/3 | 38–41 bajas. |
+| Reclutar sin apuntar | 3/3 | Siete supervivientes en cada semilla. |
+| Usar las tres armas sin comprar | 0/3 | 163–180 bajas. No supera al líder. |
+| Priorizar torreta y luego reclutar | 3/3 | La torreta logra 87–91 bajas sin explosivos. |
+| Mixta | 3/3 | El apoyo logra 255 de 543 bajas. Cuatro supervivientes en cada defensa. |
+
+La grabación de la semilla 19026 y la comprobación a 800 × 450 terminaron en el paso 4199 con 181 cuerpos. A 1280 × 720 la grabación a 30 fps en RX 6800 XT informó de 0,66 ms CPU y 0,59 ms GPU de renderizado medio. Falta medir p95 gráfico en tiempo real con un escenario equivalente.
+
+**Decisión provisional.** Mantener viable el pelotón autónomo. La ruta mixta cambia la distribución de bajas pero apenas acorta la defensa porque el calendario de oleadas marca el ritmo. Probar adelantar la siguiente oleada cuando el claro quede limpio. Antes de cambiar daño o precios, cruzar las mismas compras con y sin puntería, demoras de 6 y 12 segundos y sesiones humanas. Falta comprobar el incentivo a perder pronto si se conservan los premios. La campaña V2.2 sigue separada.
+
 ## 28 de diciembre de 2026 · Economía V2.2
 
 [Combate completo y tiempos](controles.html) · [Proyección de compras permanentes](largo.html). Las muestras usan tres semillas de cuenta (19026, 20261 y 7741) y veinte expediciones consecutivas por perfil y semilla. Cada corte de 5, 10 y 20 observa las mismas cuentas. La V2.2 sustituye ambos paneles anteriores. La revisión de Git `bc203c7` conserva los originales.
