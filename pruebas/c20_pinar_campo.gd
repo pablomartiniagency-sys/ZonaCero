@@ -1,0 +1,212 @@
+extends "res://../pruebas/f03_apoyo.gd"
+## El Pinar · Escenario aislado de campo abierto, a 60 pasos por segundo.
+## Conserva el formato de dibujo del Bastión. Los índices nunca se reciclan.
+const TOTAL := 181
+const JEFE := TOTAL - 1
+const LIMITE := 7
+const NIVEL_MAX := 3
+const PUESTOS := [
+	Vector2(463,708), Vector2(452,564), Vector2(437,859),
+	Vector2(342,634), Vector2(350,797), Vector2(485,449), Vector2(456,981)
+]
+const CANTIDADES := [30, 38, 48, 64]
+const INICIOS := [0, 810, 1640, 2530]
+const VENTANAS := [610, 645, 700, 810]
+const FUERA := Vector2(-4000,-4000)
+
+var oro := 36
+var nivel := 1
+var herramientas := 0
+var meritos := 0
+var reclutas := 1
+var precio: int:
+	get: return 30 + reclutas if reclutas < LIMITE else 0
+var precio_torreta: int:
+	get: return [0, 35, 55, 0][nivel]
+var jefe_activo := false
+var vida_jefe_max := 8400
+var fin := false
+var victoria := false
+var salidos := 0
+var oleada := 1
+var _plan: Array[Dictionary] = []
+
+func _init() -> void:
+	super()
+	iniciar(19026)
+
+func iniciar(semilla: int) -> void:
+	azar.seed = semilla
+	paso = 0
+	bajas = 0
+	aliados = 1
+	tiros = 0
+	pico = 0
+	golpes = 0
+	brechas = 0
+	oro = 36
+	nivel = 1
+	herramientas = 0
+	meritos = 0
+	reclutas = 1
+	jefe_activo = false
+	fin = false
+	victoria = false
+	salidos = 0
+	oleada = 1
+	objetivo = Vector2(940,690)
+	destino = Vector2.ZERO
+	gatillo = false
+	calor = 0.
+	enfriando = false
+	rafaga = -100
+	siguiente_g = 0
+	siguiente_m = 0
+	activadas = 0
+	propias.fill(0)
+	usos.fill(0)
+	for lista in [granadas, minas, ondas, bajas_paso, disparos, bombas, impactos, _plan]:
+		lista.clear()
+	pos.fill(FUERA)
+	vel.fill(Vector2.ZERO)
+	ritmo.fill(0.)
+	vida.fill(0)
+	herida.fill(-200)
+	ataque.fill(-200)
+	salud.fill(0)
+	puestos.fill(FUERA)
+	ultimo.fill(-200)
+	proximo.fill(0)
+	muro.fill(155)
+	_desplegar(0)
+	# Precalcular las bolsas de atacantes independiza su llegada de las
+	# compras y del azar usado por el retroceso o la caída de los cuerpos.
+	for fase in CANTIDADES.size():
+		var cantidad: int = CANTIDADES[fase]
+		var n := 0
+		while n < cantidad:
+			var grupo := mini(cantidad - n, azar.randi_range(5, 9 + fase))
+			var y := azar.randf_range(480., 950.)
+			var inicio := int(INICIOS[fase]) + int(VENTANAS[fase]) * n / cantidad
+			for j in grupo:
+				var x := azar.randf_range(1640., 1800.) if inicio == 0 else azar.randf_range(1790., 1910.)
+				# Volver a muestrear las colas evita bandas horizontales en
+				# los dos límites que produciría recortar una normal con clamp.
+				var alto := azar.randfn(y, 94.)
+				while alto < 434. or alto > 1008.:
+					alto = azar.randfn(y, 94.)
+				var corre := azar.randf() < .08 + fase * .045
+				var rapidez := azar.randf_range(155., 197.) if corre else azar.randf_range(97., 149.)
+				var pv := azar.randi_range(53, 68) + fase * 34
+				_plan.append({"paso":inicio + j * 4, "fase":fase + 1,
+					"p":Vector2(x,alto), "rapidez":rapidez, "pv":pv})
+			n += grupo
+	_entradas()
+	_indexar()
+
+func _desplegar(d: int) -> void:
+	puestos[d] = PUESTOS[d]
+	salud[d] = 100
+	proximo[d] = paso + 6 + d
+	_relevo()
+
+func reclutar() -> bool:
+	if fin or reclutas >= LIMITE or oro < precio: return false
+	oro -= precio
+	_desplegar(reclutas)
+	reclutas += 1
+	aliados += 1
+	return true
+
+func mejorar() -> bool:
+	if fin or nivel >= NIVEL_MAX or oro < precio_torreta: return false
+	oro -= precio_torreta
+	nivel += 1
+	return true
+
+func valido(p: Vector2) -> bool:
+	return not fin and p.x >= 410. and p.x <= 1800. and p.y >= 350. and p.y <= 1050.
+
+func _buscar(p: Vector2, radio: float, detonar := false) -> int:
+	# F03 traslada la mira 29 px hacia los pies antes de resolver el tiro.
+	# El jefe mide más y tiene una zona de impacto desde los pies al torso.
+	# Las minas y explosiones siguen usando su distancia al suelo.
+	if jefe_activo and not detonar and radio == 43. and vida[JEFE] > 0:
+		var mira := p - Vector2(0,29)
+		var cerca_cuerpo := Vector2(pos[JEFE].x, clampf(mira.y, pos[JEFE].y - 78., pos[JEFE].y))
+		if mira.distance_squared_to(cerca_cuerpo) < radio * radio: return JEFE
+	return super._buscar(p, radio, detonar)
+
+func _entradas() -> void:
+	while salidos < JEFE and paso >= _plan[salidos].paso:
+		var ficha := _plan[salidos]
+		oleada = ficha.fase
+		pos[salidos] = ficha.p
+		ritmo[salidos] = ficha.rapidez
+		vel[salidos] = Vector2(-ficha.rapidez, 0.)
+		vida[salidos] = ficha.pv
+		salidos += 1
+	if bajas == JEFE and salidos == JEFE:
+		oleada = 5
+		jefe_activo = true
+		pos[JEFE] = Vector2(1740., 718.)
+		ritmo[JEFE] = 181.
+		vel[JEFE] = Vector2(-181., 0.)
+		vida[JEFE] = vida_jefe_max
+		salidos += 1
+
+func _indexar() -> void:
+	celdas.fill(-1)
+	cerca.fill(-1)
+	for i in salidos:
+		if vida[i] <= 0: continue
+		var p := pos[i]
+		var celda := _indice(p)
+		enlace[i] = celdas[celda]
+		celdas[celda] = i
+		# La torreta cubre el campo completo. El pelotón espera a que el
+		# enemigo entre en alcance, dejando margen para apuntar y minar.
+		if p.x > 1180.: continue
+		var f := int(p.y / PASO) + 1
+		if cerca[f] < 0 or p.x < pos[cerca[f]].x: cerca[f] = i
+
+func _marchar() -> void:
+	super._marchar()
+	for i in salidos:
+		if vida[i] <= 0: continue
+		pos[i].y = clampf(pos[i].y, 410., 1030.)
+		# El Velocista castiga el muro de forma más intensa que un caminante.
+		if i == JEFE and ataque[i] == paso and pos[i].x >= 550.:
+			var j := int(pos[i].y / 71.)
+			if muro[j] > 0:
+				muro[j] = maxi(0, muro[j] - 33)
+				if muro[j] == 0: brechas += 1
+
+func _herir(i: int, fuerza: int, arma: int, direccion: Vector2) -> void:
+	if vida[i] <= 0: return
+	# La torreta F03 emite pulsos de 155 con el efecto 4. La Francotiradora
+	# comparte efecto pero su fuerza de 280 se conserva.
+	if arma == 4 and fuerza == 155: fuerza = [0, 14, 24, 38][nivel]
+	var velocidad := vel[i]
+	super._herir(i, fuerza, arma, direccion)
+	if vida[i] <= 0:
+		oro += 30 if i == JEFE else 1
+	elif i == JEFE:
+		vel[i] = velocidad
+
+func avanzar() -> void:
+	if fin:
+		paso += 1
+		bajas_paso.clear()
+		disparos.clear()
+		impactos.clear()
+		return
+	_entradas()
+	super.avanzar()
+	if bajas == TOTAL or aliados <= 0:
+		fin = true
+		victoria = aliados > 0 and bajas == TOTAL
+		herramientas = 1
+		meritos = 2 if victoria else 1
+		jefe_activo = false
+		gatillo = false

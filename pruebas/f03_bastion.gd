@@ -334,7 +334,7 @@ func _efectos() -> void:
 		var p: Vector2 = g.p
 		accion.draw_arc(p,Apoyo.RADIO_G,0,TAU,48,ORO,2.)
 		accion.draw_arc(p,Apoyo.RADIO_G*(1.-u),0,TAU,48,Color(ORO,.6),3.)
-		var b := Arte.ANCLA.lerp(p,u)-Vector2(0,490.*u*(1.-u))
+		var b := arte.pivote_torre.lerp(p,u)-Vector2(0,490.*u*(1.-u))
 		_luz(accion,b,36.,ORO)
 		accion.draw_circle(b,10.,TINTA)
 		accion.draw_circle(b,7.,ORO)

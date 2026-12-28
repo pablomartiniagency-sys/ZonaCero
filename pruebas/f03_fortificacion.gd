@@ -22,6 +22,8 @@ const MADERA := preload("res://arte/parapetos.png")
 const CHAPA := preload("res://arte/parapeto_mando.png")
 const ACERO := preload("res://arte/parapeto_operaciones.png")
 const ANCLA := Vector2(-125,685)
+var pivote_torre := ANCLA
+var modelo_torre := -1
 const CENTRO := Vector2(-302,555)
 const TAM := [408.,445.,469.,504.]
 # El pivote de cada arma está en el eje del afuste, en coordenadas del atlas.
@@ -275,17 +277,17 @@ func ambiente(c: CanvasItem, paso: int) -> void:
 
 func torreta(c: CanvasItem,a: RefCounted) -> void:
 	var destino := era
-	era = _nivel(ANCLA.x)
-	var abrir := smoothstep(0.,355.,absf(barrido-ANCLA.x))
+	era = modelo_torre if modelo_torre >= 0 else _nivel(pivote_torre.x)
+	var abrir := smoothstep(0.,355.,absf(barrido-pivote_torre.x))
 	var activo: bool = a.paso-a.rafaga < 3
 	var meta: Vector2 = a.destino if activo else a.objetivo
-	var angulo := clampf((meta-ANCLA).angle(),-1.42,1.42)
+	var angulo := clampf((meta-pivote_torre).angle(),-1.42,1.42)
 	var escala: float = ESCALA[era]
 	var eje: Vector2 = EJES[era]
 	var src := Rect2(Vector2(752*(era%2),483*(era/2)),Vector2(752+32*(era%2),483+57*(era/2)))
 	var local := Rect2((src.position-eje)*escala,src.size*escala)
 	var retroceso: float = (8.-(a.paso-a.rafaga)*2.) if activo else 0.
-	var pivote := ANCLA-Vector2(retroceso,0).rotated(angulo)
+	var pivote := pivote_torre-Vector2(retroceso,0).rotated(angulo)
 	c.draw_set_transform(pivote+Vector2(0,11),angulo,Vector2.ONE)
 	# El cañón se recoge detrás de la carcasa y vuelve a salir en dos fases.
 	var union := (200. if era != 3 else 159.)*escala
