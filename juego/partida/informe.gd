@@ -203,6 +203,47 @@ func _cine() -> void:
 		var barra := clampf((tiempo-[48.,135.,170.][i])/[87.,35.,7.][i],0.,1.)
 		draw_rect(Rect2(548+i*173,842,158*barra,7),VERDE if fase == 3 else ORO)
 
+const TARJETA_CONSEJO := Rect2(824, 694, 706, 76)
+const ANCHO_CONSEJO := 664
+const TAM_CONSEJO := 26
+const PISTA_HORDA := [
+	"En Equipo, mejora el arma del Voluntario.",
+	"La Exploradora da prioridad a los corredores.",
+	"Repara el muro antes de que se abra la brecha.",
+	"Refuerza el muro contra los blindados.",
+	"Combina daño contra blindados y corredores.",
+	"Repara el muro y reserva monedas para refuerzos.",
+	"Mejora las armas para frenar a los mutantes.",
+	"Combina daño en área y disparos perforantes.",
+	"Refuerza el muro en el Taller del Campamento.",
+	"Prueba el daño en área contra la superhorda.",
+	"Revisa las especialidades de tus armas en Equipo.",
+	"Usa el daño en área para contener el frente.",
+]
+
+# Solo se lee el parte. El precio indicado es el de referencia antes de descuentos.
+static func consejo_derrota(datos: Dictionary) -> PackedStringArray:
+	var z := int(datos.get("zona", 0))
+	var lider := int(datos.lider)
+	if z == 0 and datos.caidos == 1:
+		return PackedStringArray([
+			"Reserva %d monedas para el segundo Voluntario." % datos.precio_refuerzo,
+			"Reclútalo en Unidades antes de la brecha." if lider < 0 else "Reclútalo en Unidades antes del duelo.",
+		])
+	var linea: String = PISTA_HORDA[z]
+	if lider == 0:
+		linea = "Mejora la armadura para resistir el último golpe."
+	elif lider > 0:
+		linea = "Mejora el daño de tus armas antes del duelo."
+	if z == 3:
+		return PackedStringArray([linea, "Hoguera · Clases y Equipo     Taller · Obras"])
+	var paso := "En Defensas, vigila el tramo %02d." % datos.tramo
+	if lider >= 0:
+		paso = "Revisa Equipo en la Hoguera antes de volver."
+	if datos.libres > 0:
+		paso = "Te quedó un punto. Abre Habilidades con H." if datos.libres == 1 else "Te quedaron %d puntos. Abre Habilidades con H." % datos.libres
+	return PackedStringArray([linea, paso])
+
 func _resultado() -> void:
 	draw_rect(Rect2(-820,0,1580,900),Color("0c1926fa"))
 	for i in 30:
@@ -253,6 +294,14 @@ func _resultado() -> void:
 			premio = "+%d componente%s   ·   +%d méritos" % [parte.ganancia_componentes, "" if parte.ganancia_componentes == 1 else "s", parte.ganancia_meritos]
 			if parte.sellado: premio += "   ·   +%d monedas del líder" % parte.premio_lider
 		_texto(premio,86,718,24,PAPEL,TEXTO,590)
+		if campana_extendida and not parte.sellado:
+			var pistas := consejo_derrota(parte)
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+			draw_rect(TARJETA_CONSEJO, TINTA)
+			draw_rect(Rect2(TARJETA_CONSEJO.position, Vector2(5, TARJETA_CONSEJO.size.y)), ORO)
+			_texto(pistas[0],846,725,TAM_CONSEJO,ORO,TEXTO,ANCHO_CONSEJO)
+			_texto(pistas[1],846,756,TAM_CONSEJO,PAPEL,TEXTO,ANCHO_CONSEJO)
+			return
 		var pista := "Refuerza antes de la brecha."
 		if parte.sellado:
 			pista = Region.LIDERES[zona]+"   +%d monedas"%Despliegue.PREMIO_LIDER
