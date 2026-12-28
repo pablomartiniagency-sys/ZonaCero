@@ -2,6 +2,44 @@
 
 [Abrir el informe interactivo](equilibrio.html) · [Tablero de producción](../Plan.html) · [Plan y criterios de cierre](../PLAN_1_0.md)
 
+## 28 de diciembre de 2026 · Economía V2.2
+
+[Combate completo y tiempos](controles.html) · [Proyección de compras permanentes](largo.html). Las muestras usan tres semillas de cuenta (19026, 20261 y 7741) y veinte expediciones consecutivas por perfil y semilla. Cada corte de 5, 10 y 20 observa las mismas cuentas. La V2.2 sustituye ambos paneles anteriores. La revisión de Git `bc203c7` conserva los originales.
+
+### Cambios jugables en preproducción
+
+- Descubrir la Exploradora tras una derrota ya no registra la liberación de El Pinar al volver. Se conservan las recompensas ya guardadas. Se verificaron tres semillas con dos cargas consecutivas, la victoria posterior y el comportamiento clásico.
+- El parte de derrota de la campaña extendida ofrece consejos sobre el próximo intento según la zona, el líder, las bajas y los puntos libres. Las compras siguen siendo manuales. Se probó a 800 × 450 y 1280 × 720. La captura de Piedralba usa un parte adaptado para verificar el diseño.
+
+### Controles de combate · 36 cuentas y 720 expediciones
+
+Las reglas de compra y cobertura de V2.2 pertenecen al laboratorio. Todas las victorias finales se verifican con líder derrotado, supervivientes y 24 millones de bajas en Z12. Se suma el tiempo de combate a 60 pasos por segundo desde la primera salida hasta la primera victoria, incluyendo derrotas previas. Los tiempos de lectura y planificación humana quedan pendientes de R04.
+
+| Perfil | Victorias de 60 | Mediana de combate hasta vencer | Oro al cierre del intento 20 | Reclutas | Equipo | Mando y órdenes |
+|---|---:|---:|---:|---:|---:|---:|
+| Ritmo | 57 | 19 min 50 s | 13.693 | 20.931 | 1.314 | 115 |
+| Reclutar | 60 | 15 min 45 s | 3.373 | 18.968 | 5.614 | 0 |
+| Especialista | 60 | 15 min 45 s | 8.021 | 14.332 | 3.036 | 2.575 |
+| Fortificar | 60 | 15 min 43 s | 6.155 | 13.769 | 6.422 | 0 |
+
+Oro y gastos son medias del intento 20. Los otros ocho perfiles no ganan en veinte intentos. Testigo y Aprendiz caen en Z1. Guiado cae en Z3. Cobertura, Parcial, Mentor, Taller y Relevos caen en Z4.
+
+**L01 y L02.** Mentor acepta tras perder recomendaciones de descubrimiento, Veteranía, obras y despliegue. Taller prioriza piezas al volver tras caer en Z4 y Relevos intenta desplegar dos soldados por clase. Ninguno supera Piedralba a una decisión cada 12 s. Ritmo cambia únicamente el intervalo de Mentor a 6 s desde la primera derrota en Z4. Las tres cuentas ganan en el segundo intento. En el intento 20, Mentor hace tres acciones de gestión en Z4 con cinco puestos y Ritmo hace siete con trece puestos. Probar una fase de preparación para que una compra pausada sea viable. Los perfiles avanzados que compran cada segundo pueden hacer varias compras por consulta.
+
+**L03.** Cobertura intercepta un ataque completo. Parcial requiere al menos 12 pasos desde el aviso, reduce el daño un 65 % antes del redondeo y cuesta 20, 35, 50 o 65 de oro por región. Hasta Z3 inclusive, los controles de 60 intentos registran 240 caídos para Guiado, 6 para Cobertura y 9 para Parcial. Especialista termina con 189 bajas acumuladas frente a las 252 de Reclutar. También cambia sus compras y usa explosivos y torreta, por lo que la diferencia no aísla el efecto de la orden. Falta medir la reacción humana.
+
+**L04.** Los controles avanzados no recorren todos los árboles. Reclutar termina con 628 herramientas y 124 méritos en el intento 20. Ritmo compra 68 niveles de Veteranía de media y conserva 595 herramientas y 6 méritos. La siguiente prueba debe comparar rutas de inversión permanente con el mismo ritmo de compras.
+
+### Proyección · 21 cuentas y 420 expediciones
+
+Se añadieron la Constelación, las doctrinas de Campamento, las obras de Base con puntos propios y las obras de era según disponibilidad. Las doctrinas de tecnología ya cuentan entre los 43 nodos. Se reparte inicialmente la mitad de los méritos para estrellas y la otra mitad para Veteranía. Las pasivas y diferencias de daño se aproximan mediante una fórmula agregada, sin reproducir el combate completo. La primera victoria proyectada de Reclutar ocurre en los intentos 6, 6 y 7. En Godot gana al primero en las tres semillas. **La curva aún no permite predecir la duración de la campaña.**
+
+Excedente replica a Reclutar y puede comprar un distintivo conmemorativo por 24 herramientas tras una victoria cuando completa clases, tecnologías y doctrinas de Campamento y reserva el coste de las estrellas y obras pendientes. En 60 parejas se mantiene el progreso funcional. Al intento 20 el saldo medio baja de 368 a 96 herramientas. Con 32 por victoria repetida sobran ocho incluso al comprar el distintivo. Este gasto opcional sigue en evaluación.
+
+### Reproducción
+
+Con el kit importado, ejecutar `node plan/largo.cjs` desde la raíz para recalcular ambas matrices. El motor procesa seis trabajos en paralelo. Se puede recalcular solo la proyección con `--proyeccion` o las ocho estrategias de inicio con `--inicio` (informe aislado en `capturas/v22/inicio.html`). Usar `--reunir` con los datos ya calculados de la misma versión. Ejecutar `node plan/comprobar-largo.cjs` para comprobar los dos informes, filtros y tiempos hasta la primera victoria. Los HTML incluyen los resultados resumidos y funcionan sin servidor.
+
 ## 28 de diciembre de 2026 · Seguimiento de 20 expediciones
 
 [Combate en Godot](controles.html) · [Proyección económica](largo.html). Tres semillas iniciales (19026, 20261 y 7741) y veinte expediciones consecutivas por cuenta. Los cortes de 5, 10 y 20 siguen las mismas cuentas. Cada intento usa la semilla inicial más el índice desde cero. El oro de expedición empieza en 30. Herramientas representa componentes y Veteranía disponible representa méritos. Los niveles de Veteranía se cuentan aparte.
