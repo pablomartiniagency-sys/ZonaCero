@@ -2,6 +2,23 @@
 
 [Abrir el informe interactivo](equilibrio.html) · [Tablero de producción](../Plan.html) · [Plan y criterios de cierre](../PLAN_1_0.md)
 
+## 28 de diciembre de 2026 · [Piloto V2.1](economia21.html)
+
+Una semilla (19026), dos intentos consecutivos, once perfiles. Se compara cada perfil existente con la misma cuenta de V2. Guiado y Equipar son variantes nuevas. Los cambios se ensayan juntos en memoria. Esta muestra sirve para detectar problemas y requiere más semillas y jugadores antes de elegir precios definitivos.
+
+| Pregunta | Regla ensayada |
+|---|---|
+| ¿Ayuda el aviso inicial? | Guiado acepta el segundo Voluntario en su próxima decisión de 12 segundos si puede pagarlo. Aprendiz conserva su política. La aceptación se simula, queda diseñar el aviso. |
+| ¿Peligra el muro? | Desde Z4 uno de cada ocho enemigos del frente cercano aparece al 35 % de la distancia habitual. |
+| ¿Compensa equipar? | Recargo compartido del 2 % por soldado extra hasta el 20 %. Equipar reserva para completar piezas antes de repetir una clase. |
+| ¿Ayuda apuntar? | Se ensaya un aumento de daño según la zona y el arma. Se mantienen los objetivos, el calor y los costes de V2. |
+| ¿Compensa completar la campaña? | Ocho componentes adicionales solo en la primera victoria final. Comparar por minuto de combate y al repetir. |
+| ¿Se reducen las esperas? | Desde Z4 los perfiles rápidos vuelven a consultar el taller al segundo siguiente tras gastar en piezas de una clase. Se mide el mayor intervalo sin gestión, sin contar disparos. |
+
+Ejecutar `node plan/piloto.cjs` desde la raíz tras actualizar la referencia V2. El comando usa Godot en memoria, valida las filas y publica la tabla local. Usar `--reunir` únicamente para reconstruirla con los mismos datos de `capturas/f21/`. El informe principal conserva la matriz de tres semillas de Actual y V2.
+
+**Resultados de las 22 expediciones de 06968a1.** Guiado alcanza Z3 dos veces, Aprendiz cae en Z1. Equipar pierde en Z1 y gana al repetir. Fortificar pasa de cero golpes al muro a 14 y 15. Reclutar obtiene 35 y 32 componentes, con 2,22 por minuto en la primera vuelta frente a 2,13 de Voluntarios. Especialista aporta 10,03 % y 10,06 % de las bajas, pero pierde ocho y cuatro defensores igual que Reclutar. Las pausas de Reclutar se mantienen en 102 y 100 segundos. Revisar la primera compra de equipo, la protección de unidades y las decisiones tardías antes de ampliar la muestra.
+
 ## 28 de diciembre de 2026 · Economía V2 en el laboratorio
 
 **Decisión provisional.** Mantener V2 en pruebas. El pelotón crece y absorbe más monedas, pero la primera derrota sigue sin enseñar a progresar y algunos ejércitos anulan el peligro del muro. La campaña jugable, sus compras manuales y los guardados siguen intactos.
