@@ -359,7 +359,7 @@ footer{border-top:1px solid var(--linea);padding-top:14px;margin-top:24px}
 </style>
 </head>
 <body>
-<header><b>Zona <span>Cero</span> &nbsp; / &nbsp; F01</b><nav><a href="pinar.html">El Pinar</a><a href="controles.html">20 intentos · Godot</a><a href="largo.html">Proyección</a><a href="economia21.html">V2.1</a><a href="#apoyo">Bastión</a></nav></header>
+<header><b>Zona <span>Cero</span> &nbsp; / &nbsp; F01</b><nav><a href="progresion.html">C20.3</a><a href="pinar.html">El Pinar</a><a href="controles.html">20 intentos · Godot</a><a href="largo.html">Proyección</a><a href="economia21.html">V2.1</a><a href="#apoyo">Bastión</a></nav></header>
 <main>
 <section id="campana">
 <div class="placa">01 / Campaña · 12 zonas</div>

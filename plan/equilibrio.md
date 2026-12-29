@@ -2,6 +2,36 @@
 
 [Abrir el informe interactivo](equilibrio.html) · [Tablero de producción](../Plan.html) · [Plan y criterios de cierre](../PLAN_1_0.md)
 
+## 29 de diciembre de 2026 · C20.3 en revisión
+
+[Abrir el laboratorio de progresión](progresion.html) · [Jugar la ruta](../El%20Pinar.cmd)
+
+**Alcance.** La ruta experimental enlaza El Pinar con la puerta de Piedralba, cuarta zona del juego original. Se mantienen los perfiles y el orden de la campaña original. Pulsa 0 para probar sin guardar o 1–3 para conservar desbloqueos, saldos y compras en `user://c203/`. No se guarda una defensa en curso. El campamento permite gastar a mano antes de cruzar con P o empezar de nuevo con Enter. Desde la victoria de El Pinar, Enter continúa directamente y C visita el campamento.
+
+**Inversiones.** Ejército (A) suma 12 % de daño por nivel y Artillería (T) suma 15 % a la torreta. Cada rama cuesta 1, 2, 2 y 3 méritos. Botiquín (H) cuesta uno. Aserradero (M) se libera al ganar El Pinar. La madera aporta 5 de oro al inicio de cada oleada 2–4. Las mejoras cuestan 1, 2 y 3 herramientas. Añaden 25 PV al parapeto, reparan 20 PV por tramo en pie entre oleadas y dan 20 PV a cada defensor, respectivamente. El oro, los supervivientes curados y la torreta pasan a la villa. Al repetir una victoria, adelantar al menos una oleada paga una herramienta y conservar todas las tropas paga un mérito.
+
+**Método.** Ejecutar `node plan/progresion.cjs` con el kit importado. Las 21 cuentas en memoria usan siete perfiles y tres semillas base. Los cortes de 5, 10 y 20 intentos son acumulativos. Las compras de los bots se hacen al terminar la expedición, con un máximo de una por moneda. El jugador puede invertir entre zonas. Duración sin tiempo de compra ni campamento. Tres rondas de 420 expediciones cada una. Solo la última alimenta el informe.
+
+| PV extra por caminante de Piedralba, fase desde 0 | Resultado |
+| --- | --- |
+| 106 + 23 × fase | Todos los perfiles ganaron las 420 expediciones. |
+| 275 + 32 × fase | El control mixto solo completó 2 de 60. |
+| 230 + 30 × fase | Ajuste elegido para probar. El Pinar 420/420 y Piedralba 327/420. |
+
+| Perfil | 5 intentos × 3 | 10 × 3 | 20 × 3 |
+| --- | ---: | ---: | ---: |
+| Ejército | 9 | 24 | 54 |
+| Artillería | 15 | 30 | 60 |
+| Mixto | 13 | 28 | 58 |
+| Mixto sin compras permanentes | 10 | 25 | 44 |
+| Pausado | 13 | 28 | 58 |
+| Novato con Ejército | 8 | 23 | 53 |
+| Novato sin compras permanentes | 0 | 0 | 0 |
+
+**Decisión pendiente.** Medir con personas si se entiende el valor de Ejército antes de ir a Piedralba. Revisar la diferencia entre ahorrar y gastar para el novato, el oro sobrante al completar siete plazas y la falta de destinos para méritos tras agotar las ramas. Las victorias del perfil Artillería incluyen puntería perfecta y decisiones cada segundo. No permiten atribuir el efecto exclusivamente a esa rama.
+
+**Verificación.** Godot 4.8, pruebas c20_reservas_test y c20_transicion_test sin fallos, recuperación de respaldo, perfiles temporales y dos cargas consecutivas. Repetidas las 66 defensas C20 y el flujo gráfico a 800 × 450 y 1280 × 720 con `--capturar-flujo`. Pendientes pruebas humanas y p95 gráfico.
+
 ## 29 de diciembre de 2026 · El Pinar V2 en prueba
 
 [Comparar las 66 defensas](pinar.html) · [Jugar la versión aislada](../El%20Pinar.cmd)
