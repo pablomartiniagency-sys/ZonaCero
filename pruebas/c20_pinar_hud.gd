@@ -20,6 +20,7 @@ const AZUL := Color("80d9ff")
 const RECLUTAR := Rect2(18,804,322,84)
 const MEJORAR := Rect2(352,804,322,84)
 const PAUSA := Rect2(1370,14,212,60)
+const ADELANTO := Rect2(563,110,474,60)
 const INICIO := Rect2(1020,174,278,86)
 const REPETIR := Rect2(416,562,372,76)
 const CAMPAMENTO := Rect2(812,562,372,76)
@@ -151,7 +152,7 @@ func _orden(n: Node2D, preparando: bool) -> void:
 	n.draw_rect(Rect2(268,128,8,178),ORO)
 	_texto(n,"Defiende el aserradero" if preparando else "Combate en pausa",308,192,60,PAPEL,TITULO)
 	_texto(n,"Resiste cuatro oleadas y acaba con el Velocista." if preparando else "Puedes reclutar o mejorar la torreta en pausa.",310,236,29,ORO)
-	_texto(n,"Tu pelotón dispara solo. Apunta para apoyarlo.",310,274,27,NIEBLA)
+	_texto(n,"Fuego automático. [E] adelanta oleadas por oro.",310,274,27,NIEBLA)
 	_boton(n,INICIO,ORO)
 	_texto(n,"Empezar" if preparando else "Continuar",1020,218,36,TINTA,TEXTO,278,HORIZONTAL_ALIGNMENT_CENTER)
 	_texto(n,"ESPACIO",1020,246,21,TINTA,MONO,278,HORIZONTAL_ALIGNMENT_CENTER)
@@ -170,7 +171,8 @@ func _resultado(n: Node2D, s) -> void:
 		n.draw_rect(Rect2(x,360,248,102),FONDO)
 		_texto(n,["Bajas del pelotón","Bajas de apoyo","Supervivientes"][i],x+16,395,25,NIEBLA)
 		_texto(n,str(valores[i]),x+16,448,54,PAPEL,TITULO)
-	_texto(n,"Herramientas  %d      Méritos  %d" % [s.herramientas,s.meritos],416,524,31,ORO)
+	_texto(n,"Torreta %d    ·    Granadas %d    ·    Minas %d    ·    Adelantos +%d oro" % [s.propias[0],s.propias[1],s.propias[2],s.bonus],416,494,24,NIEBLA)
+	_texto(n,"Herramientas  %d      Veteranía  %d" % [s.herramientas,s.meritos],416,538,30,ORO)
 	_boton(n,REPETIR,FONDO)
 	_boton(n,CAMPAMENTO,ORO)
 	_texto(n,"Reintentar   [Enter]",416,610,30,PAPEL,TEXTO,372,HORIZONTAL_ALIGNMENT_CENTER)
@@ -182,6 +184,19 @@ func dibujar(n: Node2D, s, estado: String, aviso: String) -> void:
 		_resultado(n,s)
 		return
 	_mandos(n,s)
+	if estado=="jugar" and not s.fin:
+		if s.puede_adelantar:
+			_boton(n,ADELANTO,ORO)
+			_texto(n,"[E]  Adelantar oleada %d    +5 oro"%(s.oleada+1),563,150,29,TINTA,TEXTO,474,HORIZONTAL_ALIGNMENT_CENTER)
+		elif s.jefe_activo and (s.aviso_carga>0 or s.cargando or s.sprint):
+			var alerta := "¡Sprint final!" if s.sprint else "¡Embestida!"
+			if s.aviso_carga>0:
+				var consejo := "¡Protege la brecha!"
+				if s.minas.size()<4 and s.paso>=s.siguiente_m: consejo="¡Coloca una mina!"
+				elif s.paso>=s.siguiente_g: consejo="¡Lanza una granada!"
+				alerta="Carga en %.1f s   ·   %s"%[ceilf(s.aviso_carga/6.)*.1,consejo]
+			_boton(n,ADELANTO,TINTA)
+			_texto(n,alerta,563,150,27,FUEGO,TEXTO,474,HORIZONTAL_ALIGNMENT_CENTER)
 	if estado != "jugar": _orden(n,estado == "preparar")
 	if not aviso.is_empty():
 		var ancho := mini(1540,ceili(TEXTO.get_string_size(aviso,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x)+40)

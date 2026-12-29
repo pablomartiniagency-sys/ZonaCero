@@ -2,28 +2,34 @@ extends "res://../pruebas/f03_bastion.gd"
 ## C20 · partida local sin acceso al perfil. El vídeo usa el mismo reloj y compras.
 const Pinar := preload("res://../pruebas/c20_pinar_campo.gd")
 const Ordenes := preload("res://../pruebas/c20_ordenes.gd")
+const Campamento := preload("res://../pruebas/c20_pinar_campamento.gd")
 const Velocista := preload("res://vista/velocista.gd")
-const VOLVER := Rect2(578,610,444,78)
 var bosque := preload("res://../pruebas/c20_pinar_terreno.gd").new()
 var hud := preload("res://../pruebas/c20_pinar_hud.gd").new()
+var campamento := Campamento.new()
 var campo := Pinar.new()
 var bot := Ordenes.new()
 var fotograma := 0
-var herramientas := 0
-var meritos := 0
+var reservas := preload("res://../pruebas/c20_reservas.gd").new()
+var intentos := 0
+var victorias := 0
+var aserradero_recuperado := false
+var gasto_ronda := 0
 var semilla := 19026
 var vencimiento := 0
 var fin_video := -1
 var capturas := ""
+var capturas_flujo := ""
 var zoom := 1.
 var objetivo_zoom := 1.
 var foco := Vector2(950,710)
 
 func _ejecutar() -> void:
-	ensayo = opciones.has("--demo") or medir
 	for op in opciones:
 		if op.begins_with("--capturas="): capturas=op.trim_prefix("--capturas=")
+		if op.begins_with("--capturar-flujo="): capturas_flujo=op.trim_prefix("--capturar-flujo=")
 		if op.begins_with("--semilla="): semilla=int(op.trim_prefix("--semilla="))
+	ensayo = opciones.has("--demo") or medir or not capturas_flujo.is_empty()
 	root.title="Zona Cero · El Pinar · Prueba de campaña"
 	if not arte.cargar():
 		push_error("Faltan los atlas del Refugio")
@@ -34,7 +40,11 @@ func _ejecutar() -> void:
 	s=campo
 	a=campo
 	_montar()
+	panel.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	_reiniciar()
+	if not capturas_flujo.is_empty():
+		await _capturar_flujo()
+		return
 	if not ensayo:
 		root.window_input.connect(_orden)
 		root.focus_exited.connect(_sin_foco)
@@ -47,7 +57,7 @@ func _ejecutar() -> void:
 		if ensayo and fotograma==165: _accion("jugar")
 		if estado=="jugar":
 			if ensayo:
-				if not campo.fin: bot.actuar(campo,"mixto")
+				if not campo.fin: _orden_mixta(bot)
 			else:
 				campo.objetivo=mundo.to_local(raton)
 				campo.gatillo=(dedo or pulsado) and _en_campo()
@@ -60,23 +70,106 @@ func _ejecutar() -> void:
 				depositados+=1
 			if campo.fin and final<0:
 				final=campo.paso
-				herramientas+=campo.herramientas
-				meritos+=campo.meritos
+				_registrar_cierre()
 				_soltar()
 			if final>=0 and campo.paso-final>=DURACION:
 				estado="fin"
-				fin_video=fotograma+185
+				fin_video=fotograma+435
 			_presentar()
 		else:
 			panel.queue_redraw()
 		if vencimiento>0 and fotograma>=vencimiento: aviso=""
 		if ensayo and not capturas.is_empty() and (fotograma in [50,480,1340,2210,3240] or fotograma==fin_video-100 or (campo.jefe_activo and campo.paso%90==0)):
 			_foto(fotograma)
+		if ensayo and fin_video>0:
+			if fotograma==fin_video-320: _accion("bajas")
+			if fotograma==fin_video-215: _accion("recompensas")
+			if fotograma==fin_video-105: _accion("campamento")
 		if ensayo and (fotograma==fin_video or fotograma>=10900):
 			print("El Pinar · ",root.size," · ",final," pasos · bajas ",campo.bajas," · apoyo ",campo.propias,
 				" · cuerpos ",depositados," · vivos ",campo.aliados," · ",(Time.get_ticks_usec()-inicio)/1e6," s de ejecución")
 			quit(0 if campo.victoria and depositados==campo.TOTAL else 1)
 			return
+
+func _orden_mixta(piloto:Ordenes) -> void:
+	var antes := campo.oro - campo.bonus
+	piloto.actuar(campo,"mixto")
+	gasto_ronda += antes - (campo.oro - campo.bonus)
+
+func _registrar_cierre() -> void:
+	if not reservas.resolver(campo): return
+	intentos += 1
+	if campo.victoria:
+		victorias += 1
+		aserradero_recuperado = true
+
+func _sesion() -> Dictionary:
+	return {
+		"herramientas": reservas.herramientas,
+		"meritos": reservas.meritos,
+		"botiquin": reservas.botiquin,
+		"intentos": intentos,
+		"victorias": victorias,
+		"aserradero_recuperado": aserradero_recuperado,
+		"gasto_ronda": gasto_ronda,
+		"semilla": semilla,
+	}
+
+func _snap_flujo(nombre: String, res: Vector2i) -> void:
+	root.size = res
+	panel.queue_redraw()
+	await process_frame
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	var err := img.save_png(capturas_flujo.path_join(nombre + ".png"))
+	if err != OK: push_error("No se pudo guardar captura: " + nombre)
+	else: print("FLUJO C20 OK: ", nombre, " ", img.get_width(), "x", img.get_height())
+
+func _capturar_flujo() -> void:
+	DirAccess.make_dir_recursive_absolute(capturas_flujo)
+	# 1. Preparación inicial (36 oro, 1 Vol., Torreta I) y tras comprar 2.º Voluntario
+	await _snap_flujo("01_preparar_inicial_1280x720", Vector2i(1280, 720))
+	await _snap_flujo("01_preparar_inicial_800x450", Vector2i(800, 450))
+	_accion("reclutar")
+	await _snap_flujo("02_preparar_tras_recluta_1280x720", Vector2i(1280, 720))
+	# 2. Derrota real (perfil testigo) -> fin, campamento antes de recuperar
+	reservas=preload("res://../pruebas/c20_reservas.gd").new()
+	_reiniciar()
+	var bot_d := Ordenes.new(semilla)
+	while not campo.fin and campo.paso < 10800:
+		bot_d.actuar(campo, "testigo")
+		campo.avanzar()
+	_registrar_cierre()
+	estado = "fin"
+	await _snap_flujo("03_derrota_1280x720", Vector2i(1280, 720))
+	await _snap_flujo("03_derrota_800x450", Vector2i(800, 450))
+	estado = "campamento"
+	await _snap_flujo("04_campamento_pendiente_800x450", Vector2i(800, 450))
+	# 3. Victoria real (perfil mixto) -> fin, bajas, recompensas, campamento recuperado
+	_reiniciar()
+	var bot_v := Ordenes.new(semilla)
+	while not campo.fin and campo.paso < 10800:
+		_orden_mixta(bot_v)
+		campo.avanzar()
+	_registrar_cierre()
+	estado = "fin"
+	await _snap_flujo("05_victoria_1280x720", Vector2i(1280, 720))
+	await _snap_flujo("05_victoria_800x450", Vector2i(800, 450))
+	estado = "bajas"
+	await _snap_flujo("06_bajas_1280x720", Vector2i(1280, 720))
+	await _snap_flujo("06_bajas_800x450", Vector2i(800, 450))
+	estado = "recompensas"
+	await _snap_flujo("07_recompensas_1280x720", Vector2i(1280, 720))
+	await _snap_flujo("07_recompensas_800x450", Vector2i(800, 450))
+	estado = "campamento"
+	await _snap_flujo("08_campamento_recuperado_1280x720", Vector2i(1280, 720))
+	await _snap_flujo("08_campamento_recuperado_800x450", Vector2i(800, 450))
+	_accion("botiquin")
+	await _snap_flujo("09_botiquin_800x450", Vector2i(800, 450))
+	_accion("reiniciar")
+	quit(0 if intentos==2 and victorias==1 and reservas.meritos==1 and campo.salud[0]==106 and campo.oro==36 else 1)
 
 func _foto(i:int) -> void:
 	await RenderingServer.frame_post_draw
@@ -84,10 +177,13 @@ func _foto(i:int) -> void:
 
 func _reiniciar() -> void:
 	campo.iniciar(semilla)
+	reservas.iniciar(campo)
+	bot=Ordenes.new(semilla)
 	arte.reiniciar(campo.muro)
 	estado="preparar"
 	final=-1
 	depositados=0
+	gasto_ronda=0
 	aviso=""
 	_soltar()
 	for lista in [caidas,balas,estallidos]: lista.clear()
@@ -98,22 +194,30 @@ func _reiniciar() -> void:
 	_presentar()
 
 func _accion(id:String) -> void:
-	if estado=="campamento":
+	if estado in ["fin","bajas","recompensas","campamento"]:
 		if id=="reiniciar": _reiniciar()
-		return
-	if estado=="fin":
-		if id=="reiniciar": _reiniciar()
-		if id=="campamento": estado="campamento"
+		elif id=="botiquin" and estado=="campamento":
+			reservas.comprar()
+			panel.queue_redraw()
+		elif id in ["fin","bajas","recompensas","campamento"]:
+			estado=id
+			panel.queue_redraw()
 		return
 	match id:
 		"jugar","pausa":
 			_soltar()
 			estado="pausa" if estado=="jugar" else "jugar"
 			aviso=""
+		"adelantar":
+			if estado=="jugar" and campo.adelantar():
+				aviso="Oleada adelantada · +5 oro"
+				vencimiento=fotograma+70
 		"reclutar","mejorar":
 			var tropas := id=="reclutar"
+			var antes := campo.oro
 			var exito := campo.reclutar() if tropas else campo.mejorar()
 			if exito:
+				gasto_ronda += antes - campo.oro
 				aviso="Refuerzo desplegado" if tropas else "Torreta mejorada"
 			else:
 				var coste := campo.precio if tropas else campo.precio_torreta
@@ -121,6 +225,7 @@ func _accion(id:String) -> void:
 			vencimiento=fotograma+80
 			guarnicion.queue_redraw()
 			accion.queue_redraw()
+			panel.queue_redraw()
 
 func _en_campo() -> bool:
 	return Rect2(0,90,1600,702).has_point(raton)
@@ -137,12 +242,36 @@ func _orden(e:InputEvent) -> void:
 		quit()
 		return
 	if campo.fin and estado=="jugar": return
+	if estado in ["fin","bajas","recompensas","campamento"]:
+		if click==MOUSE_BUTTON_LEFT:
+			var id_post := campamento.hit(raton,estado,campo)
+			if not id_post.is_empty(): _accion(id_post)
+			return
+		match tecla:
+			KEY_H: _accion("botiquin")
+			KEY_1: _accion("fin")
+			KEY_B,KEY_2,KEY_3: _accion("bajas")
+			KEY_V,KEY_4: _accion("recompensas")
+			KEY_C,KEY_5: _accion("campamento")
+			KEY_ENTER: _accion("reiniciar")
+		return
+	if estado=="preparar":
+		if click==MOUSE_BUTTON_LEFT:
+			var id_prep := campamento.hit(raton,estado,campo)
+			if not id_prep.is_empty(): _accion(id_prep)
+			return
+		match tecla:
+			KEY_R: _accion("reclutar")
+			KEY_T: _accion("mejorar")
+			KEY_SPACE,KEY_ENTER: _accion("jugar")
+		return
 	if click==MOUSE_BUTTON_LEFT:
-		if estado=="campamento" and VOLVER.has_point(raton): return _accion("reiniciar")
+		if estado=="jugar" and campo.puede_adelantar and hud.ADELANTO.has_point(raton):
+			return _accion("adelantar")
 		var id := hud.hit(raton,estado)
 		if not id.is_empty(): return _accion(id)
-	if tecla==KEY_ENTER: return _accion("reiniciar" if estado in ["fin","campamento"] else "jugar")
-	if tecla==KEY_C: return _accion("campamento")
+	if tecla==KEY_E and estado=="jugar": return _accion("adelantar")
+	if tecla==KEY_ENTER: return _accion("jugar")
 	if tecla==KEY_R: return _accion("reclutar")
 	if tecla==KEY_T: return _accion("mejorar")
 	if tecla in [KEY_SPACE,KEY_P]: return _accion("pausa")
@@ -168,9 +297,8 @@ func _camara() -> void:
 	if ensayo and not medir:
 		var detalle := smoothstep(13.,15.,t)-smoothstep(20.,22.,t)
 		var defensa := smoothstep(35.,37.,t)-smoothstep(42.,44.,t)
-		var duelo := smoothstep(60.,62.,t)-smoothstep(67.,69.,t)
-		zoom=1.+.55*detalle+.75*defensa+.38*duelo
-		foco=centro_mapa.lerp(Vector2(1110,705),detalle).lerp(Vector2(568,703),defensa).lerp(Vector2(1090,710),duelo)
+		zoom=1.+.55*detalle+.75*defensa
+		foco=centro_mapa.lerp(Vector2(1110,705),detalle).lerp(Vector2(568,703),defensa)
 	else:
 		zoom=lerpf(zoom,objetivo_zoom,.15)
 		foco=centro_mapa+(raton-Vector2(800,450))*(1.-1./zoom)
@@ -231,7 +359,7 @@ func _depositar(c:Dictionary) -> void:
 	super(c)
 	var i:int=c.id
 	var talla:float=Campo.ALTOS[i%8]/245.
-	restos.multimesh.set_instance_transform_2d(depositados,Transform2D(.62*sin(i*1.98),Vector2(420.,195.)*talla,0.,c.p+c.vuelo))
+	restos.multimesh.set_instance_transform_2d(depositados,Transform2D(.96*sin(i*1.98),Vector2(420. if i%3 else -420.,185.+i%7*7.)*talla,0.,c.p+c.vuelo))
 
 func _animar_era() -> void:
 	_luz(ambiente,Vector2(327,862),89+sin(campo.paso*.16)*4,ORO)
@@ -250,7 +378,13 @@ func _efectos() -> void:
 	super()
 	if campo.jefe_activo:
 		var p := campo.pos[campo.JEFE]
-		var fase := (campo.paso/6)%4
+		if campo.aviso_carga>0 or campo.cargando:
+			var meta := campo.objetivo_carga
+			var pulso := .6+.35*sin(campo.paso*.31)
+			accion.draw_line(p,meta,Color(ROJO,.23),54.)
+			accion.draw_dashed_line(p,meta,Color(ORO,pulso),5.,18.)
+			accion.draw_arc(meta,38.+pulso*12.,0,TAU,32,ROJO,5.)
+		var fase := (campo.paso/(3 if campo.sprint else 6))%4
 		var recorte := Rect2(Velocista.CORTES[fase],13,Velocista.CORTES[fase+1]-Velocista.CORTES[fase],345)
 		accion.draw_circle(p,42,Color("450d18aa"))
 		accion.draw_set_transform(p,0.,Vector2.ONE*.39)
@@ -268,16 +402,7 @@ func _efectos() -> void:
 		accion.draw_circle(centro_mira,2.,ROJO)
 
 func _marcador() -> void:
-	if estado!="campamento":
+	if estado in ["preparar","fin","bajas","recompensas","campamento"]:
+		campamento.dibujar(panel,estado,campo,_sesion(),arte.torretas,aviso)
+	else:
 		hud.dibujar(panel,campo,estado,aviso)
-		return
-	panel.draw_rect(Rect2(0,0,1600,900),Color("09141ccc"))
-	panel.draw_rect(Rect2(298,170,1004,560),TINTA)
-	panel.draw_rect(Rect2(298,170,1004,5),ORO)
-	_texto(375,249,"EL PINAR   /   CAMPAMENTO",50,ORO,true)
-	_texto(375,322,"Reservas de esta sesión",32,Color.WHITE)
-	_texto(375,390,"%d herramientas    %d méritos"%[herramientas,meritos],36,MENTA)
-	_texto(375,466,"El oro se reinicia en cada defensa.",26,Color.WHITE)
-	_texto(375,512,"Prueba aislada. Al salir se pierden las reservas.",25,Color.WHITE)
-	panel.draw_rect(VOLVER,ORO)
-	_texto(604,661,"Nueva defensa   [Enter]",27,TINTA)

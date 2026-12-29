@@ -13,6 +13,27 @@ const CANTIDADES := [30, 38, 48, 64]
 const INICIOS := [0, 810, 1640, 2530]
 const VENTANAS := [610, 645, 700, 810]
 const FUERA := Vector2(-4000,-4000)
+const ORO_ADELANTO := 5
+const AVISO := 90
+
+var dinamica := true
+var adelantos := 0
+var bonus := 0
+var _desfase := 0
+var puede_adelantar: bool:
+	get:
+		if not dinamica or fin or salidos >= JEFE or oleada >= CANTIDADES.size(): return false
+		var proxima := _plan[salidos]
+		# Una vez incorporado el último grupo, se admite solapar como
+		# máximo dos tercios de la oleada con la siguiente.
+		return proxima.fase == oleada + 1 and proxima.paso > paso + _desfase \
+			and salidos - bajas <= int(CANTIDADES[oleada - 1]) * 2 / 3
+
+var aviso_carga := 0
+var objetivo_carga := Vector2.ZERO
+var cargando := false
+var sprint := false
+var _tramo := -1
 
 var oro := 36
 var nivel := 1
@@ -37,6 +58,14 @@ func _init() -> void:
 
 func iniciar(semilla: int) -> void:
 	azar.seed = semilla
+	adelantos = 0
+	bonus = 0
+	_desfase = 0
+	aviso_carga = 0
+	objetivo_carga = Vector2.ZERO
+	cargando = false
+	sprint = false
+	_tramo = -1
 	paso = 0
 	bajas = 0
 	aliados = 1
@@ -137,8 +166,18 @@ func _buscar(p: Vector2, radio: float, detonar := false) -> int:
 		if mira.distance_squared_to(cerca_cuerpo) < radio * radio: return JEFE
 	return super._buscar(p, radio, detonar)
 
+func adelantar() -> bool:
+	if not puede_adelantar: return false
+	# Desplazar el calendario completo conserva los intervalos internos.
+	# Al igualar el reloj y la próxima entrada se bloquea el doble cobro.
+	_desfase = _plan[salidos].paso - paso
+	adelantos += 1
+	oro += ORO_ADELANTO
+	bonus += ORO_ADELANTO
+	return true
+
 func _entradas() -> void:
-	while salidos < JEFE and paso >= _plan[salidos].paso:
+	while salidos < JEFE and paso + _desfase >= _plan[salidos].paso:
 		var ficha := _plan[salidos]
 		oleada = ficha.fase
 		pos[salidos] = ficha.p
@@ -170,7 +209,44 @@ func _indexar() -> void:
 		var f := int(p.y / PASO) + 1
 		if cerca[f] < 0 or p.x < pos[cerca[f]].x: cerca[f] = i
 
+func _embestir() -> bool:
+	var p := pos[JEFE]
+	if _tramo < 0 and p.x <= 1170.:
+		# Fijar la trayectoria una sola vez para que se pueda anticipar
+		# el golpe con minas. A igualdad de salud, prima el centro.
+		_tramo = 10
+		for j in range(6,15):
+			if muro[j] < muro[_tramo] or (muro[j] == muro[_tramo] and abs(j-10) < abs(_tramo-10)):
+				_tramo = j
+		objetivo_carga = estacas[_tramo] + Vector2(29,0)
+		aviso_carga = AVISO
+	if aviso_carga > 0:
+		vel[JEFE] = Vector2.ZERO
+		aviso_carga -= 1
+		cargando = aviso_carga == 0
+		return true
+	if not cargando: return false
+	# El líder está solo en el campo. Mantener el avance por debajo de
+	# los 12 px de margen del índice de colisión, incluso al esprintar.
+	vel[JEFE] = p.direction_to(objetivo_carga) * (590. if sprint else 420.)
+	pos[JEFE] = p.move_toward(objetivo_carga, vel[JEFE].length()/60.)
+	if pos[JEFE] == objetivo_carga:
+		cargando = false
+		ataque[JEFE] = paso
+		impactos.append({"p":objetivo_carga,"paso":paso})
+		for j in range(_tramo-1,_tramo+2):
+			if muro[j] <= 0: continue
+			muro[j] = maxi(0, muro[j] - (110 if j == _tramo else 45))
+			if muro[j] == 0: brechas += 1
+		vel[JEFE] = Vector2(-ritmo[JEFE],0)
+	return true
+
 func _marchar() -> void:
+	if jefe_activo:
+		if not sprint and vida[JEFE] * 100 <= vida_jefe_max * 35:
+			sprint = true
+			ritmo[JEFE] = 285.
+		if _embestir(): return
 	super._marchar()
 	for i in salidos:
 		if vida[i] <= 0: continue
@@ -209,4 +285,6 @@ func avanzar() -> void:
 		herramientas = 1
 		meritos = 2 if victoria else 1
 		jefe_activo = false
+		aviso_carga = 0
+		cargando = false
 		gatillo = false
