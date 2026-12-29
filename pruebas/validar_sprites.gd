@@ -47,7 +47,7 @@ func _probar() -> void:
 			var trans := 0
 			for a in esquinas:
 				if a < 0.25: trans += 1
-			verificar(trans >= 2 or ruta == Art.PORTALES or ruta == Art.LATERALES,
+			verificar(trans >= 2 or ruta == Art.LATERALES,
 				"Alfa sospechoso en esquinas de %s (esquinas trans=%d)" % [ruta, trans])
 		comprobados += 1
 
