@@ -2,7 +2,7 @@ extends RefCounted
 ## Aserradero de El Pinar · Propuesta visual en sus 4 niveles de C20.3.
 ## Alineado con pruebas/c20_reservas.gd:
 ##   COSTES.aserradero = [0, 1, 2, 3] Herramientas
-##   Nv. 1 (0 H): +5 oro al iniciar cada oleada (tras liberar El Pinar)
+##   Nv. 1 (0 H): +5 oro en oleadas 2–4 (tras liberar El Pinar)
 ##   Nv. 2 (1 H): +25 PV de resistencia inicial en los tramos del muro
 ##   Nv. 3 (2 H): repara +20 PV por tramo vivo al iniciar cada oleada
 ##   Nv. 4 (3 H): +20 PV de blindaje para todos los Voluntarios
@@ -33,7 +33,7 @@ const FICHAS := [
 	{
 		"nivel": 1,
 		"nombre": "Aserradero recuperado",
-		"coste": "0 H (al liberar Z01)",
+		"coste": "Gratis en Z01",
 		"bono": "+5 oro al iniciar cada oleada",
 		"cambios": "Portón sellado · baliza verde · bandera · primera pila de troncos",
 		"acento": Color("83e7b6"),
@@ -50,7 +50,7 @@ const FICHAS := [
 		"nivel": 3,
 		"nombre": "Carpintería activa",
 		"coste": "2 Herramientas",
-		"bono": "Repara +20 PV/tramo vivo cada oleada",
+		"bono": "+20 PV por tramo en pie (2–4)",
 		"cambios": "Muro con flejes · carro de madera · bobina · generador · sierra encendida",
 		"acento": Color("80d9ff"),
 	},
@@ -58,8 +58,8 @@ const FICHAS := [
 		"nivel": 4,
 		"nombre": "Maestranza blindada",
 		"coste": "3 Herramientas",
-		"bono": "+20 PV de blindaje a los Voluntarios",
-		"cambios": "Chapas remachadas · parapeto con galones · focos dobles · escudo activo",
+		"bono": "+20 PV por Voluntario",
+		"cambios": "Chapa · parapeto con galones · focos dobles · escudo activo",
 		"acento": Color("d39bff"),
 	},
 ]
