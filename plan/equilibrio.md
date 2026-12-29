@@ -2,6 +2,26 @@
 
 [Abrir el informe interactivo](equilibrio.html) · [Tablero de producción](../Plan.html) · [Plan y criterios de cierre](../PLAN_1_0.md)
 
+## 29 de diciembre de 2026 · El Pinar V2 en prueba
+
+[Comparar las 66 defensas](pinar.html) · [Jugar la versión aislada](../El%20Pinar.cmd)
+
+Con el kit importado, ejecutar `node plan/pinar.cjs`. La prueba usa cinco perfiles con tres semillas. Las 3 partidas mixtas también forman parte de los 27 pares de estrategia mixta. Cada par mantiene la semilla, la demora y el error de puntería. Solo cambia la orden de adelantar al primer instante permitido. La primera compra se hace en preparación. El error radial máximo de la torreta es 0, 65 o 120 px y cambia cada 25 pasos. Los explosivos siguen la misma regla en las dos ramas.
+
+| Intervalo de compras | Sin adelantar | Adelantando | Supervivientes al adelantar |
+| --- | ---: | ---: | ---: |
+| 1 s | 71,2 s | 56,9 s | 5 |
+| 6 s | 71,3 s | 57,0 s | 5 |
+| 12 s | 71,2 s | 61,3 s | 4 |
+
+Los 27 pares vencieron en ambos casos. El promedio pasó de 71,2 a 58,4 s, con 15 de oro extra y 0,85 brechas frente a 1. Adelantar parece demasiado ventajoso en esta muestra. Contrastar con jugadores antes de modificar precios. Comparar después un bono variable según el tiempo adelantado frente a los 5 fijos. La puntería del bot no modela la atención que exige apuntar mientras se compra.
+
+**Reglas actuales.** E o clic tras salir el último grupo, si quedan como máximo dos tercios de la oleada. Se permiten tres adelantos. El Velocista avisa durante 1,5 s, embiste el tramo más débil y acelera al 35 % de vida. La demo usa la semilla 19026, con 105 bajas del pelotón y 76 de apoyo. Saldo final de 41 tras ingresar 36 iniciales, 180 por bajas, 30 por líder y 15 por adelantos y gastar 220.
+
+**Sesión.** El campamento integrado reutiliza los premios de V2.2. Primera victoria +1 herramienta y +2 méritos. Primera derrota con al menos 90 bajas antes de liberar +1 y +1. Botiquín rápido se compra en el campamento con H o clic por un mérito y suma 6 PV al Voluntario inicial y 2 por parapeto desde el siguiente intento. Las reservas se pierden al cerrar. Las obras y rangos proyectados siguen pendientes. Sin acceso a perfiles.
+
+**Verificación.** `pruebas/c20_reservas_test.gd` comprueba umbral, cobro único, compra y reinicio. El modo `--capturar-flujo=<carpeta>` de `pruebas/c20_pinar.gd` cubre derrota y victoria, campamento, compra y reintento. Falta comparar el efecto del botiquín en combates completos. Los resultados siguientes corresponden a la versión anterior.
+
 ## 28 de diciembre de 2026 · C20 en curso
 
 [Abrir El Pinar por semilla](pinar.html) · [Jugar la prueba local](../El%20Pinar.cmd)
