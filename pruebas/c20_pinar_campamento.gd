@@ -83,16 +83,24 @@ func _init() -> void:
 	g.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.45), Color(1, 1, 1, 0.14), Color(1, 1, 1, 0.0)])
 	_halo.gradient = g
 
-const BOTIQUIN := Rect2(786,544,204,138)
+const MEJORAS := ["ejercito","artilleria","aserradero","botiquin"]
+const SIGUIENTE := Rect2(896,456,344,50)
+const PERFIL := Rect2(156,344,226,76)
+
+func _ficha(i:int) -> Rect2:
+	return Rect2(26+i*246,532,236,164)
 
 func hit(p_hud: Vector2, estado: String, _campo) -> String:
 	var q := p_hud / ESCALA_HUD
 	match estado:
+		"perfiles":
+			for i in 4:
+				if Rect2(PERFIL.position+Vector2(248*i,0),PERFIL.size).has_point(q): return str(i)
 		"fin":
 			if FIN_BAJAS.has_point(q): return "bajas"
 			if FIN_RECOMP.has_point(q): return "recompensas"
 			if FIN_CAMP.has_point(q): return "campamento"
-			if FIN_REINTENTAR.has_point(q): return "reiniciar"
+			if FIN_REINTENTAR.has_point(q): return "avanzar" if _campo.zona==1 and _campo.victoria else "reiniciar"
 		"bajas":
 			if BAJAS_RES.has_point(q): return "fin"
 			if BAJAS_REC.has_point(q): return "recompensas"
@@ -101,7 +109,9 @@ func hit(p_hud: Vector2, estado: String, _campo) -> String:
 			if REC_BAJAS.has_point(q): return "bajas"
 			if REC_CAMP.has_point(q): return "campamento"
 		"campamento":
-			if BOTIQUIN.has_point(q): return "botiquin"
+			for i in 4:
+				if _ficha(i).has_point(q): return MEJORAS[i]
+			if SIGUIENTE.has_point(q): return "avanzar"
 			if CAMP_VOLVER.has_point(q): return "reiniciar"
 		"preparar":
 			if PREP_VOL.has_point(q): return "reclutar"
@@ -115,7 +125,9 @@ func dibujar(n: Node2D, estado: String, campo, sesion: Dictionary, torretas: Tex
 	_n.draw_set_transform(Vector2.ZERO, 0.0, Vector2(ESCALA_HUD, ESCALA_HUD))
 	match estado:
 		"fin":
-			if bool(campo.victoria):
+			if campo.zona==2:
+				_resultado_villa(campo,sesion)
+			elif bool(campo.victoria):
 				_p1_victoria(campo, sesion)
 			else:
 				_p2_derrota(campo, sesion)
@@ -125,6 +137,8 @@ func dibujar(n: Node2D, estado: String, campo, sesion: Dictionary, torretas: Tex
 			_p4_recompensas(campo, sesion)
 		"campamento":
 			_p5_campamento(sesion)
+		"perfiles":
+			_perfiles(aviso)
 		"preparar":
 			_p6_eleccion(campo, aviso)
 	_n.draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -287,10 +301,10 @@ func _p1_victoria(s, sesion: Dictionary) -> void:
 
 	var p := Rect2(736, 82, 508, 626)
 	_panel(p, Color(TINTA, 0.96), PINO.darkened(0.15), 2.5, PINO)
-	_txt(p.position.x + 28, p.position.y + 38, "EXPEDICIÓN COMPLETADA", 15, PINO, MONO)
+	_txt(p.position.x + 28, p.position.y + 38, "PRIMERA PARADA COMPLETADA", 15, PINO, MONO)
 	_txt(p.position.x + 28, p.position.y + 88, "Aserradero recuperado", 48, PAPEL, TITULO)
-	_txt(p.position.x + 28, p.position.y + 120, "El Velocista ha caído y el portón queda", 18, NIEBLA)
-	_txt(p.position.x + 28, p.position.y + 144, "sellado para el Refugio.", 18, NIEBLA)
+	_txt(p.position.x + 28, p.position.y + 120, "Avanza con tus supervivientes, la torreta", 18, NIEBLA)
+	_txt(p.position.x + 28, p.position.y + 144, "y %d de oro o visita el campamento." % s.oro, 18, NIEBLA)
 
 	var propias := int(s.total_apoyo())
 	var pel := maxi(0, int(s.bajas) - propias)
@@ -325,7 +339,7 @@ func _p1_victoria(s, sesion: Dictionary) -> void:
 	_boton(FIN_BAJAS, "Bajas [B]", FONDO, PAPEL, 16, LINEA)
 	_boton(FIN_RECOMP, "Recompensas [V]", FONDO, PAPEL, 16, LINEA)
 	_boton(FIN_CAMP, "Campamento [C]", ORO, TINTA, 16)
-	_boton(FIN_REINTENTAR, "Nuevo intento en El Pinar  [Enter]", FONDO_2, PAPEL, 17, PINO.darkened(0.15))
+	_boton(FIN_REINTENTAR, "Continuar a Piedralba  [Enter]", FONDO_2, PAPEL, 17, PINO.darkened(0.15))
 
 # =============================================================================
 # PANTALLA 2: DERROTA CON LA FORTIFICACIÓN DAÑADA
@@ -382,7 +396,7 @@ func _p2_derrota(s, sesion: Dictionary) -> void:
 	_txt(c2.position.x + 56, c2.position.y + 67, "+%d Herram." % int(s.herramientas), 22, AZUL)
 	_celda(TEX_GALONES, 4, 2, 0, 0, Rect2(c2.position.x + 14, c2.position.y + 84, 34, 34))
 	_txt(c2.position.x + 56, c2.position.y + 109, "+%d %s" % [int(s.meritos), "Mérito" if int(s.meritos) == 1 else "Méritos"], 22, PINO)
-	_txt(c2.position.x + 14, c2.position.y + 144, "Progreso de sesión fijo.", 16, NIEBLA)
+	_txt(c2.position.x + 14, c2.position.y + 144, "Premio de esta defensa.", 16, NIEBLA)
 
 	var tip := Rect2(p.position.x + 28, p.position.y + 364, 452, 110)
 	_n.draw_rect(tip, FONDO_2)
@@ -418,7 +432,7 @@ func _p3_bajas(s) -> void:
 	var apoyo := tor + gra + mina
 	var pel := maxi(0, tot - apoyo)
 	var estado_res := "VICTORIA" if bool(s.victoria) else "DERROTA"
-	_dibujar_cabecera("PARTE DE COMBATE  ·  EL PINAR", "RESUMEN DE BAJAS", PINO if bool(s.victoria) else FUEGO, "%s · %d / %d ABATIDOS" % [estado_res, tot, int(s.TOTAL)])
+	_dibujar_cabecera("PARTE DE COMBATE  ·  "+_zona(s), "RESUMEN DE BAJAS", PINO if bool(s.victoria) else FUEGO, "%s · %d / %d ABATIDOS" % [estado_res, tot, int(s.TOTAL)])
 
 	var bar_panel := Rect2(32, 82, 1216, 118)
 	_panel(bar_panel, Color(TINTA, 0.96), LINEA, 2.0)
@@ -441,7 +455,7 @@ func _p3_bajas(s) -> void:
 		if w_gra > 74.0: _txt(br.position.x + w_pel + w_tor + 10, br.position.y + 21, "%.1f %%" % (100.0 * gra / denom), 16, TINTA, TEXTO)
 		if w_min > 74.0: _txt(br.position.x + w_pel + w_tor + w_gra + 10, br.position.y + 21, "%.1f %%" % (100.0 * mina / denom), 16, TINTA, TEXTO)
 
-	var jefe_txt := "El Velocista abatido (+30 oro)" if s.bajas == s.TOTAL else "El Velocista no cayó"
+	var jefe_txt := "Líder abatido (+30 oro)" if s.bajas == s.TOTAL else "El líder no cayó"
 	_txt(bar_panel.position.x + 24, bar_panel.position.y + 102, "Tiempo: %s  ·  Brechas: %d  ·  Adelantos: %d (+%d oro)  ·  %s" % [_fmt_tiempo(int(s.paso)), int(s.brechas), int(s.adelantos), int(s.bonus), jefe_txt], 15, NIEBLA)
 
 	var cards := [
@@ -478,7 +492,7 @@ func _p3_bajas(s) -> void:
 			"pct": "%.1f %% del total" % (100.0 * mina / denom) if tot > 0 else "0,0 % del total",
 			"col": AZUL,
 			"l1": "Tecla [M] · %d detonadas (máx. 4)" % int(s.activadas),
-			"l2": "Clave para frenar la carga del Velocista.",
+			"l2": "Clave para frenar la carga del líder.",
 			"tipo": "mina",
 		},
 	]
@@ -522,16 +536,17 @@ func _p3_bajas(s) -> void:
 func _p4_recompensas(s, sesion: Dictionary) -> void:
 	_fondo_cover(TEX_REFUGIO, Color(0.50, 0.50, 0.54))
 	_n.draw_rect(Rect2(0, 0, 1280, 720), Color(SOMBRA, 0.55))
-	_dibujar_cabecera("RECOMPENSAS Y PROGRESIÓN  ·  EL PINAR", "ORO, HERRAMIENTAS Y MÉRITOS", ORO, "SOLO ESTA SESIÓN · SIN GUARDADO")
+	_dibujar_cabecera("RECOMPENSAS  ·  "+_zona(s), "ORO, HERRAMIENTAS Y MÉRITOS", ORO, sesion.perfil_txt)
 
 	var oro_bajas := mini(int(s.bajas), int(s.JEFE))
 	var jefe_oro := 30 if s.bajas == s.TOTAL else 0
 	var bonus := int(s.bonus)
 	var gasto := int(sesion.get("gasto_ronda", 0))
-	var desglose := "36 + %d bajas" % oro_bajas
+	var desglose := "%d + %d bajas" % [sesion.inicial,oro_bajas]
 	if jefe_oro > 0: desglose += " + 30 líder"
 	if bonus > 0: desglose += " + %d adel." % bonus
-	desglose += " - %d gasto" % gasto
+	if s.oro_madera: desglose += " + %d mad." % s.oro_madera
+	desglose += " - %d" % gasto
 	var res_h := int(sesion.get("herramientas", 0))
 	var res_m := int(sesion.get("meritos", 0))
 
@@ -542,32 +557,32 @@ func _p4_recompensas(s, sesion: Dictionary) -> void:
 			"cifra": "%d oro final" % int(s.oro),
 			"sub": desglose,
 			"d1": "Recluta soldados y mejora la torreta",
-			"d2": "dentro de El Pinar. Al volver a empezar",
+			"d2": "entre zonas. Cada nueva expedición",
 			"d3": "se reinicia a 36 de oro.",
 			"col": ORO,
 			"fondo": Color("241e12"),
 			"icono": "oro",
 		},
 		{
-			"tag": "PERMANENTE EN SESIÓN",
+			"tag": "RECONSTRUCCIÓN",
 			"titulo": "Herramientas",
 			"cifra": "+%d %s" % [int(s.herramientas), "Herramienta" if int(s.herramientas) == 1 else "Herramientas"],
-			"sub": "Acumulado en esta sesión: %d" % res_h,
-			"d1": "Una por la primera victoria. Otra por",
+			"sub": "Saldo disponible: %d" % res_h,
+			"d1": "Primera victoria local +%d. Otra por" % s.zona,
 			"d2": "la primera derrota con 90 o más bajas",
-			"d3": "antes de liberar el aserradero.",
+			"d3": "antes de liberar esta zona.",
 			"col": AZUL,
 			"fondo": Color("112230"),
 			"icono": "herram",
 		},
 		{
-			"tag": "VETERANÍA DE SESIÓN",
+			"tag": "VETERANÍA",
 			"titulo": "Méritos",
 			"cifra": "+%d %s" % [int(s.meritos), "Mérito" if int(s.meritos) == 1 else "Méritos"],
-			"sub": "Acumulado en esta sesión: %d" % res_m,
+			"sub": "Saldo disponible: %d" % res_m,
 			"d1": "Victoria inicial +2. Derrota válida +1.",
-			"d2": "Compra el botiquín en el campamento",
-			"d3": "por un mérito. Se pierde al salir.",
+			"d2": "Invierte en ejército, artillería o",
+			"d3": "botiquín en el campamento.",
 			"col": PINO,
 			"fondo": Color("102421"),
 			"icono": "merito",
@@ -597,40 +612,11 @@ func _p4_recompensas(s, sesion: Dictionary) -> void:
 		_txt(r.position.x + 22, r.position.y + 258, str(t.d3), 17, acento if i == 0 else NIEBLA)
 
 	var vp := Rect2(32, 426, 1216, 248)
-	_panel(vp, Color(TINTA, 0.96), ORO.darkened(0.2), 2.0, ORO)
-	_txt(vp.position.x + 26, vp.position.y + 32, "PROYECCIÓN FUTURA  ·  DE MÉRITOS A VETERANÍA (SIN EFECTO ECONÓMICO AÚN)", 15, ORO, MONO)
-	_txt(vp.position.x + 26, vp.position.y + 62, "Tus %d Méritos actuales te situarían así en futuros rangos:" % res_m, 17, NIEBLA)
-
-	var metas := [0, 5, 12, 24]
-	var nombres := ["RANGO I · RECLUTA", "RANGO II · VIGÍA", "RANGO III · GUARDIA", "RANGO IV · VETERANO"]
-	var celdas_g := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(0, 1)]
-	var actual_idx := 0
-	for k in 4:
-		if res_m >= metas[k]: actual_idx = k
-
-	var rw := 270.0
-	var gap := 28.0
-	for j in 4:
-		var meta: int = metas[j]
-		var activo := j == actual_idx
-		var pasado := j < actual_idx
-		var col_r := ORO if activo else (PINO if pasado else NIEBLA)
-		var estado_txt := "ACTUAL (%d M)" % res_m if activo else ("COMPLETADO" if pasado else "FALTAN %d MÉRITOS" % (meta - res_m))
-		var rr := Rect2(vp.position.x + 26 + j * (rw + gap), vp.position.y + 84, rw, 134)
-		_n.draw_rect(rr, Color("20343d") if activo else FONDO_2)
-		_n.draw_rect(rr, col_r, false, 2.5 if activo else 1.5)
-		var cg: Vector2i = celdas_g[j]
-		_celda(TEX_GALONES, 4, 2, cg.x, cg.y, Rect2(rr.position.x + 14, rr.position.y + 18, 62, 62), Color.WHITE if j <= actual_idx else Color(0.65, 0.72, 0.78))
-		_txt(rr.position.x + 86, rr.position.y + 38, nombres[j], 16, col_r)
-		_txt(rr.position.x + 86, rr.position.y + 68, "%d Méritos" % meta, 28, PAPEL, TITULO)
-		_txt(rr.position.x + 14, rr.position.y + 114, estado_txt, 14, col_r, MONO)
-		if j < 3:
-			var cx: float = rr.end.x + gap * 0.5
-			var cy: float = rr.position.y + rr.size.y * 0.5
-			var col_f := PINO if j < actual_idx else LINEA
-			_n.draw_line(Vector2(rr.end.x + 4, cy), Vector2(rr.end.x + gap - 4, cy), col_f, 3.0)
-			_n.draw_colored_polygon(PackedVector2Array([Vector2(cx + 6, cy), Vector2(cx - 4, cy - 6), Vector2(cx - 4, cy + 6)]), col_f)
-
+	_panel(vp,TINTA,LINEA)
+	_txt(60,466,"OBJETIVOS DE REPETICIÓN",23,ORO,MONO)
+	_txt(60,525,"Al repetir una zona liberada, gana la defensa y cumple uno o ambos objetivos.",24,PAPEL)
+	_txt(60,580,"+1 herramienta     Adelanta al menos una oleada con E.",22,AZUL)
+	_txt(60,628,"+1 mérito               Mantén con vida a todos los defensores.",22,PINO)
 	_boton(REC_BAJAS, "Ver bajas [B]", FONDO, PAPEL, 16, LINEA)
 	_boton(REC_CAMP, "Ir al Campamento [C]", ORO, TINTA, 17)
 
@@ -641,18 +627,13 @@ func _p5_campamento(sesion: Dictionary) -> void:
 	var recuperado := bool(sesion.get("aserradero_recuperado", false))
 	var res_h := int(sesion.get("herramientas", 0))
 	var res_m := int(sesion.get("meritos", 0))
-	var intentos := int(sesion.get("intentos", 0))
-	var victorias := int(sesion.get("victorias", 0))
 
 	_n.draw_texture_rect(TEX_REFUGIO, Rect2(0, 56, 1280, 466), false, Color(1.02, 1.0, 0.96))
 	_n.draw_rect(Rect2(0, 56, 1280, 46), Color(SOMBRA, 0.25))
 
 	if recuperado:
-		_dibujar_aserradero_recuperado(Vector2(636, 332), 278.0, 0.04)
-		_sprite_pie(TEX_BANDERA, Vector2(768, 198), 38.0)
-		_sprite_pie(TEX_TRONCOS, Vector2(492, 344), 68.0)
-		_sprite_pie(TEX_TOCON, Vector2(442, 354), 34.0)
-		_etiqueta_escena(636, 126, "ASERRADERO · RECUPERADO (Z01)", PINO)
+		preload("res://../pruebas/c203_aserradero.gd").dibujar(_n,sesion.cuenta.aserradero,Vector2(636,332),278.,_halo)
+		_etiqueta_escena(636, 126, "ASERRADERO %d · +5 ORO EN RONDAS 2–4"%sesion.cuenta.aserradero, PINO)
 	else:
 		var ra := _sprite_pie(TEX_ASERRADERO, Vector2(636, 332), 278.0, Color(0.80, 0.78, 0.84))
 		_halo_luz(Vector2(ra.position.x + ra.size.x * 0.238, ra.position.y + ra.size.y * 0.557), 34.0, Color("ff4433", 0.58))
@@ -674,72 +655,60 @@ func _p5_campamento(sesion: Dictionary) -> void:
 	_n.draw_rect(solar_taller, Color(AZUL, 0.14))
 	_rect_discontinuo(solar_taller, AZUL, 2.5, 10.0)
 	_celda(TEX_CREC, 10, 2, 1, 0, Rect2(solar_taller.position.x + 49, solar_taller.position.y + 20, 50, 50))
-	_etiqueta_escena(142, 468, "TALLER · OBRA FUTURA", AZUL)
+	_dibujar_cabecera("REFUGIO  ·  "+sesion.perfil_txt, "CAMPAMENTO", ORO, "%d HERRAM.   ·   %d MÉRITOS"%[res_h,res_m])
+	_etiqueta_escena(162,468,"ZONAS LIBERADAS  %d / 2"%sesion.cuenta.liberadas,PINO)
+	if sesion.avanzar: _boton(SIGUIENTE,"Piedralba   [P]  ·  %d oro"%sesion.saldo,PINO,TINTA,20)
+	_n.draw_rect(Rect2(0,516,1280,204),TINTA)
+	var cuenta=sesion.cuenta
+	var efectos := ["+12 % daño del pelotón","+15 % daño de torreta",["+5 oro en rondas 2–4","+25 PV por parapeto","Repara 20 PV por ronda","+20 PV por soldado","Todas las mejoras"][cuenta.aserradero],"+6 PV inicial · +2 muro"]
+	for i in 4:
+		var r := _ficha(i)
+		var rama:String=MEJORAS[i]
+		var nivel:int=int(cuenta.get(rama))
+		var coste:int=1-int(cuenta.botiquin) if i==3 else cuenta.coste(rama)
+		var color:=AZUL if i==2 else PINO
+		var saldo:=res_h if i==2 else res_m
+		var disponible:bool=coste>0 and saldo>=coste
+		_panel(r,FONDO_2,color if disponible else LINEA)
+		_txt(r.position.x+14,568,["Ejército","Artillería","Aserradero","Botiquín"][i],32,PAPEL,TITULO)
+		_txt(r.position.x+14,594,"Nivel %d / %d"%[nivel,1 if i==3 else 4],17,color,MONO)
+		_txt(r.position.x+14,625,efectos[i],17,NIEBLA)
+		var precio:="Máximo" if nivel==(1 if i==3 else 4) else "Libera El Pinar"
+		if coste>0: precio="[%s] %d %s"%[["A","T","M","H"][i],coste,"herram." if i==2 else ("mérito" if coste==1 else "méritos")]
+		_boton(Rect2(r.position.x+10,642,216,42),precio,color if disponible else LINEA,TINTA if disponible else NIEBLA,18)
+	_txt(1022,554,"NUEVA EXPEDICIÓN",16,ORO,MONO)
+	_txt(1022,581,"El Pinar · 36 oro",19,PAPEL)
+	_txt(1022,605,"Reinicia tropas y torreta",16,NIEBLA)
+	_boton(CAMP_VOLVER,"El Pinar [Enter]",ORO,TINTA,18)
 
-	var solar_vet := Rect2(842, 152, 156, 86)
-	_n.draw_rect(solar_vet, Color(ORO, 0.14))
-	_rect_discontinuo(solar_vet, ORO, 2.5, 10.0)
-	_celda(TEX_GALONES, 4, 2, 1, 0, Rect2(solar_vet.position.x + 51, solar_vet.position.y + 16, 54, 54))
-	_etiqueta_escena(920, 244, "VETERANÍA · PRÓXIMA", ORO)
+func _zona(s) -> String:
+	return "EL PINAR" if s.zona==1 else "PIEDRALBA"
 
-	_etiqueta_escena(1124, 474, "SIGUIENTE: PIEDRALBA", NIEBLA)
+func _perfiles(aviso:String) -> void:
+	_fondo_cover(TEX_REFUGIO,Color(.68,.77,.82))
+	_panel(Rect2(114,180,1052,360),Color(TINTA,.96),PINO)
+	_txt(156,242,"El Pinar   /   Piedralba",56,PAPEL,TITULO)
+	_txt(156,292,"Elige dónde guardar las mejoras de esta ruta. Las partidas de campaña quedan separadas.",21,NIEBLA)
+	for i in 4:
+		var r:=Rect2(PERFIL.position+Vector2(248*i,0),PERFIL.size)
+		_boton(r,"[0] Sin guardar" if i==0 else "[%d] Perfil %d"%[i,i],FONDO if i==0 else PINO,PAPEL if i==0 else TINTA,21,LINEA)
+	_txt(156,485,aviso if aviso else "Se conservan los desbloqueos y las reservas. Cada expedición empieza en El Pinar.",21,ORO)
 
-	var hitos := 1 if recuperado else 0
-	var der := "RECONSTRUCCIÓN: %d RECUPERADO · %d EN PLANOS" % [hitos, 3 - hitos]
-	_dibujar_cabecera("ERA 0  ·  REFUGIO  ·  ASENTAMIENTO", "CAMPAMENTO DE EL PINAR", ORO, der)
-	_n.draw_rect(Rect2(0, 520, 1280, 200), SOMBRA)
+func _resultado_villa(s, sesion:Dictionary) -> void:
+	_n.draw_rect(Rect2(0,0,1280,720),Color(SOMBRA,.51))
+	var tono:=PINO if s.victoria else FUEGO
+	_dibujar_cabecera("PIEDRALBA  ·  PUERTA DE LA VILLA","FIN DE EXPEDICIÓN",tono,sesion.perfil_txt)
+	_panel(Rect2(736,82,508,626),TINTA,tono)
+	_txt(764,155,"Puerta sellada" if s.victoria else "La villa ha caído",52,tono,TITULO)
+	_txt(764,206,"El Escudero ha caído." if s.victoria else "Refuerza la defensa antes de volver.",22,PAPEL)
+	var filas := ["Duración     "+_fmt_tiempo(s.paso),"Bajas        %d / %d"%[s.bajas,s.TOTAL],"En pie       %d / %d"%[s.aliados,s.reclutas],"Brechas      %d"%s.brechas,"Oro final    %d"%s.oro]
+	for i in filas.size(): _txt(764,268+i*46,filas[i],22,NIEBLA,MONO)
+	_txt(764,535,"+%d herramientas    +%d méritos"%[s.herramientas,s.meritos],24,ORO)
+	_boton(FIN_BAJAS,"Bajas [B]",FONDO,PAPEL)
+	_boton(FIN_RECOMP,"Premios [V]",FONDO,PAPEL)
+	_boton(FIN_CAMP,"Base [C]",ORO,TINTA)
+	_boton(FIN_REINTENTAR,"Nueva expedición [Enter]",FONDO,PAPEL)
 
-	var dock := Rect2(18, 526, 1244, 174)
-	_panel(dock, Color(TINTA, 0.97), LINEA, 2.0, ORO)
-
-	var col_a := Rect2(dock.position.x + 16, dock.position.y + 18, 304, 138)
-	_n.draw_rect(col_a, FONDO_2)
-	_n.draw_rect(col_a, LINEA, false, 1.5)
-	_txt(col_a.position.x + 14, col_a.position.y + 26, "ESTADO DEL ASENTAMIENTO", 14, ORO, MONO)
-	_txt(col_a.position.x + 14, col_a.position.y + 52, "%d / 3 hitos reconstruidos" % hitos, 17, PAPEL)
-	_n.draw_rect(Rect2(col_a.position.x + 14, col_a.position.y + 62, 276, 10), LINEA)
-	if hitos > 0:
-		_n.draw_rect(Rect2(col_a.position.x + 14, col_a.position.y + 62, 92, 10), PINO)
-	_n.draw_texture_rect(TEX_REPARAR, Rect2(col_a.position.x + 14, col_a.position.y + 80, 28, 28), false)
-	_txt(col_a.position.x + 48, col_a.position.y + 100, "%d Herram." % res_h, 17, AZUL)
-	_celda(TEX_GALONES, 4, 2, 0, 0, Rect2(col_a.position.x + 150, col_a.position.y + 80, 28, 28))
-	_txt(col_a.position.x + 184, col_a.position.y + 100, "%d %s" % [res_m, "Mérito" if res_m == 1 else "Méritos"], 17, PINO)
-	_txt(col_a.position.x + 14, col_a.position.y + 128, "%d %s · %d vic. · Manual" % [intentos, "intento" if intentos == 1 else "intentos", victorias], 14, NIEBLA, MONO)
-
-	var comprado := bool(sesion.botiquin)
-	var obras := [
-		["ASERRADERO", "RECUPERADO (Z01)" if recuperado else "PENDIENTE (Z01)", "Madera y portón sellado" if recuperado else "Vence al Velocista", PINO if recuperado else FUEGO, "aserradero"],
-		["TALLER", "EN PLANOS (FUTURO)", "Usará Herramientas", AZUL, "taller"],
-		["BOTIQUÍN", "ACTIVO" if comprado else ("[H] 1 MÉRITO" if res_m>0 else "FALTA 1 MÉRITO"), "+6 PV inicial · +2 muro", PINO if comprado else ORO, "vet"],
-	]
-	var ow := 204.0
-	for i in 3:
-		var o: Array = obras[i]
-		var ac: Color = o[3]
-		var orr := Rect2(dock.position.x + 336 + i * (ow + 12), dock.position.y + 18, ow, 138)
-		_n.draw_rect(orr, Color("102622") if (i == 0 and recuperado) else FONDO_2)
-		if (i == 0 and recuperado) or (i == 2 and comprado):
-			_n.draw_rect(orr, ac, false, 2.0)
-		else:
-			_rect_discontinuo(orr, ac.darkened(0.15), 2.0, 9.0)
-		var kind: String = o[4]
-		if kind == "aserradero": _celda(TEX_CREC, 10, 2, 0, 0, Rect2(orr.position.x + 12, orr.position.y + 12, 40, 40))
-		elif kind == "taller": _celda(TEX_CREC, 10, 2, 1, 0, Rect2(orr.position.x + 12, orr.position.y + 12, 40, 40))
-		else: _celda(TEX_GALONES, 4, 2, 1, 0, Rect2(orr.position.x + 12, orr.position.y + 12, 40, 40))
-		_txt(orr.position.x + 58, orr.position.y + 34, str(o[0]), 18, PAPEL)
-		_txt(orr.position.x + 12, orr.position.y + 78, str(o[1]), 14, ac, MONO)
-		_txt(orr.position.x + 12, orr.position.y + 106, str(o[2]), 16, NIEBLA)
-
-	var cta := Rect2(dock.end.x - 252, dock.position.y + 18, 236, 138)
-	_n.draw_rect(cta, Color("1d2922"))
-	_n.draw_rect(cta, ORO, false, 2.0)
-	_txt(cta.position.x + 14, cta.position.y + 26, "SIGUIENTE INTENTO", 14, ORO, MONO)
-	_txt(cta.position.x + 14, cta.position.y + 52, "36 oro · 1 Vol. · Torreta I", 16, PAPEL)
-	_boton(CAMP_VOLVER, "Preparar intento [Enter]", ORO, TINTA, 17)
-
-# =============================================================================
-# PANTALLA 6: ELECCIÓN INICIAL MANUAL (DATOS EN VIVO DE CAMPO)
-# =============================================================================
 func _p6_eleccion(s, aviso: String) -> void:
 	# Velo semitransparente sobre el campo real de El Pinar
 	_n.draw_rect(Rect2(0, 0, 1280, 720), Color(SOMBRA, 0.72))
@@ -752,7 +721,7 @@ func _p6_eleccion(s, aviso: String) -> void:
 	var nom_tor: String = ROMANOS[clampi(nivel, 1, 4)]
 
 	var estado_cab := "%d ORO · %d/%d VOL. · TORRETA %s" % [oro, reclutas, limite, nom_tor]
-	_dibujar_cabecera("PREPARACIÓN SIN RELOJ  ·  EL PINAR", "ELIGE TU APERTURA MANUAL", ORO, estado_cab)
+	_dibujar_cabecera("PREPARACIÓN SIN RELOJ  ·  "+_zona(s), "ELIGE TU APERTURA MANUAL", ORO, estado_cab)
 
 	var estado_ini := [
 		["ORO DISPONIBLE", "%d oro" % oro, ORO, "oro"],
@@ -816,7 +785,7 @@ func _p6_eleccion(s, aviso: String) -> void:
 			"titulo": "Mejorar a Torreta %s" % prox_tor if p_tor > 0 else "Torreta %s activa" % nom_tor,
 			"precio": "%d ORO" % p_tor if p_tor > 0 else "MÁX.",
 			"queda": tor_queda,
-			"mejora": "Daño manual: %d a %d" % [[0, 14, 24, 38][clampi(nivel, 1, 3)], [0, 14, 24, 38][clampi(nivel + 1, 1, 3)]] if p_tor > 0 else "Torreta al nivel máximo (%s)" % nom_tor,
+			"mejora": "Daño base: %d a %d" % [[0, 14, 24, 38][clampi(nivel, 1, 3)], [0, 14, 24, 38][clampi(nivel + 1, 1, 3)]] if p_tor > 0 else "Torreta al nivel máximo (%s)" % nom_tor,
 			"efecto": "Cubre todo el claro desde el inicio",
 			"cuando": "Ideal si quieres frenar grupos grandes",
 			"cuando2": "y adelantar oleadas con tu puntería.",

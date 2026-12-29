@@ -18,7 +18,12 @@ const PINOS := [
 var _azar := RandomNumberGenerator.new()
 var _fondo: ImageTexture
 
-func dibujar(n: Node2D) -> void:
+var villa := preload("res://../pruebas/c203_villa.gd").new()
+
+func dibujar(n: Node2D,zona:=1) -> void:
+	if zona==2:
+		villa.dibujar(n)
+		return
 	if not _fondo:
 		_azar.seed = 30427
 		var mapa := Image.create_empty(W,H,false,Image.FORMAT_RGB8)

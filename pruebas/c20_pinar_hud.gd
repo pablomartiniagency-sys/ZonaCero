@@ -69,8 +69,8 @@ func _cabecera(n: Node2D, s, estado: String) -> void:
 	n.draw_rect(Rect2(0,0,1600,90),TINTA)
 	n.draw_rect(Rect2(0,86,1600,4),LINEA)
 	_bosque(n)
-	_texto(n,"ZONA 01",100,30,22,PINO,MONO)
-	_texto(n,"EL PINAR",98,70,48,PAPEL,TITULO)
+	_texto(n,"RUTA 02" if s.zona==2 else "RUTA 01",100,30,22,PINO,MONO)
+	_texto(n,"PIEDRALBA" if s.zona==2 else "EL PINAR",98,70,36 if s.zona==2 else 48,PAPEL,TITULO)
 	for x in [276,470,646,1184]:
 		n.draw_rect(Rect2(x,18,2,52),LINEA)
 	_texto(n,"EN PIE",306,32,23,NIEBLA)
@@ -84,7 +84,7 @@ func _cabecera(n: Node2D, s, estado: String) -> void:
 	var tono := PINO
 	if s.jefe_activo:
 		var vida := maxi(0,s.vida[s.TOTAL-1])
-		objetivo = "El Velocista"
+		objetivo = "El Escudero" if s.zona==2 else "El Velocista"
 		cuenta = "%d PV" % vida
 		avance = float(vida)/s.vida_jefe_max
 		tono = FUEGO

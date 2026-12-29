@@ -1,5 +1,9 @@
 extends "res://../pruebas/f03_bastion.gd"
-## C20 · partida local sin acceso al perfil. El vídeo usa el mismo reloj y compras.
+## C20.3 · perfiles locales opcionales separados de la campaña.
+const Jefes := preload("res://vista/jefes_vista.gd")
+var perfil := 0
+var inicial := 36
+var expediciones := 0
 const Pinar := preload("res://../pruebas/c20_pinar_campo.gd")
 const Ordenes := preload("res://../pruebas/c20_ordenes.gd")
 const Campamento := preload("res://../pruebas/c20_pinar_campamento.gd")
@@ -41,7 +45,11 @@ func _ejecutar() -> void:
 	a=campo
 	_montar()
 	panel.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	_reiniciar()
+	if ensayo:
+		_reiniciar()
+	else:
+		estado="perfiles"
+		vivos.multimesh.visible_instance_count=0
 	if not capturas_flujo.is_empty():
 		await _capturar_flujo()
 		return
@@ -104,7 +112,12 @@ func _registrar_cierre() -> void:
 		aserradero_recuperado = true
 
 func _sesion() -> Dictionary:
+	var etiqueta := "Perfil %d"%perfil if perfil else "Sin guardar"
+	if not reservas.guardado_ok: etiqueta="Error de guardado"
+	elif reservas.recuperado: etiqueta+=" · copia recuperada"
 	return {
+		"perfil_txt":etiqueta, "cuenta":reservas, "inicial":inicial,
+		"avanzar": campo.zona==1 and campo.victoria, "saldo": campo.oro,
 		"herramientas": reservas.herramientas,
 		"meritos": reservas.meritos,
 		"botiquin": reservas.botiquin,
@@ -112,7 +125,7 @@ func _sesion() -> Dictionary:
 		"victorias": victorias,
 		"aserradero_recuperado": aserradero_recuperado,
 		"gasto_ronda": gasto_ronda,
-		"semilla": semilla,
+		"semilla": semilla+campo.zona-1,
 	}
 
 func _snap_flujo(nombre: String, res: Vector2i) -> void:
@@ -129,6 +142,10 @@ func _snap_flujo(nombre: String, res: Vector2i) -> void:
 
 func _capturar_flujo() -> void:
 	DirAccess.make_dir_recursive_absolute(capturas_flujo)
+	estado="perfiles"
+	await _snap_flujo("00_perfiles_800x450",Vector2i(800,450))
+	await _snap_flujo("00_perfiles_1280x720",Vector2i(1280,720))
+	estado="preparar"
 	# 1. Preparación inicial (36 oro, 1 Vol., Torreta I) y tras comprar 2.º Voluntario
 	await _snap_flujo("01_preparar_inicial_1280x720", Vector2i(1280, 720))
 	await _snap_flujo("01_preparar_inicial_800x450", Vector2i(800, 450))
@@ -168,16 +185,57 @@ func _capturar_flujo() -> void:
 	await _snap_flujo("08_campamento_recuperado_800x450", Vector2i(800, 450))
 	_accion("botiquin")
 	await _snap_flujo("09_botiquin_800x450", Vector2i(800, 450))
+	_accion("ejercito")
+	_accion("aserradero")
+	var saldo := campo.oro
+	_accion("avanzar")
+	if campo.zona!=2 or campo.oro!=saldo or reservas.ejercito!=1 or reservas.aserradero!=2 or campo.salud[0]!=106:
+		quit(1)
+		return
+	await _snap_flujo("10_villa_800x450",Vector2i(800,450))
+	_accion("jugar")
+	var foto := false
+	while not campo.fin and campo.paso<10800:
+		_orden_mixta(bot)
+		campo.avanzar()
+		caidas.append_array(campo.bajas_paso)
+		while not caidas.is_empty() and campo.paso-caidas[0].paso>=DURACION:
+			_depositar(caidas.pop_front())
+			depositados+=1
+		if campo.jefe_activo and not foto and campo.pos[campo.JEFE].x<1250:
+			foto=true
+			arte.actualizar(campo)
+			_presentar()
+			await _snap_flujo("11_escudero_1280x720",Vector2i(1280,720))
+			await _snap_flujo("11_escudero_800x450",Vector2i(800,450))
+	_registrar_cierre()
+	arte.actualizar(campo)
+	_presentar()
+	estado="fin"
+	await _snap_flujo("12_resultado_800x450",Vector2i(800,450))
+	_accion("campamento")
+	await _snap_flujo("13_mejoras_1280x720",Vector2i(1280,720))
 	_accion("reiniciar")
-	quit(0 if intentos==2 and victorias==1 and reservas.meritos==1 and campo.salud[0]==106 and campo.oro==36 else 1)
+	quit(0 if intentos==3 and victorias==2 and campo.zona==1 and campo.oro==36 else 1)
 
 func _foto(i:int) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(capturas.path_join("pinar-%04d.png"%i))
 
-func _reiniciar() -> void:
-	campo.iniciar(semilla)
-	reservas.iniciar(campo)
+func _reiniciar(avanzar:=false) -> void:
+	if avanzar:
+		if not campo.piedralba(semilla+1): return
+	else:
+		if not ensayo:
+			if expediciones>0: semilla+=1009
+			expediciones+=1
+		campo.iniciar(semilla)
+	inicial=campo.oro
+	if not reservas.iniciar(campo):
+		push_error("No se pudo iniciar la zona")
+		quit(1)
+		return
+	fondo.queue_redraw()
 	bot=Ordenes.new(semilla)
 	arte.reiniciar(campo.muro)
 	estado="preparar"
@@ -196,10 +254,14 @@ func _reiniciar() -> void:
 func _accion(id:String) -> void:
 	if estado in ["fin","bajas","recompensas","campamento"]:
 		if id=="reiniciar": _reiniciar()
+		elif id=="avanzar" and campo.zona==1 and campo.victoria: _reiniciar(true)
+		elif estado=="campamento" and id in ["ejercito","artilleria","aserradero"]:
+			reservas.adquirir(id)
+			panel.queue_redraw()
 		elif id=="botiquin" and estado=="campamento":
 			reservas.comprar()
 			panel.queue_redraw()
-		elif id in ["fin","bajas","recompensas","campamento"]:
+		elif campo.fin and id in ["fin","bajas","recompensas","campamento"]:
 			estado=id
 			panel.queue_redraw()
 		return
@@ -241,6 +303,21 @@ func _orden(e:InputEvent) -> void:
 	if tecla==KEY_ESCAPE:
 		quit()
 		return
+	if estado=="perfiles":
+		var eleccion := campamento.hit(raton,estado,campo) if click==MOUSE_BUTTON_LEFT else ""
+		if tecla>=KEY_0 and tecla<=KEY_3: eleccion=str(tecla-KEY_0)
+		if eleccion.is_empty(): return
+		reservas=preload("res://../pruebas/c20_reservas.gd").new()
+		perfil=int(eleccion)
+		if perfil and not reservas.cargar(perfil):
+			aviso="No se pudo leer el perfil. Elige otro o pulsa 0 para jugar sin guardar."
+			return
+		aserradero_recuperado=reservas.liberadas>0
+		aviso=""
+		if aserradero_recuperado or reservas.meritos or reservas.herramientas or reservas.botiquin:
+			estado="campamento"
+		else: _reiniciar()
+		return
 	if campo.fin and estado=="jugar": return
 	if estado in ["fin","bajas","recompensas","campamento"]:
 		if click==MOUSE_BUTTON_LEFT:
@@ -249,11 +326,15 @@ func _orden(e:InputEvent) -> void:
 			return
 		match tecla:
 			KEY_H: _accion("botiquin")
+			KEY_A: _accion("ejercito")
+			KEY_T: _accion("artilleria")
+			KEY_M: _accion("aserradero")
+			KEY_P: _accion("avanzar")
 			KEY_1: _accion("fin")
 			KEY_B,KEY_2,KEY_3: _accion("bajas")
 			KEY_V,KEY_4: _accion("recompensas")
 			KEY_C,KEY_5: _accion("campamento")
-			KEY_ENTER: _accion("reiniciar")
+			KEY_ENTER: _accion("avanzar" if estado!="campamento" and campo.zona==1 and campo.victoria else "reiniciar")
 		return
 	if estado=="preparar":
 		if click==MOUSE_BUTTON_LEFT:
@@ -306,7 +387,7 @@ func _camara() -> void:
 	mundo.position=Vector2(800,450)-foco*mundo.scale
 
 func _suelo() -> void:
-	bosque.dibujar(fondo)
+	bosque.dibujar(fondo,campo.zona)
 	var tabla := Color("593f31")
 	var veta := RandomNumberGenerator.new()
 	veta.seed=481
@@ -384,13 +465,17 @@ func _efectos() -> void:
 			accion.draw_line(p,meta,Color(ROJO,.23),54.)
 			accion.draw_dashed_line(p,meta,Color(ORO,pulso),5.,18.)
 			accion.draw_arc(meta,38.+pulso*12.,0,TAU,32,ROJO,5.)
-		var fase := (campo.paso/(3 if campo.sprint else 6))%4
-		var recorte := Rect2(Velocista.CORTES[fase],13,Velocista.CORTES[fase+1]-Velocista.CORTES[fase],345)
-		accion.draw_circle(p,42,Color("450d18aa"))
-		accion.draw_set_transform(p,0.,Vector2.ONE*.39)
-		accion.draw_texture_rect_region(Velocista.ATLAS,Rect2(Velocista.CORTES[fase]-Velocista.CENTROS[fase],-335,recorte.size.x,345),recorte,
-			Color(1.7,1.,1.) if campo.paso-campo.herida[campo.JEFE]<3 else Color.WHITE)
-		accion.draw_set_transform_matrix(Transform2D.IDENTITY)
+		var tinta:=Color(1.7,1.,1.) if campo.paso-campo.herida[campo.JEFE]<3 else Color.WHITE
+		if campo.zona==2:
+			var modo:=Jefes.ATAQUE if campo.cargando else (Jefes.TELEGRAFIA if campo.aviso_carga else Jefes.MARCHA)
+			Jefes.dibujar_minijefe(accion,0,p,158.,0.,modo,campo.paso/60.,tinta)
+		else:
+			var fase := (campo.paso/(3 if campo.sprint else 6))%4
+			var recorte := Rect2(Velocista.CORTES[fase],13,Velocista.CORTES[fase+1]-Velocista.CORTES[fase],345)
+			accion.draw_circle(p,42,Color("450d18aa"))
+			accion.draw_set_transform(p,0.,Vector2.ONE*.39)
+			accion.draw_texture_rect_region(Velocista.ATLAS,Rect2(Velocista.CORTES[fase]-Velocista.CENTROS[fase],-335,recorte.size.x,345),recorte,tinta)
+			accion.draw_set_transform_matrix(Transform2D.IDENTITY)
 	if estado=="jugar" and not campo.fin and campo.valido(campo.objetivo):
 		var centro_mira := campo.objetivo
 		var color := ROJO if campo.enfriando else Color("fff3bc")
@@ -402,7 +487,10 @@ func _efectos() -> void:
 		accion.draw_circle(centro_mira,2.,ROJO)
 
 func _marcador() -> void:
-	if estado in ["preparar","fin","bajas","recompensas","campamento"]:
+	if estado in ["perfiles","preparar","fin","bajas","recompensas","campamento"]:
 		campamento.dibujar(panel,estado,campo,_sesion(),arte.torretas,aviso)
+		if not reservas.guardado_ok and estado!="perfiles":
+			panel.draw_rect(Rect2(0,0,1600,66),TINTA)
+			_texto(45,45,"No se pudo guardar. El progreso nuevo solo está en memoria.",29,ROJO)
 	else:
 		hud.dibujar(panel,campo,estado,aviso)
