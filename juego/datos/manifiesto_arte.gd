@@ -12,7 +12,6 @@ const COMPONENTE := "res://arte/iconos/componente.png"
 const CONTRATOS := "res://arte/iconos/contratos.png"
 const HABILIDADES_CAT := "res://arte/iconos/habilidades_cat.png"
 const TALLER_FONDO := "res://arte/escenarios/taller.png"
-const PORTALES := "res://arte/escenarios/portales.png"
 const PORTALES_12 := "res://arte/escenarios/portales_12.png"
 const LATERALES := "res://arte/escenarios/laterales.png"
 const ACCESOS := "res://arte/accesos.png"
@@ -88,7 +87,6 @@ const REQUISITOS := [
 	[CONTRATOS, 768, 512, false],
 	[HABILIDADES_CAT, 768, 512, false],
 	[TALLER_FONDO, 1280, 720, false],
-	[PORTALES, 1152, 768, true],
 	[PORTALES_12, 1536, 864, true],
 	[LATERALES, 1024, 682, true],
 	[ESPECIALES, 1024, 768, true],

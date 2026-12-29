@@ -1,0 +1,68 @@
+# Zona Cero · Dirección artística y criterios de calidad
+
+> **Principio rector:** ante la falta de un sprite o escenario a la altura del juego, **se espera a una IA dedicada de imagen (Nano Banana)** para ilustrar la pieza completa. **No se apilan parches geométricos por código sobre pixel art** ni se entregan collages provisionales que luego haya que reescribir.
+
+Este documento es vinculante para **`codex/produccion`** y **`codex/preproduccion`**.
+
+---
+
+## 1. Estilo canónico y paleta
+
+- **Estilo único:** pixel art 2D semi-realista, detallado, con contorno oscuro limpio (`#0d1921`).
+- **Iluminación:** luz cálida puntual desde arriba-izquierda (`#ffbf54`) frente a sombras frías azul-pizarra (`#0d1921`–`#1a303a`).
+- **Referencias cerradas del proyecto:**
+  - Escenarios y atmósfera: `juego/arte/campamento/era0_refugio.png`–`era4_amanecer.png`, `juego/arte/pueblos_fondo.png`, `juego/arte/ciudades_fondo.png`, `juego/arte/metropolis_fondo.png`, `juego/arte/biblioteca/fondos/valle.png`, `juego/arte/escenarios/taller.png`.
+  - Estructuras y portales: `juego/arte/biblioteca/estructuras/aserradero.png`, `juego/arte/escenarios/portales_12.png`, `juego/arte/escenarios/laterales.png`, `juego/arte/accesos.png`.
+  - **Diseño canónico de las 6 clases:** `juego/arte/supervivientes.png` + `juego/arte/brigada/rostros.png` + `juego/arte/campamento/personajes_camp_1.png` y `personajes_camp_2.png` (Voluntario joven con pañuelo rojo, Exploradora, Cazador, Soldado, Francotiradora con capucha, Comando con casco táctico).
+
+---
+
+## 2. Siete reglas obligatorias (criterio de aceptación / rechazo)
+
+1. **Un solo estilo visual.** Prohibido mezclar arte cartoon/chibi, trazo grueso infantil, vectores planos o collages fotográficos con el pixel art semi-realista canónico.
+2. **Cero parches geométricos por código sobre arte.** Prohibido dibujar tejados, chapas, focos, humo (`draw_circle`), roturas (`sin(x)`) o suelos de ladrillos repetitivos (`draw_rect` en cuadrícula) encima o al lado de sprites ilustrados. Toda mejora de edificio o escenario se entrega como **sprite ilustrado completo de una pieza**.
+3. **Cero iconos de interfaz en el mundo.** Los iconos de UI/HUD (`reparar.png`, escudos de `crecimiento_f6.png`, retratos cortados de `rostros.png`) **solo pueden usarse en paneles y HUD**, nunca pegados sobre edificios ni sustituyendo cuerpos completos en el campo de batalla.
+4. **Iluminación y contraste jugable.** Los suelos de combate deben ser **orgánicos, sobrios y de bajo contraste** para que enemigos, proyectiles, granadas, minas y VFX se lean al instante. Prohibido introducir colores neón fuera de VFX o Eras avanzadas.
+5. **Perspectiva e integración espacial.** Prohibidos los recortes por la cabecera superior o los vanos transparentes que muestren paredes planas falsas detrás. Toda sombra de contacto se dibuja con **polígono local** (nunca llamando `draw_set_transform_matrix(Transform2D.IDENTITY)` dentro de subfunciones que puedan estar bajo una transformada de cámara).
+6. **Estándar técnico de generación (Nano Banana).** Fondo chroma sólido y uniforme sin halos ni fugas de color al recortar, cuadrículas regulares alineadas por pies/baseline, `TEXTURE_FILTER_NEAREST` en Godot y validación automática con `pruebas/validar_sprites.gd` (`0 fallos`).
+7. **Puerta de calidad obligatoria.** Ninguna entrega visual se aprueba sin inspección crítica real en Vulkan a **`1280 × 720`** y **`800 × 450`**. Si algo parece pegatina, parche o bloque provisional, se descarta y se espera a la pieza ilustrada final.
+
+---
+
+## 3. Clasificación actual del catálogo
+
+### Estándar aprobado (se conserva)
+- **Campamento:** `era0_refugio.png`–`era4_amanecer.png`, sus máscaras `era*_mask.png`, `personajes_camp_1.png`, `personajes_camp_2.png`, `constelacion_fondo.png`.
+- **Fondos modernos:** `pueblos_fondo.png`, `ciudades_fondo.png`, `metropolis_fondo.png`, `biblioteca/fondos/valle.png`, `escenarios/taller.png`.
+- **Portales y laterales limpios (`K02`):** `escenarios/portales_12.png`, `escenarios/laterales.png`, `accesos.png`.
+- **Defensores y equipamiento (`K01`):** `supervivientes.png`, `brigada/rostros.png`, `defensores/evoluciones/*.png`, `defensores/complementos_f3.png`, `complementos_f4.png`, `complementos_f5.png`, `pruebas/arte/f03_fortines.png`, `pruebas/arte/f03_torretas.png`.
+- **Horda, jefes y VFX (`K01`):** `zombis.png` (+ variantes `arrastre`, `decapitado`, `sin_brazo`, `sin_brazos`, `una_pierna`, `restos`), `horda/*_acciones.png`, `jefes/*_acciones.png` (4 regionales + 6 minijefes), `retratos_jefes.png`, `retratos_minijefes.png`, `vfx/vfx_combate.png`.
+- **Biblioteca e iconos finales:** `biblioteca/estructuras/*`, `biblioteca/barricadas/*`, `biblioteca/pinar/*`, `biblioteca/suministros/*`, `biblioteca/habilidades/*`, `parapetos.png`, `iconos/crecimiento_f6.png`, `hud_ui_f6.png`, `galones.png`, `equipo_iconos.png`, `habilidades_cat.png`, `ui/marcos_eras.png`, `defensas/telescopio.png`.
+
+### Eliminados en la limpieza de 2026-12-29
+- `taller/piedralba_c203/` — maqueta descartada por parches geométricos, ladrillos procedurales, cabezas flotando e iconos UI sobre el edificio.
+- `taller/campamento_v2/` — maqueta antigua de Economía V2 (`2–8` puestos), superada por C20.
+- `taller/pinar_c20/` — maqueta ya integrada y superada por `pruebas/c20_pinar_campamento.gd`.
+- `juego/arte/campamento_fondo.png` — duplicado exacto de `era0_refugio.png` sin referencias.
+- `juego/arte/escenarios/portales.png` — versión antigua de 9 celdas con artefacto blanco en alfa (sustituida por `portales_12.png`).
+- `juego/arte/zombis/blindado_sprite.png`, `corredor_sprite.png`, `mutante_sprite.png` — sprites antiguos sueltos sin referencias (sustituidos por `juego/arte/horda/*_acciones.png`).
+
+### En uso hoy, marcados para sustitución futura (no borrar sin reemplazo)
+- `juego/arte/iconos/contratos.png` y `juego/arte/iconos/banners/*` — estilo cartoon/trazo grueso que choca con `supervivientes.png` y `brigada/rostros.png`.
+- `juego/arte/aldeas.png`, `aldeas-atlas.png`, `aldeas-libre.png` — paleta naranja/dorada supersaturada frente a la atmósfera nocturna/crepuscular del resto del juego.
+- `pruebas/arte/f03_peloton.png` — buena factura técnica, pero los 6 personajes no coinciden con el diseño canónico de `supervivientes.png`.
+- Suelo provisional de zona 2 (Piedralba) en `pruebas/c20_pinar_terreno.gd` y persiana provisional dibujada por código en `pruebas/c20_pinar_campamento.gd`.
+
+---
+
+## 4. Pendientes de generar con IA dedicada (Nano Banana)
+
+1. **Aserradero · 4 niveles completos de una sola pieza** (`aserradero_nv1`–`nv4`):
+   - Misma silueta base, perspectiva y paleta nocturna/cálida que `era0_refugio.png` y `era1_puesto.png`.
+   - Progresión arquitectónica real: `Nv. 1` sellado con troncos -> `Nv. 2` tejado reparado y vigas frescas -> `Nv. 3` carpintería/sierra activa y almacén -> `Nv. 4` maestranza fortificada con planchas remachadas e iluminación integrada.
+   - Sin iconos de UI, sin barras horizontales flotantes ni humo de círculos lisos.
+2. **Piedralba en campo abierto (Zona 2):**
+   - Suelo/plaza orgánica de piedra caliza gastada (bajo contraste para leer el combate), muralla derruida con hiedra y Puerta de la Villa con vano oscuro opaco.
+   - Izquierda despejada y coherente para la fortificación; centro 100 % libre para el combate.
+3. **Siguientes zonas abiertas (`C21+`)** (San Román, Puerto Viejo, etc.) bajo exactamente estas mismas 7 reglas.
+4. *(Prioridad posterior)* Sustitución de `contratos.png`, `banners/*`, `aldeas.png` y unificación de `f03_peloton.png` con `supervivientes.png`.
