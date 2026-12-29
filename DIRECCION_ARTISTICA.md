@@ -37,7 +37,7 @@ Este documento es vinculante para **`codex/produccion`** y **`codex/preproduccio
 - **Portales y laterales limpios (`K02`):** `escenarios/portales_12.png`, `escenarios/laterales.png`, `accesos.png`.
 - **Defensores y equipamiento (`K01`):** `supervivientes.png`, `brigada/rostros.png`, `defensores/evoluciones/*.png`, `defensores/complementos_f3.png`, `complementos_f4.png`, `complementos_f5.png`, `pruebas/arte/f03_fortines.png`, `pruebas/arte/f03_torretas.png`.
 - **Horda, jefes y VFX (`K01`):** `zombis.png` (+ variantes `arrastre`, `decapitado`, `sin_brazo`, `sin_brazos`, `una_pierna`, `restos`), `horda/*_acciones.png`, `jefes/*_acciones.png` (4 regionales + 6 minijefes), `retratos_jefes.png`, `retratos_minijefes.png`, `vfx/vfx_combate.png`.
-- **Biblioteca e iconos finales:** `biblioteca/estructuras/*`, `biblioteca/barricadas/*`, `biblioteca/pinar/*`, `biblioteca/suministros/*`, `biblioteca/habilidades/*`, `parapetos.png`, `iconos/crecimiento_f6.png`, `hud_ui_f6.png`, `galones.png`, `equipo_iconos.png`, `habilidades_cat.png`, `ui/marcos_eras.png`, `defensas/telescopio.png`.
+- **Biblioteca e iconos finales:** `biblioteca/estructuras/*` (incluye `aserradero_niveles.png`, `3840 × 416`, `5 × 1`, niveles 1–5 con Nano Banana), `biblioteca/barricadas/*`, `biblioteca/pinar/*`, `biblioteca/suministros/*`, `biblioteca/habilidades/*`, `parapetos.png`, `iconos/crecimiento_f6.png`, `hud_ui_f6.png`, `galones.png`, `equipo_iconos.png`, `habilidades_cat.png`, `ui/marcos_eras.png`, `defensas/telescopio.png`.
 
 ### Eliminados en la limpieza de 2026-12-29
 - `taller/piedralba_c203/` — maqueta descartada por parches geométricos, ladrillos procedurales, cabezas flotando e iconos UI sobre el edificio.
@@ -57,12 +57,8 @@ Este documento es vinculante para **`codex/produccion`** y **`codex/preproduccio
 
 ## 4. Pendientes de generar con IA dedicada (Nano Banana)
 
-1. **Aserradero · 4 niveles completos de una sola pieza** (`aserradero_nv1`–`nv4`):
-   - Misma silueta base, perspectiva y paleta nocturna/cálida que `era0_refugio.png` y `era1_puesto.png`.
-   - Progresión arquitectónica real: `Nv. 1` sellado con troncos -> `Nv. 2` tejado reparado y vigas frescas -> `Nv. 3` carpintería/sierra activa y almacén -> `Nv. 4` maestranza fortificada con planchas remachadas e iluminación integrada.
-   - Sin iconos de UI, sin barras horizontales flotantes ni humo de círculos lisos.
-2. **Piedralba en campo abierto (Zona 2):**
+1. **Piedralba en campo abierto (Zona 2):**
    - Suelo/plaza orgánica de piedra caliza gastada (bajo contraste para leer el combate), muralla derruida con hiedra y Puerta de la Villa con vano oscuro opaco.
    - Izquierda despejada y coherente para la fortificación; centro 100 % libre para el combate.
-3. **Siguientes zonas abiertas (`C21+`)** (San Román, Puerto Viejo, etc.) bajo exactamente estas mismas 7 reglas.
-4. *(Prioridad posterior)* Sustitución de `contratos.png`, `banners/*`, `aldeas.png` y unificación de `f03_peloton.png` con `supervivientes.png`.
+2. **Siguientes zonas abiertas (`C21+`)** (San Román, Puerto Viejo, etc.) bajo exactamente estas mismas 7 reglas.
+3. *(Prioridad posterior)* Sustitución de `contratos.png`, `banners/*`, `aldeas.png` y unificación de `f03_peloton.png` con `supervivientes.png`.

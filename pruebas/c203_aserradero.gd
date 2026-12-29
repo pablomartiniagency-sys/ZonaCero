@@ -1,23 +1,19 @@
 extends RefCounted
-## Aserradero de El Pinar · Fichas de los 4 niveles de C20.3.
-## Alineado con pruebas/c20_reservas.gd:
+## Aserradero de El Pinar · 5 niveles completos generados con Nano Banana (C20.3+).
+## Alineado con pruebas/c20_reservas.gd (niveles jugables actuales 1–4):
 ##   COSTES.aserradero = [0, 1, 2, 3] Herramientas
 ##   Nv. 1 (0 H): +5 oro en oleadas 2–4 (tras liberar El Pinar)
 ##   Nv. 2 (1 H): +25 PV de resistencia inicial en los tramos del muro
 ##   Nv. 3 (2 H): repara +20 PV por tramo vivo al iniciar cada oleada
 ##   Nv. 4 (3 H): +20 PV de blindaje para todos los Voluntarios
-##
-## NOTA (DIRECCION_ARTISTICA.md): se han retirado los parches por código (barras
-## de techo, humo de círculos lisos, chapas/focos geométricos e iconos de UI).
-## Mientras se generan los 4 sprites ilustrados completos con Nano Banana, se
-## dibuja únicamente el aserradero canónico limpio con sombra local.
+##   Nv. 5 (Era Mando · arte preparado para expansión futura, sin efecto económico aún)
+## Sprite sheet 5×1 transparente (3840×416, celdas 768×416 alineadas por base_w y baseline).
 
-const TEX_ASERRADERO := preload("res://arte/biblioteca/estructuras/aserradero.png")
-const TEX_BANDERA := preload("res://arte/biblioteca/suministros/bandera.png")
-const TEX_TRONCOS := preload("res://arte/biblioteca/pinar/troncos.png")
-
+const SHEET := preload("res://arte/biblioteca/estructuras/aserradero_niveles.png")
 const SOMBRA := Color("070e14")
-const ORO := Color("ffbf54")
+const CELL_W := 768.0
+const CELL_H := 416.0
+const MAX_NIVEL := 5
 
 const FICHAS := [
 	{
@@ -25,7 +21,7 @@ const FICHAS := [
 		"nombre": "Aserradero recuperado",
 		"coste": "Gratis en Z01",
 		"bono": "+5 oro al iniciar cada oleada",
-		"cambios": "Sprite final pendiente de Nano Banana",
+		"cambios": "Portón sellado, baliza verde, lona y cristales rotos",
 		"acento": Color("83e7b6"),
 	},
 	{
@@ -33,7 +29,7 @@ const FICHAS := [
 		"nombre": "Aserradero apuntalado",
 		"coste": "1 Herramienta",
 		"bono": "+25 PV al muro inicial",
-		"cambios": "Sprite final pendiente de Nano Banana",
+		"cambios": "Techo pino reparado, cristales intactos, farol y humo",
 		"acento": Color("ffbf54"),
 	},
 	{
@@ -41,7 +37,7 @@ const FICHAS := [
 		"nombre": "Carpintería activa",
 		"coste": "2 Herramientas",
 		"bono": "+20 PV por tramo en pie (2–4)",
-		"cambios": "Sprite final pendiente de Nano Banana",
+		"cambios": "Chapa nueva, cristales intactos, sierra, carro y generador",
 		"acento": Color("80d9ff"),
 	},
 	{
@@ -49,37 +45,35 @@ const FICHAS := [
 		"nombre": "Maestranza blindada",
 		"coste": "3 Herramientas",
 		"bono": "+20 PV por Voluntario",
-		"cambios": "Sprite final pendiente de Nano Banana",
+		"cambios": "Acero remachado, cristales intactos, focos y bandera",
 		"acento": Color("d39bff"),
+	},
+	{
+		"nivel": 5,
+		"nombre": "Planta moderna (Era Mando)",
+		"coste": "Futuro (C21+)",
+		"bono": "Arte listo · sin efecto económico aún",
+		"cambios": "Hormigón y acero, paneles solares, chimenea y portón blindado",
+		"acento": Color("72dcff"),
 	},
 ]
 
 static func datos_nivel(nivel: int) -> Dictionary:
-	return FICHAS[clampi(nivel, 1, 4) - 1]
+	return FICHAS[clampi(nivel, 1, MAX_NIVEL) - 1]
 
-static func dibujar(n: Node2D, _nivel: int, pie: Vector2, ancho: float, halo: Texture2D) -> Rect2:
+static func dibujar(n: Node2D, nivel: int, pie: Vector2, ancho: float, _halo: Texture2D = null) -> Rect2:
+	var idx := clampi(nivel, 1, MAX_NIVEL) - 1
 	# Sombra de contacto por polígono local (no altera la matriz de cámara del padre).
-	var sombra_rx := ancho * 0.50
-	var sombra_ry := ancho * 0.08
+	var sombra_rx := ancho * 0.44
+	var sombra_ry := ancho * 0.068
 	var pts := PackedVector2Array()
 	for i in 16:
 		var a := float(i) * TAU / 16.0
-		pts.append(pie + Vector2(cos(a) * sombra_rx, sin(a) * sombra_ry - 3.0))
+		pts.append(pie + Vector2(cos(a) * sombra_rx, sin(a) * sombra_ry - 2.0))
 	n.draw_colored_polygon(pts, Color(SOMBRA, 0.56))
 
-	var s := ancho / 747.0
-	var alto := ancho * (402.0 / 747.0)
-	var r := Rect2(pie.x - ancho * 0.5, pie.y - alto, ancho, alto)
-	var sx := r.size.x / 747.0
-	var sy := r.size.y / 402.0
-
-	_sprite(n, TEX_BANDERA, Vector2(pie.x + 178.0 * s, pie.y - 308.0 * s), 52.0 * s + 8.0)
-	n.draw_texture_rect(TEX_ASERRADERO, r, false)
-	_sprite(n, TEX_TRONCOS, Vector2(r.position.x + 28.0 * sx, pie.y + 14.0 * sy), 116.0 * s + 16.0)
-	if halo != null:
-		n.draw_texture_rect(halo, Rect2(Vector2(r.position.x + 485.0 * sx, r.position.y + 188.0 * sy) - Vector2.ONE * 70.0 * sx, Vector2.ONE * 140.0 * sx), false, Color(ORO, 0.24))
-	return r
-
-static func _sprite(n: Node2D, tex: Texture2D, pie: Vector2, ancho: float, tint: Color = Color.WHITE) -> void:
-	var alto := ancho * (tex.get_height() / maxf(1.0, tex.get_width()))
-	n.draw_texture_rect(tex, Rect2(pie.x - ancho * 0.5, pie.y - alto, ancho, alto), false, tint)
+	var alto := ancho * (CELL_H / CELL_W)
+	var dest := Rect2(pie.x - ancho * 0.5, pie.y - alto, ancho, alto)
+	var src := Rect2(float(idx) * CELL_W, 0.0, CELL_W, CELL_H)
+	n.draw_texture_rect_region(SHEET, dest, src)
+	return dest
