@@ -1,5 +1,5 @@
 extends "res://../pruebas/f03_apoyo.gd"
-## El Pinar · Escenario aislado de campo abierto, a 60 pasos por segundo.
+## El Pinar y Piedralba · Campo abierto, a 60 pasos por segundo.
 ## Conserva el formato de dibujo del Bastión. Los índices nunca se reciclan.
 const TOTAL := 181
 const JEFE := TOTAL - 1
@@ -15,6 +15,14 @@ const VENTANAS := [610, 645, 700, 810]
 const FUERA := Vector2(-4000,-4000)
 const ORO_ADELANTO := 5
 const AVISO := 90
+const ORO_MADERA := 5
+
+var zona := 1
+var oro_madera := 0
+var _ejercito := 0
+var _artilleria := 0
+var _aserradero := 0
+var _explosivo_manual := false
 
 var dinamica := true
 var adelantos := 0
@@ -57,6 +65,35 @@ func _init() -> void:
 	iniciar(19026)
 
 func iniciar(semilla: int) -> void:
+	_preparar(semilla, 1, 36, 1, 1)
+
+func piedralba(semilla: int) -> bool:
+	if zona != 1 or not fin or not victoria or aliados <= 0: return false
+	# El descanso cura a los supervivientes y los reúne en los primeros
+	# puestos. Solo se vuelven a cobrar las plazas vacantes si se recluta.
+	_preparar(semilla, 2, oro, aliados, nivel)
+	return true
+
+func aplicar_mejoras(ejercito: int, artilleria: int, aserradero: int) -> void:
+	if paso != 0 or fin: return
+	_ejercito = clampi(ejercito, 0, 4)
+	_artilleria = clampi(artilleria, 0, 4)
+	var anterior := _aserradero
+	_aserradero = clampi(aserradero, 0, 4)
+	# Aplicar solo la diferencia permite refrescar la preparación sin
+	# acumular bonificaciones ni sobrescribir los PV extra del botiquín.
+	var refuerzo := 25 * (int(_aserradero >= 2) - int(anterior >= 2))
+	for j in MUROS: muro[j] += refuerzo
+	var blindaje := 20 * (int(_aserradero >= 4) - int(anterior >= 4))
+	for d in reclutas: salud[d] += blindaje
+
+func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: int) -> void:
+	zona = destino_zona
+	vida_jefe_max = 8400 if zona == 1 else 15500
+	oro_madera = 0
+	_ejercito = 0
+	_artilleria = 0
+	_aserradero = 0
 	azar.seed = semilla
 	adelantos = 0
 	bonus = 0
@@ -68,16 +105,16 @@ func iniciar(semilla: int) -> void:
 	_tramo = -1
 	paso = 0
 	bajas = 0
-	aliados = 1
+	aliados = vivos
 	tiros = 0
 	pico = 0
 	golpes = 0
 	brechas = 0
-	oro = 36
-	nivel = 1
+	oro = saldo
+	nivel = torre
 	herramientas = 0
 	meritos = 0
-	reclutas = 1
+	reclutas = vivos
 	jefe_activo = false
 	fin = false
 	victoria = false
@@ -107,7 +144,7 @@ func iniciar(semilla: int) -> void:
 	ultimo.fill(-200)
 	proximo.fill(0)
 	muro.fill(155)
-	_desplegar(0)
+	for d in vivos: _desplegar(d)
 	# Precalcular las bolsas de atacantes independiza su llegada de las
 	# compras y del azar usado por el retroceso o la caída de los cuerpos.
 	for fase in CANTIDADES.size():
@@ -127,6 +164,9 @@ func iniciar(semilla: int) -> void:
 				var corre := azar.randf() < .08 + fase * .045
 				var rapidez := azar.randf_range(155., 197.) if corre else azar.randf_range(97., 149.)
 				var pv := azar.randi_range(53, 68) + fase * 34
+				if zona == 2:
+					pv += 230 + fase * 30
+					rapidez *= 1.13
 				_plan.append({"paso":inicio + j * 4, "fase":fase + 1,
 					"p":Vector2(x,alto), "rapidez":rapidez, "pv":pv})
 			n += grupo
@@ -135,7 +175,7 @@ func iniciar(semilla: int) -> void:
 
 func _desplegar(d: int) -> void:
 	puestos[d] = PUESTOS[d]
-	salud[d] = 100
+	salud[d] = 120 if _aserradero >= 4 else 100
 	proximo[d] = paso + 6 + d
 	_relevo()
 
@@ -179,7 +219,15 @@ func adelantar() -> bool:
 func _entradas() -> void:
 	while salidos < JEFE and paso + _desfase >= _plan[salidos].paso:
 		var ficha := _plan[salidos]
-		oleada = ficha.fase
+		if oleada != ficha.fase:
+			oleada = ficha.fase
+			if _aserradero >= 1:
+				oro += ORO_MADERA
+				oro_madera += ORO_MADERA
+			if _aserradero >= 3:
+				for j in MUROS:
+					if muro[j] > 0 and muro[j] < 180:
+						muro[j] = mini(180, muro[j] + 20)
 		pos[salidos] = ficha.p
 		ritmo[salidos] = ficha.rapidez
 		vel[salidos] = Vector2(-ficha.rapidez, 0.)
@@ -189,8 +237,8 @@ func _entradas() -> void:
 		oleada = 5
 		jefe_activo = true
 		pos[JEFE] = Vector2(1740., 718.)
-		ritmo[JEFE] = 181.
-		vel[JEFE] = Vector2(-181., 0.)
+		ritmo[JEFE] = 181. if zona == 1 else 146.
+		vel[JEFE] = Vector2(-ritmo[JEFE], 0.)
 		vida[JEFE] = vida_jefe_max
 		salidos += 1
 
@@ -236,7 +284,8 @@ func _embestir() -> bool:
 		impactos.append({"p":objetivo_carga,"paso":paso})
 		for j in range(_tramo-1,_tramo+2):
 			if muro[j] <= 0: continue
-			muro[j] = maxi(0, muro[j] - (110 if j == _tramo else 45))
+			var fuerza := 110 if j == _tramo else 45
+			muro[j] = maxi(0, muro[j] - fuerza * zona)
 			if muro[j] == 0: brechas += 1
 		vel[JEFE] = Vector2(-ritmo[JEFE],0)
 	return true
@@ -245,24 +294,58 @@ func _marchar() -> void:
 	if jefe_activo:
 		if not sprint and vida[JEFE] * 100 <= vida_jefe_max * 35:
 			sprint = true
-			ritmo[JEFE] = 285.
+			ritmo[JEFE] = 285. if zona == 1 else 225.
 		if _embestir(): return
-	super._marchar()
+	# F03 siempre recorre 3000 plazas. Aquí solo hay que mover a los
+	# enemigos que han entrado, conservando el giro escalonado de F03.
+	for i in range(paso % 6, salidos, 6):
+		if vida[i] > 0: _girar(i)
 	for i in salidos:
 		if vida[i] <= 0: continue
-		pos[i].y = clampf(pos[i].y, 410., 1030.)
-		# El Velocista castiga el muro de forma más intensa que un caminante.
-		if i == JEFE and ataque[i] == paso and pos[i].x >= 550.:
+		var p := pos[i] + vel[i] * (1./60.)
+		p.x = clampf(p.x, 25., 3420.)
+		if p.x < 736.:
+			var tramo := int(p.y / 71.)
+			var limite := estacas[tramo].x + 29.
+			if muro[tramo] > 0 and p.x >= limite - 40. and p.x < limite:
+				p.x = limite
+				if paso - ataque[i] >= 43:
+					ataque[i] = paso
+					muro[tramo] = maxi(0, muro[tramo] - 9)
+					if muro[tramo] == 0: brechas += 1
+			elif p.x < 550.:
+				var d := defensa[int(p.y/PASO)+1]
+				if d >= 0 and p.distance_squared_to(puestos[d]) < 1600.:
+					p = pos[i]
+					if paso - ataque[i] >= 38:
+						ataque[i] = paso
+						golpes += 1
+						salud[d] = maxi(0, salud[d] - (24 if i == JEFE and zona == 2 else 12))
+						if salud[d] == 0:
+							aliados -= 1
+							_relevo()
+		p.y = clampf(p.y, 410., 1030.)
+		pos[i] = p
+		if i == JEFE and ataque[i] == paso and p.x >= 550.:
 			var j := int(pos[i].y / 71.)
 			if muro[j] > 0:
-				muro[j] = maxi(0, muro[j] - 33)
+				muro[j] = maxi(0, muro[j] - 33 * zona)
 				if muro[j] == 0: brechas += 1
+
+func _detonar(p: Vector2, tipo: int, radio: float) -> void:
+	# El mortero del pelotón comparte índice de arma con minas y granadas.
+	_explosivo_manual = true
+	super._detonar(p, tipo, radio)
+	_explosivo_manual = false
 
 func _herir(i: int, fuerza: int, arma: int, direccion: Vector2) -> void:
 	if vida[i] <= 0: return
 	# La torreta F03 emite pulsos de 155 con el efecto 4. La Francotiradora
 	# comparte efecto pero su fuerza de 280 se conserva.
-	if arma == 4 and fuerza == 155: fuerza = [0, 14, 24, 38][nivel]
+	if arma == 4 and fuerza == 155:
+		fuerza = roundi(int([0, 14, 24, 38][nivel]) * (1. + .15 * _artilleria))
+	elif not _explosivo_manual:
+		fuerza = roundi(fuerza * (1. + .12 * _ejercito))
 	var velocidad := vel[i]
 	super._herir(i, fuerza, arma, direccion)
 	if vida[i] <= 0:
