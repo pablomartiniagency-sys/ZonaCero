@@ -34,6 +34,12 @@ Este documento es vinculante para **`codex/produccion`** y **`codex/preproduccio
 ### Estándar aprobado (se conserva)
 - **Campamento:** `era0_refugio.png`–`era4_amanecer.png`, sus máscaras `era*_mask.png`, `personajes_camp_1.png`, `personajes_camp_2.png`, `constelacion_fondo.png`.
 - **Fondos modernos:** `pueblos_fondo.png`, `ciudades_fondo.png`, `metropolis_fondo.png`, `biblioteca/fondos/valle.png`, `escenarios/taller.png`.
+- **Mapas en campo abierto (`1920 × 1080`, `16:9`, 8 de 12 aprobados con Nano Banana):**
+  - **R1 · Aldeas (3/3):** `biblioteca/fondos/el_pinar_campo.png`, `las_eras_campo.png`, `valle_verde_campo.png`.
+  - **R2 · Pueblos (3/3):** `biblioteca/fondos/piedralba_campo.png`, `san_roman_campo.png`, `puerto_viejo_campo.png`.
+  - **R3 · Ciudades (1/3):** `biblioteca/fondos/santa_lucia_campo.png`.
+  - **R4 · Metrópolis (1/3):** `biblioteca/fondos/ultimo_bastion_campo.png`.
+- **Referencias visuales objetivo (fuera de `juego/`):** `docs/referencias/concepto_combate_ultimo_bastion.png` y `REFERENCIAS.md`.
 - **Portales y laterales limpios (`K02`):** `escenarios/portales_12.png`, `escenarios/laterales.png`, `accesos.png`.
 - **Defensores y equipamiento (`K01`):** `supervivientes.png`, `brigada/rostros.png`, `defensores/evoluciones/*.png`, `defensores/complementos_f3.png`, `complementos_f4.png`, `complementos_f5.png`, `pruebas/arte/f03_fortines.png`, `pruebas/arte/f03_torretas.png`.
 - **Horda, jefes y VFX (`K01`):** `zombis.png` (+ variantes `arrastre`, `decapitado`, `sin_brazo`, `sin_brazos`, `una_pierna`, `restos`), `horda/*_acciones.png`, `jefes/*_acciones.png` (4 regionales + 6 minijefes), `retratos_jefes.png`, `retratos_minijefes.png`, `vfx/vfx_combate.png`.
@@ -55,10 +61,38 @@ Este documento es vinculante para **`codex/produccion`** y **`codex/preproduccio
 
 ---
 
-## 4. Pendientes de generar con IA dedicada (Nano Banana)
+## 4. Guía canónica de mapas en campo abierto (4 Regiones × 3 Zonas)
 
-1. **Piedralba en campo abierto (Zona 2):**
-   - Suelo/plaza orgánica de piedra caliza gastada (bajo contraste para leer el combate), muralla derruida con hiedra y Puerta de la Villa con vano oscuro opaco.
-   - Izquierda despejada y coherente para la fortificación; centro 100 % libre para el combate.
-2. **Siguientes zonas abiertas (`C21+`)** (San Román, Puerto Viejo, etc.) bajo exactamente estas mismas 7 reglas.
-3. *(Prioridad posterior)* Sustitución de `contratos.png`, `banners/*`, `aldeas.png` y unificación de `f03_peloton.png` con `supervivientes.png`.
+Todos los fondos tácticos nuevos (`1920 × 1080`, `16:9`, Nano Banana) siguen esta progresión narrativa y espacial obligatoria:
+
+### Progresión de 4 regiones y horarios
+
+| Región (Era) | Escala jugable objetivo | Identidad visual y horario | Qué se prohíbe |
+| :--- | :--- | :--- | :--- |
+| **R1 · Aldeas** (*Refugio*) | 1–7 defensores · ~180–250 zombis | Bosque rural, campos de trigo seco y mina al **atardecer crepuscular frío** (`#152631`, faroles `#ffbf54`). | Paleta naranja/dorada diurna supersaturada de `aldeas.png`. |
+| **R2 · Pueblos** (*Puesto avanzado*) | 7–20 defensores · ~250–500 zombis | **Pueblo rural posapocalíptico**: casas de piedra/revoco, teja terracota, chapa oxidada, calle asfaltada/adoquín, plaza del mercado y puerto con faro. | **Castillos medievales**, almenas, torreones y escudos heráldicos. |
+| **R3 · Ciudades** (*Operaciones*) | 20–45 defensores · ~500–1.200 zombis | **Noche lluviosa urbana** (`#0b1526`–`#1a3245`), farolas cian frío y ámbar, fachadas tapiadas, ambulancias, viaductos y asfalto húmedo sobrio. | Texto legible (cero `"URGENCIAS"`), rayas fuertes de lluvia y neón cyberpunk. |
+| **R4 · Metrópolis** (*Mando*) | 45–80 defensores · 1.500–3.000 zombis | **Amanecer carmesí** (`#1e122c` → `#6a2841` → `#ff9b54`), rascacielos en ruinas, viaducto colapsado y gran avenida/plaza de 6 carriles. | Cristales mágicos rosas, láseres sci-fi y edificios tapando la calzada. |
+
+### Estándar espacial, cámara y objetivo de combate
+
+- **Cámara táctica elevada 3/4:** ~55° en Aldeas y Pueblos; **apertura progresiva hasta ~65° panorámico en Metrópolis** para alojar 80 defensores y cientos de zombis simultáneos con lectura clara.
+- **Franja norte:** horizonte, bosque o fachadas compactas arriba (`y: 0%..34–37%` en R1–R3; `y: 0%..32%` en R4). El código debe respetar la banda jugable `y_min..y_max` de cada mapa para que ninguna unidad pise puertas, aceras ni la valla norte.
+- **Plataforma izquierda (`x: 0%..24–27%`):** 100 % plana y despejada, separada por una línea natural en ligera perspectiva (tablón, bordillo o franja amarilla-negra). Reserva espacio limpio para:
+  - la **ciudadela/bastión** al borde izquierdo (sin solapar defensores),
+  - el **raíl blindado de la torreta móvil** (evolucionando de *vías de mina* → *raíl hidráulico* → *monorraíl pesado* para justificar físicamente su desplazamiento vertical a lo largo del frente), y
+  - el **combate en dos escalones** (línea de fuego detrás + vanguardia de choque delante con escudos/escopetas). Referencia objetivo: `docs/referencias/concepto_combate_ultimo_bastion.png`.
+- **Calzada central (`x: 24–27%..100%`):** 100 % plana, despejada y de bajo contraste. Prohibidos coches, fuentes, cráteres, fardos, puestos o barreras en medio del combate.
+- **Franja sur:** bordillo/cuneta con atrezo (cajas, matojos, camioneta oxidada o bolardo) únicamente en las esquinas inferiores, fuera del pasillo de combate.
+- **Higiene de mapa:** cero texto, letras o números legibles, cero HUD/UI pintado, cero personajes/zombis/torretas horneados en el fondo.
+
+---
+
+## 5. Pendientes de generar con IA dedicada (Nano Banana)
+
+1. **4 mapas intermedios restantes en campo abierto (pendientes de cuota):**
+   - **R3 · Ciudades:** `07 Río Claro` (puente urbano bajo lluvia con presa al fondo) y `09 Costa Norte` (aparcamiento/explanada industrial bajo viaducto y grúas costeras).
+   - **R4 · Metrópolis:** `10 Nueva Aurora` (torres en ruinas, subestación y metro) y `11 Ciudad Central` (cúpula partida de la Estación Central, museo en ruinas y Plaza Mayor).
+2. **Concepto objetivo urbano pendiente:** versión pulida de combate de `08 Santa Lucía` con ciudadela y raíl blindado (dio `HTTP 503` temporal).
+3. **Retoque menor opcional:** continuar los raíles horizontales de `valle_verde_campo.png` hasta el borde izquierdo si se quiere pulir el corte con el tablón divisor.
+4. *(Prioridad posterior)* Sustitución de `contratos.png`, `banners/*`, `aldeas.png` y unificación de `f03_peloton.png` con `supervivientes.png`.
