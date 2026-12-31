@@ -80,7 +80,7 @@ Todos los fondos tácticos nuevos (`1920 × 1080`, `16:9`, Nano Banana) siguen e
 - **Franja norte:** horizonte, bosque o fachadas compactas arriba (`y: 0%..34–37%` en R1–R3; `y: 0%..32%` en R4). El código debe respetar la banda jugable `y_min..y_max` de cada mapa para que ninguna unidad pise puertas, aceras ni la valla norte.
 - **Plataforma izquierda (`x: 0%..24–27%`):** 100 % plana y despejada, separada por una línea natural en ligera perspectiva (tablón, bordillo o franja amarilla-negra). Reserva espacio limpio para:
   - la **camioneta roja de expedición** al borde izquierdo, con torreta manual giratoria desde El Pinar. Se reconocen cabina roja, faros redondos, estrella, techo crema y pañuelo. El vehículo viaja entre mapas y se refuerza durante la progresión. Se descarta el raíl obligatorio.
-  - las **seis clases canónicas** detrás de un único frente. C20.5 prueba una única barrera de sacos, madera o refuerzo y un escudero con pistola por cada tramo sustituido. El prototipo usa cuatro poses de referencia hasta validar la serie definitiva.
+  - las **seis clases canónicas** detrás de un único frente. C20.5 prueba una única barrera de sacos, madera o refuerzo y un escudero con pistola por cada tramo sustituido. C20.6 usa siete poses de combate, tres estados por material y seis clases arrodilladas. Los supervivientes se sientan o toman guardia junto a la hoguera según su clase.
 
 El asentamiento permanente conserva cabaña, hoguera y terreno mientras crece. Los altos de expedición reflejan cada región y los reclutas, incluidos los escuderos descansando con los escudos apoyados. Son criterios artísticos para producción futura.
 - **Calzada central (`x: 24–27%..100%`):** 100 % plana, despejada y de bajo contraste. Prohibidos coches, fuentes, cráteres, fardos, puestos o barreras en medio del combate.
@@ -94,6 +94,6 @@ El asentamiento permanente conserva cabaña, hoguera y terreno mientras crece. L
 1. **4 mapas intermedios restantes en campo abierto (pendientes de cuota):**
    - **R3 · Ciudades:** `07 Río Claro` (puente urbano bajo lluvia con presa al fondo) y `09 Costa Norte` (aparcamiento/explanada industrial bajo viaducto y grúas costeras).
    - **R4 · Metrópolis:** `10 Nueva Aurora` (torres en ruinas, subestación y metro) y `11 Ciudad Central` (cúpula partida de la Estación Central, museo en ruinas y Plaza Mayor).
-2. **Prioridad C20.5** · Falta la carrocería II, las siete poses de escudero y los tramos definitivos de madera y metal. Mantener el eje de las cuatro torretas y la identidad de la camioneta roja. Ver [el registro de C20.5](plan/c205.md).
+2. **Prioridad C20.6** · La camioneta II completa las cuatro carrocerías. Para aparcar el convoy en el mundo falta el fondo del refugio sin el vehículo pintado. Ilustrar las poses de descanso de escuderos con sus escudos apoyados. Ver [el registro de C20.6](plan/c206.md).
 3. **Retoque menor opcional:** continuar los raíles horizontales de `valle_verde_campo.png` hasta el borde izquierdo si se quiere pulir el corte con el tablón divisor.
 4. *(Prioridad posterior)* Sustitución de `contratos.png`, `banners/*`, `aldeas.png` y unificación de `f03_peloton.png` con `supervivientes.png`.

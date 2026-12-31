@@ -1,5 +1,8 @@
 # Zona Cero · Guía de producción
 
+**31 de diciembre de 2026 · C20.6 en revisión.** [Pruebas y decisiones](plan/c206.md) · [Laboratorio interactivo](plan/c206.html). El campamento representa supervivientes, escuderos, torreta y defensa de la sesión. F selecciona una variante de escudero para el próximo inicio en El Pinar. Se mantienen los 65 de oro al abrir el prototipo y el gasto manual. Los 45 de oro tras cuatro voluntarios y torreta II ganaron tres veces en Piedralba, al igual que los sacos con más oro final. Revisar la utilidad de la inversión. La posición de rodillas y las caídas dependen del dibujo y conservan la simulación individual.
+
+
 **31 de diciembre de 2026 · C20.5 en revisión.** [Laboratorio, pruebas y controles](plan/c205.md). En El Pinar y Piedralba el jugador puede pausar con D y comprar con oro una línea de madera, refuerzo y después escuderos por tramo. Los supervivientes pasan a la villa. No se guarda la formación entre expediciones. Las tres cámaras de Último Bastión reproducen 3.000 bajas individuales. Las dos estrategias con escudero perdieron Piedralba en tres semillas cada una. Revisar el coste de oportunidad antes de trasladar estos cambios a la campaña de doce zonas.
 
 
