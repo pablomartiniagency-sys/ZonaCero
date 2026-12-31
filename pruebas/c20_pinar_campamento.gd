@@ -311,7 +311,7 @@ func _p1_victoria(s, sesion: Dictionary) -> void:
 	var metricas := [
 		["TIEMPO", _fmt_tiempo(int(s.paso)), "4 oleadas + líder", PAPEL],
 		["BAJAS TOTALES", "%d / %d" % [int(s.bajas), int(s.TOTAL)], "%d pelotón · %d apoyo" % [pel, propias], PINO],
-		["PELOTÓN EN PIE", "%d / %d" % [int(s.aliados), int(s.reclutas)], "Voluntarios vivos", PINO],
+		["PELOTÓN EN PIE", "%d / %d" % [int(s.aliados), int(s.reclutas)], "Defensores vivos", PINO],
 		["BRECHAS", str(int(s.brechas)), "Fortificación sostenida", ORO],
 	]
 	var cw := 218.0
@@ -464,7 +464,7 @@ func _p3_bajas(s) -> void:
 			"bajas": "%d %s" % [pel, "baja" if pel == 1 else "bajas"],
 			"pct": "%.1f %% del total" % (100.0 * pel / denom) if tot > 0 else "0,0 % del total",
 			"col": PINO,
-			"l1": "%d Voluntarios reclutados (%d / %d vivos)" % [int(s.reclutas), int(s.aliados), int(s.reclutas)],
+			"l1": "%d reclutas (%d / %d vivos)" % [int(s.reclutas), int(s.aliados), int(s.reclutas)],
 			"l2": "Fuego continuo sin apuntado manual.",
 			"tipo": "peloton",
 		},
@@ -725,7 +725,7 @@ func _p6_eleccion(s, aviso: String) -> void:
 
 	var estado_ini := [
 		["ORO DISPONIBLE", "%d oro" % oro, ORO, "oro"],
-		["PELOTÓN ACTUAL", "%d / %d Voluntarios" % [reclutas, limite], PINO, "pel"],
+		["PELOTÓN ACTUAL", "%d / %d defensores" % [reclutas, limite], PINO, "pel"],
 		["TORRETA ACTUAL", "Nivel %s (manual)" % nom_tor, AZUL, "tor"],
 	]
 	var pw := 392.0
@@ -745,7 +745,8 @@ func _p6_eleccion(s, aviso: String) -> void:
 	# Tarjeta 1: Voluntario
 	var vol_ok := p_vol > 0 and oro >= p_vol
 	var vol_queda := "Te quedan %d oro" % (oro - p_vol) if vol_ok else ("Límite alcanzado" if p_vol == 0 else "Faltan %d oro" % (p_vol - oro))
-	var vol_btn := "Contratar %d.º Vol. · %d" % [reclutas + 1, p_vol] if vol_ok else ("Pelotón lleno (%d/%d)" % [reclutas, limite] if p_vol == 0 else "Sin oro (%d/%d Vol.)" % [reclutas, limite])
+	var ordinal: int = s.clases.count(0)+1
+	var vol_btn := "Contratar %d.º Vol. · %d" % [ordinal, p_vol] if vol_ok else ("Pelotón lleno (%d/%d)" % [reclutas, limite] if p_vol == 0 else "Sin oro (%d/%d)" % [reclutas, limite])
 	var vol_tag := "[R]  PELOTÓN AUTOMÁTICO" if vol_ok else "[R]  %d/%d DESPLEGADOS" % [reclutas, limite]
 
 	# Tarjeta 2: Torreta
@@ -767,7 +768,7 @@ func _p6_eleccion(s, aviso: String) -> void:
 		{
 			"rect": PREP_VOL,
 			"tecla": vol_tag,
-			"titulo": "%d.º Voluntario" % (reclutas + 1) if p_vol > 0 else "Pelotón completo",
+			"titulo": "%d.º Voluntario" % ordinal if p_vol > 0 else "Pelotón completo",
 			"precio": "%d ORO" % p_vol if p_vol > 0 else "MÁX.",
 			"queda": vol_queda,
 			"mejora": "Pelotón: %d a %d puestos (%d/%d)" % [reclutas, mini(reclutas + 1, limite), mini(reclutas + 1, limite), limite],

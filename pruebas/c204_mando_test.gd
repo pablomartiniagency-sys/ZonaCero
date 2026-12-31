@@ -1,0 +1,48 @@
+extends "res://../pruebas/c20_pinar.gd"
+## Comprueba el controlador real sin cargar perfiles ni modificar compras guardadas.
+var errores := 0
+
+func _exigir(ok: bool, mensaje: String) -> void:
+	if not ok:
+		push_error(mensaje)
+		errores+=1
+
+func _clic(p: Vector2) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index=MOUSE_BUTTON_LEFT
+	e.position=root.get_final_transform()*p
+	e.pressed=true
+	_orden(e)
+	e.pressed=false
+	_orden(e)
+
+func _ejecutar() -> void:
+	if not arte.cargar(): return quit(1)
+	s=campo
+	a=campo
+	_montar()
+	_reiniciar()
+	_accion("jugar")
+	for modo in ["jugar","pausa"]:
+		if modo!=estado: _accion("pausa")
+		for boton in [hud.FICHAS,hud.HABILIDADES,hud.DEFENSA]:
+			_clic(boton.get_center())
+			_exigir(estado in hud.PANELES and not dedo,"Panel sin pausa")
+			_clic(hud.CERRAR.get_center())
+			_exigir(estado==modo,"El cierre no restauró el estado")
+	_clic(hud._tarjeta(1).get_center())
+	_exigir(campo.oro==36 and campo.reclutas==1,"Compra sin saldo")
+	_clic(hud._tarjeta(0).get_center())
+	_exigir(campo.oro==5 and campo.clases[1]==0 and gasto_ronda==31,"Reclutamiento en pausa")
+	_clic(hud.PAUSA.get_center())
+	_clic(hud.VELOCIDAD.get_center())
+	_exigir(Engine.physics_ticks_per_second==120 and hud.velocidad==2,"Velocidad doble")
+	_clic(hud.VELOCIDAD.get_center())
+	_exigir(Engine.physics_ticks_per_second==60 and hud.velocidad==1,"Velocidad normal")
+	for boton in [hud.GRANADA,hud.PLANTAR]:
+		_clic(boton.get_center())
+		_clic(Vector2(960,410))
+	_exigir(campo.usos==[0,1,1] and not pulsado and hud.arma_activa=="","Apoyo manual")
+	_exigir(vivos.multimesh.instance_count==181 and restos.multimesh.instance_count==181,"Capacidad")
+	print("C20.4 · Controlador · ",errores," fallos")
+	quit(int(errores>0))

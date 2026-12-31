@@ -10,6 +10,16 @@ var _error := Vector2.ZERO
 func _init(semilla := 19026) -> void:
 	_mira.seed = semilla
 
+# C20.4 usa las mismas compras que los seis retratos. C20.3 conserva su
+# secuencia histórica para que sus resultados sigan siendo reproducibles.
+func expedicion(c: Campo, plantilla := [0,0,1,2,3,3,3]) -> void:
+	if c.zona==1 and c.puede_adelantar: c.adelantar()
+	if c.paso%60==0:
+		if c.reclutas>=2 and c.nivel==1: c.mejorar()
+		elif c.reclutas>=4 and c.nivel==2: c.mejorar()
+		elif c.reclutas<c.LIMITE: c.reclutar(plantilla[c.reclutas])
+	actuar(c,"apoyo")
+
 func actuar(c: Campo, perfil: String, demora := 1, punteria := "alta") -> void:
 	var t := c.paso
 	# El primer intento de compra es en preparación, antes de arrancar el reloj.

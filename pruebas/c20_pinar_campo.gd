@@ -4,6 +4,10 @@ extends "res://../pruebas/f03_apoyo.gd"
 const TOTAL := 181
 const JEFE := TOTAL - 1
 const LIMITE := 7
+const NOMBRES_CLASE := preload("res://datos/clases.gd").NOMBRES
+# El Voluntario conserva el coste creciente de C20.3. Los otros cinco
+# precios son los de la propuesta visual C20.4, pendientes de equilibrar.
+const COSTES_CLASE := [0, 45, 60, 85, 110, 150]
 const NIVEL_MAX := 3
 const PUESTOS := [
 	Vector2(463,708), Vector2(452,564), Vector2(437,859),
@@ -48,6 +52,9 @@ var nivel := 1
 var herramientas := 0
 var meritos := 0
 var reclutas := 1
+var clases := PackedInt32Array()
+var _composicion_manual := false
+var mira_ampliada := false
 var precio: int:
 	get: return 30 + reclutas if reclutas < LIMITE else 0
 var precio_torreta: int:
@@ -65,13 +72,19 @@ func _init() -> void:
 	iniciar(19026)
 
 func iniciar(semilla: int) -> void:
+	_composicion_manual = false
 	_preparar(semilla, 1, 36, 1, 1)
 
 func piedralba(semilla: int) -> bool:
 	if zona != 1 or not fin or not victoria or aliados <= 0: return false
 	# El descanso cura a los supervivientes y los reúne en los primeros
 	# puestos. Solo se vuelven a cobrar las plazas vacantes si se recluta.
+	var supervivientes := PackedInt32Array()
+	if _composicion_manual:
+		for d in reclutas:
+			if salud[d] > 0: supervivientes.append(clases[d])
 	_preparar(semilla, 2, oro, aliados, nivel)
+	if _composicion_manual: clases = supervivientes
 	return true
 
 func aplicar_mejoras(ejercito: int, artilleria: int, aserradero: int) -> void:
@@ -115,6 +128,7 @@ func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: i
 	herramientas = 0
 	meritos = 0
 	reclutas = vivos
+	clases.clear()
 	jefe_activo = false
 	fin = false
 	victoria = false
@@ -174,15 +188,34 @@ func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: i
 	_indexar()
 
 func _desplegar(d: int) -> void:
+	clases.append(super.arma_soldado(d))
 	puestos[d] = PUESTOS[d]
 	salud[d] = 120 if _aserradero >= 4 else 100
 	proximo[d] = paso + 6 + d
 	_relevo()
 
-func reclutar() -> bool:
-	if fin or reclutas >= LIMITE or oro < precio: return false
-	oro -= precio
+func arma_soldado(d: int) -> int:
+	return clases[d]
+
+func precio_clase(clase: int) -> int:
+	if clase < 0 or clase >= COSTES_CLASE.size() or reclutas >= LIMITE: return 0
+	return precio if clase == 0 else COSTES_CLASE[clase]
+
+func dano_clase(clase: int) -> int:
+	# El Comando resuelve el daño en _explotar, con caída desde el centro.
+	var base: int = 230 if clase == 5 else POTENCIA[clase]
+	return roundi(base * (1. + .12 * _ejercito))
+
+func reclutar(clase := -1) -> bool:
+	# Sin selección explícita los perfiles históricos de laboratorio conservan
+	# el reparto de armas por puesto y la tarifa de referencia de C20.3.
+	var coste := precio if clase == -1 else precio_clase(clase)
+	if fin or coste <= 0 or oro < coste: return false
+	oro -= coste
 	_desplegar(reclutas)
+	if clase != -1:
+		_composicion_manual = true
+		clases[reclutas] = clase
 	reclutas += 1
 	aliados += 1
 	return true
@@ -204,7 +237,12 @@ func _buscar(p: Vector2, radio: float, detonar := false) -> int:
 		var mira := p - Vector2(0,29)
 		var cerca_cuerpo := Vector2(pos[JEFE].x, clampf(mira.y, pos[JEFE].y - 78., pos[JEFE].y))
 		if mira.distance_squared_to(cerca_cuerpo) < radio * radio: return JEFE
-	return super._buscar(p, radio, detonar)
+	var blanco := super._buscar(p, radio, detonar)
+	if mira_ampliada and blanco<0 and not detonar and radio==43.:
+		# La cámara cercana de C20.4 amplía el torso y la cabeza. No modificar
+		# los radios de las minas ni el cálculo de las explosiones.
+		return super._buscar(p+Vector2(0,51),radio)
+	return blanco
 
 func adelantar() -> bool:
 	if not puede_adelantar: return false

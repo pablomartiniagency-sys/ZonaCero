@@ -157,6 +157,9 @@ func _resumen(etiqueta: String, serie: PackedFloat64Array) -> void:
 	print("%s n=%d media=%.3f ms p50=%.3f p95=%.3f p99=%.3f max=%.3f fuera=%d" %
 		[etiqueta,n,suma/n,serie[n/2],serie[ceili(.95*n)-1],serie[ceili(.99*n)-1],serie[-1],lentos])
 
+func _capacidad() -> int:
+	return Campo.N
+
 func _lote(n: MultiMeshInstance2D, tex: Texture2D, programa: String) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = Shader.new()
@@ -169,7 +172,7 @@ func _lote(n: MultiMeshInstance2D, tex: Texture2D, programa: String) -> void:
 	var plano := QuadMesh.new()
 	plano.size = Vector2.ONE
 	m.mesh = plano
-	m.instance_count = Campo.N
+	m.instance_count = _capacidad()
 	m.custom_aabb = AABB(Vector3(-200,-200,-1),Vector3(3900,1900,2))
 	n.multimesh = m
 
@@ -187,8 +190,8 @@ func _montar() -> void:
 	restos.material.set_shader_parameter("decapitados",Cuadros.Z_DECAPITADO)
 	restos.multimesh.visible_instance_count = 0
 	# Dos filas de transformación 2D y cuatro datos de animación por instancia.
-	datos.resize(Campo.N*12)
-	for i in Campo.N:
+	datos.resize(_capacidad()*12)
+	for i in _capacidad():
 		var k := i*12
 		datos[k] = Campo.ALTOS[i%8]*1.1
 		datos[k+5] = datos[k]
@@ -210,7 +213,7 @@ func _presentar() -> void:
 		var k: int = c.id*12
 		datos[k] = 0.
 		datos[k+5] = 0.
-	for i in Campo.N:
+	for i in _capacidad():
 		if s.vida[i] <= 0: continue
 		var k := i*12
 		datos[k+3] = s.pos[i].x
@@ -324,9 +327,12 @@ func _depositar(c: Dictionary) -> void:
 func _decapitado(c: Dictionary) -> bool:
 	return c.arma == 4 or (c.arma == 5 and c.id%5 == 0)
 
+func _altura_caida(i: int) -> float:
+	return Campo.ALTOS[i%8]
+
 func _caida(c: Dictionary) -> void:
 	var i: int = c.id
-	var h: float = Campo.ALTOS[i%8]
+	var h := _altura_caida(i)
 	var u: float = (s.paso-c.paso)/float(DURACION)
 	var v: Vector2 = c.vuelo
 	var fuerte: bool = c.arma == 5 or c.arma == 4

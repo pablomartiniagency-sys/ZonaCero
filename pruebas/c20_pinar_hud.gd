@@ -1,206 +1,260 @@
 extends RefCounted
-## El Pinar · Capa de mando en píxeles lógicos de 1600 × 900.
-## Solo lee la simulación. El controlador valida y aplica las órdenes.
-
+## C20.4 · Mando de combate. Lienzo de 1600 × 900. El controlador aplica las órdenes.
+const Campo := preload("res://../pruebas/c20_pinar_campo.gd")
+const UI := preload("res://vista/ui_era.gd")
 const TITULO := preload("res://fuentes/jersey-10-400.ttf")
 const TEXTO := preload("res://fuentes/barlow-700.ttf")
-const MONO := preload("res://fuentes/ibm-plex-mono-600.ttf")
-const ICONOS := preload("res://partida/iconos.gd")
-const TINTA := Color("0d1921")
-const SOMBRA := Color("070e14")
-const FONDO := Color("1a303a")
-const LINEA := Color("3c5661")
-const PAPEL := Color("fff3dc")
-const NIEBLA := Color("bed0d6")
-const PINO := Color("83e7b6")
+const MONEDA := preload("res://arte/biblioteca/suministros/moneda.png")
+const ESCUDO := preload("res://arte/biblioteca/habilidades/guardia.png")
+const MINA := preload("res://arte/biblioteca/habilidades/esquirlas.png")
+const EQUIPO := preload("res://arte/iconos/equipo_iconos.png")
+const CLASES := preload("res://arte/supervivientes.png")
+# Encuadres de busto de los mismos personajes que disparan en el campo.
+const RETRATOS := [
+	Rect2(174,4,154,124), Rect2(657,1,170,137), Rect2(1146,1,168,135),
+	Rect2(140,513,153,123), Rect2(615,518,158,127), Rect2(1176,516,153,123)
+]
+const TINTA := Color("0d111b")
+const PAPEL := Color("fff0d1")
+const NIEBLA := Color("bcc3c8")
+const LINEA := Color("6b5c53")
 const ORO := Color("ffbf54")
 const FUEGO := Color("ff8466")
-const AZUL := Color("80d9ff")
+const PINO := Color("9de1b6")
+const PAUSA := Rect2(1534,0,66,64)
+const VELOCIDAD := Rect2(1450,0,82,64)
+const ADELANTO := Rect2(565,70,470,52)
+const FICHAS := Rect2(10,768,220,60)
+const HABILIDADES := Rect2(10,832,220,60)
+const DEFENSA := Rect2(940,768,138,124)
+const MEJORAR := Rect2(1088,768,268,124)
+const GRANADA := Rect2(1366,768,108,124)
+const PLANTAR := Rect2(1482,768,108,124)
+const CUADRO := Rect2(225,136,1150,548)
+const CERRAR := Rect2(1115,160,230,62)
+const PANELES := ["clases","habilidades","defensa"]
+const NIVELES := ["","I","II","III","IV"]
 
-const RECLUTAR := Rect2(18,804,322,84)
-const MEJORAR := Rect2(352,804,322,84)
-const PAUSA := Rect2(1370,14,212,60)
-const ADELANTO := Rect2(563,110,474,60)
-const INICIO := Rect2(1020,174,278,86)
-const REPETIR := Rect2(416,562,372,76)
-const CAMPAMENTO := Rect2(812,562,372,76)
+var velocidad := 1
+var arma_activa := ""
+var torretas: Texture2D
+
+func _tarjeta(i: int) -> Rect2:
+	return Rect2(250+114*i,768,106,124)
 
 func hit(p: Vector2, estado: String) -> String:
-	if estado == "fin":
-		if REPETIR.has_point(p): return "reiniciar"
-		if CAMPAMENTO.has_point(p): return "campamento"
-	elif estado in ["preparar","jugar","pausa"]:
-		if RECLUTAR.has_point(p): return "reclutar"
-		if MEJORAR.has_point(p): return "mejorar"
-		if estado == "jugar" and PAUSA.has_point(p): return "pausa"
-		if estado != "jugar" and INICIO.has_point(p):
-			return "jugar" if estado == "preparar" else "pausa"
+	if estado in PANELES:
+		return "pausa" if CERRAR.has_point(p) or not CUADRO.has_point(p) else ""
+	if estado not in ["jugar","pausa"]: return ""
+	if PAUSA.has_point(p) or (estado=="pausa" and CERRAR.has_point(p)): return "pausa"
+	if VELOCIDAD.has_point(p): return "velocidad"
+	if FICHAS.has_point(p): return "clases"
+	if HABILIDADES.has_point(p): return "habilidades"
+	if DEFENSA.has_point(p): return "defensa"
+	for i in 6:
+		if _tarjeta(i).has_point(p): return "clase%d"%i
+	if MEJORAR.has_point(p): return "mejorar"
+	if estado=="jugar":
+		if GRANADA.has_point(p): return "granada"
+		if PLANTAR.has_point(p): return "mina"
 	return ""
 
-func _texto(n: Node2D, texto: String, x: int, y: int, tam: int, color: Color,
-		fuente: Font = TEXTO, ancho := -1, alinear := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+func _texto(n: Node2D, texto: String, x: int, y: int, tam: int, color := PAPEL,
+		ancho := -1, fuente: Font = TITULO) -> void:
+	var alinear := HORIZONTAL_ALIGNMENT_CENTER if ancho > 0 else HORIZONTAL_ALIGNMENT_LEFT
 	n.draw_string(fuente,Vector2(x,y),texto,alinear,ancho,tam,color)
 
+func _boton(n: Node2D, r: Rect2, elegido := false) -> void:
+	var encima := r.has_point(n.get_local_mouse_position())
+	UI.panel(n,r,3,UI.ACTIVA if encima or elegido else UI.PRINCIPAL,16.)
+
 func _barra(n: Node2D, r: Rect2, avance: float, color: Color) -> void:
-	n.draw_rect(r,LINEA)
+	n.draw_rect(r.grow(2),LINEA)
+	n.draw_rect(r,TINTA)
+	r = r.grow(-2)
 	r.size.x = roundf(r.size.x * clampf(avance,0.,1.))
-	if r.size.x > 0: n.draw_rect(r,color)
+	if r.size.x <= 0: return
+	n.draw_rect(r,color)
+	n.draw_rect(Rect2(r.position,Vector2(r.size.x,3)),color.lightened(.35))
 
-func _bosque(n: Node2D) -> void:
-	# Tres abetos escalonados forman la insignia de la zona.
-	for i in 3:
-		var x := [32,68,50][i] as int
-		var y := [26,32,12][i] as int
-		var tono: Color = [Color("498c83"),Color("387466"),PINO][i]
-		n.draw_rect(Rect2(x-3,y+30,6,70-y-30),tono)
-		for fila in 6:
-			var mitad := 4 + 4*(fila - int(fila >= 3))
-			n.draw_rect(Rect2(x-mitad,y+fila*6,mitad*2,6),tono)
-	n.draw_rect(Rect2(18,70,64,4),PINO)
-
-func _boton(n: Node2D, r: Rect2, color: Color, activo := true) -> void:
-	var encima := activo and r.has_point(n.get_local_mouse_position())
-	n.draw_rect(Rect2(r.position+Vector2(0,4),r.size),SOMBRA)
-	n.draw_rect(r,color.lightened(.14) if encima else color)
-	n.draw_rect(Rect2(r.position,Vector2(r.size.x,2)),PAPEL if encima else Color(PAPEL,.26))
-	n.draw_rect(Rect2(r.end-Vector2(r.size.x,4),Vector2(r.size.x,4)),Color(SOMBRA,.25))
-
-func _cabecera(n: Node2D, s, estado: String) -> void:
-	n.draw_rect(Rect2(0,0,1600,90),TINTA)
-	n.draw_rect(Rect2(0,86,1600,4),LINEA)
-	_bosque(n)
-	_texto(n,"RUTA 02" if s.zona==2 else "RUTA 01",100,30,22,PINO,MONO)
-	_texto(n,"PIEDRALBA" if s.zona==2 else "EL PINAR",98,70,36 if s.zona==2 else 48,PAPEL,TITULO)
-	for x in [276,470,646,1184]:
-		n.draw_rect(Rect2(x,18,2,52),LINEA)
-	_texto(n,"EN PIE",306,32,23,NIEBLA)
-	_texto(n,"%d / %d" % [s.aliados,s.reclutas],306,72,46,PINO if s.aliados else FUEGO,TITULO)
-	ICONOS.pintar(n,ICONOS.MONEDA,Vector2(518,44),3)
-	_texto(n,"ORO",552,32,23,ORO)
-	_texto(n,str(s.oro),552,72,46,PAPEL,TITULO)
-	var objetivo := "Oleada %d / 4" % clampi(s.oleada,1,4)
-	var cuenta := "%d / %d bajas" % [mini(s.bajas,s.TOTAL-1),s.TOTAL-1]
-	var avance: float = float(s.bajas)/(s.TOTAL-1)
-	var tono := PINO
+func _cabecera(n: Node2D, s: Campo, estado: String) -> void:
+	n.draw_rect(Rect2(0,0,1600,65),TINTA)
+	UI.panel(n,Rect2(0,0,538,64),3,UI.PRINCIPAL,16)
+	UI.panel(n,Rect2(540,0,546,64),3,UI.PRINCIPAL,16)
+	UI.panel(n,Rect2(1088,0,360,64),3,UI.PRINCIPAL,16)
+	for x in [230,380,1240]:
+		n.draw_rect(Rect2(x,14,2,36),LINEA)
+	_texto(n,"PIEDRALBA" if s.zona==2 else "EL PINAR",10,46,43,PAPEL,214)
+	n.draw_texture_rect(MONEDA,Rect2(245,13,38,38),false)
+	_texto(n,str(s.oro),282,46,42,ORO,96)
+	UI.icono_hud(n,Rect2(392,9,47,47),UI.HUD_PELOTON)
+	_texto(n,"%d/%d"%[s.aliados,s.LIMITE],438,46,42,FUEGO if s.aliados<s.reclutas else PAPEL,88)
+	var objetivo := "OLEADA %d/%d"%[clampi(s.oleada,1,s.CANTIDADES.size()),s.CANTIDADES.size()]
+	var avance := float(s.bajas)/s.JEFE
+	var tono := Color("f79221")
 	if s.jefe_activo:
-		var vida := maxi(0,s.vida[s.TOTAL-1])
-		objetivo = "El Escudero" if s.zona==2 else "El Velocista"
-		cuenta = "%d PV" % vida
+		var vida := maxi(0,s.vida[s.JEFE])
+		objetivo = "ESCUDERO" if s.zona==2 else "VELOCISTA"
 		avance = float(vida)/s.vida_jefe_max
 		tono = FUEGO
-	if estado == "fin" or s.fin:
-		objetivo = "Bajas totales"
-		cuenta = "%d / %d" % [s.bajas,s.TOTAL]
-		avance = float(s.bajas)/s.TOTAL
-		tono = PINO if s.victoria else FUEGO
-	_texto(n,objetivo,678,42,30,tono)
-	_texto(n,cuenta,902,42,27,PAPEL,TEXTO,250,HORIZONTAL_ALIGNMENT_RIGHT)
-	_barra(n,Rect2(678,56,474,10),avance,tono)
-	for i in range(1,10):
-		n.draw_rect(Rect2(678+roundi(i*47.4),56,3,10),TINTA)
-	var segundos := int(s.paso / 60)
-	_texto(n,"%02d:%02d" % [segundos/60,segundos%60],1192,60,46,PAPEL,TITULO,166,HORIZONTAL_ALIGNMENT_CENTER)
-	if estado == "jugar":
-		_boton(n,PAUSA,FONDO)
-		for x in [1390,1404]: n.draw_rect(Rect2(x,32,8,24),PAPEL)
-		_texto(n,"Pausa",1426,54,27,PAPEL)
-		_texto(n,"ESP",1512,52,24,NIEBLA,MONO)
-	else:
-		var rotulo: String = {"preparar":"PREPARACIÓN","pausa":"EN PAUSA","fin":"RESULTADO"}[estado]
-		_texto(n,rotulo,1370,52,24,ORO,MONO,212,HORIZONTAL_ALIGNMENT_CENTER)
+		_texto(n,"%d PV"%vida,862,47,36,FUEGO,202)
+	_texto(n,objetivo,554,46,39,PAPEL,202)
+	_barra(n,Rect2(765,21,92 if s.jefe_activo else 296,22),avance,tono)
+	UI.icono_hud(n,Rect2(1100,10,44,44),UI.HUD_CALAVERA)
+	_texto(n,str(s.TOTAL-s.bajas),1145,46,42,PAPEL,87)
+	_texto(n,"BAJAS %d"%s.bajas,1246,46,39,PAPEL,194)
+	_boton(n,VELOCIDAD)
+	_texto(n,"%dx"%velocidad,1450,46,42,ORO if velocidad>1 else PAPEL,82)
+	_boton(n,PAUSA)
+	UI.icono_hud(n,Rect2(1546,12,42,40),UI.HUD_PAUSA if estado=="jugar" else UI.HUD_PLAY)
 
-func _compra(n: Node2D, r: Rect2, tecla: String, nombre: String, coste: int, oro: int) -> void:
-	var disponible := coste > 0 and oro >= coste
-	var acento := ORO if disponible else NIEBLA
+func _recluta(n: Node2D, s: Campo, i: int) -> void:
+	var r := _tarjeta(i)
 	var x := int(r.position.x)
-	_boton(n,r,Color("3b3430") if disponible else FONDO,disponible)
-	n.draw_rect(Rect2(x,804,5,84),acento)
-	n.draw_rect(Rect2(x+18,822,46,46),acento if disponible else LINEA)
-	_texto(n,tecla,x+18,855,30,TINTA if disponible else PAPEL,MONO,46,HORIZONTAL_ALIGNMENT_CENTER)
-	_texto(n,nombre,x+80,839,29,PAPEL)
-	var detalle := "Máximo alcanzado"
-	if coste > 0:
-		detalle = "%d de oro" % coste
-		if not disponible: detalle += "  ·  Falta 1" if coste-oro == 1 else "  ·  Faltan %d" % (coste-oro)
-	_texto(n,detalle,x+80,870,24,acento)
+	var coste := int(s.precio_clase(i))
+	var disponible := coste>0 and s.oro>=coste
+	_boton(n,r)
+	n.draw_texture_rect_region(CLASES,Rect2(x+6,774,94,76),RETRATOS[i],
+		Color.WHITE if disponible else Color("b0b2bd"))
+	n.draw_rect(Rect2(x+6,850,94,2),ORO if disponible else LINEA)
+	n.draw_rect(Rect2(x+6,774,21,25),Color(TINTA,.90))
+	_texto(n,str(i+1),x+6,795,25,PAPEL,21)
+	if coste:
+		n.draw_texture_rect(MONEDA,Rect2(x+14,855,27,27),false)
+		_texto(n,str(coste),x+39,881,34,ORO if disponible else NIEBLA,57)
+	else:
+		_texto(n,"LLENO",x,881,30,NIEBLA,106)
 
-func _arma(n: Node2D, x: int, nombre: String, tecla: String, dato: String, avance: float, tono: Color) -> void:
-	_texto(n,nombre,x,833,29,PAPEL)
-	_texto(n,tecla,x,865,24,NIEBLA)
-	_texto(n,dato,x+118,865,24,tono,TEXTO,148,HORIZONTAL_ALIGNMENT_RIGHT)
-	_barra(n,Rect2(x,876,266,6),avance,tono)
+func _torreta(n: Node2D, s: Campo) -> void:
+	_boton(n,MEJORAR)
+	if torretas:
+		var celda := torretas.get_size()/2.
+		var i := int(s.nivel-1)
+		var corte := Rect2(Vector2(i%2,i/2)*celda,celda)
+		n.draw_texture_rect_region(torretas,Rect2(1096,774,98,98),corte)
+	_texto(n,"TORRETA "+NIVELES[s.nivel],1192,809,33,PAPEL,154)
+	_barra(n,Rect2(1201,824,133,18),s.calor/s.CALOR_MAX,FUEGO if s.calor>78 or s.enfriando else ORO)
+	for i in range(1,5):
+		n.draw_rect(Rect2(1201+roundi(26.6*i),824,3,18),TINTA)
+	if s.enfriando:
+		_texto(n,"ENFRIANDO",1184,878,30,FUEGO,162)
+	elif s.precio_torreta:
+		_texto(n,"[T]",1204,878,30)
+		n.draw_texture_rect(MONEDA,Rect2(1253,852,27,27),false)
+		_texto(n,str(s.precio_torreta),1286,879,34,ORO if s.oro>=s.precio_torreta else NIEBLA)
+	else:
+		_texto(n,"MÁXIMO",1190,879,30,ORO,158)
 
-func _recarga(restan: int) -> String:
-	return "Lista" if restan <= 0 else "%.1f s" % (ceilf(restan/6.)*.1)
+func _explosivo(n: Node2D, s: Campo, granada: bool) -> void:
+	var r := GRANADA if granada else PLANTAR
+	var x := int(r.position.x)
+	var tiempo := int((s.siguiente_g if granada else s.siguiente_m)-s.paso)
+	var llena: bool = not granada and s.minas.size()>=4
+	var elegido := arma_activa==("granada" if granada else "mina")
+	_boton(n,r,elegido)
+	var icono := Rect2(x+22,773,64,64)
+	if granada: n.draw_texture_rect_region(EQUIPO,icono,Rect2(384,192,64,64))
+	else: n.draw_texture_rect(MINA,icono,false)
+	var dato := "Lista" if granada else "%d/4"%s.minas.size()
+	if tiempo>0 and not llena: dato="%.1f s"%(ceilf(tiempo/6.)*.1)
+	if elegido: dato="Apunta"
+	_texto(n,"G" if granada else "M",x+7,803,29,ORO,22)
+	_texto(n,"GRANADA" if granada else "MINA",x,854,25,PAPEL,108)
+	_texto(n,dato,x,881,29,FUEGO if llena else (NIEBLA if tiempo>0 else ORO),108)
 
-func _mandos(n: Node2D, s) -> void:
-	n.draw_rect(Rect2(0,792,1600,108),TINTA)
-	n.draw_rect(Rect2(0,792,1600,4),LINEA)
-	_compra(n,RECLUTAR,"R","Reclutar  ·  %d/%d" % [s.reclutas,s.LIMITE],s.precio,s.oro)
-	_compra(n,MEJORAR,"T","Mejorar torreta",s.precio_torreta,s.oro)
-	for x in [1000,1298]: n.draw_rect(Rect2(x,812,2,70),LINEA)
-	var calor := "Enfriando" if s.enfriando else "Calor %d%%" % s.calor
-	_arma(n,718,"Torreta  ·  Nv. %d" % s.nivel,"Clic izq.",calor,s.calor*.01,FUEGO if s.calor > 78 or s.enfriando else AZUL)
-	var g := int(s.siguiente_g-s.paso)
-	_arma(n,1016,"Granada","Der. o G",_recarga(g),1.-float(g)/s.RECARGA_G,ORO)
-	var m := int(s.siguiente_m-s.paso)
-	var llena: bool = s.minas.size() >= 4
-	_arma(n,1314,"Mina  ·  %d/4" % s.minas.size(),"M","Límite" if llena else _recarga(m),0. if llena else 1.-float(m)/s.RECARGA_M,PINO)
+func _mandos(n: Node2D, s: Campo) -> void:
+	n.draw_rect(Rect2(0,760,1600,140),TINTA)
+	n.draw_rect(Rect2(0,760,1600,3),LINEA)
+	_boton(n,FICHAS)
+	UI.icono_hud(n,Rect2(23,776,45,45),UI.HUD_PELOTON)
+	_texto(n,"CLASES",69,810,37,PAPEL,150)
+	_boton(n,HABILIDADES)
+	UI.icono_hud(n,Rect2(25,843,39,39),UI.HUD_ESTRELLA)
+	_texto(n,"HABILIDADES",63,874,31,PAPEL,162)
+	for i in 6: _recluta(n,s,i)
+	_boton(n,DEFENSA)
+	n.draw_texture_rect(ESCUDO,Rect2(975,775,68,72),false)
+	_texto(n,"DEFENSA",940,879,34,FUEGO if s.brechas else PAPEL,138)
+	_torreta(n,s)
+	_explosivo(n,s,true)
+	_explosivo(n,s,false)
 
-func _orden(n: Node2D, preparando: bool) -> void:
-	n.draw_rect(Rect2(268,128,1064,178),Color("0d1921f7"))
-	n.draw_rect(Rect2(268,128,8,178),ORO)
-	_texto(n,"Defiende el aserradero" if preparando else "Combate en pausa",308,192,60,PAPEL,TITULO)
-	_texto(n,"Resiste cuatro oleadas y acaba con el Velocista." if preparando else "Puedes reclutar o mejorar la torreta en pausa.",310,236,29,ORO)
-	_texto(n,"Fuego automático. [E] adelanta oleadas por oro.",310,274,27,NIEBLA)
-	_boton(n,INICIO,ORO)
-	_texto(n,"Empezar" if preparando else "Continuar",1020,218,36,TINTA,TEXTO,278,HORIZONTAL_ALIGNMENT_CENTER)
-	_texto(n,"ESPACIO",1020,246,21,TINTA,MONO,278,HORIZONTAL_ALIGNMENT_CENTER)
+func _fichas(n: Node2D, s: Campo) -> void:
+	for i in 6:
+		var x := 265+(i%3)*362
+		var y := 238+(i/3)*178
+		UI.panel(n,Rect2(x,y,344,166),3,UI.SECUNDARIA)
+		n.draw_texture_rect_region(CLASES,Rect2(x+12,y+52,114,92),RETRATOS[i])
+		_texto(n,"%d · %s"%[i+1,s.NOMBRES_CLASE[i]],x+16,y+38,34)
+		_texto(n,"Daño %d%s"%[s.dano_clase(i)," en área" if i==5 else ""],x+140,y+76,24,ORO,-1,TEXTO)
+		_texto(n,"Cada %.2f s"%(s.CADENCIA[i]/60.),x+140,y+110,24,PAPEL,-1,TEXTO)
+		var coste := int(s.precio_clase(i))
+		_texto(n,"%d de oro"%coste if coste else "Sin plazas",x+140,y+142,24,NIEBLA,-1,TEXTO)
+	_texto(n,"Cadencia media. Recluta con los retratos o con 1–6 al cerrar el panel.",265,637,28,NIEBLA,-1,TEXTO)
 
-func _resultado(n: Node2D, s) -> void:
-	var tono := PINO if s.victoria else FUEGO
-	n.draw_rect(Rect2(0,90,1600,810),Color(SOMBRA,.46))
-	n.draw_rect(Rect2(374,206,852,472),TINTA)
-	n.draw_rect(Rect2(374,206,852,6),tono)
-	_texto(n,"VICTORIA" if s.victoria else "DERROTA",416,264,26,tono,MONO)
-	_texto(n,"Aserradero sellado" if s.victoria else "El Pinar ha caído",414,336,76,PAPEL,TITULO)
-	var propias := int(s.total_apoyo())
-	var valores := [s.bajas-propias,propias,s.aliados]
-	for i in 3:
-		var x := 416+i*260
-		n.draw_rect(Rect2(x,360,248,102),FONDO)
-		_texto(n,["Bajas del pelotón","Bajas de apoyo","Supervivientes"][i],x+16,395,25,NIEBLA)
-		_texto(n,str(valores[i]),x+16,448,54,PAPEL,TITULO)
-	_texto(n,"Torreta %d    ·    Granadas %d    ·    Minas %d    ·    Adelantos +%d oro" % [s.propias[0],s.propias[1],s.propias[2],s.bonus],416,494,24,NIEBLA)
-	_texto(n,"Herramientas  %d      Veteranía  %d" % [s.herramientas,s.meritos],416,538,30,ORO)
-	_boton(n,REPETIR,FONDO)
-	_boton(n,CAMPAMENTO,ORO)
-	_texto(n,"Reintentar   [Enter]",416,610,30,PAPEL,TEXTO,372,HORIZONTAL_ALIGNMENT_CENTER)
-	_texto(n,"Campamento   [C]",812,610,30,TINTA,TEXTO,372,HORIZONTAL_ALIGNMENT_CENTER)
+func _defensa(n: Node2D, s: Campo) -> void:
+	_texto(n,"Línea defensiva  ·  %d brechas"%s.brechas,265,280,38,ORO)
+	_texto(n,"Resistencia de los tramos, de arriba abajo",265,320,26,NIEBLA,-1,TEXTO)
+	var paso := 1050./10.
+	for i in range(5,15):
+		var vida := int(s.muro[i])
+		var x := roundi(265+(i-5)*paso)
+		var alto := roundi(clampf(vida/180.,0.,1.)*128)
+		n.draw_rect(Rect2(x,358,paso-5,128),TINTA)
+		n.draw_rect(Rect2(x,486-alto,paso-5,alto),PINO if vida>80 else FUEGO)
+		_texto(n,str(vida),x,517,28,PAPEL if vida>0 else FUEGO,int(paso)-5)
+	_texto(n,"Pelotón  ·  %d en pie de %d reclutados"%[s.aliados,s.reclutas],265,578,36)
+	_texto(n,"Apunta a los tramos dañados para cubrir las brechas.",265,628,28,NIEBLA,-1,TEXTO)
 
-func dibujar(n: Node2D, s, estado: String, aviso: String) -> void:
+func _panel(n: Node2D, s: Campo, estado: String) -> void:
+	n.draw_rect(Rect2(0,65,1600,695),Color(TINTA,.55))
+	UI.panel(n,CUADRO,3,UI.PRINCIPAL,24)
+	_texto(n,estado.to_upper()+"  ·  EN PAUSA",265,210,56)
+	_boton(n,CERRAR,true)
+	_texto(n,"CERRAR",1115,204,36,ORO,230)
+	match estado:
+		"clases": _fichas(n,s)
+		"defensa": _defensa(n,s)
+		"habilidades":
+			_texto(n,"Torreta "+NIVELES[s.nivel]+"   ·   Clic izquierdo",265,283,38,ORO)
+			_texto(n,"Mantén pulsado para disparar. Suelta para enfriar. [T] mejora la torreta.",265,326,28,PAPEL,-1,TEXTO)
+			_texto(n,"Granada   ·   Clic derecho o G",265,410,38,ORO)
+			_texto(n,"Explota tras %.2f s. Recarga en %.1f s. Bajas: %d."%[s.VUELO/60.,s.RECARGA_G/60.,s.propias[1]],265,453,28,PAPEL,-1,TEXTO)
+			_texto(n,"Mina   ·   Clic central o M",265,537,38,ORO)
+			_texto(n,"Deja espacio entre minas. Recarga en %.1f s. En el campo: %d/4."%[s.RECARGA_M/60.,s.minas.size()],265,580,28,PAPEL,-1,TEXTO)
+			_texto(n,"También puedes elegir el explosivo en la barra y hacer clic en el campo.",265,638,26,NIEBLA,-1,TEXTO)
+
+func _alerta(n: Node2D, s: Campo) -> void:
+	if s.puede_adelantar:
+		_boton(n,ADELANTO,true)
+		_texto(n,"[E]  Adelantar oleada %d    +%d oro"%[s.oleada+1,s.ORO_ADELANTO],565,106,34,ORO,470)
+	elif s.jefe_activo and (s.aviso_carga>0 or s.cargando or s.sprint):
+		var alerta := "¡Sprint final!" if s.sprint else "¡Embestida!"
+		if s.aviso_carga>0:
+			var consejo := "¡Protege la brecha!"
+			if s.minas.size()<4 and s.paso>=s.siguiente_m: consejo="¡Coloca una mina!"
+			elif s.paso>=s.siguiente_g: consejo="¡Lanza una granada!"
+			alerta="Carga en %.1f s   ·   %s"%[ceilf(s.aviso_carga/6.)*.1,consejo]
+		UI.panel(n,ADELANTO,3,UI.PELIGRO)
+		_texto(n,alerta,565,106,26,PAPEL,470,TEXTO)
+
+func dibujar(n: Node2D, s: Campo, estado: String, aviso: String) -> void:
 	_cabecera(n,s,estado)
-	if estado == "fin":
-		_resultado(n,s)
-		return
 	_mandos(n,s)
+	if estado in PANELES:
+		_panel(n,s,estado)
+		return
 	if estado=="jugar" and not s.fin:
-		if s.puede_adelantar:
-			_boton(n,ADELANTO,ORO)
-			_texto(n,"[E]  Adelantar oleada %d    +5 oro"%(s.oleada+1),563,150,29,TINTA,TEXTO,474,HORIZONTAL_ALIGNMENT_CENTER)
-		elif s.jefe_activo and (s.aviso_carga>0 or s.cargando or s.sprint):
-			var alerta := "¡Sprint final!" if s.sprint else "¡Embestida!"
-			if s.aviso_carga>0:
-				var consejo := "¡Protege la brecha!"
-				if s.minas.size()<4 and s.paso>=s.siguiente_m: consejo="¡Coloca una mina!"
-				elif s.paso>=s.siguiente_g: consejo="¡Lanza una granada!"
-				alerta="Carga en %.1f s   ·   %s"%[ceilf(s.aviso_carga/6.)*.1,consejo]
-			_boton(n,ADELANTO,TINTA)
-			_texto(n,alerta,563,150,27,FUEGO,TEXTO,474,HORIZONTAL_ALIGNMENT_CENTER)
-	if estado != "jugar": _orden(n,estado == "preparar")
+		_alerta(n,s)
+	elif estado=="pausa":
+		UI.panel(n,Rect2(225,136,1150,172),3,UI.PRINCIPAL,20)
+		var segundos := int(s.paso/60)
+		_texto(n,"EN PAUSA   ·   %02d:%02d"%[segundos/60,segundos%60],265,204,56)
+		_boton(n,CERRAR,true)
+		_texto(n,"CONTINUAR",1115,204,36,ORO,230)
+		_texto(n,"Recluta o mejora la torreta. Pulsa Espacio para continuar.",265,265,29,PAPEL,-1,TEXTO)
 	if not aviso.is_empty():
 		var ancho := mini(1540,ceili(TEXTO.get_string_size(aviso,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x)+40)
 		var x := int((1600-ancho)/2)
-		n.draw_rect(Rect2(x,726,ancho,50),Color(TINTA,.96))
-		n.draw_rect(Rect2(x,726,4,50),ORO)
-		_texto(n,aviso,x,760,26,PAPEL,TEXTO,ancho,HORIZONTAL_ALIGNMENT_CENTER)
+		UI.panel(n,Rect2(x,696,ancho,54),3,UI.PRINCIPAL)
+		_texto(n,aviso,x,732,26,PAPEL,ancho,TEXTO)

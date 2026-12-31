@@ -197,11 +197,14 @@ func _explotar(centro: Vector2) -> void:
 					_herir(i, 230 - int(v.length()*1.25), 5, (v+Vector2(12.,0.)).normalized())
 				i = enlace[i]
 
+func arma_soldado(d: int) -> int:
+	return ARMAS[d % ARMAS.size()]
+
 func _fuego() -> void:
 	for d in D:
 		if salud[d] <= 0 or paso < proximo[d]: continue
 		var origen := puestos[d]
-		var arma: int = ARMAS[d%10]
+		var arma := arma_soldado(d)
 		var objetivo := -1
 		var mejor := INF
 		for f in FILAS:

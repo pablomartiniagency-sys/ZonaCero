@@ -286,6 +286,9 @@ func _camara() -> void:
 
 func _montar() -> void:
 	super()
+	_preparar_entorno()
+
+func _preparar_entorno() -> void:
 	_crear_grava()
 	arte.preparar(mundo.get_window(),grava)
 	mundo.add_child(ambiente)
@@ -316,9 +319,12 @@ func _luz(c: CanvasItem, p: Vector2, radio: float, color: Color) -> void:
 	for i in range(4,0,-1):
 		c.draw_circle(p,radio*i*.25,Color(color,.064))
 
+func _impactos_muro() -> void:
+	arte.impactos(accion,s,encuadre)
+
 func _efectos() -> void:
 	super()
-	arte.impactos(accion,s,encuadre)
+	_impactos_muro()
 	arte.torreta(accion,a)
 	for m in a.minas:
 		var activa: bool = s.paso-m.paso >= Apoyo.ARMADO
