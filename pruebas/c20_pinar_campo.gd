@@ -32,6 +32,9 @@ const PV_ESCUDERO := 120
 const CADENCIA_ESCUDERO := 54
 const ALCANCE_ESCUDERO := 420.
 const FRENADO := 90
+var _precio_escudero := 65
+var _pv_escudo := PV_ESCUDO
+var _factor_frenado := .75
 var nivel_defensa := 1
 var _bono_muro := 0
 var escuderos := 0
@@ -44,7 +47,7 @@ var lento_hasta := PackedInt32Array()
 var precio_defensa: int:
 	get:
 		if escuderos >= ORDEN_ESCUDEROS.size(): return 0
-		return PRECIOS_DEFENSA[nivel_defensa]
+		return _precio_escudero if nivel_defensa==3 else PRECIOS_DEFENSA[nivel_defensa]
 
 var zona := 1
 var oro_madera := 0
@@ -106,7 +109,20 @@ func _init() -> void:
 
 func iniciar(semilla: int) -> void:
 	_composicion_manual = false
+	_precio_escudero = PRECIOS_DEFENSA[3]
+	_pv_escudo = PV_ESCUDO
+	_factor_frenado = .75
 	_preparar(semilla, 1, 36, 1, 1)
+
+# Parámetros del laboratorio. El ensayo dura una expedición, sin tocar reservas.
+func ensayar_escuderos(precio_oro: int, resistencia: int, frenado := 25) -> bool:
+	if zona != 1 or paso != 0 or fin or nivel_defensa != 1: return false
+	if precio_oro not in [45,55,65] or resistencia not in [300,350,400]: return false
+	if frenado not in [25,30,35]: return false
+	_precio_escudero = precio_oro
+	_pv_escudo = resistencia
+	_factor_frenado = 1. - frenado*.01
+	return true
 
 func piedralba(semilla: int) -> bool:
 	if zona != 1 or not fin or not victoria or aliados <= 0: return false
@@ -277,7 +293,7 @@ func _reiniciar_defensa() -> void:
 		muro[j] = maximo_muro(j)
 
 func maximo_muro(j: int) -> int:
-	if vida_escudero[j] >= 0: return PV_ESCUDO + PV_ESCUDERO
+	if vida_escudero[j] >= 0: return _pv_escudo + PV_ESCUDERO
 	return PV_DEFENSA[nivel_defensa] + _bono_muro
 
 func bonificar_muro(pv: int) -> void:
@@ -444,7 +460,7 @@ func _embestir() -> bool:
 	return true
 
 func _escala_paso(i: int) -> float:
-	return (.75 if paso <= lento_hasta[i] else 1.) / 60.
+	return (_factor_frenado if paso <= lento_hasta[i] else 1.) / 60.
 
 func _marchar() -> void:
 	if jefe_activo:
