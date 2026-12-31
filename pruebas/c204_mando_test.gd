@@ -17,6 +17,7 @@ func _clic(p: Vector2) -> void:
 	_orden(e)
 
 func _ejecutar() -> void:
+	arte=convoy
 	if not arte.cargar(): return quit(1)
 	s=campo
 	a=campo
@@ -44,5 +45,14 @@ func _ejecutar() -> void:
 		_clic(Vector2(960,410))
 	_exigir(campo.usos==[0,1,1] and not pulsado and hud.arma_activa=="","Apoyo manual")
 	_exigir(vivos.multimesh.instance_count==181 and restos.multimesh.instance_count==181,"Capacidad")
-	print("C20.4 · Controlador · ",errores," fallos")
+	campo.oro=185
+	_clic(hud.DEFENSA.get_center())
+	_clic(hud.COMPRA.get_center())
+	_clic(hud.COMPRA.get_center())
+	_clic(Vector2(312,400))
+	_clic(Vector2(312,400))
+	_exigir(campo.escuderos==1 and campo.vida_escudero[5]==120 and campo.oro==65 and gasto_ronda==151,"Compra duplicada")
+	_clic(hud.CERRAR.get_center())
+	_exigir(estado=="jugar" and not dedo,"Salir de defensa")
+	print("C20.5 · Controlador · ",errores," fallos")
 	quit(int(errores>0))

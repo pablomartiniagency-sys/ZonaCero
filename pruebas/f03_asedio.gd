@@ -34,7 +34,7 @@ void vertex(){
 	impacto = INSTANCE_CUSTOM.z;
 	pie = (q - vec2(.5,.953))*vec2(2.7,18.);
 	VERTEX.y -= .47 + abs(sin(t*1.57))*.027;
-	VERTEX.x += sin(t*1.57)*.032*(1.-q.y);
+	VERTEX.x += (sin(t*1.57)*.044+sin(t*.53+INSTANCE_CUSTOM.w)*.061)*(1.-q.y);
 }
 void fragment(){
 	vec4 c = texture(TEXTURE,UV);
@@ -59,7 +59,7 @@ void fragment(){
 	vec2 p = (local-vec2(.48,.83))*vec2(2.16,4.6);
 	float r = dot(p,p)+.08*sin(p.x*24.+tipo.x)*sin(p.y*11.);
 	vec4 c = tipo.y>.5 ? texture(decapitados,UV) : texture(TEXTURE,UV);
-	vec3 rojo = mix(vec3(.48,.031,.067),vec3(.19,.012,.024),smoothstep(.36,1.,r));
+	vec3 rojo = mix(vec3(.36,.019,.036),vec3(.19,.012,.024),smoothstep(.36,1.,r));
 	COLOR = vec4(mix(rojo,c.rgb*vec3(.68,.53,.56),c.a),max(c.a,.9*(1.-smoothstep(.82,1.,r))));
 }
 """
@@ -315,10 +315,13 @@ func _parapetos() -> void:
 		var origen := Vector2(estado%2,estado/2)*celda
 		guarnicion.draw_texture_rect_region(MURO,Rect2(p-Vector2(50,56),Vector2(97,74)),Rect2(origen,celda))
 
+func _giro_final(i: int) -> float:
+	return .83*sin(i*17.28+cos(i*.87)*5.)
+
 func _depositar(c: Dictionary) -> void:
 	var i: int = c.id
-	var k: float = Campo.ALTOS[i%8]/245.
-	var giro := .62*sin(i*1.98)
+	var k := _altura_caida(i)/245.
+	var giro := _giro_final(i)
 	var punto: Vector2 = c.p + c.vuelo
 	restos.multimesh.set_instance_transform_2d(depositados,Transform2D(giro,Vector2(384.,128.)*k,0.,punto))
 	restos.multimesh.set_instance_custom_data(depositados,Color(i%4,float(_decapitado(c)),0.,0.))
@@ -341,7 +344,7 @@ func _caida(c: Dictionary) -> void:
 	var pie: Vector2 = c.p + v*(1.-(1.-u)*(1.-u))
 	var salto := alto*4.*arco*(1.-arco) + 6.*maxf(0.,sin((u-.75)*PI*4.))*float(u>.75)
 	var col := 0 if u<.15 else 1 if u<.36 else 2 if u<.67 else 3
-	var giro := .62*sin(i*1.98)*u + sin(u*PI)*(.58 if fuerte else .23)
+	var giro := _giro_final(i)*u + sin(u*PI)*(.92 if fuerte else .23)*cos(i*13.8)
 	var cabeza := _decapitado(c)
 	var tex := Cuadros.Z_DECAPITADO if cabeza else Cuadros.CAIDAS
 	var k := h/245.

@@ -1,5 +1,6 @@
 extends "res://../pruebas/f03_bastion.gd"
-## C20.4 · Z12 aislada. F03 conserva sus mismos 80 puestos, 3000 ID y órdenes.
+## C20.5 · Z12 aislada. F03 conserva sus mismos 80 puestos, 3000 ID y órdenes.
+## 1/2/3 o --camara=panoramica/tactica/cinematica. WASD y rueda liberan la cámara.
 ## --headless o -- --demo para reproducir, --disable-vsync -- --medir para tiempos.
 ## -- --demo --capturar guarda una vista de combate sin contaminar la medición.
 const MAPA := preload("res://arte/biblioteca/fondos/ultimo_bastion_campo.png")
@@ -7,25 +8,42 @@ const ZOOM := .39
 const ORIGEN := Vector2(260,220)
 const VISTA := Rect2(0,79,1600,713)
 const MAPA_MUNDO := Rect2(Vector2(0,-80)-ORIGEN,Vector2(1600,900))
+const CAMARAS := ["panoramica","tactica","cinematica","libre"]
+const ROTULOS := ["PANORÁMICA","TÁCTICA","CINEMATOGRÁFICA","LIBRE"]
+enum Plano { PANORAMICA, TACTICA, CINEMATICA, LIBRE }
+var modo := Plano.PANORAMICA
 var peloton := preload("res://../pruebas/c204_peloton.gd").new()
 var capturar := opciones.has("--capturar") and not medir
-var vehiculo: Texture2D
+var convoy := preload("res://../pruebas/c205_convoy.gd").new()
 
 func _initialize() -> void:
+	arte = convoy
+	convoy.fase = 4
+	convoy.escala_auto = .63
 	arte.era = 2
 	root.title = "Zona Cero · Último Bastión · 80 contra 3.000"
-	peloton.altura = 88.
+	peloton.altura = 98.
+	for opcion in opciones:
+		if opcion.begins_with("--camara="):
+			var indice := CAMARAS.find(opcion.trim_prefix("--camara="))
+			if indice < 0 or indice == Plano.LIBRE:
+				push_error("Usa --camara=panoramica, tactica o cinematica")
+				quit(1)
+				return
+			modo = indice as Plano
+	print("C205 Z12 | cámara ",CAMARAS[modo])
 	registro.resize(Campo.N)
 	escala = ZOOM
 	centro = (CENTRO-ORIGEN)/ZOOM
 	super()
 
 func _preparar_entorno() -> void:
-	vehiculo = preload("res://../pruebas/c20_pinar_terreno.gd").ilustracion("camioneta_4",Vector2i(1024,640))
+	convoy.iluminar(fondo)
 	mundo.add_child(ambiente)
 	mundo.move_child(ambiente,1)
 	ambiente.draw.connect(_animar_era)
-	for capa in [guarnicion,vivos,restos]:
+	guarnicion.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	for capa in [vivos,restos]:
 		capa.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 func _impactos_muro() -> void:
@@ -44,7 +62,7 @@ func _demostracion() -> void:
 	if final >= 0 and s.paso == final + DURACION:
 		var unicos := registro.count(1)
 		var cuerpos := restos.multimesh.visible_instance_count if is_instance_valid(restos) else depositados
-		print("C204 Z12 | paso ", final, " | bajas únicas ", unicos, " | cuerpos ", cuerpos,
+		print("C205 Z12 | paso ", final, " | bajas únicas ", unicos, " | cuerpos ", cuerpos,
 			" | vivos ", s.aliados, " | pelotón ", s.bajas-a.total_apoyo(), " | apoyo ", a.propias)
 		if unicos != 3000 or cuerpos != 3000 or s.salud.count(0)+s.aliados != 80:
 			push_error("Recuento incoherente al finalizar el asedio.")
@@ -56,10 +74,7 @@ func _suelo() -> void:
 	fondo.draw_texture_rect(MAPA,Rect2(MAPA_MUNDO.position/ZOOM,MAPA_MUNDO.size/ZOOM),false)
 
 func _animar_era() -> void:
-	if vehiculo:
-		ambiente.draw_texture_rect(vehiculo,Rect2(arte.pivote_torre-Vector2(768,200)*.63,Vector2(1024,640)*.63),false)
-	else:
-		ambiente.draw_texture_rect_region(arte.fortines,Rect2(-605,377,556,556),Rect2(0,627,627,627))
+	convoy.carroceria(ambiente,s)
 
 func _peloton() -> void:
 	peloton.soldados(guarnicion,s,encuadre)
@@ -76,11 +91,16 @@ func _sobre_radar() -> bool:
 	return false
 
 func _orden(e: InputEvent) -> void:
-	if e is InputEventKey and e.keycode >= KEY_1 and e.keycode <= KEY_4: return
+	if e is InputEventKey and e.keycode >= KEY_1 and e.keycode <= KEY_4:
+		if e.pressed and not e.echo and e.keycode <= KEY_3:
+			modo = (e.keycode-KEY_1) as Plano
+			_camara()
+		return
 	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		if general or estado != "jugar": return
 		raton = root.get_final_transform().affine_inverse()*e.position
 		var previo := mundo.to_local(raton)
+		modo = Plano.LIBRE
 		escala = clampf(escala*(1.15 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1./1.15),ZOOM,2.2)
 		centro = previo-(raton-CENTRO)/escala
 		_camara()
@@ -90,19 +110,40 @@ func _orden(e: InputEvent) -> void:
 func _desplazar() -> void:
 	var v := Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),
 		int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
-	if not general: centro += v.limit_length()*(13./escala)
+	if not general and not v.is_zero_approx():
+		modo = Plano.LIBRE
+		centro += v.limit_length()*(13./escala)
 	_camara()
 
+func _reiniciar() -> void:
+	if modo == Plano.LIBRE: modo = Plano.PANORAMICA
+	super()
+
+func _plano(paso: int) -> Vector3:
+	# Posición de mundo y aumento. El reloj de la simulación permite pausar,
+	# grabar y repetir el mismo movimiento a cualquier frecuencia de dibujo.
+	var total := (CENTRO-ORIGEN)/ZOOM
+	var panoramica := Vector3(total.x,total.y,ZOOM)
+	if general or modo == Plano.PANORAMICA: return panoramica
+	if modo == Plano.LIBRE: return Vector3(centro.x,centro.y,escala)
+	if modo == Plano.TACTICA: return Vector3(606,672,.68)
+	var t := paso/60.
+	# De la camioneta al primer impacto, flanco norte, sur y balance del campo.
+	var toma := Vector3(238,680,1.04).lerp(Vector3(665,657,1.09),smoothstep(.35,3.2,t))
+	toma = toma.lerp(Vector3(624,340,1.36),smoothstep(3.55,7.3,t))
+	toma = toma.lerp(Vector3(600,1040,1.18),smoothstep(7.5,13.7,t))
+	toma = toma.lerp(Vector3(580,710,.77),smoothstep(14.2,17.4,t))
+	return toma.lerp(panoramica,smoothstep(18.,21.5,t))
+
 func _camara() -> void:
-	if estado == "preparar": escala = ZOOM
-	var zoom := ZOOM if general else escala
+	var plano := _plano(s.paso)
+	var zoom := plano.z
 	var limites := Rect2(MAPA_MUNDO.position/ZOOM,MAPA_MUNDO.size/ZOOM)
-	var foco := (CENTRO-ORIGEN)/ZOOM if general or zoom == ZOOM else centro
-	if ensayo and capturar and s.paso == 635:
-		zoom = 1.17
-		foco = Vector2(646,742)
+	var foco := Vector2(plano.x,plano.y)
 	foco = foco.clamp(limites.position+(CENTRO-VISTA.position)/zoom,limites.end-(VISTA.end-CENTRO)/zoom)
-	if not general: centro = foco
+	if not general:
+		centro = foco
+		escala = zoom
 	mundo.scale = Vector2.ONE*zoom
 	mundo.position = CENTRO-foco*zoom
 
@@ -113,7 +154,7 @@ func _presentar() -> void:
 		RenderingServer.frame_post_draw.connect(_capturar.bind(plano),CONNECT_ONE_SHOT)
 
 func _capturar(plano: String) -> void:
-	var ruta := ProjectSettings.globalize_path("res://../capturas/bastion204")
+	var ruta := ProjectSettings.globalize_path("res://../capturas/bastion205/"+CAMARAS[modo])
 	DirAccess.make_dir_recursive_absolute(ruta)
 	var img := root.get_texture().get_image()
 	var archivo := ruta.path_join("%s_%dx%d.png" % [plano,img.get_width(),img.get_height()])
@@ -137,12 +178,13 @@ func _marcador() -> void:
 	_control(754,"M","MINA  %d/4" % a.minas.size(),"LÍMITE" if a.minas.size()==4 else _recarga(a.siguiente_m),
 		1.-(a.siguiente_m-s.paso)/float(Apoyo.RECARGA_M),MENTA)
 	if ensayo:
-		_texto(1118,840,"DEMOSTRACIÓN · 80 vs 3.000",22,ORO)
-		_texto(1118,872,"CUERPOS EN EL SUELO  "+_numero(depositados),20,Color.WHITE)
+		_texto(1118,824,"DEMOSTRACIÓN · 80 vs 3.000",22,ORO)
+		_texto(1118,851,"CÁMARA  "+ROTULOS[modo],20,MENTA)
+		_texto(1118,878,"CUERPOS EN EL SUELO  "+_numero(depositados),20,Color.WHITE)
 	else:
-		_texto(1118,824,"WASD  MOVER     RUEDA  ZOOM",20,Color.WHITE)
-		_texto(1118,851,"ESPACIO  VISTA GENERAL",20,Color.WHITE)
-		_texto(1118,878,"P  PAUSA        ESC  SALIR",20,Color.WHITE)
+		_texto(1118,824,"1/2/3  CÁMARA · "+ROTULOS[Plano.PANORAMICA if general else modo],20,MENTA)
+		_texto(1118,851,"WASD  MOVER   RUEDA  ZOOM",20,Color.WHITE)
+		_texto(1118,878,"ESPACIO  GENERAL   P  PAUSA   ESC",20,Color.WHITE)
 	if estado == "jugar":
 		if _en_campo() or ensayo:
 			var foco := mundo.to_global(a.objetivo)

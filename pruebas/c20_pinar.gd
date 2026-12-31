@@ -29,12 +29,16 @@ var objetivo_zoom := 1.
 var peloton := preload("res://../pruebas/c204_peloton.gd").new()
 var volver := "jugar"
 
+var convoy := preload("res://../pruebas/c205_convoy.gd").new()
+var demo_defensa := opciones.has("--demo-defensa")
+
 func _ejecutar() -> void:
+	arte=convoy
 	for op in opciones:
 		if op.begins_with("--capturas="): capturas=op.trim_prefix("--capturas=")
 		if op.begins_with("--capturar-flujo="): capturas_flujo=op.trim_prefix("--capturar-flujo=")
 		if op.begins_with("--semilla="): semilla=int(op.trim_prefix("--semilla="))
-	ensayo = opciones.has("--demo") or medir or not capturas_flujo.is_empty()
+	ensayo = demo_defensa or opciones.has("--demo") or medir or not capturas_flujo.is_empty()
 	campo.mira_ampliada=not ensayo
 	root.title="Zona Cero · El Pinar · Prueba de campaña"
 	if not arte.cargar():
@@ -53,6 +57,7 @@ func _ejecutar() -> void:
 	else:
 		estado="perfiles"
 		vivos.multimesh.visible_instance_count=0
+	if demo_defensa: campo.oro+=705
 	if not capturas_flujo.is_empty():
 		await _capturar_flujo()
 		return
@@ -68,7 +73,17 @@ func _ejecutar() -> void:
 		if ensayo and fotograma==165: _accion("jugar")
 		if estado=="jugar":
 			if ensayo:
-				if not campo.fin: _orden_mixta(bot)
+				if demo_defensa:
+					if campo.paso in [230,460] or (campo.paso>=650 and campo.paso<=1190 and campo.paso%60==50):
+						_comprar_defensa()
+					if campo.paso==1250:
+						raton=Vector2(780,450)
+						objetivo_zoom=1.28
+					if campo.paso>=1760 or campo.fin:
+						print("C205 defensa · gasto ",gasto_ronda," · escuderos ",campo.escuderos," · bajas ",campo.bajas_escuderos)
+						quit(0 if gasto_ronda==736 else 1)
+						return
+				elif not campo.fin: _orden_mixta(bot)
 			else:
 				campo.objetivo=mundo.to_local(raton)
 				campo.gatillo=(dedo or pulsado) and _en_campo()
@@ -182,6 +197,11 @@ func _capturar_flujo() -> void:
 			_presentar()
 			await _snap_flujo("pinar_%d_1280x720"%campo.paso,Vector2i(1280,720))
 			await _snap_flujo("pinar_%d_800x450"%campo.paso,Vector2i(800,450))
+			if campo.paso==550:
+				_accion("defensa")
+				await _snap_flujo("defensa_800x450",Vector2i(800,450))
+				await _snap_flujo("defensa_1280x720",Vector2i(1280,720))
+				_accion("pausa")
 	_registrar_cierre()
 	estado = "fin"
 	await _snap_flujo("05_victoria_1280x720", Vector2i(1280, 720))
@@ -260,6 +280,19 @@ func _reiniciar(avanzar:=false) -> void:
 	Engine.physics_ticks_per_second=60
 	_presentar()
 
+func _comprar_defensa(tramo := -1) -> void:
+	var saldo := campo.oro
+	if campo.mejorar_defensa(tramo):
+		gasto_ronda+=saldo-campo.oro
+		guarnicion.queue_redraw()
+		aviso="Defensa reforzada · %d oro"%(saldo-campo.oro)
+	elif campo.oro<campo.precio_defensa:
+		aviso="Faltan %d monedas"%(campo.precio_defensa-campo.oro)
+	else:
+		aviso="Puesto ocupado"
+	vencimiento=fotograma+70
+	panel.queue_redraw()
+
 func _accion(id:String) -> void:
 	if estado in ["fin","bajas","recompensas","campamento"]:
 		if id=="reiniciar": _reiniciar()
@@ -280,6 +313,7 @@ func _accion(id:String) -> void:
 			panel.queue_redraw()
 		return
 	if id in hud.PANELES:
+		aviso=""
 		_soltar()
 		volver=estado
 		estado=id
@@ -329,6 +363,11 @@ func _orden(e:InputEvent) -> void:
 		if not e.pressed and e.button_index==MOUSE_BUTTON_LEFT: dedo=false
 		if e.pressed: click=e.button_index
 	if estado in hud.PANELES:
+		if estado=="defensa":
+			if tecla==KEY_D or (click==MOUSE_BUTTON_LEFT and hud.COMPRA.has_point(raton)):
+				return _comprar_defensa()
+			if click==MOUSE_BUTTON_LEFT and campo.nivel_defensa==3 and hud.TRAMOS.has_point(raton):
+				return _comprar_defensa(5+floori((raton.x-265)/105.))
 		if tecla in [KEY_ESCAPE,KEY_SPACE,KEY_ENTER,KEY_P] or (click==MOUSE_BUTTON_LEFT and hud.hit(raton,estado)=="pausa"):
 			_accion("pausa")
 		return
@@ -390,6 +429,7 @@ func _orden(e:InputEvent) -> void:
 	if tecla==KEY_E and estado=="jugar": return _accion("adelantar")
 	if tecla==KEY_ENTER: return _accion("jugar")
 	if tecla==KEY_R: return _accion("reclutar")
+	if tecla==KEY_D: return _accion("defensa")
 	if tecla==KEY_T: return _accion("mejorar")
 	if tecla in [KEY_SPACE,KEY_P]: return _accion("pausa")
 	if estado!="jugar" or not _en_campo(): return
@@ -422,12 +462,20 @@ func _camara() -> void:
 
 func _preparar_entorno() -> void:
 	# Los fondos abiertos sustituyen las cuatro plataformas precalculadas de F03.
+	convoy.iluminar(fondo)
+	peloton.altura=165.
 	mundo.add_child(ambiente)
+	mundo.move_child(ambiente,1)
+	ambiente.draw.connect(_animar_era)
 	for capa in [guarnicion,vivos,restos]:
 		capa.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
+func _animar_era() -> void:
+	convoy.fase=campo.nivel
+	convoy.carroceria(ambiente,campo)
+
 func _suelo() -> void:
-	bosque.dibujar(fondo,campo.zona,arte.fortines)
+	bosque.dibujar(fondo,campo.zona)
 
 func _parapetos() -> void:
 	bosque.defensas(guarnicion,campo)
@@ -446,17 +494,12 @@ func _capacidad() -> int:
 	return Pinar.TOTAL
 
 func _altura_caida(i:int) -> float:
-	return Campo.ALTOS[i%8]*1.65
-
-func _depositar(c:Dictionary) -> void:
-	super(c)
-	var talla := _altura_caida(c.id)/245.
-	restos.multimesh.set_instance_transform_2d(depositados,Transform2D(.62*sin(c.id*1.98),Vector2(384.,128.)*talla,0.,c.p+c.vuelo))
+	return Campo.ALTOS[i%8]*1.98
 
 func _presentar() -> void:
 	for i in campo.JEFE:
 		var k := i*12
-		var escala_z: float = Campo.ALTOS[i%8]*2.35 if campo.vida[i]>0 else 0.
+		var escala_z: float = Campo.ALTOS[i%8]*2.82 if campo.vida[i]>0 else 0.
 		datos[k]=escala_z
 		datos[k+5]=escala_z
 		datos[k+9]=campo.ritmo[i]*.063
@@ -502,3 +545,7 @@ func _marcador() -> void:
 			_texto(45,45,"No se pudo guardar. El progreso nuevo solo está en memoria.",29,ROJO)
 	else:
 		hud.dibujar(panel,campo,estado,aviso)
+		if demo_defensa:
+			var fase := ["","SACOS","MADERA","REFORZADA"][campo.nivel_defensa] as String
+			panel.draw_rect(Rect2(15,80,510,53),TINTA)
+			_texto(32,116,"ENSAYO +705 ORO · "+fase+" · %d/10 ESC."%campo.escuderos,21,ORO)

@@ -31,6 +31,8 @@ const MEJORAR := Rect2(1088,768,268,124)
 const GRANADA := Rect2(1366,768,108,124)
 const PLANTAR := Rect2(1482,768,108,124)
 const CUADRO := Rect2(225,136,1150,548)
+const COMPRA := Rect2(705,552,610,86)
+const TRAMOS := Rect2(265,345,1050,187)
 const CERRAR := Rect2(1115,160,230,62)
 const PANELES := ["clases","habilidades","defensa"]
 const NIVELES := ["","I","II","III","IV"]
@@ -194,17 +196,20 @@ func _fichas(n: Node2D, s: Campo) -> void:
 
 func _defensa(n: Node2D, s: Campo) -> void:
 	_texto(n,"Línea defensiva  ·  %d brechas"%s.brechas,265,280,38,ORO)
-	_texto(n,"Resistencia de los tramos, de arriba abajo",265,320,26,NIEBLA,-1,TEXTO)
+	_texto(n,"Pulsa un tramo para asignar un escudero" if s.nivel_defensa==3 else "Resistencia de arriba abajo",265,320,26,NIEBLA,-1,TEXTO)
 	var paso := 1050./10.
 	for i in range(5,15):
 		var vida := int(s.muro[i])
 		var x := roundi(265+(i-5)*paso)
-		var alto := roundi(clampf(vida/180.,0.,1.)*128)
+		var alto := roundi(clampf(vida/float(s.maximo_muro(i)),0.,1.)*128)
 		n.draw_rect(Rect2(x,358,paso-5,128),TINTA)
-		n.draw_rect(Rect2(x,486-alto,paso-5,alto),PINO if vida>80 else FUEGO)
+		n.draw_rect(Rect2(x,486-alto,paso-5,alto),ORO if s.vida_escudero[i]>0 else (PINO if vida>80 else FUEGO))
 		_texto(n,str(vida),x,517,28,PAPEL if vida>0 else FUEGO,int(paso)-5)
-	_texto(n,"Pelotón  ·  %d en pie de %d reclutados"%[s.aliados,s.reclutas],265,578,36)
-	_texto(n,"Apunta a los tramos dañados para cubrir las brechas.",265,628,28,NIEBLA,-1,TEXTO)
+	var nombre := ["","Madera","Madera y metal","Escudero"][s.nivel_defensa] as String
+	_texto(n,"%d oro · %d/10 escuderos"%[s.oro,s.escuderos],265,608,34)
+	_boton(n,COMPRA,s.oro>=s.precio_defensa and s.precio_defensa>0)
+	var rotulo := "[D]  %s  ·  %d oro"%[nombre,s.precio_defensa] if s.precio_defensa else "Línea completa"
+	_texto(n,rotulo,705,607,36,ORO,610)
 
 func _panel(n: Node2D, s: Campo, estado: String) -> void:
 	n.draw_rect(Rect2(0,65,1600,695),Color(TINTA,.55))
@@ -243,6 +248,8 @@ func dibujar(n: Node2D, s: Campo, estado: String, aviso: String) -> void:
 	_mandos(n,s)
 	if estado in PANELES:
 		_panel(n,s,estado)
+		if estado=="defensa" and not aviso.is_empty():
+			_texto(n,aviso,265,675,26,ORO,1050,TEXTO)
 		return
 	if estado=="jugar" and not s.fin:
 		_alerta(n,s)

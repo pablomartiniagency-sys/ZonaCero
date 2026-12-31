@@ -24,7 +24,7 @@ func _retroceso(s: Campo, d: int) -> float:
 	return maxf(0., 1. - (s.paso - s.ultimo[d]) * .13)
 
 func _pie(s: Campo, d: int) -> Vector2:
-	return s.puestos[d] - Vector2(.034, .008) * altura * _retroceso(s, d)
+	return s.puestos[d] + Vector2(sin(d*8.34),cos(d*4.82))*.078*altura - Vector2(.034, .008) * altura * _retroceso(s, d)
 
 func origen(s: Campo, d: int) -> Vector2:
 	var clase := s.arma_soldado(d)
@@ -34,7 +34,7 @@ func soldados(c: CanvasItem, s: Campo, vista: Rect2) -> void:
 	var limite := vista.grow(altura)
 	_orden.clear()
 	for d in s.puestos.size():
-		var p := s.puestos[d]
+		var p := _pie(s,d)
 		if not limite.has_point(p): continue
 		_orden.append(Vector2i(roundi(p.y), d))
 		for i in _sombra.size():
@@ -61,7 +61,7 @@ func soldados(c: CanvasItem, s: Campo, vista: Rect2) -> void:
 		if golpe > .55:
 			Vfx.fogonazo(c, origen(s, d), clase, altura * .52 * golpe)
 		if s.salud[d] < 100:
-			var inicio := s.puestos[d] + Vector2(-19, 5)
+			var inicio := pie + Vector2(-19, 5)
 			c.draw_line(inicio, inicio + Vector2(38, 0), Color("0d1921"), 4.)
 			var color := Color("81ead0") if s.salud[d] > 44 else Color("ff6953")
 			c.draw_line(inicio, inicio + Vector2(.38 * s.salud[d], 0), color, 3.)
