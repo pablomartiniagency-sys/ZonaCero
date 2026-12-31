@@ -65,8 +65,7 @@ func iniciar(campo: Campo) -> bool:
 	if botiquin:
 		var bonos := _cuenta.bonos_combate(["voluntario"])
 		campo.salud[0] += roundi(campo.salud[0] * int(bonos.pv_pct) / 100.0)
-		for i in campo.muro.size():
-			campo.muro[i] += int(bonos.muro_pv)
+		campo.bonificar_muro(int(bonos.muro_pv))
 	return true
 
 func resolver(campo: Campo) -> bool:

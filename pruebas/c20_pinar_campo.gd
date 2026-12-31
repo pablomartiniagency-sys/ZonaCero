@@ -21,6 +21,31 @@ const ORO_ADELANTO := 5
 const AVISO := 90
 const ORO_MADERA := 5
 
+# La línea expuesta coincide con los límites de marcha [410, 1030].
+const PRIMER_TRAMO := 5
+const FIN_TRAMOS := 15
+const ORDEN_ESCUDEROS := [10,9,11,8,12,7,13,6,14,5]
+const PV_DEFENSA := [0,155,210,270]
+const PRECIOS_DEFENSA := [0,20,35,65]
+const PV_ESCUDO := 300
+const PV_ESCUDERO := 120
+const CADENCIA_ESCUDERO := 54
+const ALCANCE_ESCUDERO := 420.
+const FRENADO := 90
+var nivel_defensa := 1
+var _bono_muro := 0
+var escuderos := 0
+var bajas_escuderos := 0
+var vida_escudero := PackedInt32Array()
+var golpe_escudero := PackedInt32Array()
+var tiro_escudero := PackedInt32Array()
+var blanco_escudero := PackedVector2Array()
+var lento_hasta := PackedInt32Array()
+var precio_defensa: int:
+	get:
+		if escuderos >= ORDEN_ESCUDEROS.size(): return 0
+		return PRECIOS_DEFENSA[nivel_defensa]
+
 var zona := 1
 var oro_madera := 0
 var _ejercito := 0
@@ -69,6 +94,14 @@ var _plan: Array[Dictionary] = []
 
 func _init() -> void:
 	super()
+	for j in range(PRIMER_TRAMO,FIN_TRAMOS):
+		var t := float(j)-9.5
+		estacas[j].x = 597. - 1.4*t*t
+	vida_escudero.resize(MUROS)
+	golpe_escudero.resize(MUROS)
+	tiro_escudero.resize(MUROS)
+	blanco_escudero.resize(MUROS)
+	lento_hasta.resize(TOTAL)
 	iniciar(19026)
 
 func iniciar(semilla: int) -> void:
@@ -96,7 +129,7 @@ func aplicar_mejoras(ejercito: int, artilleria: int, aserradero: int) -> void:
 	# Aplicar solo la diferencia permite refrescar la preparación sin
 	# acumular bonificaciones ni sobrescribir los PV extra del botiquín.
 	var refuerzo := 25 * (int(_aserradero >= 2) - int(anterior >= 2))
-	for j in MUROS: muro[j] += refuerzo
+	bonificar_muro(refuerzo)
 	var blindaje := 20 * (int(_aserradero >= 4) - int(anterior >= 4))
 	for d in reclutas: salud[d] += blindaje
 
@@ -157,7 +190,7 @@ func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: i
 	puestos.fill(FUERA)
 	ultimo.fill(-200)
 	proximo.fill(0)
-	muro.fill(155)
+	_reiniciar_defensa()
 	for d in vivos: _desplegar(d)
 	# Precalcular las bolsas de atacantes independiza su llegada de las
 	# compras y del azar usado por el retroceso o la caída de los cuerpos.
@@ -226,6 +259,90 @@ func mejorar() -> bool:
 	nivel += 1
 	return true
 
+func _reiniciar_defensa() -> void:
+	_bono_muro = 0
+	bajas_escuderos = 0
+	escuderos = 0
+	if zona == 1: nivel_defensa = 1
+	golpe_escudero.fill(-200)
+	tiro_escudero.fill(-200)
+	blanco_escudero.fill(FUERA)
+	lento_hasta.fill(-1)
+	for j in MUROS:
+		if zona == 2 and vida_escudero[j] > 0:
+			vida_escudero[j] = PV_ESCUDERO
+			escuderos += 1
+		else:
+			vida_escudero[j] = -1
+		muro[j] = maximo_muro(j)
+
+func maximo_muro(j: int) -> int:
+	if vida_escudero[j] >= 0: return PV_ESCUDO + PV_ESCUDERO
+	return PV_DEFENSA[nivel_defensa] + _bono_muro
+
+func bonificar_muro(pv: int) -> void:
+	if paso != 0 or fin: return
+	_bono_muro += pv
+	for j in MUROS:
+		if vida_escudero[j] < 0: muro[j] += pv
+
+func mejorar_defensa(tramo := -1) -> bool:
+	var coste := precio_defensa
+	if fin or coste == 0 or oro < coste: return false
+	if tramo != -1 and (tramo < PRIMER_TRAMO or tramo >= FIN_TRAMOS): return false
+	if nivel_defensa < 3:
+		nivel_defensa += 1
+		for j in MUROS: muro[j] = maximo_muro(j)
+	else:
+		if tramo == -1:
+			for j in ORDEN_ESCUDEROS:
+				if vida_escudero[j] <= 0:
+					tramo = j
+					break
+		if tramo == -1 or vida_escudero[tramo] > 0: return false
+		vida_escudero[tramo] = PV_ESCUDERO
+		muro[tramo] = maximo_muro(tramo)
+		tiro_escudero[tramo] = -200
+		golpe_escudero[tramo] = -200
+		escuderos += 1
+	oro -= coste
+	return true
+
+func _golpear_tramo(j: int, fuerza: int) -> void:
+	if muro[j] <= 0: return
+	muro[j] = maxi(0,muro[j]-fuerza)
+	if vida_escudero[j] > 0:
+		golpe_escudero[j] = paso
+		# La colisión cuenta la protección y, después, la vida del escudero.
+		vida_escudero[j] = mini(PV_ESCUDERO,muro[j])
+		if muro[j] == 0: escuderos -= 1
+	if muro[j] == 0: brechas += 1
+
+func _fuego() -> void:
+	super()
+	if escuderos == 0: return
+	for j in range(PRIMER_TRAMO,FIN_TRAMOS):
+		if vida_escudero[j] <= 0 or paso-tiro_escudero[j] < CADENCIA_ESCUDERO: continue
+		var id := -1
+		var mejor := ALCANCE_ESCUDERO * ALCANCE_ESCUDERO
+		for i in salidos:
+			if vida[i] <= 0 or pos[i].x < estacas[j].x: continue
+			var distancia := estacas[j].distance_squared_to(pos[i])
+			if distancia < mejor:
+				mejor = distancia
+				id = i
+		if id < 0: continue
+		tiros += 1
+		tiro_escudero[j] = paso
+		blanco_escudero[j] = pos[id]
+		# Un nuevo impacto renueva la duración, nunca multiplica la ralentización.
+		lento_hasta[id] = paso + FRENADO
+		var antes := bajas
+		var velocidad := vel[id]
+		_herir(id,12,0,estacas[j].direction_to(pos[id]))
+		if vida[id] > 0: vel[id] = velocidad
+		bajas_escuderos += bajas-antes
+
 func valido(p: Vector2) -> bool:
 	return not fin and p.x >= 410. and p.x <= 1800. and p.y >= 350. and p.y <= 1050.
 
@@ -264,8 +381,8 @@ func _entradas() -> void:
 				oro_madera += ORO_MADERA
 			if _aserradero >= 3:
 				for j in MUROS:
-					if muro[j] > 0 and muro[j] < 180:
-						muro[j] = mini(180, muro[j] + 20)
+					if vida_escudero[j] < 0 and muro[j] > 0:
+						muro[j] = mini(maximo_muro(j), muro[j] + 20)
 		pos[salidos] = ficha.p
 		ritmo[salidos] = ficha.rapidez
 		vel[salidos] = Vector2(-ficha.rapidez, 0.)
@@ -315,18 +432,19 @@ func _embestir() -> bool:
 	# El líder está solo en el campo. Mantener el avance por debajo de
 	# los 12 px de margen del índice de colisión, incluso al esprintar.
 	vel[JEFE] = p.direction_to(objetivo_carga) * (590. if sprint else 420.)
-	pos[JEFE] = p.move_toward(objetivo_carga, vel[JEFE].length()/60.)
+	pos[JEFE] = p.move_toward(objetivo_carga, vel[JEFE].length()*_escala_paso(JEFE))
 	if pos[JEFE] == objetivo_carga:
 		cargando = false
 		ataque[JEFE] = paso
 		impactos.append({"p":objetivo_carga,"paso":paso})
-		for j in range(_tramo-1,_tramo+2):
-			if muro[j] <= 0: continue
+		for j in range(_tramo-1,mini(_tramo+2,FIN_TRAMOS)):
 			var fuerza := 110 if j == _tramo else 45
-			muro[j] = maxi(0, muro[j] - fuerza * zona)
-			if muro[j] == 0: brechas += 1
+			_golpear_tramo(j,fuerza*zona)
 		vel[JEFE] = Vector2(-ritmo[JEFE],0)
 	return true
+
+func _escala_paso(i: int) -> float:
+	return (.75 if paso <= lento_hasta[i] else 1.) / 60.
 
 func _marchar() -> void:
 	if jefe_activo:
@@ -340,7 +458,7 @@ func _marchar() -> void:
 		if vida[i] > 0: _girar(i)
 	for i in salidos:
 		if vida[i] <= 0: continue
-		var p := pos[i] + vel[i] * (1./60.)
+		var p := pos[i] + vel[i] * _escala_paso(i)
 		p.x = clampf(p.x, 25., 3420.)
 		if p.x < 736.:
 			var tramo := int(p.y / 71.)
@@ -349,8 +467,7 @@ func _marchar() -> void:
 				p.x = limite
 				if paso - ataque[i] >= 43:
 					ataque[i] = paso
-					muro[tramo] = maxi(0, muro[tramo] - 9)
-					if muro[tramo] == 0: brechas += 1
+					_golpear_tramo(tramo,9)
 			elif p.x < 550.:
 				var d := defensa[int(p.y/PASO)+1]
 				if d >= 0 and p.distance_squared_to(puestos[d]) < 1600.:
@@ -366,9 +483,7 @@ func _marchar() -> void:
 		pos[i] = p
 		if i == JEFE and ataque[i] == paso and p.x >= 550.:
 			var j := int(pos[i].y / 71.)
-			if muro[j] > 0:
-				muro[j] = maxi(0, muro[j] - 33 * zona)
-				if muro[j] == 0: brechas += 1
+			_golpear_tramo(j,33*zona)
 
 func _detonar(p: Vector2, tipo: int, radio: float) -> void:
 	# El mortero del pelotón comparte índice de arma con minas y granadas.
