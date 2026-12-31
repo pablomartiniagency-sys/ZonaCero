@@ -30,15 +30,24 @@ var peloton := preload("res://../pruebas/c204_peloton.gd").new()
 var volver := "jugar"
 
 var convoy := preload("res://../pruebas/c205_convoy.gd").new()
+var descanso := bosque.ilustracion("../c206_arte/escuderos_descanso",Vector2i(1024,256))
+var refugio: Texture2D
+var demo_convoy := opciones.has("--demo-convoy")
+var escudos := 1 if demo_convoy else 0
 var demo_defensa := opciones.has("--demo-defensa")
 
 func _ejecutar() -> void:
 	arte=convoy
+	var ruta := ProjectSettings.globalize_path("res://../taller/c206_arte/refugio_sin_camioneta.png")
+	if FileAccess.file_exists(ruta):
+		var img := Image.load_from_file(ruta)
+		if img and img.get_size()==Vector2i(Campamento.TEX_REFUGIO.get_size()):
+			refugio=ImageTexture.create_from_image(img)
 	for op in opciones:
 		if op.begins_with("--capturas="): capturas=op.trim_prefix("--capturas=")
 		if op.begins_with("--capturar-flujo="): capturas_flujo=op.trim_prefix("--capturar-flujo=")
 		if op.begins_with("--semilla="): semilla=int(op.trim_prefix("--semilla="))
-	ensayo = demo_defensa or opciones.has("--demo") or medir or not capturas_flujo.is_empty()
+	ensayo = demo_convoy or demo_defensa or opciones.has("--demo") or medir or not capturas_flujo.is_empty()
 	campo.mira_ampliada=not ensayo
 	root.title="Zona Cero · El Pinar · Prueba de campaña"
 	if not arte.cargar():
@@ -57,7 +66,14 @@ func _ejecutar() -> void:
 	else:
 		estado="perfiles"
 		vivos.multimesh.visible_instance_count=0
-	if demo_defensa: campo.oro+=705
+	if demo_convoy:
+		_accion("jugar")
+		# Saltar al final de la cuarta oleada. Se simula cada paso de la ruta.
+		while campo.paso<2900 and not campo.fin:
+			_orden_convoy()
+			_paso_combate()
+		fotograma=campo.paso+165
+	elif demo_defensa: campo.oro+=705
 	if not capturas_flujo.is_empty():
 		await _capturar_flujo()
 		return
@@ -83,7 +99,9 @@ func _ejecutar() -> void:
 						print("C205 defensa · gasto ",gasto_ronda," · escuderos ",campo.escuderos," · bajas ",campo.bajas_escuderos)
 						quit(0 if gasto_ronda==736 else 1)
 						return
-				elif not campo.fin: _orden_mixta(bot)
+				elif not campo.fin:
+					if demo_convoy: _orden_convoy()
+					else: _orden_mixta(bot)
 			else:
 				campo.objetivo=mundo.to_local(raton)
 				campo.gatillo=(dedo or pulsado) and _en_campo()
@@ -96,14 +114,25 @@ func _ejecutar() -> void:
 			if final>=0 and campo.paso-final>=DURACION:
 				Engine.physics_ticks_per_second=60
 				estado="fin"
-				fin_video=fotograma+435
+				fin_video=fotograma+(780 if demo_convoy else 435)
 			_presentar()
 		else:
 			panel.queue_redraw()
 		if vencimiento>0 and fotograma>=vencimiento: aviso=""
 		if ensayo and not capturas.is_empty() and (fotograma in [50,480,1340,2210,3240] or fotograma==fin_video-100 or (campo.jefe_activo and campo.paso%90==0)):
 			_foto(fotograma)
-		if ensayo and fin_video>0:
+		if demo_convoy and fin_video>0:
+			if fotograma==fin_video-650:
+				print("Convoy Z1 · ",campo.oro," oro · ",campo.aliados," vivos · ",campo.escuderos," escuderos")
+				_accion("campamento")
+			if fotograma==fin_video-330:
+				if not campo.victoria or campo.escuderos!=1: return quit(1)
+				_accion("avanzar")
+			if fotograma==fin_video-225: _accion("jugar")
+			if fotograma>=fin_video:
+				print("Convoy Z2 · ",campo.aliados," vivos · ",campo.escuderos," escuderos")
+				return quit(0 if campo.zona==2 and campo.escuderos==1 else 1)
+		elif ensayo and fin_video>0:
 			if fotograma==fin_video-320: _accion("bajas")
 			if fotograma==fin_video-215: _accion("recompensas")
 			if fotograma==fin_video-105: _accion("campamento")
@@ -120,6 +149,16 @@ func _paso_combate() -> void:
 	while not caidas.is_empty() and campo.paso-caidas[0].paso>=DURACION:
 		_depositar(caidas.pop_front())
 		depositados+=1
+
+func _orden_convoy() -> void:
+	var antes := campo.oro-campo.bonus
+	if campo.zona==1 and campo.reclutas>=4 and campo.nivel>=2 and not campo.escuderos:
+		if campo.puede_adelantar: campo.adelantar()
+		if campo.paso%60==0: campo.mejorar_defensa()
+		bot.actuar(campo,"apoyo")
+	else:
+		bot.expedicion(campo,[0,0,0,0,0,0,0])
+	gasto_ronda+=antes-(campo.oro-campo.bonus)
 
 func _orden_mixta(piloto:Ordenes) -> void:
 	var antes := campo.oro - campo.bonus
@@ -138,6 +177,7 @@ func _sesion() -> Dictionary:
 	if not reservas.guardado_ok: etiqueta="Error de guardado"
 	elif reservas.recuperado: etiqueta+=" · copia recuperada"
 	return {
+		"escudos":escudos, "convoy":convoy, "reloj":fotograma, "guardia":bosque.guardia, "descanso":descanso, "refugio":refugio,
 		"perfil_txt":etiqueta, "cuenta":reservas, "inicial":inicial,
 		"avanzar": campo.zona==1 and campo.victoria, "saldo": campo.oro,
 		"herramientas": reservas.herramientas,
@@ -256,6 +296,8 @@ func _reiniciar(avanzar:=false) -> void:
 			if expediciones>0: semilla+=1009
 			expediciones+=1
 		campo.iniciar(semilla)
+		var parametros: Array = Campamento.ESCUDOS[escudos]
+		campo.ensayar_escuderos(parametros[0],parametros[1],parametros[2])
 	inicial=campo.oro
 	if not reservas.iniciar(campo):
 		push_error("No se pudo iniciar la zona")
@@ -297,6 +339,9 @@ func _accion(id:String) -> void:
 	if estado in ["fin","bajas","recompensas","campamento"]:
 		if id=="reiniciar": _reiniciar()
 		elif id=="avanzar" and campo.zona==1 and campo.victoria: _reiniciar(true)
+		elif estado=="campamento" and id=="escudos":
+			escudos=(escudos+1)%Campamento.ESCUDOS.size()
+			panel.queue_redraw()
 		elif estado=="campamento" and id in ["ejercito","artilleria","aserradero"]:
 			reservas.adquirir(id)
 			panel.queue_redraw()
@@ -399,6 +444,7 @@ func _orden(e:InputEvent) -> void:
 			if not id_post.is_empty(): _accion(id_post)
 			return
 		match tecla:
+			KEY_F: _accion("escudos")
 			KEY_H: _accion("botiquin")
 			KEY_A: _accion("ejercito")
 			KEY_T: _accion("artilleria")

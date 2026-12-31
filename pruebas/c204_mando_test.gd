@@ -54,5 +54,12 @@ func _ejecutar() -> void:
 	_exigir(campo.escuderos==1 and campo.vida_escudero[5]==120 and campo.oro==65 and gasto_ronda==151,"Compra duplicada")
 	_clic(hud.CERRAR.get_center())
 	_exigir(estado=="jugar" and not dedo,"Salir de defensa")
-	print("C20.5 · Controlador · ",errores," fallos")
+	estado="campamento"
+	var saldo := Vector3i(campo.oro,reservas.herramientas,reservas.meritos)
+	_clic(Campamento.ENSAYO.get_center()*Campamento.ESCALA_HUD)
+	_exigir(escudos==1 and campo.precio_defensa==65,"Cambió la expedición actual")
+	_exigir(saldo==Vector3i(campo.oro,reservas.herramientas,reservas.meritos),"El ensayo gastó recursos")
+	for i in Campamento.ESCUDOS.size()-1: _accion("escudos")
+	_exigir(escudos==0,"Restaurar referencia de escudos")
+	print("C20.6 · Controlador · ",errores," fallos")
 	quit(int(errores>0))

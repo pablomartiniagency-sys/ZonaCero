@@ -38,6 +38,9 @@ const TEX_MONEDA := preload("res://arte/biblioteca/suministros/moneda.png")
 const TEX_REPARAR := preload("res://arte/biblioteca/suministros/reparar.png")
 const TEX_SACOS := preload("res://arte/biblioteca/habilidades/sacos.png")
 const TEX_ESQUIRLAS := preload("res://arte/biblioteca/habilidades/esquirlas.png")
+const TEX_PERS2 := preload("res://arte/campamento/personajes_camp_2.png")
+const SITIOS := [Vector2(543,448),Vector2(736,446),Vector2(484,410),Vector2(797,420),
+	Vector2(583,374),Vector2(695,373),Vector2(431,442)]
 const TEX_PERS1 := preload("res://arte/campamento/personajes_camp_1.png")
 const TEX_ROSTROS := preload("res://arte/brigada/rostros.png")
 const TEX_GALONES := preload("res://arte/iconos/galones.png")
@@ -84,6 +87,8 @@ func _init() -> void:
 	_halo.gradient = g
 
 const MEJORAS := ["ejercito","artilleria","aserradero","botiquin"]
+const ENSAYO := Rect2(26,94,434,56)
+const ESCUDOS := [[65,300,25],[45,300,25],[45,400,25],[45,300,35],[55,300,25]]
 const SIGUIENTE := Rect2(896,456,344,50)
 const PERFIL := Rect2(156,344,226,76)
 
@@ -109,6 +114,7 @@ func hit(p_hud: Vector2, estado: String, _campo) -> String:
 			if REC_BAJAS.has_point(q): return "bajas"
 			if REC_CAMP.has_point(q): return "campamento"
 		"campamento":
+			if ENSAYO.has_point(q): return "escudos"
 			for i in 4:
 				if _ficha(i).has_point(q): return MEJORAS[i]
 			if SIGUIENTE.has_point(q): return "avanzar"
@@ -136,7 +142,7 @@ func dibujar(n: Node2D, estado: String, campo, sesion: Dictionary, torretas: Tex
 		"recompensas":
 			_p4_recompensas(campo, sesion)
 		"campamento":
-			_p5_campamento(sesion)
+			_p5_campamento(campo,sesion)
 		"perfiles":
 			_perfiles(aviso)
 		"preparar":
@@ -623,12 +629,64 @@ func _p4_recompensas(s, sesion: Dictionary) -> void:
 # =============================================================================
 # PANTALLA 5: CAMPAMENTO · RECONSTRUYENDO EL ASENTAMIENTO
 # =============================================================================
-func _p5_campamento(sesion: Dictionary) -> void:
+func _grupo(s, sesion: Dictionary) -> void:
+	var t: float = sesion.reloj/60.
+	_halo_luz(Vector2(638,392),108.+sin(t*9.)*8.,Color(ORO,.28))
+	var vivos: Array[int] = []
+	if s.fin:
+		for d in s.reclutas:
+			if s.salud[d]>0: vivos.append(s.arma_soldado(d))
+	for i in [5,4,2,3,6,1,0]:
+		if i>=vivos.size(): continue
+		var clase := vivos[i]
+		var pie: Vector2 = SITIOS[i]
+		var tam := 92. if pie.y>420 else 81.
+		var fase := int(sin(t*1.9+i*2.7)>.49)
+		_sombra_elipse(pie,23,5)
+		var giro := -1. if (pie.x>638)!=(clase in [2,5]) else 1.
+		_n.draw_set_transform(pie*ESCALA_HUD,0,Vector2(giro,1.)*ESCALA_HUD)
+		_celda(TEX_PERS1 if clase<4 else TEX_PERS2,4,2,clase%4,fase,Rect2(-tam*.5,-tam*.95,tam,tam))
+		_n.draw_set_transform(Vector2.ZERO,0,Vector2.ONE*ESCALA_HUD)
+	var guardias: int = s.escuderos if s.fin else 0
+	var atlas: Texture2D = sesion.descanso
+	if not atlas: atlas=sesion.guardia
+	for j in guardias:
+		var pie := Vector2(336-(j%5)*62+(j/5)*17,414+(j/5)*49)
+		_sombra_elipse(pie,19,5)
+		var giro := -1. if j%5<2 else 1.
+		_n.draw_set_transform(pie*ESCALA_HUD,0,Vector2(giro,1.)*ESCALA_HUD)
+		_celda(atlas,4,1,j%4 if sesion.descanso else j%2,0,Rect2(-41,-77,82,82))
+		_n.draw_set_transform(Vector2.ZERO,0,Vector2.ONE*ESCALA_HUD)
+	_etiqueta_escena(583,468,"PELOTÓN  %d    ·    ESCUDEROS  %d"%[vivos.size(),guardias],ORO)
+
+func _garaje(s, sesion: Dictionary) -> void:
+	var nivel: int = s.nivel if s.fin else 1
+	var convoy = sesion.convoy
+	var i := nivel-1
+	while i>0 and not convoy.vehiculos[i]: i-=1
+	if not sesion.refugio:
+		_panel(Rect2(863,85,402,430),FONDO_2,LINEA)
+		_txt(890,130,"CONVOY",40,ORO,TITULO)
+		_txt(890,163,"Torreta "+["I","II","III"][nivel-1],22,PAPEL)
+		_txt(890,193,["","Sacos de arena","Madera","Madera y metal"][s.nivel_defensa if s.fin else 1],18,NIEBLA)
+	else:
+		_etiqueta_escena(1060,195,"CONVOY  ·  TORRETA "+["I","II","III"][nivel-1],ORO)
+	var origen := Vector2(840,190)
+	var escala := .395
+	_sombra_elipse(Vector2(1060,418),159,17)
+	if convoy.vehiculos[i]:
+		_n.draw_texture_rect(convoy.vehiculos[i],Rect2(origen,Vector2(1024,640)*escala),false)
+	var eje := origen+Vector2(768,200)*escala
+	_n.draw_texture_rect(convoy.armas[nivel-1],Rect2(eje-Vector2(176,208)*escala*.96,Vector2(512,256)*escala*.96),false)
+	if not sesion.avanzar:
+		_etiqueta_escena(1060,461,"FIN DE RUTA" if s.fin else "LISTO PARA SALIR",PINO)
+
+func _p5_campamento(s, sesion: Dictionary) -> void:
 	var recuperado := bool(sesion.get("aserradero_recuperado", false))
 	var res_h := int(sesion.get("herramientas", 0))
 	var res_m := int(sesion.get("meritos", 0))
 
-	_n.draw_texture_rect(TEX_REFUGIO, Rect2(0, 56, 1280, 466), false, Color(1.02, 1.0, 0.96))
+	_n.draw_texture_rect(sesion.refugio if sesion.refugio else TEX_REFUGIO, Rect2(0, 56, 1280, 466), false, Color(1.02, 1.0, 0.96))
 	_n.draw_rect(Rect2(0, 56, 1280, 46), Color(SOMBRA, 0.25))
 
 	if recuperado:
@@ -640,21 +698,11 @@ func _p5_campamento(sesion: Dictionary) -> void:
 		_sprite_pie(TEX_PELIGRO, Vector2(492, 344), 52.0)
 		_etiqueta_escena(636, 126, "ASERRADERO · PENDIENTE (Z01)", FUEGO)
 
-	_halo_luz(Vector2(638, 412), 78.0, Color(ORO, 0.26))
-	_sombra_elipse(Vector2(548, 444), 26.0, 8.0)
-	_celda(TEX_PERS1, 4, 2, 0, 0, Rect2(500, 348, 96, 102))
-	_etiqueta_escena(258, 170, "REFUGIO · ERA 0", ORO)
-
-	_sprite_pie(TEX_PUNTAL_OK, Vector2(786, 404), 98.0)
-	_sprite_pie(TEX_SACOS, Vector2(726, 416), 66.0)
-	_dibujar_base_torreta(Vector2(772, 434), 27.0, Color("664630"))
-	_torreta(0, Rect2(740, 406, 66, 50))
-	_etiqueta_escena(778, 332, "TORRETA I · LISTA", PAPEL)
-
-	var solar_taller := Rect2(68, 372, 148, 92)
-	_n.draw_rect(solar_taller, Color(AZUL, 0.14))
-	_rect_discontinuo(solar_taller, AZUL, 2.5, 10.0)
-	_celda(TEX_CREC, 10, 2, 1, 0, Rect2(solar_taller.position.x + 49, solar_taller.position.y + 20, 50, 50))
+	var opcion: Array = ESCUDOS[sesion.escudos]
+	_boton(ENSAYO,"[F]  %d oro  ·  %d PV  ·  frena %d %%"%opcion,FONDO_2,PAPEL,20,AZUL)
+	_etiqueta_escena(244,160,"ENSAYO DE ESCUDEROS · PRÓXIMO PINAR",AZUL)
+	_grupo(s,sesion)
+	_garaje(s,sesion)
 	_dibujar_cabecera("REFUGIO  ·  "+sesion.perfil_txt, "CAMPAMENTO", ORO, "%d HERRAM.   ·   %d MÉRITOS"%[res_h,res_m])
 	_etiqueta_escena(162,468,"ZONAS LIBERADAS  %d / 2"%sesion.cuenta.liberadas,PINO)
 	if sesion.avanzar: _boton(SIGUIENTE,"Piedralba   [P]  ·  %d oro"%sesion.saldo,PINO,TINTA,20)
