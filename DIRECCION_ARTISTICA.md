@@ -79,9 +79,10 @@ Todos los fondos tácticos nuevos (`1920 × 1080`, `16:9`, Nano Banana) siguen e
 - **Cámara táctica elevada 3/4:** ~55° en Aldeas y Pueblos; **apertura progresiva hasta ~65° panorámico en Metrópolis** para alojar 80 defensores y cientos de zombis simultáneos con lectura clara.
 - **Franja norte:** horizonte, bosque o fachadas compactas arriba (`y: 0%..34–37%` en R1–R3; `y: 0%..32%` en R4). El código debe respetar la banda jugable `y_min..y_max` de cada mapa para que ninguna unidad pise puertas, aceras ni la valla norte.
 - **Plataforma izquierda (`x: 0%..24–27%`):** 100 % plana y despejada, separada por una línea natural en ligera perspectiva (tablón, bordillo o franja amarilla-negra). Reserva espacio limpio para:
-  - la **ciudadela/bastión** al borde izquierdo (sin solapar defensores),
-  - el **raíl blindado de la torreta móvil** (evolucionando de *vías de mina* → *raíl hidráulico* → *monorraíl pesado* para justificar físicamente su desplazamiento vertical a lo largo del frente), y
-  - el **combate en dos escalones** (línea de fuego detrás + vanguardia de choque delante con escudos/escopetas). Referencia objetivo: `docs/referencias/concepto_combate_ultimo_bastion.png`.
+  - la **camioneta roja de expedición** al borde izquierdo, con torreta manual giratoria desde El Pinar. Se reconocen cabina roja, faros redondos, estrella, techo crema y pañuelo. El vehículo viaja entre mapas y se refuerza durante la progresión. Se descarta el raíl obligatorio.
+  - las **seis clases canónicas** detrás de un único frente. Objetivo visual de C20.4, de sacos a barricadas reforzadas y sustitución por escuderos con pistola de contención. El arte del fortín y los parapetos existentes sigue en las pruebas hasta disponer del material definitivo. Los escuderos aliados quedan pendientes.
+
+El asentamiento permanente conserva cabaña, hoguera y terreno mientras crece. Los altos de expedición reflejan cada región y los reclutas, incluidos los escuderos descansando con los escudos apoyados. Son criterios artísticos para producción futura.
 - **Calzada central (`x: 24–27%..100%`):** 100 % plana, despejada y de bajo contraste. Prohibidos coches, fuentes, cráteres, fardos, puestos o barreras en medio del combate.
 - **Franja sur:** bordillo/cuneta con atrezo (cajas, matojos, camioneta oxidada o bolardo) únicamente en las esquinas inferiores, fuera del pasillo de combate.
 - **Higiene de mapa:** cero texto, letras o números legibles, cero HUD/UI pintado, cero personajes/zombis/torretas horneados en el fondo.
@@ -93,6 +94,6 @@ Todos los fondos tácticos nuevos (`1920 × 1080`, `16:9`, Nano Banana) siguen e
 1. **4 mapas intermedios restantes en campo abierto (pendientes de cuota):**
    - **R3 · Ciudades:** `07 Río Claro` (puente urbano bajo lluvia con presa al fondo) y `09 Costa Norte` (aparcamiento/explanada industrial bajo viaducto y grúas costeras).
    - **R4 · Metrópolis:** `10 Nueva Aurora` (torres en ruinas, subestación y metro) y `11 Ciudad Central` (cúpula partida de la Estación Central, museo en ruinas y Plaza Mayor).
-2. **Concepto objetivo urbano pendiente:** versión pulida de combate de `08 Santa Lucía` con ciudadela y raíl blindado (dio `HTTP 503` temporal).
+2. **Prioridad C20.4** · Camionetas I y IV sin cañón integrado y tramos de sacos enteros, dañados y rotos. Ver medidas en [el registro de C20.4](plan/c204.md).
 3. **Retoque menor opcional:** continuar los raíles horizontales de `valle_verde_campo.png` hasta el borde izquierdo si se quiere pulir el corte con el tablón divisor.
 4. *(Prioridad posterior)* Sustitución de `contratos.png`, `banners/*`, `aldeas.png` y unificación de `f03_peloton.png` con `supervivientes.png`.

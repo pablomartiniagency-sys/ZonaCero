@@ -2,6 +2,10 @@
 
 ## Decisiones y continuidad
 
+**31 de diciembre de 2026 · C20.4 en revisión.** [Pruebas, controles y resultados](plan/c204.md). En preproducción, abrir `El Pinar - sin guardar.cmd` o `Ultimo Bastion.cmd`. El Pinar y Piedralba usan los fondos abiertos, los seis personajes canónicos y compras por retrato. Los supervivientes conservan su clase. Al abrir Clases, Habilidades o Defensa se detiene el reloj. Los perfiles de laboratorio C20.3 conservan su economía anterior. La nueva ruta de precios manuales se comprueba en `pruebas/c204_ruta.gd`. La campaña de doce zonas y sus guardados siguen separados.
+
+Último Bastión es una prueba técnica aislada. Con Godot 4.8 y Vulkan se comprobaron 80 defensores, 3.000 bajas únicas, 3.000 cuerpos y dos brechas. Flujo completo, mando, interfaz, clases, reservas y transición verificados. El objetivo artístico sustituye el raíl por la camioneta roja. Faltan sus ilustraciones y los sacos, se mantienen los recursos de fortificación existentes. La mecánica de escuderos aliados sigue pendiente.
+
 **19 de diciembre de 2026 · A01.** Se adopta Godot 2D para el proyecto de producción tras las pruebas de Legión. Se conservan por separado la [referencia de diseño web](GUIA_DEL_JUEGO.md), los prototipos y su [plan de trabajo](PLAN_1_0.md). El proyecto usa su propio repositorio Git, recursos locales y directorio de usuario `ZonaCero/Produccion`. La aplicación de esta entrega no genera partidas.
 
 La meta es una campaña de defensa automática en pixel art 2D, con 12 zonas y seis clases. Los soldados mantienen su posición y los jugadores toman decisiones de compra y composición. Las monedas reclutan desde la primera unidad. Los componentes los gasta el jugador para descubrimientos y tecnología. Se mantienen los requisitos de supervivencia tras el líder y el descanso de la campaña. Una derrota debe poder explicarse y orientar la inversión siguiente.
