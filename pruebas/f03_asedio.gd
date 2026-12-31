@@ -47,23 +47,31 @@ const RESTOS := """
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D decapitados : source_color, filter_nearest;
-varying vec2 local;
-varying vec2 tipo;
+uniform float paso;
+varying vec2 charco;
+varying float sin_cabeza;
+varying float reciente;
 void vertex(){
-	local = VERTEX + vec2(.5);
-	tipo = INSTANCE_CUSTOM.xy;
-	UV = (vec2(local.x,local.y*.50+.50)+vec2(3.,tipo.x))*.25;
-	VERTEX.y -= .43;
+	// La última pose ocupa x=26..365, y=185..249 en los dos atlas.
+	// Conservar margen para el charco y el mismo pivote (192,247).
+	vec2 q = VERTEX * vec2(352.,84.) + vec2(192.,214.);
+	VERTEX = q - vec2(192.,247.);
+	UV = (q / vec2(384.,256.) + vec2(3.,INSTANCE_CUSTOM.x))*.25;
+	sin_cabeza = INSTANCE_CUSTOM.y;
+	reciente = 1.-smoothstep(0.,250.,paso-INSTANCE_CUSTOM.z);
+	charco = (q-vec2(188.,229.))*vec2(.007,.039)*INSTANCE_CUSTOM.w;
 }
 void fragment(){
-	vec2 p = (local-vec2(.48,.83))*vec2(2.16,4.6);
-	float r = dot(p,p)+.08*sin(p.x*24.+tipo.x)*sin(p.y*11.);
-	vec4 c = tipo.y>.5 ? texture(decapitados,UV) : texture(TEXTURE,UV);
-	vec3 rojo = mix(vec3(.36,.019,.036),vec3(.19,.012,.024),smoothstep(.36,1.,r));
-	COLOR = vec4(mix(rojo,c.rgb*vec3(.68,.53,.56),c.a),max(c.a,.9*(1.-smoothstep(.82,1.,r))));
+	float r = dot(charco,charco);
+	vec4 c = sin_cabeza>.5 ? texture(decapitados,UV) : texture(TEXTURE,UV);
+	vec3 rojo = vec3(.24,.018,.034)*(1.+reciente*.5);
+	vec3 cuerpo = c.rgb*mix(vec3(.48,.43,.45),vec3(.85,.76,.72),reciente);
+	COLOR = vec4(mix(rojo,cuerpo,c.a),max(c.a,.77*(1.-smoothstep(.45,1.,r))));
 }
 """
 
+var gotas := PackedVector2Array()
+var brillos := PackedVector2Array()
 var s := Campo.new()
 var mundo := Node2D.new()
 var fondo := Node2D.new()
@@ -213,12 +221,23 @@ func _presentar() -> void:
 		var k: int = c.id*12
 		datos[k] = 0.
 		datos[k+5] = 0.
-	for i in _capacidad():
-		if s.vida[i] <= 0: continue
+	# Los asedios reutilizan el índice compacto. El Pinar conserva el
+	# recorrido de su propia reserva, que incluye plazas aún sin desplegar.
+	var asedio := _capacidad()==Campo.N
+	var elementos := s.activos.size() if asedio else _capacidad()
+	var posiciones := s.pos
+	var heridas := s.herida
+	var salud := s.vida
+	var paso := s.paso
+	for j in elementos:
+		var i := s.activos[j] if asedio else j
+		if salud[i] <= 0: continue
 		var k := i*12
-		datos[k+3] = s.pos[i].x
-		datos[k+7] = s.pos[i].y
-		datos[k+10] = maxf(0.,1.-(s.paso-s.herida[i])*.2)
+		var pie := posiciones[i]
+		datos[k+3] = pie.x
+		datos[k+7] = pie.y
+		datos[k+10] = maxf(0.,1.-(paso-heridas[i])*.2)
+	restos.material.set_shader_parameter("paso",float(paso))
 	vivos.multimesh.buffer = datos
 	vivos.material.set_shader_parameter("reloj",s.paso/60.)
 	balas.append_array(s.disparos)
@@ -315,16 +334,24 @@ func _parapetos() -> void:
 		var origen := Vector2(estado%2,estado/2)*celda
 		guarnicion.draw_texture_rect_region(MURO,Rect2(p-Vector2(50,56),Vector2(97,74)),Rect2(origen,celda))
 
-func _giro_final(i: int) -> float:
-	return .83*sin(i*17.28+cos(i*.87)*5.)
+func _giro_final(i: int, vuelo: Vector2) -> float:
+	# La componente transversal del golpe inclina el cuerpo. La dispersión
+	# estable por ID evita consumir el generador aleatorio de la batalla.
+	var giro := ((i*137)%311 - 155)*.003
+	return giro + clampf(vuelo.y*.010,-.65,.65)*signf(vuelo.x)
+
+func _lado(i: int, vuelo: Vector2) -> float:
+	return -1. if (vuelo.x<0.) != (i%5==1) else 1.
 
 func _depositar(c: Dictionary) -> void:
 	var i: int = c.id
 	var k := _altura_caida(i)/245.
-	var giro := _giro_final(i)
-	var punto: Vector2 = c.p + c.vuelo
-	restos.multimesh.set_instance_transform_2d(depositados,Transform2D(giro,Vector2(384.,128.)*k,0.,punto))
-	restos.multimesh.set_instance_custom_data(depositados,Color(i%4,float(_decapitado(c)),0.,0.))
+	var vuelo: Vector2 = c.vuelo
+	var punto: Vector2 = c.p+vuelo
+	var base := Transform2D(_giro_final(i,vuelo),Vector2(_lado(i,vuelo),1.)*k,0.,punto)
+	restos.multimesh.set_instance_transform_2d(depositados,base)
+	var ficha := Color(i%4,float(_decapitado(c)),c.paso+DURACION,1.+(i%8)*.063)
+	restos.multimesh.set_instance_custom_data(depositados,ficha)
 	restos.multimesh.visible_instance_count = depositados+1
 
 func _decapitado(c: Dictionary) -> bool:
@@ -339,36 +366,52 @@ func _caida(c: Dictionary) -> void:
 	var u: float = (s.paso-c.paso)/float(DURACION)
 	var v: Vector2 = c.vuelo
 	var fuerte: bool = c.arma == 5 or c.arma == 4
-	var alto := 45. + i%29 if fuerte else 9. + i%13
-	var arco := minf(1.,u*1.34)
+	# El impacto define la altura y el tiempo hasta tocar suelo. Las
+	# explosiones lanzan, los impactos leves pliegan las rodillas antes.
+	var impulso := minf(1.,v.length()/110.)
+	var alto := (7.+impulso*61.) if fuerte else 3.+impulso*21.
+	var contacto := .52+.21*impulso+(i%7)*.021
+	var arco := minf(1.,u/contacto)
 	var pie: Vector2 = c.p + v*(1.-(1.-u)*(1.-u))
-	var salto := alto*4.*arco*(1.-arco) + 6.*maxf(0.,sin((u-.75)*PI*4.))*float(u>.75)
-	var col := 0 if u<.15 else 1 if u<.36 else 2 if u<.67 else 3
-	var giro := _giro_final(i)*u + sin(u*PI)*(.92 if fuerte else .23)*cos(i*13.8)
+	var rebote := clampf((u-contacto)*7.,0.,1.)
+	var salto := alto*(4.*arco*(1.-arco)+.38*rebote*(1.-rebote))
+	var col := 0 if arco<.18 else 1 if arco<.51 else 2 if arco<.95 else 3
+	var lado := _lado(i,v)
+	var giro := _giro_final(i,v)*arco + 4.*arco*(1.-arco)*lado*(impulso if fuerte else .17)
 	var cabeza := _decapitado(c)
 	var tex := Cuadros.Z_DECAPITADO if cabeza else Cuadros.CAIDAS
 	var k := h/245.
-	accion.draw_set_transform(pie-Vector2(0,salto),giro,Vector2.ONE)
+	accion.draw_set_transform(pie-Vector2(0,salto),giro,Vector2(lado,1.))
 	var flash := maxf(0.,1.-u*8.)
+	var tinte := Color(1.14+flash,.99-.48*flash,.93-.65*flash).lerp(Color(.85,.76,.72),smoothstep(.68,1.,u))
 	accion.draw_texture_rect_region(tex,Rect2(-Vector2(192,247)*k,Vector2(384,256)*k),
-		Rect2(384*col,256*(i%4),384,256),Color(1.14+flash,.99-.48*flash,.93-.65*flash))
+		Rect2(384*col,256*(i%4),384,256),tinte)
 	accion.draw_set_transform_matrix(Transform2D.IDENTITY)
 	if cabeza:
-		var pos: Vector2 = c.p + (v+Vector2(35.,12.))*u
-		pos.y -= (1.-u)*(h*.86+u*216.)
+		var pos: Vector2 = c.p + (v+Vector2(lado*(28.+i%27),12.))*u
+		pos.y -= (1.-u)*(h*.86+u*(125.+alto*2.))
 		Cuadros.dibujar_resto(accion,pos,h*1.3,i,16,u*10.,Color.WHITE)
-	if u < .6:
+	if u < .52:
+		var origen: Vector2 = c.p - Vector2(0,h*(.58+.036*(i%8)))
+		var angulo := v.angle()
 		for j in (7 if fuerte else 4):
-			var direccion := Vector2(1.,0.).rotated(sin(i+j*3.47)*1.13)
-			var p: Vector2 = c.p + Vector2(0,-h*.67) + direccion*u*(75.+j*23.)
+			var direccion := Vector2.from_angle(angulo+((i*37+j*97)%149-74)*.017)
+			var p := origen + direccion*u*(75.+j*23.)
 			p.y += 230.*u*u-97.*u
-			accion.draw_line(p,p+direccion*(10.-u*12.),Color("fa3737") if j%3 == 0 else Color("8b0d1d"),3.-2.*u)
+			var lote := brillos if j%3==0 else gotas
+			lote.append(p)
+			lote.append(p+direccion*(10.-u*14.))
 
 func _origen_tiro(d: int) -> Vector2:
 	return s.puestos[d]+Vector2(33,-57)
 
 func _efectos() -> void:
+	# Hasta 239 caídas simultáneas. Dos llamadas para todas las salpicaduras.
+	gotas.clear()
+	brillos.clear()
 	for c in visibles: _caida(c)
+	if not gotas.is_empty(): accion.draw_multiline(gotas,Color("790f20"),2.8)
+	if not brillos.is_empty(): accion.draw_multiline(brillos,Color("df3841"),2.)
 	for b in balas:
 		var u: float = (s.paso-b.paso)*.2
 		var origen := _origen_tiro(b.d)

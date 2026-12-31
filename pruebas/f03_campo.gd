@@ -35,7 +35,8 @@ var muro := PackedInt32Array()
 var estacas := PackedVector2Array()
 var celdas := PackedInt32Array()
 var enlace := PackedInt32Array()
-var vecinas := PackedInt32Array()
+var vecinas: Array[PackedInt32Array] = []
+var activos := PackedInt32Array()
 var cerca := PackedInt32Array()
 var defensa := PackedInt32Array()
 var bajas_paso: Array[Dictionary] = []
@@ -49,8 +50,15 @@ func _init() -> void:
 	enlace.resize(N)
 	cerca.resize(FILAS)
 	defensa.resize(FILAS)
-	for fila in [-ANCHO, 0, ANCHO]:
-		for lado in [-1, 0, 1]: vecinas.append(fila + lado)
+	# El radio de repulsión de 24 px solo llega a ambos lados desde
+	# la franja central de una celda de 40. Mantener el orden de suma.
+	for y in 3:
+		for x in 3:
+			var offsets := PackedInt32Array()
+			for fila in range(-1 if y!=2 else 0, 2 if y!=0 else 1):
+				for lado in range(-1 if x!=2 else 0, 2 if x!=0 else 1):
+					offsets.append(fila*ANCHO+lado)
+			vecinas.append(offsets)
 	for i in MUROS:
 		var y := (i + .5) * ALTO / MUROS
 		estacas.append(Vector2(598. + 38. * sin(y * .013) + 22. * cos(y * .021), y))
@@ -65,6 +73,7 @@ func _init() -> void:
 	# Los pies parten ordenados en profundidad, con un borde roto y bolsas
 	# más densas. La posición inicial no determina el objetivo.
 	for i in N:
+		activos.append(i)
 		var y := 10. + (ALTO - 20.) * (i + azar.randf()) / N
 		var borde := 1210. + 180. * sin(y*.012) + 77. * cos(y*.027)
 		var x := azar.randf_range(borde, 3300. - 80.*sin(.017*y))
@@ -98,14 +107,21 @@ func _indice(p: Vector2) -> int:
 func _indexar() -> void:
 	celdas.fill(-1)
 	cerca.fill(-1)
-	for i in N:
+	# Compactar en el mismo recorrido y mantener los ID originales.
+	# Así el desempate de blancos y el orden de las colisiones no cambian.
+	var usados := 0
+	for k in activos.size():
+		var i := activos[k]
 		if vida[i] <= 0: continue
+		if usados!=k: activos[usados]=i
+		usados+=1
 		var p := pos[i]
 		var f := int(p.y / PASO) + 1
 		var celda := f * ANCHO + int(p.x / PASO) + 1
 		enlace[i] = celdas[celda]
 		celdas[celda] = i
 		if cerca[f] < 0 or p.x < pos[cerca[f]].x: cerca[f] = i
+	if usados!=activos.size(): activos.resize(usados)
 
 func _girar(i: int) -> void:
 	var p := pos[i]
@@ -127,8 +143,13 @@ func _girar(i: int) -> void:
 	if delta.length_squared() > 27000.:
 		rumbo.y += .26 * sin(p.x*.008 + p.y*.009) + .21 * sin(i*1.94 + paso*.047)
 	var repulsion := Vector2.ZERO
-	var centro := _indice(p)
-	for k in vecinas:
+	var col := int(p.x / PASO)
+	var centro := f*ANCHO+col+1
+	var x := p.x-col*PASO
+	var y := p.y-(f-1)*PASO
+	var ix := 0 if x<16. else (2 if x>24. else 1)
+	var iy := 0 if y<16. else (2 if y>24. else 1)
+	for k in vecinas[iy*3+ix]:
 		var otro := celdas[centro+k]
 		while otro != -1:
 			if otro != i:
@@ -145,8 +166,7 @@ func _marchar() -> void:
 	# pueden atacar en cada paso, sin recorridos ni blancos prefijados.
 	for i in range(paso % 6, N, 6):
 		if vida[i] > 0: _girar(i)
-	for i in N:
-		if vida[i] <= 0: continue
+	for i in activos:
 		var p := pos[i] + vel[i] * (1./60.)
 		p.y = clampf(p.y, 6., ALTO-6.)
 		p.x = clampf(p.x, 25., 3420.)

@@ -1,5 +1,5 @@
 extends "res://../pruebas/f03_bastion.gd"
-## C20.5 · Z12 aislada. F03 conserva sus mismos 80 puestos, 3000 ID y órdenes.
+## C20.6 · Z12 aislada. F03 conserva sus mismos 80 puestos, 3000 ID y órdenes.
 ## 1/2/3 o --camara=panoramica/tactica/cinematica. WASD y rueda liberan la cámara.
 ## --headless o -- --demo para reproducir, --disable-vsync -- --medir para tiempos.
 ## -- --demo --capturar guarda una vista de combate sin contaminar la medición.
@@ -31,7 +31,7 @@ func _initialize() -> void:
 				quit(1)
 				return
 			modo = indice as Plano
-	print("C205 Z12 | cámara ",CAMARAS[modo])
+	print("C206 Z12 | cámara ",CAMARAS[modo])
 	registro.resize(Campo.N)
 	escala = ZOOM
 	centro = (CENTRO-ORIGEN)/ZOOM
@@ -62,7 +62,7 @@ func _demostracion() -> void:
 	if final >= 0 and s.paso == final + DURACION:
 		var unicos := registro.count(1)
 		var cuerpos := restos.multimesh.visible_instance_count if is_instance_valid(restos) else depositados
-		print("C205 Z12 | paso ", final, " | bajas únicas ", unicos, " | cuerpos ", cuerpos,
+		print("C206 Z12 | paso ", final, " | bajas únicas ", unicos, " | cuerpos ", cuerpos,
 			" | vivos ", s.aliados, " | pelotón ", s.bajas-a.total_apoyo(), " | apoyo ", a.propias)
 		if unicos != 3000 or cuerpos != 3000 or s.salud.count(0)+s.aliados != 80:
 			push_error("Recuento incoherente al finalizar el asedio.")
@@ -154,7 +154,7 @@ func _presentar() -> void:
 		RenderingServer.frame_post_draw.connect(_capturar.bind(plano),CONNECT_ONE_SHOT)
 
 func _capturar(plano: String) -> void:
-	var ruta := ProjectSettings.globalize_path("res://../capturas/bastion205/"+CAMARAS[modo])
+	var ruta := ProjectSettings.globalize_path("res://../capturas/c206/"+CAMARAS[modo])
 	DirAccess.make_dir_recursive_absolute(ruta)
 	var img := root.get_texture().get_image()
 	var archivo := ruta.path_join("%s_%dx%d.png" % [plano,img.get_width(),img.get_height()])
