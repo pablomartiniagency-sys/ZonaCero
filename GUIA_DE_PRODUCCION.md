@@ -1,5 +1,8 @@
 # Zona Cero · Guía de producción
 
+**31 de diciembre de 2026 · C20.5 en revisión.** [Laboratorio, pruebas y controles](plan/c205.md). En El Pinar y Piedralba el jugador puede pausar con D y comprar con oro una línea de madera, refuerzo y después escuderos por tramo. Los supervivientes pasan a la villa. No se guarda la formación entre expediciones. Las tres cámaras de Último Bastión reproducen 3.000 bajas individuales. Las dos estrategias con escudero perdieron Piedralba en tres semillas cada una. Revisar el coste de oportunidad antes de trasladar estos cambios a la campaña de doce zonas.
+
+
 ## Decisiones y continuidad
 
 **31 de diciembre de 2026 · C20.4 en revisión.** [Pruebas, controles y resultados](plan/c204.md). En preproducción, abrir `El Pinar - sin guardar.cmd` o `Ultimo Bastion.cmd`. El Pinar y Piedralba usan los fondos abiertos, los seis personajes canónicos y compras por retrato. Los supervivientes conservan su clase. Al abrir Clases, Habilidades o Defensa se detiene el reloj. Los perfiles de laboratorio C20.3 conservan su economía anterior. La nueva ruta de precios manuales se comprueba en `pruebas/c204_ruta.gd`. La campaña de doce zonas y sus guardados siguen separados.

@@ -2,6 +2,9 @@
 
 [Abrir el informe interactivo](equilibrio.html) · [Tablero de producción](../Plan.html) · [Plan y criterios de cierre](../PLAN_1_0.md)
 
+**[C20.5 · Convoy y escuderos](c205.md)** · 15 expediciones, cinco prioridades de gasto y tres semillas. La referencia vence 3/3 veces en Piedralba y las dos rutas con escudero pierden las seis partidas. Los ensayos de cámara y el vídeo con oro extra quedan fuera de la economía.
+
+
 ## 29 de diciembre de 2026 · C20.3 en revisión
 
 [Abrir el laboratorio de progresión](progresion.html) · [Jugar la ruta](../El%20Pinar.cmd)
