@@ -89,11 +89,10 @@ El asentamiento permanente conserva cabaña, hoguera y terreno mientras crece. L
 
 ---
 
-## 5. Pendientes de generar con IA dedicada (Nano Banana)
+## 5. Inventario visual y siguientes entregas
 
-1. **Cuatro mapas de campo abierto entregados y pendientes de integración** en `taller/lote_arte_nb/fondos_campo/`.
-   - **R3 · Ciudades:** `07 Río Claro` (puente urbano bajo lluvia con presa al fondo) y `09 Costa Norte` (aparcamiento/explanada industrial bajo viaducto y grúas costeras).
-   - **R4 · Metrópolis:** `10 Nueva Aurora` (torres en ruinas, subestación y metro) y `11 Ciudad Central` (cúpula partida de la Estación Central, museo en ruinas y Plaza Mayor).
-2. **C20.8 · Campamento y convoy**. Se integra el refugio limpio con cuatro fondos de `taller/lote_arte_nb/campamento_eras/`. Las tres liberaciones y el convoy completo activan Puesto avanzado, Operaciones, Mando y Amanecer en la prueba de tres zonas. Conservar los puestos de la hoguera, los escuderos y los operarios de mantenimiento. Chasis I–IV depende de las tres piezas de vehículo. El aspecto del arma sigue la torreta y su mejora permanente. Pendiente el arte propio del Gigante de Las Eras, que aún comparte la animación del Coloso. Ver [el registro de C20.8](plan/c208.md).
-3. **Retoque menor opcional:** continuar los raíles horizontales de `valle_verde_campo.png` hasta el borde izquierdo si se quiere pulir el corte con el tablón divisor.
-4. *(Prioridad posterior)* Sustitución de `contratos.png`, `banners/*`, `aldeas.png` y unificación de `f03_peloton.png` con `supervivientes.png`.
+- **Campo abierto.** Los ocho mapas previos y los cuatro entregados en [el lote de Nano Banana](taller/lote_arte_nb/README_LOTE_NB.md) cubren los doce escenarios. El prototipo C20.9 enlaza El Pinar, Piedralba, Las Eras y San Román. Los cuatro mapas nuevos del taller corresponden a Río Claro, Costa Norte, Nueva Aurora y Ciudad Central. Se integrarán al llegar a sus zonas.
+- **Campamento y convoy.** El refugio limpio y los cuatro fondos de `taller/lote_arte_nb/campamento_eras/` se usan en el prototipo. C20.9 sustituye el calendario acelerado de C20.8 por hitos en 3, 6, 9 y 12 para cuentas nuevas, respetando la apariencia previa de perfiles v2. Mantener el anclaje de la hoguera, los escuderos y los operarios de mantenimiento. Chasis I–IV depende de las tres piezas del vehículo y la torreta refleja la mejora de armamento.
+- **Minijefes.** San Román usa el Carnicero existente. El Escudero y el Carnicero se suman a las cuatro hojas nuevas revisadas en [la lámina del lote](taller/lote_arte_nb/resumen_lote_nb.png). El taller incluye los seis retratos. Las cuatro hojas nuevas aún no sustituyen las de producción. El Gigante de Las Eras sigue compartiendo el arte del Coloso.
+- **Contratos.** [Comparativa de los seis retratos](taller/lote_arte_nb/resumen_reemplazos_v08.png). Revisar las tarjetas en su tamaño de juego antes de reemplazar el atlas de producción.
+- **Pendientes.** Seis banners de clase y tres de especialidad, ilustración específica de la botica de San Román y hoja propia del Gigante. Los retoques de VFX y raíles de Valle Verde son opcionales. Revisar `aldeas.png` y `f03_peloton.png` si se mantienen en uso.

@@ -1,5 +1,8 @@
 # Zona Cero · Guía de producción
 
+**1 de enero de 2027 · C20.9 en revisión.** [Pruebas y decisiones](plan/c209.md) · [Comparador de 40 expediciones](plan/c209.html). San Román abre diez plazas y cierra la ruta experimental de cuatro zonas. El segundo galón activa habilidades de clase. Logística y Especialización se compran a mano desde Progreso. El perfil C20 v3 conserva el aspecto ganado en v2. El calendario de las cuentas nuevas usa las zonas 3, 6, 9 y 12. Solo se puede alcanzar el primer cambio en esta prueba. Verificados trece ensayos, migraciones y dos cargas aisladas, interfaz a 800 × 450 y 1280 × 720 y tres repeticiones en vídeo. Los pilotos expertos agotan las mejoras en la salida 16. Revisar la distribución de méritos y herramientas antes de ampliar el recorrido. Los mapas, minijefes y contratos adicionales de [Nano Banana](taller/lote_arte_nb/README_LOTE_NB.md) están disponibles en el taller. La campaña principal permanece separada.
+
+
 **1 de enero de 2027 · C20.8 en revisión.** [Pruebas y decisiones](plan/c208.md) · [Laboratorio](plan/c208.html) · [Tiempos de imagen](plan/c208_rend.md). El prototipo de tres zonas prueba Francotiradora a 85 y Comando a 110, nombres y bajas por soldado. Se abren cuatro evoluciones de base por liberaciones y piezas del convoy. Se mantienen los perfiles C20 v2 y el gasto manual. Probados los cinco fondos en dos resoluciones, diez pruebas de regresión y ocho ejecuciones de rendimiento frente a 7a2f203. En 1200 expediciones largas se detecta un bloqueo al adelantar sin apoyo y una acumulación de saldos en perfiles expertos. Revisar con jugadores antes de aplicar estos hitos a la campaña de doce zonas.
 
 
