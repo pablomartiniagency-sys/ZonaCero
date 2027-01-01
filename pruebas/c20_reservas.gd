@@ -1,18 +1,23 @@
 extends RefCounted
-## C20.9. Sin cargar(perfil) la cuenta vive solo en memoria, también en el laboratorio.
+## C20.10. Sin cargar(perfil) la cuenta vive solo en memoria, también en el laboratorio.
 ## Los hitos se reconstruyen con las reglas V2.2. Nunca se importa el saldo del perfil normal.
 const Economia := preload("res://../pruebas/f01_partida_v2.gd")
 const Campo := preload("res://../pruebas/c20_pinar_campo.gd")
+const RAMAS_VETERANOS := ["aguante","guardia"]
+const COSTES_VETERANOS := [5,10,16,24,35]
+const ZONA_VETERANOS := 4
 const COSTES := {"ejercito":[1,2,2,3], "artilleria":[1,2,2,3], "aserradero":[0,1,2,3],
-	"especializacion":[2,4,7], "logistica":[1,3,6]}
+	"especializacion":[2,4,7], "logistica":[1,3,6],
+	"aguante":COSTES_VETERANOS, "guardia":COSTES_VETERANOS}
 const COSTES_CONVOY := {"motor":1, "blindaje":1, "capacidad":2, "arma":2}
 const MAX_ZONAS := 12
-const ZONAS_RUTA := 4
-const VERSION := 3
+const ZONAS_RUTA := 5
+const VERSION := 4
 
 var _cuenta := Economia.Premios.new()
 var _activo: Campo
-var _nivel := {"ejercito":0, "artilleria":0, "aserradero":0, "especializacion":0, "logistica":0}
+var _nivel := {"ejercito":0, "artilleria":0, "aserradero":0, "especializacion":0,
+	"logistica":0, "aguante":0, "guardia":0}
 var _etapa_heredada := 0
 var _convoy := {"motor":0, "blindaje":0, "capacidad":0, "arma":0}
 var _derrotas := 0 # Un bit por zona con hito de media horda.
@@ -36,6 +41,10 @@ var especializacion: int:
 	get: return _nivel.especializacion
 var logistica: int:
 	get: return _nivel.logistica
+var aguante: int:
+	get: return _nivel.aguante
+var guardia: int:
+	get: return _nivel.guardia
 var convoy: Dictionary:
 	get: return _convoy.duplicate()
 # Los hitos previos se conservan como mínimo visual y no alteran las liberaciones.
@@ -48,7 +57,8 @@ var arma_reforzada: int:
 var herramientas: int:
 	get: return _cuenta.componentes_disponibles() + _repeticion_h - _gasto("aserradero") - _gasto("logistica") - _gasto_convoy()
 var meritos: int:
-	get: return _cuenta.meritos_disponibles() + _repeticion_m - _gasto("ejercito") - _gasto("artilleria") - _gasto("especializacion")
+	get: return (_cuenta.meritos_disponibles() + _repeticion_m - _gasto("ejercito")
+		- _gasto("artilleria") - _gasto("especializacion") - _gasto("aguante") - _gasto("guardia"))
 var botiquin: bool:
 	get: return _cuenta.nivel_veterania("voluntario", "rescate") > 0
 
@@ -79,6 +89,7 @@ func mejorar_convoy(rama: String) -> bool:
 
 func coste(rama: String) -> int:
 	if liberadas == 0 or not COSTES.has(rama) or _nivel[rama] >= COSTES[rama].size(): return 0
+	if rama in RAMAS_VETERANOS and liberadas < ZONA_VETERANOS: return 0
 	return COSTES[rama][_nivel[rama]]
 
 func adquirir(rama: String) -> bool:
@@ -107,6 +118,15 @@ func iniciar(campo: Campo) -> bool:
 		var bonos := _cuenta.bonos_combate(["voluntario"])
 		campo.salud[0] += roundi(campo.salud[0] * int(bonos.pv_pct) / 100.0)
 		campo.bonificar_muro(int(bonos.muro_pv))
+	# El pelotón de partida ya incluye a los supervivientes de la defensa anterior.
+	# El bono plano se aplica después del botiquín para evitar multiplicarlo.
+	if aguante > 0 or guardia > 0:
+		var veteranos := 0
+		for d in campo.reclutas:
+			if campo.rango(d) < 2: continue
+			campo.salud[d] += 4 * aguante
+			veteranos += 1
+		campo.bonificar_guardia(2 * guardia * mini(veteranos, 5))
 	return true
 
 func resolver(campo: Campo) -> bool:
@@ -137,7 +157,8 @@ func _datos(perfil: int) -> Dictionary:
 	var datos := {"version":VERSION, "perfil":perfil, "liberadas":liberadas, "derrotas":_derrotas,
 		"botiquin":int(botiquin), "ejercito":ejercito, "artilleria":artilleria,
 		"aserradero":aserradero, "objetivos_h":_repeticion_h, "objetivos_m":_repeticion_m,
-		"especializacion":especializacion, "logistica":logistica, "etapa_heredada":_etapa_heredada}
+		"especializacion":especializacion, "logistica":logistica, "etapa_heredada":_etapa_heredada,
+		"aguante":aguante, "guardia":guardia}
 	for rama in COSTES_CONVOY: datos["convoy_"+rama] = _convoy[rama]
 	return datos
 
@@ -155,7 +176,7 @@ func _validar(texto: String, perfil: int) -> Dictionary:
 	if json.parse(cuerpo) != OK or not json.data is Dictionary: return {}
 	var d: Dictionary = json.data
 	var esquema := _datos(perfil)
-	# Verificar la versión de origen completa antes de introducir campos v3.
+	# Cada versión debe traer exactamente su esquema, sin anticipar compras futuras.
 	for clave in d:
 		if not esquema.has(clave): return {}
 		var n = d[clave]
@@ -170,12 +191,17 @@ func _validar(texto: String, perfil: int) -> Dictionary:
 		for clave in ["especializacion","logistica","etapa_heredada"]:
 			if d.has(clave): return {}
 			d[clave] = 0
+	if origen in [1,2,3]:
+		for rama in RAMAS_VETERANOS:
+			if d.has(rama): return {}
+			d[rama] = 0
 		d.version = VERSION
 	if d.size() != esquema.size(): return {}
 	if d.version != VERSION or d.perfil != perfil or d.liberadas > MAX_ZONAS or d.botiquin > 1: return {}
 	if d.derrotas >= (1 << mini(d.liberadas + 1, MAX_ZONAS)): return {}
 	for rama in COSTES:
 		if d[rama] > COSTES[rama].size(): return {}
+		if rama in RAMAS_VETERANOS and d.liberadas < ZONA_VETERANOS and d[rama] != 0: return {}
 	for rama in COSTES_CONVOY:
 		if d["convoy_"+rama] > mini(1,d.liberadas): return {}
 	var etapa_v2 := mini(d.liberadas, 3)

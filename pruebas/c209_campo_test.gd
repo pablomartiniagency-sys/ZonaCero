@@ -108,9 +108,10 @@ func _ruta() -> void:
 		if not r.adquirir("ejercito"): r.adquirir("artilleria")
 		for rama in ["motor","blindaje","arma","capacidad"]:
 			if r.mejorar_convoy(rama): break
-	comprobar(c.reclutas==10 and not c.reclutar(0) and not c.continuar(19030),"Cierre de San Román")
+	comprobar(c.reclutas==10 and not c.reclutar(0),"Límite de San Román")
 	for d in c.reclutas:
 		for j in d:
 			comprobar(c.puestos[d].distance_to(c.puestos[j])>=100.,"Posiciones superpuestas")
+	comprobar(c.continuar(19030) and c.zona==5,"Viaje desde San Román")
 	c.iniciar(19026)
-	comprobar(c.TOTAL==181 and c.LIMITE==7 and c.reclutas==1 and c.bajas==0,"Reinicio desde San Román")
+	comprobar(c.TOTAL==181 and c.LIMITE==7 and c.reclutas==1 and c.bajas==0,"Reinicio desde Valle Verde")

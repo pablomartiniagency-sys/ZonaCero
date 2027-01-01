@@ -1,14 +1,14 @@
 extends "res://../pruebas/f03_apoyo.gd"
-## El Pinar, Piedralba, Las Eras y San Román · Campo abierto, a 60 pasos por segundo.
+## De El Pinar a Valle Verde · Campo abierto a 60 pasos por segundo.
 ## Conserva el formato de dibujo del Bastión. Los índices nunca se reciclan.
-const MAX_TOTAL := 251
+const MAX_TOTAL := 301
 # Se reservan los máximos una vez. Cada zona expone sus límites efectivos.
 var TOTAL: int:
-	get: return MAX_TOTAL if zona==4 else 181
+	get: return MAX_TOTAL if zona==5 else (251 if zona==4 else 181)
 var JEFE: int:
 	get: return TOTAL-1
 var LIMITE: int:
-	get: return 10 if zona==4 else 7
+	get: return 10 if zona>=4 else 7
 const HABILIDADES := ["+12 PV","+12 % rápidos","+12 % cerca","Carga −2 pasos","+12 % líder","+8 % área"]
 var pasivas := true # Desactivable para reproducir los laboratorios anteriores.
 var _especializacion := 0
@@ -32,6 +32,7 @@ const PUESTOS := [
 ]
 const CANTIDADES := [30, 38, 48, 64]
 const HORDAS_PUEBLO := [42, 54, 68, 86]
+const HORDAS_VALLE := [52, 66, 82, 100]
 var _cantidades := CANTIDADES
 const INICIOS := [0, 810, 1640, 2530]
 const VENTANAS := [610, 645, 700, 810]
@@ -56,6 +57,7 @@ var _pv_escudo := PV_ESCUDO
 var _factor_frenado := .75
 var nivel_defensa := 1
 var _bono_muro := 0
+var _guardia := 0
 var escuderos := 0
 var bajas_escuderos := 0
 var vida_escudero := PackedInt32Array()
@@ -104,6 +106,8 @@ var objetivo_carga := Vector2.ZERO
 var cargando := false
 var sprint := false
 var _tramo := -1
+var retirada := Vector2.ZERO
+var _primer_flanco := -1
 
 var oro := 36
 var nivel := 1
@@ -158,7 +162,7 @@ func piedralba(semilla: int) -> bool:
 	return zona==1 and continuar(semilla)
 
 func continuar(semilla: int) -> bool:
-	if zona>=4 or not fin or not victoria or aliados<=0: return false
+	if zona>=5 or not fin or not victoria or aliados<=0: return false
 	var equipo := PackedInt32Array()
 	var ids := PackedInt32Array()
 	var experiencia := PackedInt32Array()
@@ -244,8 +248,8 @@ func aplicar_mejoras(ejercito: int, artilleria: int, aserradero: int) -> void:
 
 func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: int) -> void:
 	zona = destino_zona
-	vida_jefe_max = [0,8400,15500,19100,26500][zona]
-	_cantidades=HORDAS_PUEBLO if zona==4 else CANTIDADES
+	vida_jefe_max = [0,8400,15500,19100,26500,32000][zona]
+	_cantidades = HORDAS_VALLE if zona==5 else (HORDAS_PUEBLO if zona==4 else CANTIDADES)
 	_especializacion=0
 	_logistica=0
 	oro_convoy=0
@@ -269,6 +273,8 @@ func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: i
 	cargando = false
 	sprint = false
 	_tramo = -1
+	retirada = Vector2.ZERO
+	_primer_flanco = -1
 	paso = 0
 	bajas = 0
 	aliados = vivos
@@ -337,7 +343,11 @@ func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: i
 				if zona>=3:
 					pv += 80 + fase*12
 					if n%3==0: rapidez*=1.1
-				if zona==4: pv+=35+fase*8
+				if zona>=4: pv+=35+fase*8
+				# En el valle el último grupo de cada tercio acelera para
+				# alcanzar a los caminantes. No fija su altura ni su rumbo.
+				if zona==5 and (n*3 % cantidad) * 4 >= cantidad * 3:
+					rapidez *= 1.32
 				_plan.append({"paso":inicio + j * 4, "fase":fase + 1,
 					"p":Vector2(x,alto), "rapidez":rapidez, "pv":pv})
 			n += grupo
@@ -368,6 +378,9 @@ func dano_clase(clase: int) -> int:
 	var base: int = 230 if clase == 5 else POTENCIA[clase]
 	return roundi(base * (1. + .12 * _ejercito + (.08*_especializacion if clase>=4 else 0.)))
 
+func dano_torreta() -> int:
+	return roundi(int([0, 14, 24, 38][nivel]) * (1. + .15 * _artilleria + .1*_arma_convoy))
+
 func reclutar(clase := -1) -> bool:
 	# Sin selección explícita los perfiles históricos de laboratorio conservan
 	# el reparto de armas por puesto y la tarifa de referencia de C20.3.
@@ -389,6 +402,7 @@ func mejorar() -> bool:
 
 func _reiniciar_defensa() -> void:
 	_bono_muro = 0
+	_guardia = 0
 	bajas_escuderos = 0
 	escuderos = 0
 	if zona == 1: nivel_defensa = 1
@@ -405,8 +419,13 @@ func _reiniciar_defensa() -> void:
 		muro[j] = maximo_muro(j)
 
 func maximo_muro(j: int) -> int:
-	if vida_escudero[j] >= 0: return _pv_escudo + PV_ESCUDERO
-	return PV_DEFENSA[nivel_defensa] + _bono_muro
+	if vida_escudero[j] >= 0: return _pv_escudo + PV_ESCUDERO + _guardia
+	return PV_DEFENSA[nivel_defensa] + _bono_muro + _guardia
+
+func bonificar_guardia(pv: int) -> void:
+	if paso != 0 or fin or pv < 0: return
+	for j in MUROS: muro[j] += pv - _guardia
+	_guardia = pv
 
 func bonificar_muro(pv: int) -> void:
 	if paso != 0 or fin: return
@@ -542,15 +561,24 @@ func _indexar() -> void:
 
 func _embestir() -> bool:
 	var p := pos[JEFE]
+	if retirada != Vector2.ZERO:
+		# El Acechador toma distancia y vuelve a avisar en el flanco opuesto.
+		vel[JEFE] = p.direction_to(retirada)*475.
+		pos[JEFE] = p.move_toward(retirada,475.*_escala_paso(JEFE))
+		if pos[JEFE] == retirada:
+			retirada = Vector2.ZERO
+			_tramo = -1
+		return true
 	if _tramo < 0 and p.x <= 1170.:
 		# Fijar la trayectoria una sola vez para que se pueda anticipar
 		# el golpe con minas. A igualdad de salud, prima el centro.
-		_tramo = 10
+		_tramo = 10 if _primer_flanco < 0 or _primer_flanco < 10 else 9
 		for j in range(6,15):
+			if _primer_flanco >= 0 and (j<10)==(_primer_flanco<10): continue
 			if muro[j] < muro[_tramo] or (muro[j] == muro[_tramo] and abs(j-10) < abs(_tramo-10)):
 				_tramo = j
 		objetivo_carga = estacas[_tramo] + Vector2(29,0)
-		aviso_carga = AVISO
+		aviso_carga = AVISO if _primer_flanco < 0 else 54
 	if aviso_carga > 0:
 		vel[JEFE] = Vector2.ZERO
 		aviso_carga -= 1
@@ -567,7 +595,11 @@ func _embestir() -> bool:
 		impactos.append({"p":objetivo_carga,"paso":paso})
 		for j in range(_tramo-1,mini(_tramo+2,FIN_TRAMOS)):
 			var fuerza := 110 if j == _tramo else 45
+			if zona == 5: fuerza = 78 if j == _tramo else 18
 			_golpear_tramo(j,fuerza*zona)
+		if zona == 5 and _primer_flanco < 0:
+			_primer_flanco = _tramo
+			retirada = Vector2(940.,860. if _tramo<10 else 560.)
 		vel[JEFE] = Vector2(-ritmo[JEFE],0)
 	return true
 
@@ -647,7 +679,7 @@ func _herir(i: int, fuerza: int, arma: int, direccion: Vector2) -> void:
 	# La torreta F03 emite pulsos de 155 con el efecto 4. La Francotiradora
 	# comparte efecto pero su fuerza de 280 se conserva.
 	if arma == 4 and fuerza == 155:
-		fuerza = roundi(int([0, 14, 24, 38][nivel]) * (1. + .15 * _artilleria + .1*_arma_convoy))
+		fuerza = dano_torreta()
 	elif not _explosivo_manual:
 		var experiencia := rango(_tirador) if _tirador>=0 else 0
 		var factor := 1. + .12 * _ejercito + .03*experiencia
