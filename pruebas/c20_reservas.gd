@@ -1,15 +1,18 @@
 extends RefCounted
-## C20.3. Sin cargar(perfil) la cuenta vive solo en memoria, también en el laboratorio.
+## C20.7. Sin cargar(perfil) la cuenta vive solo en memoria, también en el laboratorio.
 ## Los hitos se reconstruyen con las reglas V2.2. Nunca se importa el saldo del perfil normal.
 const Economia := preload("res://../pruebas/f01_partida_v2.gd")
 const Campo := preload("res://../pruebas/c20_pinar_campo.gd")
 const COSTES := {"ejercito":[1,2,2,3], "artilleria":[1,2,2,3], "aserradero":[0,1,2,3]}
+const COSTES_CONVOY := {"motor":1, "blindaje":1, "capacidad":2, "arma":2}
 const MAX_ZONAS := 12
-const VERSION := 1
+const ZONAS_RUTA := 3
+const VERSION := 2
 
 var _cuenta := Economia.Premios.new()
 var _activo: Campo
 var _nivel := {"ejercito":0, "artilleria":0, "aserradero":0}
+var _convoy := {"motor":0, "blindaje":0, "capacidad":0, "arma":0}
 var _derrotas := 0 # Un bit por zona con hito de media horda.
 var _repeticion_h := 0
 var _repeticion_m := 0
@@ -27,8 +30,10 @@ var artilleria: int:
 	get: return _nivel.artilleria
 var aserradero: int:
 	get: return _nivel.aserradero
+var convoy: Dictionary:
+	get: return _convoy.duplicate()
 var herramientas: int:
-	get: return _cuenta.componentes_disponibles() + _repeticion_h - _gasto("aserradero")
+	get: return _cuenta.componentes_disponibles() + _repeticion_h - _gasto("aserradero") - _gasto_convoy()
 var meritos: int:
 	get: return _cuenta.meritos_disponibles() + _repeticion_m - _gasto("ejercito") - _gasto("artilleria")
 var botiquin: bool:
@@ -38,6 +43,23 @@ func _gasto(rama: String) -> int:
 	var total := 0
 	for i in _nivel[rama]: total += COSTES[rama][i]
 	return total
+
+func _gasto_convoy() -> int:
+	var total := 0
+	for rama in COSTES_CONVOY:
+		total += _convoy[rama] * COSTES_CONVOY[rama]
+	return total
+
+func coste_convoy(rama: String) -> int:
+	if liberadas == 0 or not COSTES_CONVOY.has(rama) or _convoy[rama] > 0: return 0
+	return COSTES_CONVOY[rama]
+
+func mejorar_convoy(rama: String) -> bool:
+	var precio := coste_convoy(rama)
+	if _activo != null or precio == 0 or precio > herramientas: return false
+	_convoy[rama] = 1
+	_guardar()
+	return true
 
 func coste(rama: String) -> int:
 	if liberadas == 0 or not COSTES.has(rama) or _nivel[rama] >= COSTES[rama].size(): return 0
@@ -59,9 +81,10 @@ func comprar() -> bool:
 
 func iniciar(campo: Campo) -> bool:
 	if _activo != null or campo.fin or campo.paso != 0: return false
-	if campo.zona < 1 or campo.zona > mini(liberadas + 1, MAX_ZONAS): return false
+	if campo.zona < 1 or campo.zona > mini(liberadas + 1, ZONAS_RUTA): return false
 	_activo = campo
 	campo.aplicar_mejoras(ejercito, artilleria, aserradero)
+	campo.aplicar_convoy(_convoy.motor, _convoy.blindaje, _convoy.capacidad, _convoy.arma)
 	if botiquin:
 		var bonos := _cuenta.bonos_combate(["voluntario"])
 		campo.salud[0] += roundi(campo.salud[0] * int(bonos.pv_pct) / 100.0)
@@ -93,9 +116,11 @@ func _ruta(perfil: int) -> String:
 	return "user://c203/perfil_%d.json" % perfil
 
 func _datos(perfil: int) -> Dictionary:
-	return {"version":VERSION, "perfil":perfil, "liberadas":liberadas, "derrotas":_derrotas,
+	var datos := {"version":VERSION, "perfil":perfil, "liberadas":liberadas, "derrotas":_derrotas,
 		"botiquin":int(botiquin), "ejercito":ejercito, "artilleria":artilleria,
 		"aserradero":aserradero, "objetivos_h":_repeticion_h, "objetivos_m":_repeticion_m}
+	for rama in COSTES_CONVOY: datos["convoy_"+rama] = _convoy[rama]
+	return datos
 
 func _leer(ruta: String) -> String:
 	if not FileAccess.file_exists(ruta): return ""
@@ -111,6 +136,13 @@ func _validar(texto: String, perfil: int) -> Dictionary:
 	if json.parse(cuerpo) != OK or not json.data is Dictionary: return {}
 	var d: Dictionary = json.data
 	var esquema := _datos(perfil)
+	# C20.3 a C20.6 guardaban el mismo saldo sin las cuatro compras.
+	# Solo se migra una cuenta v1 completa. Cargarla no consume herramientas.
+	if d.get("version") == 1:
+		if d.size() != esquema.size() - COSTES_CONVOY.size(): return {}
+		for rama in COSTES_CONVOY:
+			d["convoy_"+rama] = 0
+		d.version = VERSION
 	if d.size() != esquema.size(): return {}
 	for clave in esquema:
 		var n = d.get(clave)
@@ -120,6 +152,8 @@ func _validar(texto: String, perfil: int) -> Dictionary:
 	if d.derrotas >= (1 << mini(d.liberadas + 1, MAX_ZONAS)): return {}
 	for rama in COSTES:
 		if d[rama] > COSTES[rama].size(): return {}
+	for rama in COSTES_CONVOY:
+		if d["convoy_"+rama] > mini(1,d.liberadas): return {}
 	if d.liberadas == 0:
 		if d.aserradero + d.ejercito + d.artilleria + d.objetivos_h + d.objetivos_m > 0: return {}
 	elif d.aserradero == 0: return {}
@@ -132,6 +166,7 @@ func _restaurar(d: Dictionary) -> bool:
 		if _derrotas & (1 << (zona - 1)): _cuenta.registrar_derrota(zona, "media_horda_%d" % zona)
 		if zona <= d.liberadas: _cuenta.registrar_liberacion(zona)
 	for rama in COSTES: _nivel[rama] = d[rama]
+	for rama in COSTES_CONVOY: _convoy[rama] = d["convoy_"+rama]
 	_repeticion_h = d.objetivos_h
 	_repeticion_m = d.objetivos_m
 	if d.botiquin and not _cuenta.comprar_veterania("voluntario", "rescate", 1).ok: return false
@@ -147,6 +182,7 @@ func cargar(perfil: int) -> bool:
 	if original.is_empty() and respaldo.is_empty():
 		_cuenta = Economia.Premios.new()
 		_nivel = {"ejercito":0, "artilleria":0, "aserradero":0}
+		for rama in COSTES_CONVOY: _convoy[rama] = 0
 		_derrotas = 0
 		_repeticion_h = 0
 		_repeticion_m = 0

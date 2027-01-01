@@ -1,5 +1,5 @@
 extends "res://../pruebas/f03_apoyo.gd"
-## El Pinar y Piedralba · Campo abierto, a 60 pasos por segundo.
+## El Pinar, Piedralba y Las Eras · Campo abierto, a 60 pasos por segundo.
 ## Conserva el formato de dibujo del Bastión. Los índices nunca se reciclan.
 const TOTAL := 181
 const JEFE := TOTAL - 1
@@ -49,6 +49,14 @@ var precio_defensa: int:
 		if escuderos >= ORDEN_ESCUDEROS.size(): return 0
 		return _precio_escudero if nivel_defensa==3 else PRECIOS_DEFENSA[nivel_defensa]
 
+var identidad := PackedInt32Array()
+var xp := PackedInt32Array()
+var _siguiente_id := 1
+var _tirador := -1
+var oro_convoy := 0
+var motor_convoy := 0
+var _blindaje_convoy := 0
+var _arma_convoy := 0
 var zona := 1
 var oro_madera := 0
 var _ejercito := 0
@@ -81,7 +89,6 @@ var herramientas := 0
 var meritos := 0
 var reclutas := 1
 var clases := PackedInt32Array()
-var _composicion_manual := false
 var mira_ampliada := false
 var precio: int:
 	get: return 30 + reclutas if reclutas < LIMITE else 0
@@ -108,7 +115,7 @@ func _init() -> void:
 	iniciar(19026)
 
 func iniciar(semilla: int) -> void:
-	_composicion_manual = false
+	_siguiente_id=1
 	_precio_escudero = PRECIOS_DEFENSA[3]
 	_pv_escudo = PV_ESCUDO
 	_factor_frenado = .75
@@ -125,15 +132,44 @@ func ensayar_escuderos(precio_oro: int, resistencia: int, frenado := 25) -> bool
 	return true
 
 func piedralba(semilla: int) -> bool:
-	if zona != 1 or not fin or not victoria or aliados <= 0: return false
-	# El descanso cura a los supervivientes y los reúne en los primeros
-	# puestos. Solo se vuelven a cobrar las plazas vacantes si se recluta.
-	var supervivientes := PackedInt32Array()
-	if _composicion_manual:
-		for d in reclutas:
-			if salud[d] > 0: supervivientes.append(clases[d])
-	_preparar(semilla, 2, oro, aliados, nivel)
-	if _composicion_manual: clases = supervivientes
+	return zona==1 and continuar(semilla)
+
+func continuar(semilla: int) -> bool:
+	if zona>=3 or not fin or not victoria or aliados<=0: return false
+	var equipo := PackedInt32Array()
+	var ids := PackedInt32Array()
+	var experiencia := PackedInt32Array()
+	for d in reclutas:
+		if salud[d]<=0: continue
+		equipo.append(clases[d])
+		ids.append(identidad[d])
+		experiencia.append(xp[d])
+	if ids.size()!=aliados: return false
+	var siguiente := _siguiente_id
+	_preparar(semilla,zona+1,oro,aliados,nivel)
+	clases=equipo
+	identidad=ids
+	xp=experiencia
+	_siguiente_id=siguiente
+	return true
+
+func rango(d:int) -> int:
+	return clampi(xp[d],0,3)
+
+func aplicar_convoy(motor:int,blindaje:int,capacidad:int,arma:int) -> void:
+	if paso!=0 or fin: return
+	motor_convoy=clampi(motor,0,1)
+	_arma_convoy=clampi(arma,0,1)
+	var placas := 25*clampi(blindaje,0,1)
+	bonificar_muro(placas-_blindaje_convoy)
+	_blindaje_convoy=placas
+	var carga := 15*clampi(capacidad,0,1) if zona>1 else 0
+	oro+=carga-oro_convoy
+	oro_convoy=carga
+
+func lanzar(p:Vector2) -> bool:
+	if not super.lanzar(p): return false
+	siguiente_g-=60*motor_convoy
 	return true
 
 func aplicar_mejoras(ejercito: int, artilleria: int, aserradero: int) -> void:
@@ -151,7 +187,13 @@ func aplicar_mejoras(ejercito: int, artilleria: int, aserradero: int) -> void:
 
 func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: int) -> void:
 	zona = destino_zona
-	vida_jefe_max = 8400 if zona == 1 else 15500
+	vida_jefe_max = [0,8400,15500,19100][zona]
+	oro_convoy=0
+	motor_convoy=0
+	_blindaje_convoy=0
+	_arma_convoy=0
+	identidad.clear()
+	xp.clear()
 	oro_madera = 0
 	_ejercito = 0
 	_artilleria = 0
@@ -227,9 +269,12 @@ func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: i
 				var corre := azar.randf() < .08 + fase * .045
 				var rapidez := azar.randf_range(155., 197.) if corre else azar.randf_range(97., 149.)
 				var pv := azar.randi_range(53, 68) + fase * 34
-				if zona == 2:
+				if zona >= 2:
 					pv += 230 + fase * 30
 					rapidez *= 1.13
+				if zona==3:
+					pv += 80 + fase*12
+					if n%3==0: rapidez*=1.1
 				_plan.append({"paso":inicio + j * 4, "fase":fase + 1,
 					"p":Vector2(x,alto), "rapidez":rapidez, "pv":pv})
 			n += grupo
@@ -237,6 +282,9 @@ func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: i
 	_indexar()
 
 func _desplegar(d: int) -> void:
+	identidad.append(_siguiente_id)
+	_siguiente_id+=1
+	xp.append(0)
 	clases.append(super.arma_soldado(d))
 	puestos[d] = PUESTOS[d]
 	salud[d] = 120 if _aserradero >= 4 else 100
@@ -263,7 +311,6 @@ func reclutar(clase := -1) -> bool:
 	oro -= coste
 	_desplegar(reclutas)
 	if clase != -1:
-		_composicion_manual = true
 		clases[reclutas] = clase
 	reclutas += 1
 	aliados += 1
@@ -285,7 +332,7 @@ func _reiniciar_defensa() -> void:
 	blanco_escudero.fill(FUERA)
 	lento_hasta.fill(-1)
 	for j in MUROS:
-		if zona == 2 and vida_escudero[j] > 0:
+		if zona >= 2 and vida_escudero[j] > 0:
 			vida_escudero[j] = PV_ESCUDERO
 			escuderos += 1
 		else:
@@ -491,7 +538,7 @@ func _marchar() -> void:
 					if paso - ataque[i] >= 38:
 						ataque[i] = paso
 						golpes += 1
-						salud[d] = maxi(0, salud[d] - (24 if i == JEFE and zona == 2 else 12))
+						salud[d] = maxi(0, salud[d] - (24 if i == JEFE and zona >= 2 else 12))
 						if salud[d] == 0:
 							aliados -= 1
 							_relevo()
@@ -500,6 +547,27 @@ func _marchar() -> void:
 		if i == JEFE and ataque[i] == paso and p.x >= 550.:
 			var j := int(pos[i].y / 71.)
 			_golpear_tramo(j,33*zona)
+
+# Bonos situacionales. El mismo tirador se conserva al resolver un mortero.
+func _impacto_soldado(d:int, blanco:int, arma:int, direccion:Vector2) -> void:
+	_tirador=d
+	var potencia: int = POTENCIA[arma]
+	match arma:
+		1:
+			if ritmo[blanco]>=170.: potencia=roundi(potencia*1.6)
+		2:
+			if pos[blanco].x<790.: potencia=roundi(potencia*1.65)
+		3:
+			if bajas<salidos-10: proximo[d]-=4
+		4:
+			if blanco==JEFE: potencia=roundi(potencia*1.55)
+	_herir(blanco,potencia,arma,direccion)
+	_tirador=-1
+
+func _mortero(tiro:Dictionary) -> void:
+	_tirador=tiro.d
+	super._mortero(tiro)
+	_tirador=-1
 
 func _detonar(p: Vector2, tipo: int, radio: float) -> void:
 	# El mortero del pelotón comparte índice de arma con minas y granadas.
@@ -512,9 +580,10 @@ func _herir(i: int, fuerza: int, arma: int, direccion: Vector2) -> void:
 	# La torreta F03 emite pulsos de 155 con el efecto 4. La Francotiradora
 	# comparte efecto pero su fuerza de 280 se conserva.
 	if arma == 4 and fuerza == 155:
-		fuerza = roundi(int([0, 14, 24, 38][nivel]) * (1. + .15 * _artilleria))
+		fuerza = roundi(int([0, 14, 24, 38][nivel]) * (1. + .15 * _artilleria + .1*_arma_convoy))
 	elif not _explosivo_manual:
-		fuerza = roundi(fuerza * (1. + .12 * _ejercito))
+		var experiencia := rango(_tirador) if _tirador>=0 else 0
+		fuerza = roundi(fuerza * (1. + .12 * _ejercito + .03*experiencia))
 	var velocidad := vel[i]
 	super._herir(i, fuerza, arma, direccion)
 	if vida[i] <= 0:
@@ -534,6 +603,9 @@ func avanzar() -> void:
 	if bajas == TOTAL or aliados <= 0:
 		fin = true
 		victoria = aliados > 0 and bajas == TOTAL
+		if victoria:
+			for d in reclutas:
+				if salud[d]>0: xp[d]+=1
 		herramientas = 1
 		meritos = 2 if victoria else 1
 		jefe_activo = false

@@ -220,6 +220,12 @@ func _explotar(centro: Vector2) -> void:
 func arma_soldado(d: int) -> int:
 	return ARMAS[d % ARMAS.size()]
 
+func _impacto_soldado(d:int, blanco:int, arma:int, direccion:Vector2) -> void:
+	_herir(blanco,POTENCIA[arma],arma,direccion)
+
+func _mortero(tiro: Dictionary) -> void:
+	_explotar(tiro.p)
+
 func _fuego() -> void:
 	for d in D:
 		if salud[d] <= 0 or paso < proximo[d]: continue
@@ -245,9 +251,9 @@ func _fuego() -> void:
 		if arma == 5: bombas.append(tiro)
 		else:
 			disparos.append(tiro)
-			_herir(objetivo, POTENCIA[arma], arma, (blanco-origen).normalized())
+			_impacto_soldado(d, objetivo, arma, (blanco-origen).normalized())
 	while not bombas.is_empty() and paso - bombas[0].paso >= 22:
-		_explotar(bombas.pop_front().p)
+		_mortero(bombas.pop_front())
 
 func avanzar() -> void:
 	paso += 1
