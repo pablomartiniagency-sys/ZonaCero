@@ -5,9 +5,16 @@ const TOTAL := 181
 const JEFE := TOTAL - 1
 const LIMITE := 7
 const NOMBRES_CLASE := preload("res://datos/clases.gd").NOMBRES
-# El Voluntario conserva el coste creciente de C20.3. Los otros cinco
-# precios son los de la propuesta visual C20.4, pendientes de equilibrar.
-const COSTES_CLASE := [0, 45, 60, 85, 110, 150]
+# Tres zonas de siete plazas. Los nombres se asignan por identidad, no por puesto.
+const NOMBRES := [
+	["Luis","Raúl","Juan","Dani","Pablo","Iker","Jorge","Óscar","Álex","Hugo","Rubén",
+	"Diego","David","Leo","Bruno","Mario","Iván","Nico","Jaime","Manu","Toni"],
+	["Lola","Luz","Lía","Sara","Marta","Inés","Vera","Celia","Elena","Pilar","Rocío",
+	"Rosa","Ana","Clara","Alba","Julia","Maite","Nuria","Eva","Iris","Lina"]
+]
+# El Voluntario conserva el coste creciente de C20.3. C20.8 prueba la
+# Francotiradora a 85 y el Comando a 110 frente a la tarifa de C20.7.
+const COSTES_CLASE := [0, 45, 60, 85, 85, 110]
 const NIVEL_MAX := 3
 const PUESTOS := [
 	Vector2(463,708), Vector2(452,564), Vector2(437,859),
@@ -51,6 +58,9 @@ var precio_defensa: int:
 
 var identidad := PackedInt32Array()
 var xp := PackedInt32Array()
+var bajas_zona := PackedInt32Array()
+var bajas_acumuladas := PackedInt32Array()
+var _inicio_nombres := 0
 var _siguiente_id := 1
 var _tirador := -1
 var oro_convoy := 0
@@ -116,6 +126,7 @@ func _init() -> void:
 
 func iniciar(semilla: int) -> void:
 	_siguiente_id=1
+	_inicio_nombres=posmod(semilla,NOMBRES[0].size())
 	_precio_escudero = PRECIOS_DEFENSA[3]
 	_pv_escudo = PV_ESCUDO
 	_factor_frenado = .75
@@ -139,22 +150,29 @@ func continuar(semilla: int) -> bool:
 	var equipo := PackedInt32Array()
 	var ids := PackedInt32Array()
 	var experiencia := PackedInt32Array()
+	var historial := PackedInt32Array()
 	for d in reclutas:
 		if salud[d]<=0: continue
 		equipo.append(clases[d])
 		ids.append(identidad[d])
 		experiencia.append(xp[d])
+		historial.append(bajas_acumuladas[d])
 	if ids.size()!=aliados: return false
 	var siguiente := _siguiente_id
 	_preparar(semilla,zona+1,oro,aliados,nivel)
 	clases=equipo
 	identidad=ids
 	xp=experiencia
+	bajas_acumuladas=historial
 	_siguiente_id=siguiente
 	return true
 
 func rango(d:int) -> int:
 	return clampi(xp[d],0,3)
+
+func nombre_soldado(d:int) -> String:
+	var lista: Array = NOMBRES[1 if clases[d] in [1,4] else 0]
+	return lista[(_inicio_nombres + identidad[d] - 1) % lista.size()]
 
 func aplicar_convoy(motor:int,blindaje:int,capacidad:int,arma:int) -> void:
 	if paso!=0 or fin: return
@@ -194,6 +212,8 @@ func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: i
 	_arma_convoy=0
 	identidad.clear()
 	xp.clear()
+	bajas_zona.clear()
+	bajas_acumuladas.clear()
 	oro_madera = 0
 	_ejercito = 0
 	_artilleria = 0
@@ -285,6 +305,8 @@ func _desplegar(d: int) -> void:
 	identidad.append(_siguiente_id)
 	_siguiente_id+=1
 	xp.append(0)
+	bajas_zona.append(0)
+	bajas_acumuladas.append(0)
 	clases.append(super.arma_soldado(d))
 	puestos[d] = PUESTOS[d]
 	salud[d] = 120 if _aserradero >= 4 else 100
@@ -587,6 +609,11 @@ func _herir(i: int, fuerza: int, arma: int, direccion: Vector2) -> void:
 	var velocidad := vel[i]
 	super._herir(i, fuerza, arma, direccion)
 	if vida[i] <= 0:
+		# El mortero conserva al autor aunque haya caído durante el vuelo.
+		# Los disparos de escuderos y del jugador llegan sin tirador asignado.
+		if _tirador >= 0:
+			bajas_zona[_tirador] += 1
+			bajas_acumuladas[_tirador] += 1
 		oro += 30 if i == JEFE else 1
 	elif i == JEFE:
 		vel[i] = velocidad

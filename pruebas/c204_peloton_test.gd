@@ -17,7 +17,7 @@ func _compras() -> void:
 	c.oro = 500
 	for clase in [5, 1, 4, 3, 2]:
 		var inicial := c.oro
-		var precio: int = [0, 45, 60, 85, 110, 150][clase]
+		var precio: int = [0, 45, 60, 85, 85, 110][clase]
 		_verificar(c.precio_clase(clase) == precio and c.reclutar(clase), "Recluta %d" % clase)
 		_verificar(c.arma_soldado(c.reclutas - 1) == clase and c.oro == inicial - precio, "Tropa %d" % clase)
 	c.oro = 500

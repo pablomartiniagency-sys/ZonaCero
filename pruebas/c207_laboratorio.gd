@@ -14,6 +14,13 @@ const PLANTILLAS := {
 const PUNTERIAS := ["alta","media","baja"]
 const CABECERA := "semilla,ruta,punteria,expedicion,zona,semilla_zona,victoria,bajas,brechas,pasos,reclutas,vivos,torreta,bajas_torreta,bajas_granadas,bajas_minas,oro_inicial,oro_convoy,oro_gastado,oro,herramientas_ganadas,herramientas_gastadas,herramientas,meritos_ganados,meritos_gastados,meritos,motor,blindaje,capacidad,arma,ejercito,artilleria,botiquin,veteranos,rango_maximo,voluntario,exploradora,cazador,soldado,francotiradora,comando,plantilla"
 
+# Conserva la referencia histórica tras ajustar los precios en C20.8.
+class Referencia extends Campo:
+	func precio_clase(clase:int) -> int:
+		var valor := super.precio_clase(clase)
+		if valor>0 and clase in [4,5]: return 110 if clase==4 else 150
+		return valor
+
 class Piloto:
 	var apoyo: Ordenes
 	var lista: Array
@@ -87,7 +94,7 @@ func _cuenta(i: int) -> void:
 	for expedicion in range(1,4):
 		if control: r=Reservas.new()
 		var semilla: int = perfil[0]+10007*(expedicion-1)
-		var c := Campo.new()
+		var c := Referencia.new()
 		c.iniciar(semilla)
 		for zona in range(1,4):
 			if zona>1:
