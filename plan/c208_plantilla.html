@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zona Cero · Campaña C20.8</title>
+<style>
+@font-face{font-family:jersey;src:url(../juego/fuentes/jersey-10-400.ttf)}
+*{box-sizing:border-box}body{margin:auto;padding:3vw 4vw 6vw;max-width:1280px;background:#0d1921;color:#fff4db;font:16px/1.5 system-ui}
+nav,header,section,.filtros{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+nav{font-size:14px}a{color:#8fdbff}h1,h2{font:normal clamp(40px,6vw,76px)/1 jersey,system-ui;margin:30px 0 12px}
+h2{font-size:36px;margin-top:34px}strong,summary{color:#ffca76}p{color:#c3d1d9;max-width:90ch;margin:8px 0 18px}
+select{font:inherit;color:#fff4db;border:1px solid #526771;background:#162b37;display:block;padding:7px 12px;margin:6px 0}
+label,th{font-size:14px;color:#b9d1df}.filtros{background:#152832;padding:16px 20px;border-left:4px solid #fabe66}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}td,th{padding:10px 12px;text-align:right;border-bottom:1px solid #2d434f}td:first-child,th:first-child{text-align:left}
+tbody tr:hover{background:#203746}progress{width:9vw;max-width:140px;min-width:60px;height:12px;accent-color:#70ddb3;margin-right:12px}
+b{color:#8ee4bf}small{color:#b4cad7}summary{cursor:pointer;padding:15px 0}article{flex:1;min-width:300px}#res{font-size:18px;margin:20px 0}
+</style>
+<nav><strong>ZONA CERO · C20.8</strong><a href="../Plan.html">Tablero</a><a href="c207.html">C20.7</a><a href="c208.md">Método</a><a href="c208_rend.md">Rendimiento</a></nav>
+<h1>¿Cuánto cambia la campaña al apuntar?</h1>
+<p>Compara las mismas semillas en El Pinar, Piedralba y Las Eras. Cada cuenta conserva sus mejoras durante 20 salidas. Las victorias cuentan rutas completas y los cortes de 5, 10 y 20 son acumulativos.</p>
+<div class="filtros">
+<label>Pelotón<select id="ruta"><option value="mixta">Mixto</option><option value="voluntarios">Voluntarios</option><option value="especialistas">Especialistas · 85 / 110</option></select></label>
+<label>Expediciones por cuenta<select id="hito"><option>5</option><option>10</option><option selected>20</option></select></label>
+<label>Semilla inicial<select id="semilla"><option value="">Todas</option><option>19026</option><option>20035</option><option>21044</option></select></label></div>
+<div id="res" aria-live="polite"></div>
+<div class="scroll"><table><thead><tr><th>Forma de jugar</th><th>El Pinar</th><th>Piedralba</th><th>Ruta completa</th><th>Bajas de torreta</th><th>Explosivos</th></tr></thead><tbody id="tabla"></tbody></table></div>
+<p>Los dos primeros pilotos solo gestionan tropas y defensa. El prudente espera cada oleada y los demás adelantan en El Pinar. El ocasional interviene dos segundos de cada seis. El experto usa todo el apoyo. Los dos controles del pelotón mixto conservan las compras del experto y limitan sus armas. Las bajas se suman sobre todas las batallas alcanzadas.</p>
+<h2>¿Qué queda al volver?</h2>
+<p>Promedios por cuenta tras la última parada del corte elegido. El oro final se reinicia al salir. Herramientas, méritos y piezas instaladas permanecen. La última columna cuenta cuentas que ya tienen las cuatro piezas y han liberado Las Eras.</p>
+<div class="scroll"><table><thead><tr><th>Perfil</th><th>Oro final</th><th>Herramientas</th><th>Méritos</th><th>Piezas</th><th>Amanecer</th></tr></thead><tbody id="saldo"></tbody></table></div>
+<h2>¿Cuándo compensan los especialistas?</h2>
+<p>La Francotiradora y el Comando cuestan ahora 85 y 110 de oro. La comparación usa el corte y la semilla elegidos, con la plantilla de especialistas en todos los casos.</p>
+<section><article><strong>Rutas completas por perfil</strong><div class="scroll"><table><thead><tr><th>Variante</th><th>Ocasional</th><th>Experto</th></tr></thead><tbody id="precios"></tbody></table></div></article>
+<article><strong>Prueba inicial · 3 intentos por semilla</strong><div class="scroll"><table><thead><tr><th>Variante</th><th>Piedralba</th><th>Ruta experta</th></tr></thead><tbody id="corto"></tbody></table></div></article></section>
+<details><summary>Ver la evolución de las victorias por bloques de cinco</summary><div class="scroll"><table><thead><tr><th>Perfil</th><th>1–5</th><th>6–10</th><th>11–15</th><th>16–20</th></tr></thead><tbody id="bloques"></tbody></table></div><p>Los bloques cubren las 20 salidas, con el pelotón y la semilla elegidos.</p></details>
+<nav><a href="c208.csv">Serie principal</a><a href="c208_prudente.csv">Sin adelantos</a><a href="c208_precios.csv">Ensayo inicial</a><a href="c208_rend.csv">Tiempos</a></nav>
+<script>
+const {datos,precios}=/*DATOS*/
+const el=k=>document.getElementById(k)
+const nombres={prudente:'Sin apoyo · espera',automatico:'Sin apoyo · adelanta',ocasional:'Ocasional',experto:'Experto',solo_torreta:'Solo torreta',sin_torreta:'Solo explosivos'}
+const tarifas={original:'110 / 150',adelantada:'110 / 150 · antes',rebaja:'85 / 110',economica:'70 / 95'}
+const fila=(...c)=>'<tr>'+c.map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+const suma=(a,k)=>a.reduce((s,f)=>s+f[k],0)
+const ratio=(a,z=3)=>a.filter(f=>f.ganadas>=z).length+'/'+a.length
+function mostrar(){
+ const ruta=el('ruta').value, h=+el('hito').value, sem=el('semilla').value
+ const usar=c=>!sem||c.semilla==sem
+ const base=datos.filter(usar)
+ const corte=a=>a.flatMap(c=>c.salidas.slice(0,h))
+ const elegidas=base.filter(c=>c.ruta===ruta&&c.variante===(ruta==='especialistas'?'rebaja':'original'))
+ let tabla='',saldo='',bloques=''
+ for(const [perfil,titulo] of Object.entries(nombres)){
+  const cuentas=elegidas.filter(c=>c.perfil===perfil)
+  if(!cuentas.length)continue
+  const a=corte(cuentas), v=a.filter(f=>f.ganadas===3).length
+  tabla+=fila(titulo,ratio(a,1),ratio(a,2),'<progress value="'+v+'" max="'+a.length+'"></progress><b>'+ratio(a)+'</b>',suma(a,'torre'),suma(a,'bombas'))
+  const finales=cuentas.map(c=>c.salidas[h-1]), media=k=>(suma(finales,k)/finales.length).toLocaleString('es-ES',{maximumFractionDigits:1})
+  saldo+=fila(titulo,...['oro','herramientas','meritos','piezas'].map(media),cuentas.filter(c=>c.salidas[h-1].piezas===4&&c.salidas.slice(0,h).some(f=>f.ganadas===3)).length+'/'+cuentas.length)
+  bloques+=fila(titulo,...[0,5,10,15].map(i=>ratio(cuentas.flatMap(c=>c.salidas.slice(i,i+5)))))
+ }
+ el('res').textContent=corte(elegidas).length+' expediciones comparadas · '+suma(corte(elegidas),'z')+' batallas'
+ el('tabla').innerHTML=tabla; el('saldo').innerHTML=saldo; el('bloques').innerHTML=bloques
+ let breve='',largo=''
+ for(const [v,t] of Object.entries(tarifas)){
+  const a=precios.filter(c=>usar(c)&&c.variante===v).flatMap(c=>c.salidas)
+  breve+=fila(t,ratio(a,2),ratio(a))
+  if(v!=='economica')largo+=fila(t,...['ocasional','experto'].map(p=>ratio(corte(base.filter(c=>c.ruta==='especialistas'&&c.variante===v&&c.perfil===p)))))
+ }
+ el('precios').innerHTML=largo;el('corto').innerHTML=breve
+}
+document.querySelectorAll('select').forEach(e=>e.onchange=mostrar)
+mostrar()
+</script></html>

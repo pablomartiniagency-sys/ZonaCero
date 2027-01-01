@@ -1,5 +1,8 @@
 # Zona Cero · Guía de producción
 
+**1 de enero de 2027 · C20.8 en revisión.** [Pruebas y decisiones](plan/c208.md) · [Laboratorio](plan/c208.html) · [Tiempos de imagen](plan/c208_rend.md). El prototipo de tres zonas prueba Francotiradora a 85 y Comando a 110, nombres y bajas por soldado. Se abren cuatro evoluciones de base por liberaciones y piezas del convoy. Se mantienen los perfiles C20 v2 y el gasto manual. Probados los cinco fondos en dos resoluciones, diez pruebas de regresión y ocho ejecuciones de rendimiento frente a 7a2f203. En 1200 expediciones largas se detecta un bloqueo al adelantar sin apoyo y una acumulación de saldos en perfiles expertos. Revisar con jugadores antes de aplicar estos hitos a la campaña de doce zonas.
+
+
 **1 de enero de 2027 · C20.7 en revisión.** [Pruebas y decisiones](plan/c207.md) · [Comparador de expediciones](plan/c207.html). El prototipo separado enlaza El Pinar, Piedralba y Las Eras. Los supervivientes conservan clase, identidad y experiencia durante la expedición. Las mejoras del convoy se compran manualmente con herramientas tras la primera liberación. El perfil C20 v2 admite datos v1. Se probaron dos cargas consecutivas y respaldo en perfiles aislados, la interfaz a 800 × 450 y 1280 × 720 y el Bastión de 80 contra 3.000. En 135 parejas de expediciones los pilotos ganan 80 rutas con progresión y 58 con reinicio. Antes de abrir otra zona, revisar el coste de formar especialistas y probar la plantilla mixta con jugadores. La campaña de doce zonas y sus guardados siguen separados.
 
 

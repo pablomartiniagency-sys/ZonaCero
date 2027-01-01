@@ -91,9 +91,9 @@ El asentamiento permanente conserva cabaña, hoguera y terreno mientras crece. L
 
 ## 5. Pendientes de generar con IA dedicada (Nano Banana)
 
-1. **4 mapas intermedios restantes en campo abierto (pendientes de cuota):**
+1. **Cuatro mapas de campo abierto entregados y pendientes de integración** en `taller/lote_arte_nb/fondos_campo/`.
    - **R3 · Ciudades:** `07 Río Claro` (puente urbano bajo lluvia con presa al fondo) y `09 Costa Norte` (aparcamiento/explanada industrial bajo viaducto y grúas costeras).
    - **R4 · Metrópolis:** `10 Nueva Aurora` (torres en ruinas, subestación y metro) y `11 Ciudad Central` (cúpula partida de la Estación Central, museo en ruinas y Plaza Mayor).
-2. **C20.7 · Campamento y convoy**. El refugio sin camioneta pintada permite aparcar el vehículo de la expedición. Los escuderos descansan con los escudos apoyados y el equipo de mantenimiento aparece según las mejoras instaladas. Usar las láminas de [Gemini](taller/c206_arte/README_C206.md). En Las Eras el Gigante comparte la animación del Coloso hasta disponer de una hoja propia. Ver [el registro de C20.7](plan/c207.md).
+2. **C20.8 · Campamento y convoy**. Se integra el refugio limpio con cuatro fondos de `taller/lote_arte_nb/campamento_eras/`. Las tres liberaciones y el convoy completo activan Puesto avanzado, Operaciones, Mando y Amanecer en la prueba de tres zonas. Conservar los puestos de la hoguera, los escuderos y los operarios de mantenimiento. Chasis I–IV depende de las tres piezas de vehículo. El aspecto del arma sigue la torreta y su mejora permanente. Pendiente el arte propio del Gigante de Las Eras, que aún comparte la animación del Coloso. Ver [el registro de C20.8](plan/c208.md).
 3. **Retoque menor opcional:** continuar los raíles horizontales de `valle_verde_campo.png` hasta el borde izquierdo si se quiere pulir el corte con el tablón divisor.
 4. *(Prioridad posterior)* Sustitución de `contratos.png`, `banners/*`, `aldeas.png` y unificación de `f03_peloton.png` con `supervivientes.png`.

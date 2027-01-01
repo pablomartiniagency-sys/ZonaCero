@@ -2,6 +2,8 @@
 
 [Abrir el informe interactivo](equilibrio.html) · [Tablero de producción](../Plan.html) · [Plan y criterios de cierre](../PLAN_1_0.md)
 
+**[C20.8 · Campaña a 5, 10 y 20 salidas](c208.html)** · [Método y decisiones](c208.md) · [Rendimiento](c208_rend.md). El piloto mixto sin apoyo completa 52/60 rutas esperando las oleadas y 0/60 adelantándolas siempre. Los especialistas a 85/110 pasan a 58/60 con apoyo experto y 7/60 con apoyo ocasional. Los datos largos abarcan 60 cuentas y 2693 batallas. El barrido inicial de precios se informa aparte.
+
 **[C20.7 · ¿Qué aporta repetir la expedición?](c207.html)** · [Pruebas y decisiones](c207.md) · [374 batallas con progresión](c207.csv) · [357 de control](c207_control.csv). Al conservar las mejoras y los saldos permanentes, los pilotos completan 80 de 135 rutas frente a 58 al reiniciar. La plantilla mixta ya completa 44 de 45 en el control. El primer ajuste a estudiar es la llegada de los especialistas a Piedralba.
 
 **[C20.6 · ¿Cuándo comprar el escudero?](c206.html)** · [Método y decisiones](c206.md) · [282 batallas en CSV](c206.csv). Hay 47 series de tres expediciones con las mismas semillas. La plantilla, la torreta y el momento de compra cambian el resultado. La referencia con sacos sigue ganando en las seis expediciones.
