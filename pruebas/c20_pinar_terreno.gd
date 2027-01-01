@@ -4,7 +4,8 @@ const FONDOS := [
 	preload("res://arte/biblioteca/fondos/el_pinar_campo.png"),
 	preload("res://arte/biblioteca/fondos/piedralba_campo.png"),
 	preload("res://arte/biblioteca/fondos/las_eras_campo.png"),
-	preload("res://arte/biblioteca/fondos/san_roman_campo.png")
+	preload("res://arte/biblioteca/fondos/san_roman_campo.png"),
+	preload("res://arte/biblioteca/fondos/valle_verde_campo.png")
 ]
 const VFX := preload("res://vista/vfx_combate.gd")
 const CENTRO := Vector2(702,680)
@@ -12,12 +13,16 @@ const ESCALA := .875
 const PIVOTE := Vector2(154,565)
 const CARPETA := "res://../taller/c204_arte/"
 var guardia: Texture2D
+var _acechador: Texture2D
 var poses: Array[Texture2D] = []
 var madera: Array[Texture2D] = []
 var metal: Array[Texture2D] = []
 var sacos: Array[Texture2D] = []
 
 func _init() -> void:
+	_acechador = ilustracion("../lote_arte_nb/minijefes/acechador_acciones",Vector2i(1024,256))
+	if _acechador == null:
+		_acechador = preload("res://arte/jefes/acechador_acciones.png")
 	guardia = ilustracion("propuesta_escuderos/escuderos_4_poses_propuesta",Vector2i(1024,256))
 	for pose in ["reposo","agachado","disparo","impacto","escudo_danado","escudo_roto","caida"]:
 		poses.append(ilustracion("../c205_arte/escudero_"+pose,Vector2i(256,256)))
@@ -45,6 +50,27 @@ func dibujar(n: Node2D,zona: int) -> void:
 	var borde := 390 if zona==1 else 406
 	n.draw_texture_rect_region(tex,Rect2(-218,227,1968,183),Rect2(0,0,1920,borde))
 	n.draw_texture_rect_region(tex,Rect2(-218,410,1968,820),Rect2(0,borde,1920,1080-borde))
+
+func _pose(n: Node2D, pie: Vector2, indice: int, tinta: Color) -> void:
+	# Las cuatro celdas de Gemini están alineadas al pie en y=244.
+	var escala := .88
+	var destino := Rect2(pie-Vector2(128,244)*escala,Vector2(256,256)*escala)
+	n.draw_texture_rect_region(_acechador,destino,Rect2(256*indice,0,256,256),tinta)
+
+func acechador(n: Node2D, campo: RefCounted, pie: Vector2, tinta: Color) -> void:
+	var pose := 0
+	if campo.cargando or campo.paso-campo.ataque[campo.JEFE]<10:
+		pose = 2
+	elif campo.aviso_carga>0 or campo.retirada!=Vector2.ZERO:
+		pose = 1
+	else:
+		pie.y -= absf(sin(campo.paso*.16))*4.
+	_pose(n,pie,pose,tinta)
+
+func caida_acechador(n: Node2D, golpe: Dictionary, t: float) -> void:
+	var pie: Vector2 = golpe.p + golpe.vuelo*ease(clampf(t,0.,1.),.3)
+	var pose := 1 if t<.24 else 3
+	_pose(n,pie,pose,Color.WHITE)
 
 func escudero(n: Node2D, campo: RefCounted, j: int, p: Vector2) -> void:
 	var edad: int = campo.paso-campo.tiro_escudero[j]

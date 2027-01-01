@@ -40,6 +40,15 @@ const NIVELES := ["","I","II","III","IV"]
 var velocidad := 1
 var arma_activa := ""
 var torretas: Texture2D
+# Solo interfaz. No hay texturas adicionales en la simulación.
+var lideres := preload("res://../pruebas/c20_pinar_terreno.gd").ilustracion("../lote_arte_nb/minijefes/retratos_minijefes",Vector2i(384,64))
+const CARA := [-1,-1,0,-1,1,2]
+var contratos: Texture2D
+
+func _init() -> void:
+	var imagen := Image.load_from_file(ProjectSettings.globalize_path("res://../taller/lote_arte_nb/reemplazos_v08/contratos.png"))
+	if imagen and imagen.get_size()==Vector2i(768,512):
+		contratos=ImageTexture.create_from_image(imagen)
 
 func _tarjeta(i: int) -> Rect2:
 	return Rect2(250+114*i,768,106,124)
@@ -86,7 +95,7 @@ func _cabecera(n: Node2D, s: Campo, estado: String) -> void:
 	UI.panel(n,Rect2(1088,0,360,64),3,UI.PRINCIPAL,16)
 	for x in [230,380,1240]:
 		n.draw_rect(Rect2(x,14,2,36),LINEA)
-	_texto(n,["","EL PINAR","PIEDRALBA","LAS ERAS","SAN ROMÁN"][s.zona],10,46,43,PAPEL,214)
+	_texto(n,["","EL PINAR","PIEDRALBA","LAS ERAS","SAN ROMÁN","VALLE VERDE"][s.zona],10,46,35 if s.zona==5 else 43,PAPEL,214)
 	n.draw_texture_rect(MONEDA,Rect2(245,13,38,38),false)
 	_texto(n,str(s.oro),282,46,42,ORO,96)
 	UI.icono_hud(n,Rect2(392,9,47,47),UI.HUD_PELOTON)
@@ -96,13 +105,16 @@ func _cabecera(n: Node2D, s: Campo, estado: String) -> void:
 	var tono := Color("f79221")
 	if s.jefe_activo:
 		var vida := maxi(0,s.vida[s.JEFE])
-		objetivo = ["","VELOCISTA","ESCUDERO","GIGANTE","CARNICERO"][s.zona]
+		objetivo = ["","VELOCISTA","ESCUDERO","GIGANTE","CARNICERO","ACECHADOR"][s.zona]
 		avance = float(vida)/s.vida_jefe_max
 		tono = FUEGO
 		_texto(n,"%d PV"%vida,862,47,36,FUEGO,202)
 	_texto(n,objetivo,554,46,39,PAPEL,202)
 	_barra(n,Rect2(765,21,92 if s.jefe_activo else 296,22),avance,tono)
-	UI.icono_hud(n,Rect2(1100,10,44,44),UI.HUD_CALAVERA)
+	if s.jefe_activo and lideres and CARA[s.zona]>=0:
+		n.draw_texture_rect_region(lideres,Rect2(1096,6,52,52),Rect2(CARA[s.zona]*64,0,64,64))
+	else:
+		UI.icono_hud(n,Rect2(1100,10,44,44),UI.HUD_CALAVERA)
 	_texto(n,str(s.TOTAL-s.bajas),1145,46,42,PAPEL,87)
 	_texto(n,"BAJAS %d"%s.bajas,1246,46,39,PAPEL,194)
 	_boton(n,VELOCIDAD)
@@ -145,7 +157,7 @@ func _torreta(n: Node2D, s: Campo) -> void:
 		n.draw_texture_rect(MONEDA,Rect2(1253,852,27,27),false)
 		_texto(n,str(s.precio_torreta),1286,879,34,ORO if s.oro>=s.precio_torreta else NIEBLA)
 	else:
-		_texto(n,"MÁXIMO",1190,879,30,ORO,158)
+		_texto(n,"%d DAÑO"%s.dano_torreta(),1190,879,30,ORO,158)
 
 func _explosivo(n: Node2D, s: Campo, granada: bool) -> void:
 	var r := GRANADA if granada else PLANTAR
@@ -186,7 +198,10 @@ func _fichas(n: Node2D, s: Campo) -> void:
 		var x := 265+(i%3)*362
 		var y := 238+(i/3)*178
 		UI.panel(n,Rect2(x,y,344,166),3,UI.SECUNDARIA)
-		n.draw_texture_rect_region(CLASES,Rect2(x+12,y+52,114,92),RETRATOS[i])
+		if contratos:
+			n.draw_texture_rect_region(contratos,Rect2(x+12,y+46,112,112),Rect2(i%3*256,i/3*256,256,256))
+		else:
+			n.draw_texture_rect_region(CLASES,Rect2(x+12,y+52,114,92),RETRATOS[i])
 		_texto(n,"%d · %s"%[i+1,s.NOMBRES_CLASE[i]],x+16,y+38,34)
 		_texto(n,"Daño %d%s"%[s.dano_clase(i)," en área" if i==5 else ""],x+140,y+76,24,ORO,-1,TEXTO)
 		_texto(n,"Cada %.2f s"%(s.CADENCIA[i]/60.),x+140,y+110,24,PAPEL,-1,TEXTO)
@@ -222,7 +237,7 @@ func _panel(n: Node2D, s: Campo, estado: String) -> void:
 		"clases": _fichas(n,s)
 		"defensa": _defensa(n,s)
 		"habilidades":
-			_texto(n,"Torreta "+NIVELES[s.nivel]+"   ·   Clic izquierdo",265,283,38,ORO)
+			_texto(n,"Torreta "+NIVELES[s.nivel]+"   ·   Clic izquierdo   ·   %d daño por impacto"%s.dano_torreta(),265,283,38,ORO)
 			_texto(n,"Mantén pulsado para disparar. Suelta para enfriar. [T] mejora la torreta.",265,326,28,PAPEL,-1,TEXTO)
 			_texto(n,"Granada   ·   Clic derecho o G",265,410,38,ORO)
 			_texto(n,"Explota tras %.2f s. Recarga en %.1f s. Bajas: %d."%[s.VUELO/60.,s.RECARGA_G/60.-s.motor_convoy,s.propias[1]],265,453,28,PAPEL,-1,TEXTO)
@@ -238,6 +253,7 @@ func _alerta(n: Node2D, s: Campo) -> void:
 		_texto(n,"[E] Adelantar %d   +%d oro    ·    Riesgo %s"%[s.oleada+1,s.ORO_ADELANTO,["bajo","medio","alto"][riesgo]],565,106,29,color,470)
 	elif s.jefe_activo and (s.aviso_carga>0 or s.cargando or s.sprint):
 		var alerta := "¡Sprint final!" if s.sprint else "¡Embestida!"
+		if s.zona==5: alerta="¡Acechador en carrera!"
 		if s.aviso_carga>0:
 			var consejo := "¡Protege la brecha!"
 			if s.minas.size()<4 and s.paso>=s.siguiente_m: consejo="¡Coloca una mina!"

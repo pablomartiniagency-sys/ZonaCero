@@ -44,7 +44,7 @@ func _ejecutar() -> void:
 		_clic(boton.get_center())
 		_clic(Vector2(960,410))
 	_exigir(campo.usos==[0,1,1] and not pulsado and hud.arma_activa=="","Apoyo manual")
-	_exigir(vivos.multimesh.instance_count==251 and restos.multimesh.instance_count==251 and vivos.multimesh.visible_instance_count==180,"Capacidad")
+	_exigir(vivos.multimesh.instance_count==301 and restos.multimesh.instance_count==301 and vivos.multimesh.visible_instance_count==180,"Capacidad")
 	campo.oro=185
 	_clic(hud.DEFENSA.get_center())
 	_clic(hud.COMPRA.get_center())
@@ -71,10 +71,13 @@ func _ejecutar() -> void:
 	_exigir(campamento.hit(campamento._ficha(0).get_center()*Campamento.ESCALA_HUD,estado,campo)=="","Compra sobre pelotón")
 	_clic(campamento._tab(3).get_center()*Campamento.ESCALA_HUD)
 	_exigir(campamento.pestana==3,"Abrir Progreso")
-	for i in 2:
+	for i in Campamento.PROGRESO.size():
 		var p := campamento._ficha(i).get_center()*Campamento.ESCALA_HUD
 		_exigir(campamento.hit(p,estado,campo)==campamento.PROGRESO[i],"Rama de progreso")
 		_clic(p)
 	_exigir(saldo==Vector3i(campo.oro,reservas.herramientas,reservas.meritos),"Compra sin desbloquear")
-	print("C20.9 · Controlador · ",errores," fallos")
+	_clic(campamento._tab(4).get_center()*Campamento.ESCALA_HUD)
+	_exigir(campamento.pestana==4 and campamento.hit(campamento._ficha(0).get_center()*Campamento.ESCALA_HUD,estado,campo)=="","El atlas no gasta recursos")
+	_exigir(hud.contratos!=null and hud.lideres!=null,"Retratos y contratos")
+	print("C20.10 · Controlador · ",errores," fallos")
 	quit(int(errores>0))

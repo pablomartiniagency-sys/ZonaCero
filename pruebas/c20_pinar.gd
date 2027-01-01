@@ -43,6 +43,9 @@ var demo_convoy := opciones.has("--demo-convoy")
 var escudos := 1 if demo_convoy else 0
 var demo_defensa := opciones.has("--demo-defensa")
 
+func _finalize() -> void:
+	campamento.atlas.cerrar()
+
 func _montar_convoy() -> void:
 	arte=convoy
 	# Decodificar al arrancar evita bloquear el primer fotograma de cada visita.
@@ -203,7 +206,7 @@ func _sesion() -> Dictionary:
 	if not reservas.guardado_ok: etiqueta="Error de guardado"
 	elif reservas.recuperado: etiqueta+=" · copia recuperada"
 	return {
-		"escudos":escudos, "convoy":convoy, "reloj":fotograma, "guardia":bosque.guardia, "descanso":descanso, "refugio":refugio,
+		"lideres":hud.lideres, "escudos":escudos, "convoy":convoy, "reloj":fotograma, "guardia":bosque.guardia, "descanso":descanso, "refugio":refugio,
 		"anterior":anterior, "mezcla":smoothstep(0.,60.,fotograma-cambio_base),
 		"perfil_txt":etiqueta, "cuenta":reservas, "inicial":inicial,
 		"avanzar": campo.zona<reservas.ZONAS_RUTA and campo.victoria, "saldo": campo.oro,
@@ -394,13 +397,14 @@ func _accion(id:String) -> void:
 	if estado in ["fin","bajas","recompensas","campamento"]:
 		if id=="reiniciar": _reiniciar()
 		elif id=="avanzar" and campo.zona<reservas.ZONAS_RUTA and campo.victoria: _reiniciar(true)
-		elif estado=="campamento" and id in ["tab0","tab1","tab2","tab3"]:
+		elif estado=="campamento" and id in ["tab0","tab1","tab2","tab3","tab4"]:
 			campamento.pestana=int(id.right(1))
 			panel.queue_redraw()
 		elif estado=="campamento" and campamento.pestana==1 and id in ["motor","blindaje","capacidad","arma"]:
-			reservas.mejorar_convoy(id)
+			if reservas.mejorar_convoy(id):
+				campamento.instalacion=fotograma
 			panel.queue_redraw()
-		elif estado=="campamento" and campamento.pestana==3 and id in ["logistica","especializacion"]:
+		elif estado=="campamento" and campamento.pestana==3 and id in Campamento.PROGRESO:
 			reservas.adquirir(id)
 			panel.queue_redraw()
 		elif estado=="campamento" and id=="escudos":
@@ -513,8 +517,11 @@ func _orden(e:InputEvent) -> void:
 			KEY_W: _accion("tab1")
 			KEY_E: _accion("tab2")
 			KEY_R: _accion("tab3")
+			KEY_Y: _accion("tab4")
 			KEY_L: _accion("logistica")
 			KEY_X: _accion("especializacion")
+			KEY_U: _accion("aguante")
+			KEY_I: _accion("guardia")
 			KEY_F: _accion("escudos")
 			KEY_H: _accion("botiquin")
 			KEY_A: _accion("ejercito")
@@ -623,6 +630,12 @@ func _presentar() -> void:
 		datos[k+9]=campo.ritmo[i]*.063
 	super()
 
+func _caida(c: Dictionary) -> void:
+	if campo.zona==5 and c.id==campo.JEFE:
+		bosque.caida_acechador(accion,c,float(campo.paso-c.paso)/DURACION)
+	else:
+		super(c)
+
 func _efectos() -> void:
 	arte.modelo_torre=campo.nivel-1
 	super()
@@ -635,7 +648,9 @@ func _efectos() -> void:
 			accion.draw_dashed_line(p,meta,Color(ORO,pulso),5.,18.)
 			accion.draw_arc(meta,38.+pulso*12.,0,TAU,32,ROJO,5.)
 		var tinta:=Color(1.7,1.,1.) if campo.paso-campo.herida[campo.JEFE]<3 else Color.WHITE
-		if campo.zona>=2:
+		if campo.zona==5:
+			bosque.acechador(accion,campo,p,tinta)
+		elif campo.zona>=2:
 			var modo:=Jefes.ATAQUE if campo.cargando else (Jefes.TELEGRAFIA if campo.aviso_carga else Jefes.MARCHA)
 			Jefes.dibujar_minijefe(accion,[0,0,0,4,1][campo.zona],p,[0.,0.,158.,208.,184.][campo.zona],0.,modo,campo.paso/60.,tinta)
 		else:
