@@ -1,5 +1,8 @@
 # Zona Cero · Guía de producción
 
+**1 de enero de 2027 · C20.7 en revisión.** [Pruebas y decisiones](plan/c207.md) · [Comparador de expediciones](plan/c207.html). El prototipo separado enlaza El Pinar, Piedralba y Las Eras. Los supervivientes conservan clase, identidad y experiencia durante la expedición. Las mejoras del convoy se compran manualmente con herramientas tras la primera liberación. El perfil C20 v2 admite datos v1. Se probaron dos cargas consecutivas y respaldo en perfiles aislados, la interfaz a 800 × 450 y 1280 × 720 y el Bastión de 80 contra 3.000. En 135 parejas de expediciones los pilotos ganan 80 rutas con progresión y 58 con reinicio. Antes de abrir otra zona, revisar el coste de formar especialistas y probar la plantilla mixta con jugadores. La campaña de doce zonas y sus guardados siguen separados.
+
+
 **31 de diciembre de 2026 · C20.6 en revisión.** [Pruebas y decisiones](plan/c206.md) · [Laboratorio interactivo](plan/c206.html). El campamento representa supervivientes, escuderos, torreta y defensa de la sesión. F selecciona una variante de escudero para el próximo inicio en El Pinar. Se mantienen los 65 de oro al abrir el prototipo y el gasto manual. Los 45 de oro tras cuatro voluntarios y torreta II ganaron tres veces en Piedralba, al igual que los sacos con más oro final. Revisar la utilidad de la inversión. La posición de rodillas y las caídas dependen del dibujo y conservan la simulación individual.
 
 
