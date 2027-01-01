@@ -32,17 +32,38 @@ var volver := "jugar"
 var convoy := preload("res://../pruebas/c205_convoy.gd").new()
 var descanso := bosque.ilustracion("../c206_arte/escuderos_descanso",Vector2i(1024,256))
 var refugio: Texture2D
+var bases: Array[Texture2D] = []
+var anterior: Texture2D
+var etapa_visible := -1
+var cambio_base := -90
+const FONDOS_BASE := ["c206_arte/refugio","lote_arte_nb/campamento_eras/era1_puesto",
+	"lote_arte_nb/campamento_eras/era2_operaciones","lote_arte_nb/campamento_eras/era3_mando",
+	"lote_arte_nb/campamento_eras/era4_amanecer"]
 var demo_convoy := opciones.has("--demo-convoy")
 var escudos := 1 if demo_convoy else 0
 var demo_defensa := opciones.has("--demo-defensa")
 
 func _montar_convoy() -> void:
 	arte=convoy
-	var ruta := ProjectSettings.globalize_path("res://../taller/c206_arte/refugio_sin_camioneta.png")
-	if FileAccess.file_exists(ruta):
-		var img := Image.load_from_file(ruta)
-		if img and img.get_size()==Vector2i(Campamento.TEX_REFUGIO.get_size()):
-			refugio=ImageTexture.create_from_image(img)
+	# Decodificar al arrancar evita bloquear el primer fotograma de cada visita.
+	for nombre in FONDOS_BASE:
+		var ruta := ProjectSettings.globalize_path("res://../taller/"+nombre+"_sin_camioneta.png")
+		var img := Image.load_from_file(ruta) if FileAccess.file_exists(ruta) else null
+		if not img or img.get_size()!=Vector2i(Campamento.TEX_REFUGIO.get_size()):
+			push_warning("Fondo de campamento ausente o incompatible: "+ruta)
+			bases.append(null)
+		else:
+			bases.append(ImageTexture.create_from_image(img))
+	_actualizar_base()
+
+func _actualizar_base() -> void:
+	var etapa := reservas.etapa_base
+	if etapa_visible==etapa or bases.is_empty(): return
+	etapa_visible=etapa
+	if not bases[etapa]: return
+	anterior=refugio
+	refugio=bases[etapa]
+	cambio_base=fotograma
 
 func _ejecutar() -> void:
 	_montar_convoy()
@@ -176,11 +197,14 @@ func _registrar_cierre() -> void:
 		aserradero_recuperado = true
 
 func _sesion() -> Dictionary:
+	if estado=="campamento": _actualizar_base()
+	if anterior and fotograma-cambio_base>=60: anterior=null
 	var etiqueta := "Perfil %d"%perfil if perfil else "Sin guardar"
 	if not reservas.guardado_ok: etiqueta="Error de guardado"
 	elif reservas.recuperado: etiqueta+=" · copia recuperada"
 	return {
 		"escudos":escudos, "convoy":convoy, "reloj":fotograma, "guardia":bosque.guardia, "descanso":descanso, "refugio":refugio,
+		"anterior":anterior, "mezcla":smoothstep(0.,60.,fotograma-cambio_base),
 		"perfil_txt":etiqueta, "cuenta":reservas, "inicial":inicial,
 		"avanzar": campo.zona<3 and campo.victoria, "saldo": campo.oro,
 		"herramientas": reservas.herramientas,
@@ -195,6 +219,9 @@ func _sesion() -> Dictionary:
 
 func _snap_flujo(nombre: String, res: Vector2i) -> void:
 	root.size = res
+	if estado=="campamento":
+		_actualizar_base()
+		fotograma=maxi(fotograma,cambio_base+60)
 	panel.queue_redraw()
 	await process_frame
 	await process_frame
@@ -554,7 +581,8 @@ func _preparar_entorno() -> void:
 		capa.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 func _animar_era() -> void:
-	convoy.fase=campo.nivel
+	convoy.chasis=reservas.chasis
+	convoy.fase=campo.nivel+reservas.arma_reforzada
 	convoy.carroceria(ambiente,campo)
 
 func _suelo() -> void:

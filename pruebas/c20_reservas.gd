@@ -32,6 +32,15 @@ var aserradero: int:
 	get: return _nivel.aserradero
 var convoy: Dictionary:
 	get: return _convoy.duplicate()
+# Hitos visuales del recorrido de tres zonas. Derivados del perfil v2.
+var etapa_base: int:
+	get:
+		if liberadas<3: return liberadas
+		return 4 if chasis==4 and _convoy.arma else 3
+var chasis: int:
+	get: return 1+_convoy.motor+_convoy.blindaje+_convoy.capacidad
+var arma_reforzada: int:
+	get: return _convoy.arma
 var herramientas: int:
 	get: return _cuenta.componentes_disponibles() + _repeticion_h - _gasto("aserradero") - _gasto_convoy()
 var meritos: int:

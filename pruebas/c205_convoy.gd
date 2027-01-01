@@ -5,6 +5,8 @@ const EJE := Vector2(768,200)
 var vehiculos: Array[Texture2D] = []
 var armas: Array[Texture2D] = []
 var fase := 1
+# En C20 el chasis permanente se separa de la torreta de la expedición.
+var chasis := 0
 var escala_auto := .49
 var _huella := PackedVector2Array()
 
@@ -42,7 +44,7 @@ func _suspension(a: RefCounted) -> Vector2:
 	return Vector2(-4.*golpe, sin(a.paso*.32)*.65+sin(edad*.63)*golpe*4.)*(escala_auto/.49)
 
 func carroceria(c: CanvasItem,a: RefCounted) -> void:
-	var i := fase-1
+	var i := (chasis if chasis else fase)-1
 	while i>0 and not vehiculos[i]: i-=1
 	if not vehiculos[i]: return
 	var origen := pivote_torre-EJE*escala_auto

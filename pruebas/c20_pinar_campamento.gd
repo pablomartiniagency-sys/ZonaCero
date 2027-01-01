@@ -77,6 +77,7 @@ var pestana := 0
 var _equipo: Texture2D
 const HUD := preload("res://../pruebas/c20_pinar_hud.gd")
 const CONVOY := ["motor","blindaje","capacidad","arma"]
+const ETAPAS := ["Refugio","Puesto avanzado","Operaciones","Mando","Amanecer"]
 const ZONAS := ["","El Pinar","Piedralba","Las Eras"]
 
 func _init() -> void:
@@ -688,7 +689,7 @@ func _operario(col:int, pie:Vector2, tam:float, girar:=false) -> void:
 func _garaje(s, sesion: Dictionary) -> void:
 	var nivel: int = s.nivel if s.fin else 1
 	var convoy = sesion.convoy
-	var i := nivel-1
+	var i: int = sesion.cuenta.chasis-1
 	while i>0 and not convoy.vehiculos[i]: i-=1
 	if not sesion.refugio:
 		_panel(Rect2(863,85,402,430),FONDO_2,LINEA)
@@ -696,7 +697,7 @@ func _garaje(s, sesion: Dictionary) -> void:
 		_txt(890,163,"Torreta "+["I","II","III"][nivel-1],22,PAPEL)
 		_txt(890,193,["","Sacos de arena","Madera","Madera y metal"][s.nivel_defensa if s.fin else 1],18,NIEBLA)
 	else:
-		_etiqueta_escena(1060,195,"CONVOY  ·  TORRETA "+ROMANOS[nivel],ORO)
+		_etiqueta_escena(1060,186,"CHASIS %s   ·   TORRETA %s%s"%[ROMANOS[i+1],ROMANOS[nivel]," +10 %" if sesion.cuenta.arma_reforzada else ""],ORO)
 	var piezas: Dictionary = sesion.cuenta.convoy
 	var origen := Vector2(850,224)
 	var escala := .37
@@ -705,7 +706,7 @@ func _garaje(s, sesion: Dictionary) -> void:
 	if convoy.vehiculos[i]:
 		_n.draw_texture_rect(convoy.vehiculos[i],Rect2(origen,Vector2(1024,640)*escala),false)
 	var eje := origen+Vector2(768,200)*escala
-	_n.draw_texture_rect(convoy.armas[nivel-1],Rect2(eje-Vector2(176,208)*escala*.96,Vector2(512,256)*escala*.96),false)
+	_n.draw_texture_rect(convoy.armas[nivel-1+sesion.cuenta.arma_reforzada],Rect2(eje-Vector2(176,208)*escala*.96,Vector2(512,256)*escala*.96),false)
 	# Los operarios no forman parte del recuento del pelotón.
 	_operario(0,Vector2(1056,448),94.)
 	if piezas.capacidad: _operario(1,Vector2(865,445),91.,true)
@@ -720,7 +721,10 @@ func _p5_campamento(s, sesion: Dictionary) -> void:
 	var res_h := int(sesion.get("herramientas", 0))
 	var res_m := int(sesion.get("meritos", 0))
 
-	_n.draw_texture_rect(sesion.refugio if sesion.refugio else TEX_REFUGIO, Rect2(0, 56, 1280, 466), false, Color(1.02, 1.0, 0.96))
+	var etapa: int = sesion.cuenta.etapa_base
+	var fondo := Rect2(0,56,1280,466)
+	if sesion.get("anterior"): _n.draw_texture_rect(sesion.anterior,fondo,false)
+	_n.draw_texture_rect(sesion.refugio if sesion.refugio else TEX_REFUGIO,fondo,false,Color(1.,1.,1.,sesion.mezcla if sesion.get("anterior") else 1.))
 	_n.draw_rect(Rect2(0, 56, 1280, 46), Color(SOMBRA, 0.25))
 
 	if recuperado:
@@ -737,11 +741,12 @@ func _p5_campamento(s, sesion: Dictionary) -> void:
 	_etiqueta_escena(244,160,"ENSAYO DE ESCUDEROS · PRÓXIMO PINAR",AZUL)
 	_grupo(s,sesion)
 	_garaje(s,sesion)
-	_dibujar_cabecera("REFUGIO  ·  "+sesion.perfil_txt, "CAMPAMENTO", ORO, "%d HERRAM.   ·   %d MÉRITOS"%[res_h,res_m])
+	_dibujar_cabecera("BASE %d/5 · "%[etapa+1]+sesion.perfil_txt, ETAPAS[etapa].to_upper(), ORO, "%d HERRAM.   ·   %d MÉRITOS"%[res_h,res_m])
 	for i in 3:
 		var activo := i==pestana
 		_boton(_tab(i),["[Q]  Base","[W]  Convoy","[E]  Pelotón"][i],ORO if activo else FONDO_2,TINTA if activo else PAPEL,20,ORO if activo else LINEA)
-	_etiqueta_escena(162,468,"ZONAS LIBERADAS  %d / 3"%sesion.cuenta.liberadas,PINO)
+	var meta := ["Libera El Pinar","Libera Piedralba","Libera Las Eras","Completa el convoy","Base al máximo"][etapa] as String
+	_etiqueta_escena(183,468,"%d/3  ·  "%sesion.cuenta.liberadas+meta.to_upper(),PINO)
 	if sesion.avanzar:
 		var saldo: int = sesion.saldo+15*sesion.cuenta.convoy.capacidad
 		_boton(SIGUIENTE,"%s   [P]  ·  %d oro"%[ZONAS[s.zona+1],saldo],PINO,TINTA,20)
@@ -793,23 +798,24 @@ func _taller(cuenta) -> void:
 		_boton(Rect2(r.position.x+10,642,216,42),precio,AZUL if disponible else LINEA,TINTA if disponible else (PINO if activa else NIEBLA),18,Color.TRANSPARENT,disponible)
 
 func _lista(s) -> void:
-	_txt(28,548,"SUPERVIVIENTES    ·    +1 EXP por victoria    ·    +3 % de daño por galón durante esta expedición",18,ORO)
-	var columna := 0
-	if s.fin:
-		for d in s.reclutas:
-			if s.salud[d]<=0: continue
-			var clase:int = s.arma_soldado(d)
-			var rango:int = s.rango(d)
-			var x := 26+columna*139
-			_panel(Rect2(x,562,132,142),FONDO_2,LINEA)
-			_n.draw_texture_rect_region(HUD.CLASES,Rect2(x+7,572,64,52),HUD.RETRATOS[clase])
-			if rango>0: _celda(TEX_GALONES,4,2,rango-1,0,Rect2(x+74,572,52,52))
-			_txt(x,646,s.NOMBRES_CLASE[clase],17,PAPEL,TEXTO,132,HORIZONTAL_ALIGNMENT_CENTER)
-			_txt(x,669,"#%02d · %d EXP"%[s.identidad[d],s.xp[d]],15,NIEBLA,MONO,132,HORIZONTAL_ALIGNMENT_CENTER)
-			_txt(x,692,"+%d %% daño"%(3*rango) if rango else "Recluta",17,PINO,TEXTO,132,HORIZONTAL_ALIGNMENT_CENTER)
-			columna+=1
-	if columna==0:
-		_txt(28,620,"Sin supervivientes en esta expedición." if s.fin else "Al volver del combate verás aquí a tu pelotón.",26,PAPEL)
+	if not s.fin:
+		_txt(28,614,"Al volver del combate verás aquí a tu pelotón.",26,PAPEL)
+		return
+	_txt(26,546,"BAJAS    /    ZONA Y TOTAL DE LA EXPEDICIÓN",17,ORO,MONO)
+	_txt(524,546,"+3 % de daño por galón   ·   Máximo +9 %",18,NIEBLA)
+	for d in s.reclutas:
+		var clase:int = s.arma_soldado(d)
+		var rango:int = s.rango(d)
+		var vivo:bool = s.salud[d]>0
+		var x:int = 26+d*139
+		var color := PINO if vivo else FUEGO
+		_panel(Rect2(x,557,132,147),FONDO_2,LINEA)
+		_n.draw_texture_rect_region(HUD.CLASES,Rect2(x+8,563,53,43),HUD.RETRATOS[clase],Color.WHITE if vivo else Color(.6,.6,.6))
+		if rango>0: _celda(TEX_GALONES,4,2,rango-1,0,Rect2(x+76,563,43,43))
+		_txt(x,627,s.nombre_soldado(d),26,PAPEL,TITULO,132,HORIZONTAL_ALIGNMENT_CENTER)
+		_txt(x,647,s.NOMBRES_CLASE[clase],16,NIEBLA,TEXTO,132,HORIZONTAL_ALIGNMENT_CENTER)
+		_txt(x,672,"%d / %d"%[s.bajas_zona[d],s.bajas_acumuladas[d]],20,ORO,MONO,132,HORIZONTAL_ALIGNMENT_CENTER)
+		_txt(x,694,("+%d %% daño"%(3*rango) if rango else "Recluta") if vivo else "Caído",16,color,TEXTO,132,HORIZONTAL_ALIGNMENT_CENTER)
 
 func _zona(s) -> String:
 	return ZONAS[s.zona].to_upper()
