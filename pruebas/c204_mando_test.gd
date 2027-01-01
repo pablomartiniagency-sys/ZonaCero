@@ -61,5 +61,13 @@ func _ejecutar() -> void:
 	_exigir(saldo==Vector3i(campo.oro,reservas.herramientas,reservas.meritos),"El ensayo gastó recursos")
 	for i in Campamento.ESCUDOS.size()-1: _accion("escudos")
 	_exigir(escudos==0,"Restaurar referencia de escudos")
-	print("C20.6 · Controlador · ",errores," fallos")
+	_clic(campamento._tab(1).get_center()*Campamento.ESCALA_HUD)
+	_exigir(campamento.pestana==1,"Abrir Convoy")
+	for i in 4:
+		var p := campamento._ficha(i).get_center()*Campamento.ESCALA_HUD
+		_exigir(campamento.hit(p,estado,campo)==campamento.CONVOY[i],"Pieza de convoy")
+	_clic(campamento._tab(2).get_center()*Campamento.ESCALA_HUD)
+	_exigir(campamento.pestana==2,"Abrir Pelotón")
+	_exigir(campamento.hit(campamento._ficha(0).get_center()*Campamento.ESCALA_HUD,estado,campo)=="","Compra sobre pelotón")
+	print("C20.7 · Controlador · ",errores," fallos")
 	quit(int(errores>0))

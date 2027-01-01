@@ -86,7 +86,7 @@ func _cabecera(n: Node2D, s: Campo, estado: String) -> void:
 	UI.panel(n,Rect2(1088,0,360,64),3,UI.PRINCIPAL,16)
 	for x in [230,380,1240]:
 		n.draw_rect(Rect2(x,14,2,36),LINEA)
-	_texto(n,"PIEDRALBA" if s.zona==2 else "EL PINAR",10,46,43,PAPEL,214)
+	_texto(n,["","EL PINAR","PIEDRALBA","LAS ERAS"][s.zona],10,46,43,PAPEL,214)
 	n.draw_texture_rect(MONEDA,Rect2(245,13,38,38),false)
 	_texto(n,str(s.oro),282,46,42,ORO,96)
 	UI.icono_hud(n,Rect2(392,9,47,47),UI.HUD_PELOTON)
@@ -96,7 +96,7 @@ func _cabecera(n: Node2D, s: Campo, estado: String) -> void:
 	var tono := Color("f79221")
 	if s.jefe_activo:
 		var vida := maxi(0,s.vida[s.JEFE])
-		objetivo = "ESCUDERO" if s.zona==2 else "VELOCISTA"
+		objetivo = ["","VELOCISTA","ESCUDERO","GIGANTE"][s.zona]
 		avance = float(vida)/s.vida_jefe_max
 		tono = FUEGO
 		_texto(n,"%d PV"%vida,862,47,36,FUEGO,202)
@@ -190,9 +190,9 @@ func _fichas(n: Node2D, s: Campo) -> void:
 		_texto(n,"%d · %s"%[i+1,s.NOMBRES_CLASE[i]],x+16,y+38,34)
 		_texto(n,"Daño %d%s"%[s.dano_clase(i)," en área" if i==5 else ""],x+140,y+76,24,ORO,-1,TEXTO)
 		_texto(n,"Cada %.2f s"%(s.CADENCIA[i]/60.),x+140,y+110,24,PAPEL,-1,TEXTO)
-		var coste := int(s.precio_clase(i))
-		_texto(n,"%d de oro"%coste if coste else "Sin plazas",x+140,y+142,24,NIEBLA,-1,TEXTO)
-	_texto(n,"Cadencia media. Recluta con los retratos o con 1–6 al cerrar el panel.",265,637,28,NIEBLA,-1,TEXTO)
+		var rol := ["Coste bajo","+60 % a rápidos","+65 % de cerca","Ráfaga con 11+","Jefes +55 %","Explosión"][i] as String
+		_texto(n,rol,x+140,y+142,22,PINO,-1,TEXTO)
+	_texto(n,"Daño base con mejoras. Cada galón añade un 3 % del daño original.",265,637,28,NIEBLA,-1,TEXTO)
 
 func _defensa(n: Node2D, s: Campo) -> void:
 	_texto(n,"Línea defensiva  ·  %d brechas"%s.brechas,265,280,38,ORO)
@@ -224,7 +224,7 @@ func _panel(n: Node2D, s: Campo, estado: String) -> void:
 			_texto(n,"Torreta "+NIVELES[s.nivel]+"   ·   Clic izquierdo",265,283,38,ORO)
 			_texto(n,"Mantén pulsado para disparar. Suelta para enfriar. [T] mejora la torreta.",265,326,28,PAPEL,-1,TEXTO)
 			_texto(n,"Granada   ·   Clic derecho o G",265,410,38,ORO)
-			_texto(n,"Explota tras %.2f s. Recarga en %.1f s. Bajas: %d."%[s.VUELO/60.,s.RECARGA_G/60.,s.propias[1]],265,453,28,PAPEL,-1,TEXTO)
+			_texto(n,"Explota tras %.2f s. Recarga en %.1f s. Bajas: %d."%[s.VUELO/60.,s.RECARGA_G/60.-s.motor_convoy,s.propias[1]],265,453,28,PAPEL,-1,TEXTO)
 			_texto(n,"Mina   ·   Clic central o M",265,537,38,ORO)
 			_texto(n,"Deja espacio entre minas. Recarga en %.1f s. En el campo: %d/4."%[s.RECARGA_M/60.,s.minas.size()],265,580,28,PAPEL,-1,TEXTO)
 			_texto(n,"También puedes elegir el explosivo en la barra y hacer clic en el campo.",265,638,26,NIEBLA,-1,TEXTO)

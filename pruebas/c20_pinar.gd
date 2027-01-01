@@ -36,13 +36,16 @@ var demo_convoy := opciones.has("--demo-convoy")
 var escudos := 1 if demo_convoy else 0
 var demo_defensa := opciones.has("--demo-defensa")
 
-func _ejecutar() -> void:
+func _montar_convoy() -> void:
 	arte=convoy
 	var ruta := ProjectSettings.globalize_path("res://../taller/c206_arte/refugio_sin_camioneta.png")
 	if FileAccess.file_exists(ruta):
 		var img := Image.load_from_file(ruta)
 		if img and img.get_size()==Vector2i(Campamento.TEX_REFUGIO.get_size()):
 			refugio=ImageTexture.create_from_image(img)
+
+func _ejecutar() -> void:
+	_montar_convoy()
 	for op in opciones:
 		if op.begins_with("--capturas="): capturas=op.trim_prefix("--capturas=")
 		if op.begins_with("--capturar-flujo="): capturas_flujo=op.trim_prefix("--capturar-flujo=")
@@ -179,7 +182,7 @@ func _sesion() -> Dictionary:
 	return {
 		"escudos":escudos, "convoy":convoy, "reloj":fotograma, "guardia":bosque.guardia, "descanso":descanso, "refugio":refugio,
 		"perfil_txt":etiqueta, "cuenta":reservas, "inicial":inicial,
-		"avanzar": campo.zona==1 and campo.victoria, "saldo": campo.oro,
+		"avanzar": campo.zona<3 and campo.victoria, "saldo": campo.oro,
 		"herramientas": reservas.herramientas,
 		"meritos": reservas.meritos,
 		"botiquin": reservas.botiquin,
@@ -281,8 +284,32 @@ func _capturar_flujo() -> void:
 	await _snap_flujo("12_resultado_800x450",Vector2i(800,450))
 	_accion("campamento")
 	await _snap_flujo("13_mejoras_1280x720",Vector2i(1280,720))
+	for tab in ["tab1","tab2"]:
+		_accion(tab)
+		await _snap_flujo(tab+"_800",Vector2i(800,450))
+		await _snap_flujo(tab+"_1280",Vector2i(1280,720))
+	_accion("tab1")
+	_accion("motor")
+	if reservas.convoy.motor!=1 or not campo.victoria: return quit(1)
+	_accion("avanzar")
+	if campo.zona!=3 or campo.motor_convoy!=1: return quit(1)
+	_accion("jugar")
+	var jefe_foto := false
+	while not campo.fin and campo.paso<10800:
+		_orden_mixta(bot)
+		_paso_combate()
+		if campo.paso==1250 or (campo.jefe_activo and not jefe_foto and campo.pos[campo.JEFE].x<1100):
+			jefe_foto=campo.jefe_activo
+			_presentar()
+			await _snap_flujo("eras_%d_800"%campo.paso,Vector2i(800,450))
+			await _snap_flujo("eras_%d_1280"%campo.paso,Vector2i(1280,720))
+	_registrar_cierre()
+	_presentar()
+	estado="fin"
+	await _snap_flujo("14_resultado_800",Vector2i(800,450))
+	_accion("campamento")
 	_accion("reiniciar")
-	quit(0 if intentos==3 and victorias==2 and campo.zona==1 and campo.oro==36 else 1)
+	quit(0 if intentos==4 and victorias>=2 and campo.zona==1 and campo.oro==36 else 1)
 
 func _foto(i:int) -> void:
 	await RenderingServer.frame_post_draw
@@ -290,7 +317,7 @@ func _foto(i:int) -> void:
 
 func _reiniciar(avanzar:=false) -> void:
 	if avanzar:
-		if not campo.piedralba(semilla+1): return
+		if not campo.continuar(semilla+campo.zona): return
 	else:
 		if not ensayo:
 			if expediciones>0: semilla+=1009
@@ -338,18 +365,25 @@ func _comprar_defensa(tramo := -1) -> void:
 func _accion(id:String) -> void:
 	if estado in ["fin","bajas","recompensas","campamento"]:
 		if id=="reiniciar": _reiniciar()
-		elif id=="avanzar" and campo.zona==1 and campo.victoria: _reiniciar(true)
+		elif id=="avanzar" and campo.zona<3 and campo.victoria: _reiniciar(true)
+		elif estado=="campamento" and id in ["tab0","tab1","tab2"]:
+			campamento.pestana=int(id.right(1))
+			panel.queue_redraw()
+		elif estado=="campamento" and campamento.pestana==1 and id in ["motor","blindaje","capacidad","arma"]:
+			reservas.mejorar_convoy(id)
+			panel.queue_redraw()
 		elif estado=="campamento" and id=="escudos":
 			escudos=(escudos+1)%Campamento.ESCUDOS.size()
 			panel.queue_redraw()
-		elif estado=="campamento" and id in ["ejercito","artilleria","aserradero"]:
+		elif estado=="campamento" and campamento.pestana==0 and id in ["ejercito","artilleria","aserradero"]:
 			reservas.adquirir(id)
 			panel.queue_redraw()
-		elif id=="botiquin" and estado=="campamento":
+		elif id=="botiquin" and estado=="campamento" and campamento.pestana==0:
 			reservas.comprar()
 			panel.queue_redraw()
 		elif campo.fin and id in ["fin","bajas","recompensas","campamento"]:
 			estado=id
+			if id=="campamento": campamento.pestana=0
 			panel.queue_redraw()
 		return
 	if estado in hud.PANELES:
@@ -444,6 +478,9 @@ func _orden(e:InputEvent) -> void:
 			if not id_post.is_empty(): _accion(id_post)
 			return
 		match tecla:
+			KEY_Q: _accion("tab0")
+			KEY_W: _accion("tab1")
+			KEY_E: _accion("tab2")
 			KEY_F: _accion("escudos")
 			KEY_H: _accion("botiquin")
 			KEY_A: _accion("ejercito")
@@ -454,7 +491,7 @@ func _orden(e:InputEvent) -> void:
 			KEY_B,KEY_2,KEY_3: _accion("bajas")
 			KEY_V,KEY_4: _accion("recompensas")
 			KEY_C,KEY_5: _accion("campamento")
-			KEY_ENTER: _accion("avanzar" if estado!="campamento" and campo.zona==1 and campo.victoria else "reiniciar")
+			KEY_ENTER: _accion("avanzar" if estado!="campamento" and campo.zona<3 and campo.victoria else "reiniciar")
 		return
 	if estado=="preparar":
 		if click==MOUSE_BUTTON_LEFT:
@@ -563,9 +600,9 @@ func _efectos() -> void:
 			accion.draw_dashed_line(p,meta,Color(ORO,pulso),5.,18.)
 			accion.draw_arc(meta,38.+pulso*12.,0,TAU,32,ROJO,5.)
 		var tinta:=Color(1.7,1.,1.) if campo.paso-campo.herida[campo.JEFE]<3 else Color.WHITE
-		if campo.zona==2:
+		if campo.zona>=2:
 			var modo:=Jefes.ATAQUE if campo.cargando else (Jefes.TELEGRAFIA if campo.aviso_carga else Jefes.MARCHA)
-			Jefes.dibujar_minijefe(accion,0,p,158.,0.,modo,campo.paso/60.,tinta)
+			Jefes.dibujar_minijefe(accion,4 if campo.zona==3 else 0,p,208. if campo.zona==3 else 158.,0.,modo,campo.paso/60.,tinta)
 		else:
 			var fase := (campo.paso/(3 if campo.sprint else 6))%4
 			var recorte := Rect2(Velocista.CORTES[fase],13,Velocista.CORTES[fase+1]-Velocista.CORTES[fase],345)
