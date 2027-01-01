@@ -31,7 +31,7 @@ func _abrir() -> void:
 func _cerrar(bajas: int, h: int, m: int) -> void:
 	c.bajas = bajas
 	c.fin = true
-	c.victoria = bajas == Campo.TOTAL
+	c.victoria = bajas == c.TOTAL
 	c.aliados = int(c.victoria)
 	c.herramientas = 1
 	c.meritos = 2 if c.victoria else 1
@@ -54,19 +54,19 @@ func _sesion() -> void:
 		_abrir()
 		_comprobar(c.salud[0] == 106 and c.muro.count(157) == c.muro.size(), "Efecto de la mejora")
 		_comprobar(c.reclutar() and c.salud[1] == 100, "El recluta recibe el bono inicial")
-		_cerrar(Campo.TOTAL, 1-i, 2*(1-i))
+		_cerrar(c.TOTAL, 1-i, 2*(1-i))
 	_comprobar(cuenta.herramientas == 2 and cuenta.meritos == 2, "Saldo tras repetir")
 	cuenta = Reservas.new()
 	_abrir()
 	_comprobar(c.salud[0] == 100 and c.muro[0] == 155 and cuenta.meritos == 0 and cuenta.herramientas == 0, "Sesión contaminada")
-	_cerrar(Campo.TOTAL, 1, 2)
+	_cerrar(c.TOTAL, 1, 2)
 	_abrir()
 	_cerrar(180, 0, 0)
 
 func _progresion() -> void:
 	_comprobar(cuenta.coste("ejercito") == 0 and not cuenta.adquirir("aserradero"), "Compra antes de liberar")
 	_abrir()
-	_cerrar(Campo.TOTAL, 1, 2)
+	_cerrar(c.TOTAL, 1, 2)
 	_comprobar(cuenta.aserradero == 1 and cuenta.liberadas == 1, "No se recuperó el aserradero")
 	_comprobar(cuenta.adquirir("ejercito") and cuenta.adquirir("artilleria"), "Primeros niveles")
 	_comprobar(not cuenta.comprar() and not cuenta.adquirir("ejercito"), "Gasto por encima del saldo")
@@ -76,16 +76,16 @@ func _progresion() -> void:
 	for i in 2:
 		_abrir()
 		c.adelantos = 1
-		_cerrar(Campo.TOTAL, 1, 1)
+		_cerrar(c.TOTAL, 1, 1)
 		_comprobar(c.piedralba(77) and cuenta.iniciar(c), "No abre Z2")
 		if i == 0: _cerrar(180, 0, 0)
-		else: _cerrar(Campo.TOTAL, 2, 2)
+		else: _cerrar(c.TOTAL, 2, 2)
 	_comprobar(cuenta.liberadas == 2 and cuenta.herramientas == 5 and cuenta.meritos == 5, "Premios de Z2")
 	_comprobar(cuenta.comprar(), "Botiquín permanente")
 	for i in 10:
 		_abrir()
 		c.adelantos = 3
-		_cerrar(Campo.TOTAL, 1, 1)
+		_cerrar(c.TOTAL, 1, 1)
 	for rama in ["ejercito", "artilleria", "aserradero"]:
 		for i in (2 if rama == "aserradero" else 3):
 			_comprobar(cuenta.adquirir(rama), "No permite mejorar " + rama)
@@ -127,7 +127,7 @@ func _persistencia() -> void:
 	_comprobar(cuenta._sustituir(ruta, invalido) and cuenta._sustituir(ruta + ".bak", cuenta._leer(cuenta._ruta(2))), "No se preparó el rechazo")
 	_comprobar(not cuenta.cargar(1) and not cuenta.guardado_ok, "Acepta deuda o perfil ajeno")
 	_abrir()
-	_cerrar(Campo.TOTAL, 0, 1)
+	_cerrar(c.TOTAL, 0, 1)
 	_comprobar(cuenta._leer(ruta) == invalido, "Se sobrescribió un archivo incompatible")
 	for perfil in [1,2,3]:
 		for sufijo in ["", ".bak"]:

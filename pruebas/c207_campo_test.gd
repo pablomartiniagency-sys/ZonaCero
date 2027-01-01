@@ -35,13 +35,14 @@ func _initialize() -> void:
 			comprobar(not veteranos.has(id) and c.rango(d)>0 and c.xp[d]<=zona,"Galones repetidos o ID duplicado")
 			veteranos[id]=[c.clases[d],c.xp[d]]
 		piloto.campamento(r)
-	comprobar(not c.continuar(19029) and c.zona==3 and c.xp.has(3),"Cierre de Las Eras")
+	comprobar(c.zona==3 and c.xp.has(3) and c.continuar(19029) and c.zona==4,"Cierre de Las Eras")
 	c.iniciar(19026)
 	comprobar(c.xp==PackedInt32Array([0]) and c.identidad[0]==1 and c.oro==36,"Reinicio")
 	c.aplicar_convoy(1,1,1,1)
 	c.aplicar_convoy(1,1,1,1)
 	comprobar(c.oro==36 and c.muro[8]==180,"Bono duplicado")
 	comprobar(c.lanzar(Vector2(900,600)) and c.siguiente_g==156,"Motor")
+	c.pasivas=false # Aísla los multiplicadores originales. C209 prueba el segundo galón.
 	for clase in [0,1,2,3,4]:
 		var blanco:int = c.JEFE if clase==4 else 0
 		c.ritmo[blanco]=190.

@@ -34,7 +34,7 @@ func _compras() -> void:
 	_verificar(c.reclutar(4) and c.arma_soldado(4) == 4, "Relevo")
 	c.iniciar(19026)
 	_verificar(c.clases == PackedInt32Array([0]) and c.oro == 36, "Reinicio")
-	for d in range(1, Campo.LIMITE):
+	for d in range(1, c.LIMITE):
 		c.oro = c.precio
 		_verificar(c.reclutar() and c.arma_soldado(d) == Campo.ARMAS[d] and c.oro == 0, "Compatibilidad C20.3")
 

@@ -86,17 +86,17 @@ func _cabecera(n: Node2D, s: Campo, estado: String) -> void:
 	UI.panel(n,Rect2(1088,0,360,64),3,UI.PRINCIPAL,16)
 	for x in [230,380,1240]:
 		n.draw_rect(Rect2(x,14,2,36),LINEA)
-	_texto(n,["","EL PINAR","PIEDRALBA","LAS ERAS"][s.zona],10,46,43,PAPEL,214)
+	_texto(n,["","EL PINAR","PIEDRALBA","LAS ERAS","SAN ROMÁN"][s.zona],10,46,43,PAPEL,214)
 	n.draw_texture_rect(MONEDA,Rect2(245,13,38,38),false)
 	_texto(n,str(s.oro),282,46,42,ORO,96)
 	UI.icono_hud(n,Rect2(392,9,47,47),UI.HUD_PELOTON)
-	_texto(n,"%d/%d"%[s.aliados,s.LIMITE],438,46,42,FUEGO if s.aliados<s.reclutas else PAPEL,88)
+	_texto(n,"%d/%d"%[s.aliados,s.LIMITE],438,46,35 if s.LIMITE>9 else 42,FUEGO if s.aliados<s.reclutas else PAPEL,88)
 	var objetivo := "OLEADA %d/%d"%[clampi(s.oleada,1,s.CANTIDADES.size()),s.CANTIDADES.size()]
 	var avance := float(s.bajas)/s.JEFE
 	var tono := Color("f79221")
 	if s.jefe_activo:
 		var vida := maxi(0,s.vida[s.JEFE])
-		objetivo = ["","VELOCISTA","ESCUDERO","GIGANTE"][s.zona]
+		objetivo = ["","VELOCISTA","ESCUDERO","GIGANTE","CARNICERO"][s.zona]
 		avance = float(vida)/s.vida_jefe_max
 		tono = FUEGO
 		_texto(n,"%d PV"%vida,862,47,36,FUEGO,202)
@@ -192,7 +192,8 @@ func _fichas(n: Node2D, s: Campo) -> void:
 		_texto(n,"Cada %.2f s"%(s.CADENCIA[i]/60.),x+140,y+110,24,PAPEL,-1,TEXTO)
 		var rol := ["Coste bajo","+60 % a rápidos","+65 % de cerca","Ráfaga con 11+","Jefes +55 %","Explosión"][i] as String
 		_texto(n,rol,x+140,y+142,22,PINO,-1,TEXTO)
-	_texto(n,"Daño base con mejoras. Cada galón añade un 3 % del daño original.",265,637,28,NIEBLA,-1,TEXTO)
+	_texto(n,"Cada galón suma un 3 % al daño base. Con dos se activa la habilidad de clase.",265,620,25,NIEBLA,-1,TEXTO)
+	_texto(n,"Prueba Exploradora y Cazador antes de ahorrar para Francotiradora y Comando.",265,654,24,ORO,-1,TEXTO)
 
 func _defensa(n: Node2D, s: Campo) -> void:
 	_texto(n,"Línea defensiva  ·  %d brechas"%s.brechas,265,280,38,ORO)
@@ -227,12 +228,14 @@ func _panel(n: Node2D, s: Campo, estado: String) -> void:
 			_texto(n,"Explota tras %.2f s. Recarga en %.1f s. Bajas: %d."%[s.VUELO/60.,s.RECARGA_G/60.-s.motor_convoy,s.propias[1]],265,453,28,PAPEL,-1,TEXTO)
 			_texto(n,"Mina   ·   Clic central o M",265,537,38,ORO)
 			_texto(n,"Deja espacio entre minas. Recarga en %.1f s. En el campo: %d/4."%[s.RECARGA_M/60.,s.minas.size()],265,580,28,PAPEL,-1,TEXTO)
-			_texto(n,"También puedes elegir el explosivo en la barra y hacer clic en el campo.",265,638,26,NIEBLA,-1,TEXTO)
+			_texto(n,"[E] Adelantar da 5 de oro. Si hay una brecha o atacantes cerca, el riesgo es alto.",265,638,25,NIEBLA,-1,TEXTO)
 
 func _alerta(n: Node2D, s: Campo) -> void:
 	if s.puede_adelantar:
 		_boton(n,ADELANTO,true)
-		_texto(n,"[E]  Adelantar oleada %d    +%d oro"%[s.oleada+1,s.ORO_ADELANTO],565,106,34,ORO,470)
+		var riesgo := s.riesgo_adelanto()
+		var color: Color = [PINO,ORO,FUEGO][riesgo]
+		_texto(n,"[E] Adelantar %d   +%d oro    ·    Riesgo %s"%[s.oleada+1,s.ORO_ADELANTO,["bajo","medio","alto"][riesgo]],565,106,29,color,470)
 	elif s.jefe_activo and (s.aviso_carga>0 or s.cargando or s.sprint):
 		var alerta := "¡Sprint final!" if s.sprint else "¡Embestida!"
 		if s.aviso_carga>0:

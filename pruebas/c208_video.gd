@@ -2,6 +2,21 @@ extends "res://../pruebas/c20_pinar.gd"
 ## Repeticiones de C20.8 sin acceder a perfiles. Los cortes omiten solo dibujo.
 const Lab := preload("res://../pruebas/c208_laboratorio.gd")
 const Cuenta := preload("res://../pruebas/c20_reservas.gd")
+# Reconstrucción del calendario de desbloqueos del vídeo histórico.
+func _actualizar_base() -> void:
+	var etapa := mini(reservas.liberadas,3)
+	if etapa==3 and reservas.chasis==4 and reservas.arma_reforzada: etapa=4
+	if bases.is_empty() or etapa_visible==etapa: return
+	anterior=refugio
+	refugio=bases[etapa]
+	etapa_visible=etapa
+	cambio_base=fotograma
+
+func _sesion() -> Dictionary:
+	var datos := super()
+	datos.etapa_video=etapa_visible
+	return datos
+
 var piloto: Lab.Piloto
 var fotos := false
 
@@ -16,7 +31,8 @@ func _esperar(pasos:int) -> void:
 
 func _foto_base() -> void:
 	if not fotos: return
-	var nombre := "base_%d"%reservas.etapa_base
+	_actualizar_base()
+	var nombre := "base_%d"%etapa_visible
 	for ancho in [800,1280]:
 		await _snap_flujo(nombre+"_"+str(ancho),Vector2i(ancho,ancho*9/16))
 
@@ -71,7 +87,7 @@ func _bases() -> void:
 	_accion("capacidad")
 	await _esperar(235)
 	await _foto_base()
-	if reservas.etapa_base!=4 or reservas.chasis!=4: return quit(1)
+	if reservas.chasis!=4 or not reservas.arma_reforzada: return quit(1)
 	_accion("tab2")
 	await _esperar(180)
 	_accion("reiniciar")
@@ -130,6 +146,7 @@ func _apoyo() -> void:
 
 func _ejecutar() -> void:
 	ensayo=true
+	campo.pasivas=false
 	_montar_convoy()
 	if not arte.cargar() or bases.has(null): return quit(1)
 	arte.pivote_torre=bosque.PIVOTE

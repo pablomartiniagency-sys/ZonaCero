@@ -138,6 +138,7 @@ func _cuenta(i: int) -> void:
 	for expedicion in range(1,intentos+1):
 		var semilla: int = perfil[0]+10007*(expedicion-1)
 		var c := Ensayo.new()
+		c.pasivas=false # Referencia de tres zonas anterior a C20.9.
 		c.solo_torreta=perfil[2]=="solo_torreta"
 		if perfil[3]=="rebaja": c.tarifas=[85,110]
 		if perfil[3]=="economica": c.tarifas=[70,95]

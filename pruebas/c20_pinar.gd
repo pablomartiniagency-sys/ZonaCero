@@ -206,7 +206,7 @@ func _sesion() -> Dictionary:
 		"escudos":escudos, "convoy":convoy, "reloj":fotograma, "guardia":bosque.guardia, "descanso":descanso, "refugio":refugio,
 		"anterior":anterior, "mezcla":smoothstep(0.,60.,fotograma-cambio_base),
 		"perfil_txt":etiqueta, "cuenta":reservas, "inicial":inicial,
-		"avanzar": campo.zona<3 and campo.victoria, "saldo": campo.oro,
+		"avanzar": campo.zona<reservas.ZONAS_RUTA and campo.victoria, "saldo": campo.oro,
 		"herramientas": reservas.herramientas,
 		"meritos": reservas.meritos,
 		"botiquin": reservas.botiquin,
@@ -268,10 +268,11 @@ func _capturar_flujo() -> void:
 			await _snap_flujo("pinar_%d_1280x720"%campo.paso,Vector2i(1280,720))
 			await _snap_flujo("pinar_%d_800x450"%campo.paso,Vector2i(800,450))
 			if campo.paso==550:
-				_accion("defensa")
-				await _snap_flujo("defensa_800x450",Vector2i(800,450))
-				await _snap_flujo("defensa_1280x720",Vector2i(1280,720))
-				_accion("pausa")
+				for menu in ["defensa","clases","habilidades"]:
+					_accion(menu)
+					await _snap_flujo(menu+"_800x450",Vector2i(800,450))
+					await _snap_flujo(menu+"_1280x720",Vector2i(1280,720))
+					_accion("pausa")
 	_registrar_cierre()
 	estado = "fin"
 	await _snap_flujo("05_victoria_1280x720", Vector2i(1280, 720))
@@ -392,12 +393,15 @@ func _comprar_defensa(tramo := -1) -> void:
 func _accion(id:String) -> void:
 	if estado in ["fin","bajas","recompensas","campamento"]:
 		if id=="reiniciar": _reiniciar()
-		elif id=="avanzar" and campo.zona<3 and campo.victoria: _reiniciar(true)
-		elif estado=="campamento" and id in ["tab0","tab1","tab2"]:
+		elif id=="avanzar" and campo.zona<reservas.ZONAS_RUTA and campo.victoria: _reiniciar(true)
+		elif estado=="campamento" and id in ["tab0","tab1","tab2","tab3"]:
 			campamento.pestana=int(id.right(1))
 			panel.queue_redraw()
 		elif estado=="campamento" and campamento.pestana==1 and id in ["motor","blindaje","capacidad","arma"]:
 			reservas.mejorar_convoy(id)
+			panel.queue_redraw()
+		elif estado=="campamento" and campamento.pestana==3 and id in ["logistica","especializacion"]:
+			reservas.adquirir(id)
 			panel.queue_redraw()
 		elif estado=="campamento" and id=="escudos":
 			escudos=(escudos+1)%Campamento.ESCUDOS.size()
@@ -448,7 +452,7 @@ func _accion(id:String) -> void:
 			var exito := campo.reclutar(clase) if tropas else campo.mejorar()
 			if exito:
 				gasto_ronda += antes - campo.oro
-				aviso="Refuerzo desplegado" if tropas else "Torreta mejorada"
+				aviso="%s · %s se incorpora"%[campo.nombre_soldado(campo.reclutas-1),campo.NOMBRES_CLASE[clase]] if tropas else "Torreta mejorada"
 			else:
 				var coste := campo.precio_clase(clase) if tropas else campo.precio_torreta
 				aviso="Límite alcanzado" if coste==0 else "Faltan %d monedas"%(coste-campo.oro)
@@ -508,6 +512,9 @@ func _orden(e:InputEvent) -> void:
 			KEY_Q: _accion("tab0")
 			KEY_W: _accion("tab1")
 			KEY_E: _accion("tab2")
+			KEY_R: _accion("tab3")
+			KEY_L: _accion("logistica")
+			KEY_X: _accion("especializacion")
 			KEY_F: _accion("escudos")
 			KEY_H: _accion("botiquin")
 			KEY_A: _accion("ejercito")
@@ -518,7 +525,7 @@ func _orden(e:InputEvent) -> void:
 			KEY_B,KEY_2,KEY_3: _accion("bajas")
 			KEY_V,KEY_4: _accion("recompensas")
 			KEY_C,KEY_5: _accion("campamento")
-			KEY_ENTER: _accion("avanzar" if estado!="campamento" and campo.zona<3 and campo.victoria else "reiniciar")
+			KEY_ENTER: _accion("avanzar" if estado!="campamento" and campo.zona<reservas.ZONAS_RUTA and campo.victoria else "reiniciar")
 		return
 	if estado=="preparar":
 		if click==MOUSE_BUTTON_LEFT:
@@ -602,7 +609,7 @@ func _impactos_muro() -> void:
 	pass
 
 func _capacidad() -> int:
-	return Pinar.TOTAL
+	return Pinar.MAX_TOTAL
 
 func _altura_caida(i:int) -> float:
 	return Campo.ALTOS[i%8]*1.98
@@ -630,7 +637,7 @@ func _efectos() -> void:
 		var tinta:=Color(1.7,1.,1.) if campo.paso-campo.herida[campo.JEFE]<3 else Color.WHITE
 		if campo.zona>=2:
 			var modo:=Jefes.ATAQUE if campo.cargando else (Jefes.TELEGRAFIA if campo.aviso_carga else Jefes.MARCHA)
-			Jefes.dibujar_minijefe(accion,4 if campo.zona==3 else 0,p,208. if campo.zona==3 else 158.,0.,modo,campo.paso/60.,tinta)
+			Jefes.dibujar_minijefe(accion,[0,0,0,4,1][campo.zona],p,[0.,0.,158.,208.,184.][campo.zona],0.,modo,campo.paso/60.,tinta)
 		else:
 			var fase := (campo.paso/(3 if campo.sprint else 6))%4
 			var recorte := Rect2(Velocista.CORTES[fase],13,Velocista.CORTES[fase+1]-Velocista.CORTES[fase],345)

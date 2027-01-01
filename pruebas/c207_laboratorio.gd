@@ -95,6 +95,7 @@ func _cuenta(i: int) -> void:
 		if control: r=Reservas.new()
 		var semilla: int = perfil[0]+10007*(expedicion-1)
 		var c := Referencia.new()
+		c.pasivas=false # Referencia de tres zonas anterior a C20.9.
 		c.iniciar(semilla)
 		for zona in range(1,4):
 			if zona>1:

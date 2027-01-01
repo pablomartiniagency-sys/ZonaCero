@@ -3,7 +3,8 @@ extends RefCounted
 const FONDOS := [
 	preload("res://arte/biblioteca/fondos/el_pinar_campo.png"),
 	preload("res://arte/biblioteca/fondos/piedralba_campo.png"),
-	preload("res://arte/biblioteca/fondos/las_eras_campo.png")
+	preload("res://arte/biblioteca/fondos/las_eras_campo.png"),
+	preload("res://arte/biblioteca/fondos/san_roman_campo.png")
 ]
 const VFX := preload("res://vista/vfx_combate.gd")
 const CENTRO := Vector2(702,680)

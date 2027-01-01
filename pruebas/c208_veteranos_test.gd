@@ -18,6 +18,7 @@ func _initialize() -> void:
 
 func _autoria() -> void:
 	var c := Campo.new()
+	c.pasivas=false # Referencia de tres zonas anterior a C20.9.
 	c.oro=500
 	comprobar(c.reclutar(5),"Falta el Comando")
 	c.salidos=5
@@ -50,6 +51,7 @@ func _autoria() -> void:
 
 func _ruta() -> void:
 	var c := Campo.new()
+	c.pasivas=false # Referencia de tres zonas anterior a C20.9.
 	var r := Reservas.new()
 	c.iniciar(19026)
 	var nombres := {}

@@ -17,7 +17,8 @@ const BOCAS := [
 # conserva el espacio de quienes ya disparan, incluso tras una baja.
 const DESFASE_PINAR := [
 	Vector2(12,-10), Vector2(-21,9), Vector2(18,3), Vector2(-17,-13),
-	Vector2(2,20), Vector2(-14,15), Vector2(-12,23)
+	Vector2(2,20), Vector2(-14,15), Vector2(-12,23),
+	Vector2.ZERO, Vector2(-5,0), Vector2(0,2)
 ]
 const TINTA_SOMBRA := Color("0d111a8a")
 const BOCAS_BAJAS := [Vector2(224,111),Vector2(199,114),Vector2(223,105),Vector2(218,108),Vector2(232,110),Vector2(222,112)]

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zona Cero · C20.9 · El paso a San Román</title>
+<style>
+@font-face{font-family:jersey;src:url(../juego/fuentes/jersey-10-400.ttf)}
+*{box-sizing:border-box}body{margin:auto;padding:3vw 4vw 6vw;max-width:1310px;background:#0d1921;color:#fff4db;font:16px/1.5 system-ui;font-variant-numeric:tabular-nums}
+nav,header,.filtros{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}nav{font-size:14px}a{color:#8fdbff}
+h1,h2{font:normal clamp(38px,5vw,68px)/1 jersey,system-ui;margin:26px 0 12px}h2{font-size:36px;margin-top:30px}
+strong,summary{color:#ffca76}p{color:#c3d1d9;max-width:94ch;margin:8px 0 18px}
+select{font:inherit;color:#fff4db;border:1px solid #526771;background:#162b37;display:block;padding:7px 12px;margin:6px 0}
+label,th{font-size:14px;color:#b9d1df}.filtros{background:#152832;padding:16px 20px;border-left:4px solid #fabe66}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:9px 11px;text-align:right;border-bottom:1px solid #2d434f}td:first-child,th:first-child{text-align:left}
+tbody tr:hover{background:#203746}progress{width:9vw;max-width:140px;min-width:60px;height:12px;accent-color:#70ddb3;margin-right:12px}
+b{color:#8ee4bf}small{color:#b4cad7}summary{cursor:pointer;padding:15px 0}#res{font-size:18px;margin:20px 0}
+article{flex:1;min-width:205px;background:#192e3c;padding:12px 18px;border-top:3px solid #658698}
+article b{display:block;font:36px jersey,system-ui}header{gap:12px}.muted{color:#97b4c9}
+</style>
+<nav><strong>ZONA CERO · C20.9</strong><a href="../Plan.html">Tablero</a><a href="c208.html">C20.8</a><a href="c209.md">Decisiones</a><a href="#ruta">Plan de 12 zonas</a></nav>
+<h1>El paso a San Román</h1>
+<p>Cuatro batallas, cinco semillas y cuarenta expediciones por cuenta. Compara los adelantos de oleada, el orden de las mejoras y la contratación de especialistas. Las simulaciones conservan las compras permanentes entre intentos.</p>
+<div class="filtros">
+<label>Comparación<select id="grupo"><option value="todas">Todas las estrategias</option><option value="riesgo">Adelantos sin apoyo</option><option value="inversion">Inversión con apoyo ocasional</option><option value="especialistas">Formación y especialistas</option></select></label>
+<label>Expediciones por cuenta<select id="hito"><option>5</option><option>10</option><option>20</option><option selected>40</option></select></label>
+<label>Semilla inicial<select id="semilla"><option value="">Todas</option><option>19026</option><option>20035</option><option>21044</option><option>22053</option><option>23062</option></select></label></div>
+<div id="res" aria-live="polite"></div><header id="resumen"></header>
+<h2>¿Qué pelotones completan la ruta?</h2>
+<p>Victorias acumuladas por zona sobre todas las salidas del grupo. Cada columna incluye solo las victorias que también superaron las anteriores. El oro extra viene de adelantar oleadas en El Pinar.</p>
+<div class="scroll"><table><thead><tr><th>Plan de juego</th><th>El Pinar</th><th>Piedralba</th><th>Las Eras</th><th>San Román</th><th>Oro extra por salida</th></tr></thead><tbody id="tabla"></tbody></table></div>
+<details open><summary>Cómo se juega cada variante</summary>
+<p>Los pilotos sin apoyo delegan el combate y ahorran el coste de mejorar la torreta temporal. El ocasional usa el apoyo dos segundos de cada seis. El experto apunta y usa explosivos durante toda la batalla. Todos reclutan y mejoran la defensa. El control de riesgo medio se ejecuta en una tanda aparte con las mismas semillas.</p>
+<p>La formación clásica de especialistas comienza con cuatro Voluntarios. La combinada sustituye dos por Exploradora y Cazador antes de comprar Francotiradora y Comando. Formación prioriza la mejora permanente de especialistas. Las tres estrategias de inversión usan el mismo pelotón mixto y solo adelantan con riesgo bajo.</p></details>
+<h2>¿En qué momento se nota el progreso?</h2>
+<p>Victorias de la ruta completa en intervalos independientes. El filtro de expediciones limita los bloques visibles.</p>
+<div class="scroll"><table><thead><tr id="tramos"></tr></thead><tbody id="bloques"></tbody></table></div>
+<h2>Al volver al campamento</h2>
+<p>Promedios por cuenta tras la última parada del corte elegido. El oro de la expedición se reinicia. Las herramientas, los méritos y las mejoras se conservan. Los niveles se muestran junto a sus máximos.</p>
+<div class="scroll"><table><thead><tr><th>Plan de juego</th><th>Oro final</th><th>Herram.</th><th>Méritos</th><th>Convoy /4</th><th>Aserradero /4</th><th>Logística /3</th><th>Especializ. /3</th></tr></thead><tbody id="saldo"></tbody></table></div>
+<h2 id="ruta">De la primera guardia a Último Bastión</h2>
+<p>El prototipo utiliza un orden experimental en las dos primeras regiones. Las zonas 5 a 12 son objetivos de diseño fuera del ensayo. Los límites de la tabla son para tiradores. Los escuderos ocupan la línea defensiva.</p>
+<div class="scroll"><table><thead><tr><th>Zona</th><th>Plazas</th><th>Enemigos con líder</th><th>Base al vencer</th><th>Estado</th></tr></thead><tbody id="curva"></tbody></table></div>
+<p><small>La campaña principal conserva sus doce zonas y su orden original. Si el perfil ya tenía una base más avanzada, conserva su apariencia.</small></p>
+<nav><a href="c209.csv">Datos de las doce variantes</a><a href="c209_moderado.csv">Control de riesgo medio</a><a href="c209.md">Método y reproducción</a></nav>
+<script>
+const {datos,tipos}=/*DATOS*/
+const el=k=>document.getElementById(k)
+const nombres={auto_espera:'Sin apoyo · esperar',auto_selectivo:'Sin apoyo · riesgo bajo',auto_moderado:'Sin apoyo · hasta medio',auto_siempre:'Sin apoyo · adelantar siempre',mixta_convoy:'Ocasional · convoy',mixta_aserradero:'Ocasional · aserradero',mixta_logistica:'Ocasional · logística',esp_ocasional:'Ocasional · especialistas',alt_ocasional:'Ocasional · combinada',esp_formacion:'Ocasional · formación',esp_auto:'Sin apoyo · especialistas',alt_auto:'Sin apoyo · combinada',experto:'Experto · mixta'}
+const grupos={riesgo:Object.keys(nombres).slice(0,4),inversion:Object.keys(nombres).slice(4,7),especialistas:Object.keys(nombres).slice(7,12)}
+const fila=(...c)=>'<tr>'+c.map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+const suma=(a,k)=>a.reduce((s,f)=>s+f[k],0)
+const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2})
+const ratio=(a,z=4)=>a.filter(f=>f.g>=z).length+'/'+a.length
+const bloque=(titulo,valor)=>'<article><small>'+titulo+'</small><b>'+valor+'</b></article>'
+function mostrar(){
+ const grupo=el('grupo').value,h=+el('hito').value,sem=el('semilla').value
+ const ids=grupos[grupo]||Object.keys(nombres)
+ const base=datos.filter(c=>ids.includes(c.variante)&&(!sem||c.semilla==sem))
+ const corte=a=>a.flatMap(c=>c.salidas.slice(0,h))
+ const todo=corte(base)
+ let tabla='',saldo='',bloques=''
+ const intervalos=[[0,5],[5,10],[10,20],[20,30],[30,40]].filter(t=>h>=t[1])
+ el('tramos').innerHTML='<th>Plan de juego</th>'+intervalos.map(([a,b])=>'<th>'+(a+1)+'–'+b+'</th>').join('')
+ for(const id of ids){
+  const cuentas=base.filter(c=>c.variante===id), a=corte(cuentas), v=a.filter(f=>f.g===4).length
+  const titulo=nombres[id]
+  tabla+=fila(titulo,...[1,2,3].map(z=>ratio(a,z)),'<progress value="'+v+'" max="'+a.length+'"></progress><b>'+ratio(a)+'</b>',fmt(suma(a,'b')/a.length))
+  const finales=cuentas.map(c=>c.salidas[h-1])
+  saldo+=fila(titulo,...['o','h','m','c','a','l','e'].map(k=>fmt(suma(finales,k)/finales.length)))
+  bloques+=fila(titulo,...intervalos.map(([i,j])=>ratio(cuentas.flatMap(c=>c.salidas.slice(i,j)))))
+ }
+ el('res').textContent=todo.length+' expediciones comparadas · '+base.length+' cuentas · '+suma(todo,'z')+' batallas'
+ el('resumen').innerHTML=bloque('Rutas ganadas',ratio(todo))+bloque('Llegan a San Román',ratio(todo,3))+bloque('Adelantos de oleada',suma(todo,'b')/5)+bloque('Tiempo medio de combate por salida',fmt(suma(todo,'t')/todo.length/3600)+' min')
+ el('tabla').innerHTML=tabla;el('saldo').innerHTML=saldo;el('bloques').innerHTML=bloques
+}
+const zonas=['El Pinar','Piedralba','Las Eras','San Román','Valle Verde','Puerto Viejo','Río Claro','Santa Lucía','Costa Norte','Nueva Aurora','Ciudad Central','Último Bastión']
+el('curva').innerHTML=zonas.map((z,i)=>fila(String(i+1).padStart(2,'0')+' · '+z,[7,7,7,10,14,20,28,36,45,55,68,80][i],[181,181,181,251,370,500,700,950,1200,1600,2200,3000][i],['Refugio','Puesto avanzado','Operaciones','Mando','Amanecer'][Math.floor((i+1)/3)],i<4?'<b>Jugable</b>':'<span class="muted">Propuesta</span>')).join('')
+document.querySelectorAll('select').forEach(e=>e.onchange=mostrar)
+mostrar()
+</script></html>

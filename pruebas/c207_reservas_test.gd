@@ -22,7 +22,7 @@ func _exigir(ok: bool, mensaje: String) -> void:
 func _victoria(r: Temporal, c: Campo, premio: int) -> void:
 	c.fin = true
 	c.victoria = true
-	c.bajas = Campo.TOTAL
+	c.bajas = c.TOTAL
 	_exigir(r.resolver(c) and not r.resolver(c), "Cierre único de zona")
 	_exigir(c.herramientas == premio and c.meritos == 2, "Premios de zona %d" % c.zona)
 

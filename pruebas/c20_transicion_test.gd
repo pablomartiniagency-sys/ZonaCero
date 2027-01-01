@@ -24,7 +24,7 @@ func _defender(perfil: String) -> void:
 		if c.nivel > torre: gasto += coste
 		c.avanzar()
 	_comprobar(c.fin, "Tiempo agotado")
-	var ingresos := mini(c.bajas, Campo.JEFE) + 30 * int(c.bajas == Campo.TOTAL)
+	var ingresos := mini(c.bajas, c.JEFE) + 30 * int(c.bajas == c.TOTAL)
 	_comprobar(c.oro + gasto == inicial + ingresos + c.oro_madera + c.bonus, "Oro descuadrado")
 	print("Zona ", c.zona, " · ", perfil, " · bajas ", c.bajas, " · supervivientes ", c.aliados, " · oro ", c.oro)
 

@@ -1,16 +1,25 @@
 extends "res://../pruebas/f03_apoyo.gd"
-## El Pinar, Piedralba y Las Eras · Campo abierto, a 60 pasos por segundo.
+## El Pinar, Piedralba, Las Eras y San Román · Campo abierto, a 60 pasos por segundo.
 ## Conserva el formato de dibujo del Bastión. Los índices nunca se reciclan.
-const TOTAL := 181
-const JEFE := TOTAL - 1
-const LIMITE := 7
+const MAX_TOTAL := 251
+# Se reservan los máximos una vez. Cada zona expone sus límites efectivos.
+var TOTAL: int:
+	get: return MAX_TOTAL if zona==4 else 181
+var JEFE: int:
+	get: return TOTAL-1
+var LIMITE: int:
+	get: return 10 if zona==4 else 7
+const HABILIDADES := ["+12 PV","+12 % rápidos","+12 % cerca","Carga −2 pasos","+12 % líder","+8 % área"]
+var pasivas := true # Desactivable para reproducir los laboratorios anteriores.
+var _especializacion := 0
+var _logistica := 0
 const NOMBRES_CLASE := preload("res://datos/clases.gd").NOMBRES
-# Tres zonas de siete plazas. Los nombres se asignan por identidad, no por puesto.
+# Nombres únicos en una expedición, incluso si mueren todos salvo uno en cada traslado.
 const NOMBRES := [
 	["Luis","Raúl","Juan","Dani","Pablo","Iker","Jorge","Óscar","Álex","Hugo","Rubén",
-	"Diego","David","Leo","Bruno","Mario","Iván","Nico","Jaime","Manu","Toni"],
+	"Diego","David","Leo","Bruno","Mario","Iván","Nico","Jaime","Manu","Toni","Rafa","Santi","Lucas","Félix","Isma","Saúl","Max"],
 	["Lola","Luz","Lía","Sara","Marta","Inés","Vera","Celia","Elena","Pilar","Rocío",
-	"Rosa","Ana","Clara","Alba","Julia","Maite","Nuria","Eva","Iris","Lina"]
+	"Rosa","Ana","Clara","Alba","Julia","Maite","Nuria","Eva","Iris","Lina","Mía","Lara","Carol","Diana","Irene","Olga","Zoe"]
 ]
 # El Voluntario conserva el coste creciente de C20.3. C20.8 prueba la
 # Francotiradora a 85 y el Comando a 110 frente a la tarifa de C20.7.
@@ -18,9 +27,12 @@ const COSTES_CLASE := [0, 45, 60, 85, 85, 110]
 const NIVEL_MAX := 3
 const PUESTOS := [
 	Vector2(463,708), Vector2(452,564), Vector2(437,859),
-	Vector2(342,634), Vector2(350,797), Vector2(485,449), Vector2(456,981)
+	Vector2(342,634), Vector2(350,797), Vector2(485,449), Vector2(456,981),
+	Vector2(332,955), Vector2(323,488), Vector2(218,871)
 ]
 const CANTIDADES := [30, 38, 48, 64]
+const HORDAS_PUEBLO := [42, 54, 68, 86]
+var _cantidades := CANTIDADES
 const INICIOS := [0, 810, 1640, 2530]
 const VENTANAS := [610, 645, 700, 810]
 const FUERA := Vector2(-4000,-4000)
@@ -80,12 +92,12 @@ var bonus := 0
 var _desfase := 0
 var puede_adelantar: bool:
 	get:
-		if not dinamica or fin or salidos >= JEFE or oleada >= CANTIDADES.size(): return false
+		if not dinamica or fin or salidos >= JEFE or oleada >= _cantidades.size(): return false
 		var proxima := _plan[salidos]
 		# Una vez incorporado el último grupo, se admite solapar como
 		# máximo dos tercios de la oleada con la siguiente.
 		return proxima.fase == oleada + 1 and proxima.paso > paso + _desfase \
-			and salidos - bajas <= int(CANTIDADES[oleada - 1]) * 2 / 3
+			and salidos - bajas <= int(_cantidades[oleada - 1]) * 2 / 3
 
 var aviso_carga := 0
 var objetivo_carga := Vector2.ZERO
@@ -121,7 +133,7 @@ func _init() -> void:
 	golpe_escudero.resize(MUROS)
 	tiro_escudero.resize(MUROS)
 	blanco_escudero.resize(MUROS)
-	lento_hasta.resize(TOTAL)
+	lento_hasta.resize(MAX_TOTAL)
 	iniciar(19026)
 
 func iniciar(semilla: int) -> void:
@@ -146,7 +158,7 @@ func piedralba(semilla: int) -> bool:
 	return zona==1 and continuar(semilla)
 
 func continuar(semilla: int) -> bool:
-	if zona>=3 or not fin or not victoria or aliados<=0: return false
+	if zona>=4 or not fin or not victoria or aliados<=0: return false
 	var equipo := PackedInt32Array()
 	var ids := PackedInt32Array()
 	var experiencia := PackedInt32Array()
@@ -164,6 +176,8 @@ func continuar(semilla: int) -> bool:
 	identidad=ids
 	xp=experiencia
 	bajas_acumuladas=historial
+	for d in reclutas:
+		if clases[d]==0 and _veterano(d): salud[d]+=12
 	_siguiente_id=siguiente
 	return true
 
@@ -173,6 +187,31 @@ func rango(d:int) -> int:
 func nombre_soldado(d:int) -> String:
 	var lista: Array = NOMBRES[1 if clases[d] in [1,4] else 0]
 	return lista[(_inicio_nombres + identidad[d] - 1) % lista.size()]
+
+func _veterano(d:int) -> bool:
+	return pasivas and xp[d]>=2
+
+func habilidad(d:int) -> String:
+	return HABILIDADES[clases[d]] if _veterano(d) else ""
+
+func aplicar_especializacion(nivel:int) -> void:
+	if paso==0 and not fin: _especializacion=clampi(nivel,0,3)
+
+func aplicar_logistica(nivel:int) -> void:
+	if paso!=0 or fin: return
+	var nuevo := clampi(nivel,0,3)
+	for d in reclutas: salud[d]+=5*(nuevo-_logistica)
+	_logistica=nuevo
+
+func riesgo_adelanto() -> int:
+	# Advertencia en el momento de pulsar. No bloquea el bono ni consume azar.
+	var pendientes := salidos-bajas
+	if aliados<=0 or brechas>0 or pendientes>aliados*3: return 2
+	for i in salidos:
+		if vida[i]<=0: continue
+		if pos[i].x<670.: return 2
+	if pendientes>aliados or aliados<3: return 1
+	return 0
 
 func aplicar_convoy(motor:int,blindaje:int,capacidad:int,arma:int) -> void:
 	if paso!=0 or fin: return
@@ -205,7 +244,10 @@ func aplicar_mejoras(ejercito: int, artilleria: int, aserradero: int) -> void:
 
 func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: int) -> void:
 	zona = destino_zona
-	vida_jefe_max = [0,8400,15500,19100][zona]
+	vida_jefe_max = [0,8400,15500,19100,26500][zona]
+	_cantidades=HORDAS_PUEBLO if zona==4 else CANTIDADES
+	_especializacion=0
+	_logistica=0
 	oro_convoy=0
 	motor_convoy=0
 	_blindaje_convoy=0
@@ -272,8 +314,8 @@ func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: i
 	for d in vivos: _desplegar(d)
 	# Precalcular las bolsas de atacantes independiza su llegada de las
 	# compras y del azar usado por el retroceso o la caída de los cuerpos.
-	for fase in CANTIDADES.size():
-		var cantidad: int = CANTIDADES[fase]
+	for fase in _cantidades.size():
+		var cantidad: int = _cantidades[fase]
 		var n := 0
 		while n < cantidad:
 			var grupo := mini(cantidad - n, azar.randi_range(5, 9 + fase))
@@ -292,9 +334,10 @@ func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: i
 				if zona >= 2:
 					pv += 230 + fase * 30
 					rapidez *= 1.13
-				if zona==3:
+				if zona>=3:
 					pv += 80 + fase*12
 					if n%3==0: rapidez*=1.1
+				if zona==4: pv+=35+fase*8
 				_plan.append({"paso":inicio + j * 4, "fase":fase + 1,
 					"p":Vector2(x,alto), "rapidez":rapidez, "pv":pv})
 			n += grupo
@@ -309,7 +352,7 @@ func _desplegar(d: int) -> void:
 	bajas_acumuladas.append(0)
 	clases.append(super.arma_soldado(d))
 	puestos[d] = PUESTOS[d]
-	salud[d] = 120 if _aserradero >= 4 else 100
+	salud[d] = (120 if _aserradero >= 4 else 100)+5*_logistica
 	proximo[d] = paso + 6 + d
 	_relevo()
 
@@ -323,7 +366,7 @@ func precio_clase(clase: int) -> int:
 func dano_clase(clase: int) -> int:
 	# El Comando resuelve el daño en _explotar, con caída desde el centro.
 	var base: int = 230 if clase == 5 else POTENCIA[clase]
-	return roundi(base * (1. + .12 * _ejercito))
+	return roundi(base * (1. + .12 * _ejercito + (.08*_especializacion if clase>=4 else 0.)))
 
 func reclutar(clase := -1) -> bool:
 	# Sin selección explícita los perfiles históricos de laboratorio conservan
@@ -574,15 +617,17 @@ func _marchar() -> void:
 func _impacto_soldado(d:int, blanco:int, arma:int, direccion:Vector2) -> void:
 	_tirador=d
 	var potencia: int = POTENCIA[arma]
+	var veterano := _veterano(d)
 	match arma:
 		1:
-			if ritmo[blanco]>=170.: potencia=roundi(potencia*1.6)
+			if ritmo[blanco]>=170.: potencia=roundi(potencia*(1.72 if veterano else 1.6))
 		2:
-			if pos[blanco].x<790.: potencia=roundi(potencia*1.65)
+			if pos[blanco].x<790.: potencia=roundi(potencia*(1.77 if veterano else 1.65))
 		3:
 			if bajas<salidos-10: proximo[d]-=4
+			if veterano: proximo[d]-=2
 		4:
-			if blanco==JEFE: potencia=roundi(potencia*1.55)
+			if blanco==JEFE: potencia=roundi(potencia*(1.67 if veterano else 1.55))
 	_herir(blanco,potencia,arma,direccion)
 	_tirador=-1
 
@@ -605,7 +650,11 @@ func _herir(i: int, fuerza: int, arma: int, direccion: Vector2) -> void:
 		fuerza = roundi(int([0, 14, 24, 38][nivel]) * (1. + .15 * _artilleria + .1*_arma_convoy))
 	elif not _explosivo_manual:
 		var experiencia := rango(_tirador) if _tirador>=0 else 0
-		fuerza = roundi(fuerza * (1. + .12 * _ejercito + .03*experiencia))
+		var factor := 1. + .12 * _ejercito + .03*experiencia
+		if _tirador>=0 and arma in [4,5]:
+			factor+=.08*_especializacion
+			if arma==5 and _veterano(_tirador): factor+=.08
+		fuerza = roundi(fuerza * factor)
 	var velocidad := vel[i]
 	super._herir(i, fuerza, arma, direccion)
 	if vida[i] <= 0:
