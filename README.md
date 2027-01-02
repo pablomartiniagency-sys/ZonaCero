@@ -1,5 +1,7 @@
 # Zona Cero
 
+[Probar Puerto Viejo en C20.11](plan/c211.md) · [Laboratorio de seis zonas](plan/c211.html) · [Imágenes pendientes y provisionales](ARTE_PENDIENTE.md)
+
 Defensa automática incremental y roguelite en **Godot 4.8 2D**. El pelotón apunta y dispara. El jugador decide en qué gastar, a quién reclutar y cómo reforzar su base para el siguiente intento. El objetivo es publicar en Steam una campaña de 12 zonas y 3 a 6 horas. Workshop queda para después de la 1.0, según la acogida.
 
 ## Estado del proyecto e incorporación

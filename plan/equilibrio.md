@@ -2,6 +2,8 @@
 
 [Abrir el informe interactivo](equilibrio.html) · [Tablero de producción](../Plan.html) · [Plan y criterios de cierre](../PLAN_1_0.md)
 
+**[C20.11 · Puerto Viejo](c211.html)** · [Interpretación y control de compra](c211.md) · [Batallas](c211.csv) · [Rendimiento](c211_rend.md). En 1440 expediciones y 8464 batallas, los objetivos de uno, tres y cinco escuderos ganan 347 de 348 visitas al puerto cada uno. Con diez, 187 de 348. Solo se alcanzan diez escuderos simultáneos en 117 visitas. El experto completa sus 120 expediciones con cada objetivo. Comparar metas de seis a ocho y el momento de reponer bajas antes de tocar precios.
+
 **[C20.10 · Valle Verde y Veteranía V2](c210.html)** · [Interpretación](c210.md) · [Batallas](c210.csv) · [Rendimiento](c210_rend.md). Simuladas 2400 salidas y 11 800 batallas. Las dos ramas juntas dejan al experto con 30 méritos frente a los 175 del control. Valle Verde registra 2327 victorias en 2328 visitas. Probar otras formaciones y más escuderos antes de ajustar precios o resistencia del líder.
 
 **[C20.9 · San Román y 40 expediciones](c209.html)** · [Resultados y decisiones](c209.md) · [Serie principal](c209.csv) · [Control de riesgo medio](c209_moderado.csv). En 8798 batallas, la formación combinada con apoyo ocasional completa 170/200 rutas frente a 70/200 con cuatro Voluntarios antes de los especialistas. Los pilotos mixtos sin apoyo completan 193/200 aceptando riesgo medio y 187/200 esperando siempre. Los expertos llegan al tope de mejoras en la salida 16 de cada semilla.
