@@ -2,6 +2,7 @@ extends RefCounted
 ## Pies y bocas de las armas medidos en cada celda de supervivientes.png.
 ## El disparo y su fogonazo comparten el mismo retroceso y punto de salida.
 const Campo := preload("res://../pruebas/f03_campo.gd")
+const Pinar := preload("res://../pruebas/c20_pinar_campo.gd")
 const Vfx := preload("res://vista/vfx_combate.gd")
 const ATLAS := preload("res://arte/supervivientes.png")
 const LADO := 512.
@@ -25,6 +26,7 @@ const BOCAS_BAJAS := [Vector2(224,111),Vector2(199,114),Vector2(223,105),Vector2
 const BAJOS := ["voluntario_arrodillado","exploradora_arrodillada","cazador_arrodillado","soldado_arrodillado","francotiradora_arrodillada","comando_arrodillado"]
 var rodillas: Array[Texture2D] = []
 var _bastion := false
+var _puerto := false
 
 func _init() -> void:
 	for nombre in BAJOS:
@@ -32,6 +34,7 @@ func _init() -> void:
 		rodillas.append(ImageTexture.create_from_image(Image.load_from_file(ruta)))
 
 func _agachado(d: int) -> bool:
+	if _puerto: return d in [0,2,5,6,7,9,11,12,16]
 	return (d%4==3 or (d%4==2 and d%12==6)) if _bastion else d in [0,2,6]
 
 var altura := 130.
@@ -71,10 +74,12 @@ func _preparar(s: Campo) -> void:
 	# En campaña los puestos reservados, aún vacíos, están fuera del mapa.
 	var bastion := _puestos.size()==Campo.D and _puestos[-1].x >= 0.
 	_bastion=bastion
+	_puerto = s is Pinar and s.zona==6
 	for d in _puestos.size():
 		if _puestos[d].x < 0.: continue
-		var pie: Vector2 = _escuadra(s,d) if bastion else _puestos[d]+DESFASE_PINAR[d]
+		var pie := _puestos[d]
 		if bastion:
+			pie = _escuadra(s,d)
 			# Evitar que dos cabezas queden superpuestas al acercar el grupo.
 			for j in range(maxi(0,d-7),d):
 				var delta := pie-_pies[j]
@@ -82,9 +87,11 @@ func _preparar(s: Campo) -> void:
 				if distancia < 62.:
 					pie += delta.normalized()*(62.-distancia)
 					pie = _puestos[d]+(pie-_puestos[d]).limit_length(30.)
+		elif not _puerto:
+			pie += DESFASE_PINAR[d]
 		_pies[d] = pie
 		_orden.append(Vector2i(roundi(pie.y),d))
-		var talla := altura*(.945+.11*pie.y/Campo.ALTO+.034*sin(3.84*d+.3))
+		var talla := (altura*.79 if _puerto else altura)*(.945+.11*pie.y/Campo.ALTO+.034*sin(3.84*d+.3))
 		_tallas[d] = talla
 		var sombra := PackedVector2Array()
 		for i in 16:

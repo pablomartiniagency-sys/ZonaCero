@@ -44,7 +44,7 @@ func _ejecutar() -> void:
 		_clic(boton.get_center())
 		_clic(Vector2(960,410))
 	_exigir(campo.usos==[0,1,1] and not pulsado and hud.arma_activa=="","Apoyo manual")
-	_exigir(vivos.multimesh.instance_count==301 and restos.multimesh.instance_count==301 and vivos.multimesh.visible_instance_count==180,"Capacidad")
+	_exigir(vivos.multimesh.instance_count==501 and restos.multimesh.instance_count==501 and vivos.multimesh.visible_instance_count==180,"Reserva del puerto y límite de El Pinar")
 	campo.oro=185
 	_clic(hud.DEFENSA.get_center())
 	_clic(hud.COMPRA.get_center())

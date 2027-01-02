@@ -48,6 +48,7 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D decapitados : source_color, filter_nearest;
 uniform float paso;
+uniform float opacidad_antigua = 1.0;
 varying vec2 charco;
 varying float sin_cabeza;
 varying float reciente;
@@ -66,7 +67,8 @@ void fragment(){
 	vec4 c = sin_cabeza>.5 ? texture(decapitados,UV) : texture(TEXTURE,UV);
 	vec3 rojo = vec3(.24,.018,.034)*(1.+reciente*.5);
 	vec3 cuerpo = c.rgb*mix(vec3(.48,.43,.45),vec3(.85,.76,.72),reciente);
-	COLOR = vec4(mix(rojo,cuerpo,c.a),max(c.a,.77*(1.-smoothstep(.45,1.,r))));
+	float opacidad = mix(opacidad_antigua,1.,reciente);
+	COLOR = vec4(mix(rojo,cuerpo,c.a),opacidad*max(c.a,.77*(1.-smoothstep(.45,1.,r))));
 }
 """
 

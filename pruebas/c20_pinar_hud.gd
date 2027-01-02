@@ -42,7 +42,8 @@ var arma_activa := ""
 var torretas: Texture2D
 # Solo interfaz. No hay texturas adicionales en la simulación.
 var lideres := preload("res://../pruebas/c20_pinar_terreno.gd").ilustracion("../lote_arte_nb/minijefes/retratos_minijefes",Vector2i(384,64))
-const CARA := [-1,-1,0,-1,1,2]
+const CARA := [-1,-1,0,-1,1,2,-1]
+const Jefes := preload("res://vista/jefes_vista.gd")
 var contratos: Texture2D
 
 func _init() -> void:
@@ -95,23 +96,27 @@ func _cabecera(n: Node2D, s: Campo, estado: String) -> void:
 	UI.panel(n,Rect2(1088,0,360,64),3,UI.PRINCIPAL,16)
 	for x in [230,380,1240]:
 		n.draw_rect(Rect2(x,14,2,36),LINEA)
-	_texto(n,["","EL PINAR","PIEDRALBA","LAS ERAS","SAN ROMÁN","VALLE VERDE"][s.zona],10,46,35 if s.zona==5 else 43,PAPEL,214)
+	_texto(n,["","EL PINAR","PIEDRALBA","LAS ERAS","SAN ROMÁN","VALLE VERDE","PUERTO VIEJO"][s.zona],10,46,35 if s.zona>=5 else 43,PAPEL,214)
 	n.draw_texture_rect(MONEDA,Rect2(245,13,38,38),false)
-	_texto(n,str(s.oro),282,46,42,ORO,96)
+	_texto(n,str(s.oro),282,46,35 if s.oro>=1000 else 42,ORO,96)
 	UI.icono_hud(n,Rect2(392,9,47,47),UI.HUD_PELOTON)
 	_texto(n,"%d/%d"%[s.aliados,s.LIMITE],438,46,35 if s.LIMITE>9 else 42,FUEGO if s.aliados<s.reclutas else PAPEL,88)
 	var objetivo := "OLEADA %d/%d"%[clampi(s.oleada,1,s.CANTIDADES.size()),s.CANTIDADES.size()]
 	var avance := float(s.bajas)/s.JEFE
+	if s.zona==6 and s.salidos==s.TOTAL and not s.jefe_activo and not s.fin:
+		objetivo="ESCOLTA"
 	var tono := Color("f79221")
 	if s.jefe_activo:
 		var vida := maxi(0,s.vida[s.JEFE])
-		objetivo = ["","VELOCISTA","ESCUDERO","GIGANTE","CARNICERO","ACECHADOR"][s.zona]
+		objetivo = ["","VELOCISTA","ESCUDERO","GIGANTE","CARNICERO","ACECHADOR","INCENDIARIO"][s.zona]
 		avance = float(vida)/s.vida_jefe_max
 		tono = FUEGO
 		_texto(n,"%d PV"%vida,862,47,36,FUEGO,202)
-	_texto(n,objetivo,554,46,39,PAPEL,202)
+	_texto(n,objetivo,554,46,33 if s.zona==6 and s.jefe_activo else 39,PAPEL,202)
 	_barra(n,Rect2(765,21,92 if s.jefe_activo else 296,22),avance,tono)
-	if s.jefe_activo and lideres and CARA[s.zona]>=0:
+	if s.jefe_activo and s.zona==6:
+		Jefes.dibujar_retrato(n,Rect2(1096,6,52,52),1)
+	elif s.jefe_activo and lideres and CARA[s.zona]>=0:
 		n.draw_texture_rect_region(lideres,Rect2(1096,6,52,52),Rect2(CARA[s.zona]*64,0,64,64))
 	else:
 		UI.icono_hud(n,Rect2(1100,10,44,44),UI.HUD_CALAVERA)
@@ -188,7 +193,8 @@ func _mandos(n: Node2D, s: Campo) -> void:
 	for i in 6: _recluta(n,s,i)
 	_boton(n,DEFENSA)
 	n.draw_texture_rect(ESCUDO,Rect2(975,775,68,72),false)
-	_texto(n,"DEFENSA",940,879,34,FUEGO if s.brechas else PAPEL,138)
+	var escudos := s.nivel_defensa==3 and s.zona==6
+	_texto(n,"DEF. %d/10"%s.escuderos if escudos else "DEFENSA",940,879,29 if escudos else 34,FUEGO if s.brechas else PAPEL,138)
 	_torreta(n,s)
 	_explosivo(n,s,true)
 	_explosivo(n,s,false)
@@ -212,7 +218,11 @@ func _fichas(n: Node2D, s: Campo) -> void:
 
 func _defensa(n: Node2D, s: Campo) -> void:
 	_texto(n,"Línea defensiva  ·  %d brechas"%s.brechas,265,280,38,ORO)
-	_texto(n,"Pulsa un tramo para asignar un escudero" if s.nivel_defensa==3 else "Resistencia de arriba abajo",265,320,26,NIEBLA,-1,TEXTO)
+	var ayuda := "Resistencia de arriba abajo"
+	if s.nivel_defensa==3:
+		ayuda="Pulsa un tramo para asignar un escudero" if s.escuderos<10 else "Todos los tramos tienen escudero"
+		if s.zona==6 and s.reclutas<15: ayuda+="   ·   Reserva oro para más tiradores"
+	_texto(n,ayuda,265,320,25,NIEBLA,-1,TEXTO)
 	var paso := 1050./10.
 	for i in range(5,15):
 		var vida := int(s.muro[i])
@@ -246,7 +256,16 @@ func _panel(n: Node2D, s: Campo, estado: String) -> void:
 			_texto(n,"[E] Adelantar da 5 de oro. Si hay una brecha o atacantes cerca, el riesgo es alto.",265,638,25,NIEBLA,-1,TEXTO)
 
 func _alerta(n: Node2D, s: Campo) -> void:
-	if s.puede_adelantar:
+	if s.zona==6 and s.jefe_activo:
+		var fase:String=["I · Ignición","II · Llamarada","III · Infierno"][s.fase_jefe]
+		var texto:="%s    ·    Escolta %d"%[fase,maxi(s.salidos-s.bajas-1,0)]
+		if s.aviso_carga>0:
+			texto="%s   ·   %.1f s"%[s.ataque_jefe,ceilf(s.aviso_carga/6.)*.1]
+		elif s.cargando:
+			texto=fase+"   ·   ¡Fuego!"
+		UI.panel(n,ADELANTO,3,UI.PELIGRO)
+		_texto(n,texto,565,106,26,PAPEL,470,TEXTO)
+	elif s.puede_adelantar:
 		_boton(n,ADELANTO,true)
 		var riesgo := s.riesgo_adelanto()
 		var color: Color = [PINO,ORO,FUEGO][riesgo]

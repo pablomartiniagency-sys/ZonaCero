@@ -42,6 +42,10 @@ const FONDOS_BASE := ["c206_arte/refugio","lote_arte_nb/campamento_eras/era1_pue
 var demo_convoy := opciones.has("--demo-convoy")
 var escudos := 1 if demo_convoy else 0
 var demo_defensa := opciones.has("--demo-defensa")
+var resto_incendiario := Vector2.ZERO
+var fase_visible := -1
+var inicio_fase := -100
+const ALTO_INCENDIARIO := 200.
 
 func _finalize() -> void:
 	campamento.atlas.cerrar()
@@ -171,6 +175,9 @@ func _ejecutar() -> void:
 
 func _paso_combate() -> void:
 	campo.avanzar()
+	if campo.zona==6 and campo.jefe_activo and campo.fase_jefe!=fase_visible:
+		inicio_fase=campo.paso
+		fase_visible=campo.fase_jefe
 	arte.actualizar(campo)
 	caidas.append_array(campo.bajas_paso)
 	while not caidas.is_empty() and campo.paso-caidas[0].paso>=DURACION:
@@ -367,11 +374,16 @@ func _reiniciar(avanzar:=false) -> void:
 	estado="preparar"
 	final=-1
 	depositados=0
+	resto_incendiario=Vector2.ZERO
+	fase_visible=-1
+	inicio_fase=-100
 	gasto_ronda=0
 	aviso=""
 	_soltar()
 	for lista in [caidas,balas,estallidos]: lista.clear()
 	restos.multimesh.visible_instance_count=0
+	# Destaca las caídas nuevas sin retirar ninguno de los 500 cuerpos del muelle.
+	restos.material.set_shader_parameter("opacidad_antigua",.58 if campo.zona==6 else 1.)
 	vivos.multimesh.visible_instance_count=campo.JEFE
 	zoom=1.
 	objetivo_zoom=1.
@@ -397,8 +409,9 @@ func _accion(id:String) -> void:
 	if estado in ["fin","bajas","recompensas","campamento"]:
 		if id=="reiniciar": _reiniciar()
 		elif id=="avanzar" and campo.zona<reservas.ZONAS_RUTA and campo.victoria: _reiniciar(true)
-		elif estado=="campamento" and id in ["tab0","tab1","tab2","tab3","tab4"]:
-			campamento.pestana=int(id.right(1))
+		elif estado=="campamento" and id in ["tab0","tab1","tab2","tab3","tab4","tab5"]:
+			if id=="tab5" and reservas.etapa_base<2: return
+			campamento.abrir(int(id.right(1)),campo,reservas.etapa_base)
 			panel.queue_redraw()
 		elif estado=="campamento" and campamento.pestana==1 and id in ["motor","blindaje","capacidad","arma"]:
 			if reservas.mejorar_convoy(id):
@@ -518,6 +531,7 @@ func _orden(e:InputEvent) -> void:
 			KEY_E: _accion("tab2")
 			KEY_R: _accion("tab3")
 			KEY_Y: _accion("tab4")
+			KEY_O: _accion("tab5")
 			KEY_L: _accion("logistica")
 			KEY_X: _accion("especializacion")
 			KEY_U: _accion("aguante")
@@ -603,6 +617,8 @@ func _suelo() -> void:
 	bosque.dibujar(fondo,campo.zona)
 
 func _parapetos() -> void:
+	if persistir and resto_incendiario!=Vector2.ZERO:
+		Jefes.dibujar(guarnicion,1,resto_incendiario,ALTO_INCENDIARIO,0.,Jefes.DERROTA,0,0,0.,Color("b8a49d"),true)
 	bosque.defensas(guarnicion,campo)
 
 func _defensores() -> void:
@@ -630,28 +646,70 @@ func _presentar() -> void:
 		datos[k+9]=campo.ritmo[i]*.063
 	super()
 
+func _depositar(c: Dictionary) -> void:
+	# El jefe conserva la última pose de su hoja, incluso si cae antes que su escolta.
+	if campo.zona==6 and c.id==campo.JEFE:
+		resto_incendiario=c.p+c.vuelo
+		restos.multimesh.set_instance_transform_2d(depositados,Transform2D(0.,Vector2.ZERO,0.,Vector2.ZERO))
+		restos.multimesh.visible_instance_count=depositados+1
+	else:
+		super(c)
+
 func _caida(c: Dictionary) -> void:
-	if campo.zona==5 and c.id==campo.JEFE:
+	if campo.zona==6 and c.id==campo.JEFE:
+		var t:=clampf(float(campo.paso-c.paso)/DURACION,0.,1.)
+		var pie:Vector2=c.p+c.vuelo*(1.-(1.-t)*(1.-t))
+		Jefes.dibujar(accion,1,pie,ALTO_INCENDIARIO,0.,Jefes.DERROTA,0,0,0.,Color.WHITE.lerp(Color("b8a49d"),t),true)
+		Vfx.explosion(accion,pie-Vector2(0,68),minf(t*1.6,1.),174.,false)
+	elif campo.zona==5 and c.id==campo.JEFE:
 		bosque.caida_acechador(accion,c,float(campo.paso-c.paso)/DURACION)
 	else:
 		super(c)
+
+func _incendiario(p:Vector2,tinta:Color) -> void:
+	var edad:=campo.paso-inicio_fase
+	var modo:=Jefes.MARCHA
+	if campo.cargando: modo=Jefes.ATAQUE
+	elif edad<20: modo=Jefes.FASE
+	elif campo.aviso_carga>0: modo=Jefes.TELEGRAFIA
+	var t:=campo.paso/60.
+	Jefes.dibujar(accion,1,p,ALTO_INCENDIARIO,0.,modo,campo.paso/8,campo.fase_jefe,t,tinta,true)
+	if not campo.cargando and campo.aviso_carga<=0: return
+	for destino in [campo.objetivo_carga,campo.objetivo_doble]:
+		if destino==Vector2.ZERO: continue
+		var boca:=p-Vector2(91,89)
+		if campo.cargando:
+			# El fogonazo del atlas apunta a la izquierda. Su cola nace en la boquilla.
+			var chorro:Vector2=boca-destino
+			var largo:=chorro.length()
+			var alto:=95.+13.*sin(t*39.)
+			accion.draw_set_transform(destino,chorro.angle())
+			accion.draw_texture_rect_region(Vfx.VFX_TEX,Rect2(-16,-alto*.5,largo+40,alto),Rect2(320,0,64,64))
+			accion.draw_set_transform(Vector2.ZERO)
+			Vfx.llama_napalm(accion,destino,t,90.)
+		else:
+			accion.draw_dashed_line(boca,destino,Color(ORO,.82),4.,16.)
+			accion.draw_arc(destino,34.+5.*sin(t*16.),0,TAU,32,ROJO,5.)
 
 func _efectos() -> void:
 	arte.modelo_torre=campo.nivel-1
 	super()
 	if campo.jefe_activo:
 		var p := campo.pos[campo.JEFE]
-		if campo.aviso_carga>0 or campo.cargando:
+		if campo.zona!=6 and (campo.aviso_carga>0 or campo.cargando):
 			var meta := campo.objetivo_carga
 			var pulso := .6+.35*sin(campo.paso*.31)
 			accion.draw_line(p,meta,Color(ROJO,.23),54.)
 			accion.draw_dashed_line(p,meta,Color(ORO,pulso),5.,18.)
 			accion.draw_arc(meta,38.+pulso*12.,0,TAU,32,ROJO,5.)
 		var tinta:=Color(1.7,1.,1.) if campo.paso-campo.herida[campo.JEFE]<3 else Color.WHITE
-		if campo.zona==5:
+		if campo.zona==6:
+			_incendiario(p,tinta)
+		elif campo.zona==5:
 			bosque.acechador(accion,campo,p,tinta)
 		elif campo.zona>=2:
 			var modo:=Jefes.ATAQUE if campo.cargando else (Jefes.TELEGRAFIA if campo.aviso_carga else Jefes.MARCHA)
+			# [PLACEHOLDER] Z03-A · El Gigante usa el Coloso (índice 4). Ver ARTE_PENDIENTE.md.
 			Jefes.dibujar_minijefe(accion,[0,0,0,4,1][campo.zona],p,[0.,0.,158.,208.,184.][campo.zona],0.,modo,campo.paso/60.,tinta)
 		else:
 			var fase := (campo.paso/(3 if campo.sprint else 6))%4
