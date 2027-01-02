@@ -57,7 +57,7 @@ Este documento es vinculante para **`codex/produccion`** y **`codex/preproduccio
 - `juego/arte/iconos/contratos.png` y `juego/arte/iconos/banners/*` — estilo cartoon/trazo grueso que choca con `supervivientes.png` y `brigada/rostros.png`.
 - `juego/arte/aldeas.png`, `aldeas-atlas.png`, `aldeas-libre.png` — paleta naranja/dorada supersaturada frente a la atmósfera nocturna/crepuscular del resto del juego.
 - `pruebas/arte/f03_peloton.png` — buena factura técnica, pero los 6 personajes no coinciden con el diseño canónico de `supervivientes.png`.
-- Suelo provisional de zona 2 (Piedralba) en `pruebas/c20_pinar_terreno.gd` y persiana provisional dibujada por código en `pruebas/c20_pinar_campamento.gd`.
+- Persiana de la victoria de El Pinar dibujada por código. Piedralba ya usa su propio suelo.
 
 ---
 
@@ -91,8 +91,9 @@ El asentamiento permanente conserva cabaña, hoguera y terreno mientras crece. L
 
 ## 5. Inventario visual y siguientes entregas
 
-- **Campo abierto.** Los ocho mapas previos y los cuatro entregados en [el lote de Nano Banana](taller/lote_arte_nb/README_LOTE_NB.md) cubren los doce escenarios. C20.10 enlaza El Pinar, Piedralba, Las Eras, San Román y Valle Verde. La pestaña Ruta presenta los doce horizontes y marca las siete zonas futuras, incluidas las vistas de Río Claro, Costa Norte, Nueva Aurora y Ciudad Central del taller.
+- **Seguimiento.** [Imágenes pendientes y usos provisionales](ARTE_PENDIENTE.md) es la lista de encargos. Documentar cada sustitución temporal con `[PLACEHOLDER]` en la lista y un comentario con su ID en el código. Si falta arte, esperar a la ilustración dedicada.
+- **Campo abierto.** Los ocho mapas previos y los cuatro entregados en [el lote de Nano Banana](taller/lote_arte_nb/README_LOTE_NB.md) cubren los doce escenarios. C20.11 enlaza El Pinar, Piedralba, Las Eras, San Román, Valle Verde y Puerto Viejo. La pestaña Ruta presenta los doce horizontes y marca las seis zonas futuras.
 - **Campamento y convoy.** El refugio limpio y los cuatro fondos de `taller/lote_arte_nb/campamento_eras/` se usan en el prototipo. C20.9 sustituye el calendario acelerado de C20.8 por hitos en 3, 6, 9 y 12 para cuentas nuevas, respetando la apariencia previa de perfiles v2. Mantener el anclaje de la hoguera, los escuderos y los operarios de mantenimiento. Chasis I–IV depende de las tres piezas del vehículo y la torreta refleja la mejora de armamento.
 - **Minijefes.** San Román usa el Carnicero existente. El Escudero y el Carnicero se suman a las cuatro hojas nuevas revisadas en [la lámina del lote](taller/lote_arte_nb/resumen_lote_nb.png). C20.10 usa la hoja nueva del Acechador en Valle Verde y los retratos del Escudero, el Carnicero y el Acechador en la interfaz. Las cuatro hojas nuevas aún no sustituyen las de producción. El Gigante de Las Eras sigue compartiendo el arte del Coloso.
 - **Contratos.** [Comparativa de los seis retratos](taller/lote_arte_nb/resumen_reemplazos_v08.png). En C20.10 las seis tarjetas de Clases usan los contratos del taller, revisados a 800 × 450 y 1280 × 720. La barra de reclutamiento conserva los bustos de supervivientes. La campaña principal mantiene su propio atlas.
-- **Pendientes.** Seis banners de clase y tres de especialidad, ilustración específica de la botica de San Román y de la mina sellada de Valle Verde, y hoja propia del Gigante. Los retoques de VFX y raíles de Valle Verde son opcionales. Revisar `aldeas.png` y `f03_peloton.png` si se mantienen en uso.
+- **Puerto Viejo.** El Incendiario utiliza su arte regional. El muelle recuperado se indica en el parte de Operaciones mientras se prepara la ilustración del almacén.

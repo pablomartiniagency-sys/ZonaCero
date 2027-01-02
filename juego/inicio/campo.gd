@@ -6,6 +6,7 @@ const Eq=preload("res://datos/equipo.gd")
 const Arma=preload("res://simulacion/armamento.gd")
 const Sim=preload("res://simulacion/galeria.gd")
 const Actor=preload("res://vista/especialistas.gd")
+# [PLACEHOLDER] A01 · Fondo del frente antiguo. Ver ARTE_PENDIENTE.md.
 const Fondo=preload("res://arte/aldeas.png")
 const T=preload("res://fuentes/jersey-10-400.ttf")
 const M=preload("res://fuentes/ibm-plex-mono-600.ttf")

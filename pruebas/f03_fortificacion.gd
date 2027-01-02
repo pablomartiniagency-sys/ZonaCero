@@ -40,6 +40,7 @@ func cargar() -> bool:
 	# Los PNG del prototipo quedan fuera de la importación de la campaña.
 	fortines = _atlas("f03_fortines")
 	torretas = _atlas("f03_torretas")
+	# [PLACEHOLDER] F01 · Pelotón exclusivo de la prueba antigua. Ver ARTE_PENDIENTE.md.
 	peloton = _atlas("f03_peloton")
 	halo.width = 96
 	halo.height = 96

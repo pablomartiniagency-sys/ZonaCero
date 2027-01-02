@@ -9,6 +9,7 @@ const ICONOS_HAB_CLASES := "res://arte/iconos/habilidades_clases_iconos.png"
 const GALONES := "res://arte/iconos/galones.png"
 const RELIQUIAS := "res://arte/iconos/reliquias.png"
 const COMPONENTE := "res://arte/iconos/componente.png"
+# [PLACEHOLDER] C01 · Sustitución disponible en el taller. Ver ARTE_PENDIENTE.md.
 const CONTRATOS := "res://arte/iconos/contratos.png"
 const HABILIDADES_CAT := "res://arte/iconos/habilidades_cat.png"
 const TALLER_FONDO := "res://arte/escenarios/taller.png"
@@ -55,12 +56,14 @@ const EVOLUCIONES := [
 ]
 
 const VIAJE_ATLAS := [
+	# [PLACEHOLDER] A02 · Revisar los dos estados de Aldeas juntos. Ver ARTE_PENDIENTE.md.
 	{"region": "Aldeas", "ruinas": "res://arte/aldeas-atlas.png", "libre": "res://arte/aldeas-libre.png", "filas": 6},
 	{"region": "Pueblos", "ruinas": "res://arte/escenarios/viaje/pueblos-atlas.png", "libre": "res://arte/escenarios/viaje/pueblos-libre.png", "filas": 6},
 	{"region": "Ciudades", "ruinas": "res://arte/escenarios/viaje/ciudades-atlas.png", "libre": "res://arte/escenarios/viaje/ciudades-libre.png", "filas": 6},
 	{"region": "Metrópolis", "ruinas": "res://arte/escenarios/viaje/metropolis-atlas.png", "libre": "res://arte/escenarios/viaje/metropolis-libre.png", "filas": 6},
 ]
 
+# [PLACEHOLDER] B01–B06 · Banners de clase. Ver ARTE_PENDIENTE.md.
 const BANNERS_EQUIPO := {
 	"voluntario": "res://arte/iconos/banners/equipo_voluntario.png",
 	"exploradora": "res://arte/iconos/banners/equipo_exploradora.png",
@@ -70,6 +73,7 @@ const BANNERS_EQUIPO := {
 	"comando": "res://arte/iconos/banners/equipo_comando.png",
 }
 
+# [PLACEHOLDER] B07–B09 · Banners de especialidad. Ver ARTE_PENDIENTE.md.
 const BANNERS_ESPEC := {
 	"rafaga": "res://arte/iconos/banners/espec_rafaga.png",
 	"perforante": "res://arte/iconos/banners/espec_perforante.png",
