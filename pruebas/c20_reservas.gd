@@ -11,7 +11,7 @@ const COSTES := {"ejercito":[1,2,2,3], "artilleria":[1,2,2,3], "aserradero":[0,1
 	"aguante":COSTES_VETERANOS, "guardia":COSTES_VETERANOS}
 const COSTES_CONVOY := {"motor":1, "blindaje":1, "capacidad":2, "arma":2}
 const MAX_ZONAS := 12
-const ZONAS_RUTA := 5
+const ZONAS_RUTA := 6
 const VERSION := 4
 
 var _cuenta := Economia.Premios.new()

@@ -1,14 +1,17 @@
 extends "res://../pruebas/f03_apoyo.gd"
-## De El Pinar a Valle Verde · Campo abierto a 60 pasos por segundo.
+## De El Pinar a Puerto Viejo · Campo abierto a 60 pasos por segundo.
 ## Conserva el formato de dibujo del Bastión. Los índices nunca se reciclan.
-const MAX_TOTAL := 301
+const MAX_TOTAL := 501
+const TOTALES := [0,181,181,181,251,301,MAX_TOTAL]
+const INCENDIARIO := preload("res://datos/campana_mundial.gd").ZONAS[5].lider
+const PUERTO := preload("res://../pruebas/c211_puestos.gd").PUERTO
 # Se reservan los máximos una vez. Cada zona expone sus límites efectivos.
 var TOTAL: int:
-	get: return MAX_TOTAL if zona==5 else (251 if zona==4 else 181)
+	get: return TOTALES[zona]
 var JEFE: int:
 	get: return TOTAL-1
 var LIMITE: int:
-	get: return 10 if zona>=4 else 7
+	get: return 20 if zona==6 else (10 if zona>=4 else 7)
 const HABILIDADES := ["+12 PV","+12 % rápidos","+12 % cerca","Carga −2 pasos","+12 % líder","+8 % área"]
 var pasivas := true # Desactivable para reproducir los laboratorios anteriores.
 var _especializacion := 0
@@ -17,9 +20,13 @@ const NOMBRES_CLASE := preload("res://datos/clases.gd").NOMBRES
 # Nombres únicos en una expedición, incluso si mueren todos salvo uno en cada traslado.
 const NOMBRES := [
 	["Luis","Raúl","Juan","Dani","Pablo","Iker","Jorge","Óscar","Álex","Hugo","Rubén",
-	"Diego","David","Leo","Bruno","Mario","Iván","Nico","Jaime","Manu","Toni","Rafa","Santi","Lucas","Félix","Isma","Saúl","Max"],
+	"Diego","David","Leo","Bruno","Mario","Iván","Nico","Jaime","Manu","Toni","Rafa","Santi","Lucas","Félix","Isma","Saúl","Max",
+	"Marco","Luca","Teo","Nil","Paco","Iñaki","Aitor","Noel","José","Adri","César","Ángel","Quim","Joel","Unai","Sergi","Abel","Loren","Gabi",
+	"Roi","Beto","Martí","Saíd","Adán","Ander","Gael","Pau","Omar"],
 	["Lola","Luz","Lía","Sara","Marta","Inés","Vera","Celia","Elena","Pilar","Rocío",
-	"Rosa","Ana","Clara","Alba","Julia","Maite","Nuria","Eva","Iris","Lina","Mía","Lara","Carol","Diana","Irene","Olga","Zoe"]
+	"Rosa","Ana","Clara","Alba","Julia","Maite","Nuria","Eva","Iris","Lina","Mía","Lara","Carol","Diana","Irene","Olga","Zoe",
+	"Noa","Laura","Ali","Vega","Ruth","Sol","Elisa","Gala","Mara","Carla","Mila","María","Isa","Luisa","Alma","Sonia","Dora","Rita","Aída",
+	"Mar","Lidia","Olaya","Helga","Lucía","Aura","Elsa","Dana","Vio"]
 ]
 # El Voluntario conserva el coste creciente de C20.3. C20.8 prueba la
 # Francotiradora a 85 y el Comando a 110 frente a la tarifa de C20.7.
@@ -33,6 +40,7 @@ const PUESTOS := [
 const CANTIDADES := [30, 38, 48, 64]
 const HORDAS_PUEBLO := [42, 54, 68, 86]
 const HORDAS_VALLE := [52, 66, 82, 100]
+const HORDAS_PUERTO := [85,110,135,170]
 var _cantidades := CANTIDADES
 const INICIOS := [0, 810, 1640, 2530]
 const VENTANAS := [610, 645, 700, 810]
@@ -108,6 +116,11 @@ var sprint := false
 var _tramo := -1
 var retirada := Vector2.ZERO
 var _primer_flanco := -1
+var fase_jefe := 0
+var ataque_jefe := ""
+var objetivo_doble := Vector2.ZERO
+var escolta_inicial := -1
+var _siguiente_fuego := 0
 
 var oro := 36
 var nivel := 1
@@ -142,7 +155,7 @@ func _init() -> void:
 
 func iniciar(semilla: int) -> void:
 	_siguiente_id=1
-	_inicio_nombres=posmod(semilla,NOMBRES[0].size())
+	_inicio_nombres=posmod(semilla,28)
 	_precio_escudero = PRECIOS_DEFENSA[3]
 	_pv_escudo = PV_ESCUDO
 	_factor_frenado = .75
@@ -162,7 +175,7 @@ func piedralba(semilla: int) -> bool:
 	return zona==1 and continuar(semilla)
 
 func continuar(semilla: int) -> bool:
-	if zona>=5 or not fin or not victoria or aliados<=0: return false
+	if zona>=6 or not fin or not victoria or aliados<=0: return false
 	var equipo := PackedInt32Array()
 	var ids := PackedInt32Array()
 	var experiencia := PackedInt32Array()
@@ -190,7 +203,9 @@ func rango(d:int) -> int:
 
 func nombre_soldado(d:int) -> String:
 	var lista: Array = NOMBRES[1 if clases[d] in [1,4] else 0]
-	return lista[(_inicio_nombres + identidad[d] - 1) % lista.size()]
+	var k:=identidad[d]-1
+	# Conservar el primer ciclo de 28 nombres de C20.10.
+	return lista[(_inicio_nombres+k)%28 if k<28 else k]
 
 func _veterano(d:int) -> bool:
 	return pasivas and xp[d]>=2
@@ -248,8 +263,14 @@ func aplicar_mejoras(ejercito: int, artilleria: int, aserradero: int) -> void:
 
 func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: int) -> void:
 	zona = destino_zona
-	vida_jefe_max = [0,8400,15500,19100,26500,32000][zona]
+	vida_jefe_max = [0,8400,15500,19100,26500,32000,59500][zona]
 	_cantidades = HORDAS_VALLE if zona==5 else (HORDAS_PUEBLO if zona==4 else CANTIDADES)
+	if zona==6: _cantidades=HORDAS_PUERTO
+	fase_jefe=0
+	ataque_jefe=""
+	objetivo_doble=Vector2.ZERO
+	escolta_inicial=-1
+	_siguiente_fuego=0
 	_especializacion=0
 	_logistica=0
 	oro_convoy=0
@@ -344,6 +365,7 @@ func _preparar(semilla: int, destino_zona: int, saldo: int, vivos: int, torre: i
 					pv += 80 + fase*12
 					if n%3==0: rapidez*=1.1
 				if zona>=4: pv+=35+fase*8
+				if zona==6: pv+=70
 				# En el valle el último grupo de cada tercio acelera para
 				# alcanzar a los caminantes. No fija su altura ni su rumbo.
 				if zona==5 and (n*3 % cantidad) * 4 >= cantidad * 3:
@@ -361,7 +383,7 @@ func _desplegar(d: int) -> void:
 	bajas_zona.append(0)
 	bajas_acumuladas.append(0)
 	clases.append(super.arma_soldado(d))
-	puestos[d] = PUESTOS[d]
+	puestos[d] = PUERTO[d] if zona==6 else PUESTOS[d]
 	salud[d] = (120 if _aserradero >= 4 else 100)+5*_logistica
 	proximo[d] = paso + 6 + d
 	_relevo()
@@ -535,10 +557,11 @@ func _entradas() -> void:
 		vel[salidos] = Vector2(-ficha.rapidez, 0.)
 		vida[salidos] = ficha.pv
 		salidos += 1
-	if bajas == JEFE and salidos == JEFE:
+	if salidos == JEFE and (zona==6 or bajas == JEFE):
+		escolta_inicial=salidos-bajas
 		oleada = 5
 		jefe_activo = true
-		pos[JEFE] = Vector2(1740., 718.)
+		pos[JEFE] = Vector2(1580. if zona==6 else 1740., 718.)
 		ritmo[JEFE] = 181. if zona == 1 else 146.
 		vel[JEFE] = Vector2(-ritmo[JEFE], 0.)
 		vida[JEFE] = vida_jefe_max
@@ -606,17 +629,65 @@ func _embestir() -> bool:
 func _escala_paso(i: int) -> float:
 	return (_factor_frenado if paso <= lento_hasta[i] else 1.) / 60.
 
+func _incendiario() -> void:
+	# El líder se detiene dentro del alcance del pelotón. La escolta sigue
+	# marchando y luchando tanto durante los avisos como después de su muerte.
+	var pct := vida[JEFE]*100/vida_jefe_max
+	fase_jefe = 2 if pct<=32 else (1 if pct<=66 else 0)
+	if pos[JEFE].x>1030.:
+		pos[JEFE].x=maxf(1030.,pos[JEFE].x-ritmo[JEFE]*_escala_paso(JEFE))
+	else:
+		vel[JEFE]=Vector2.ZERO
+	if pos[JEFE].x>1250.: return
+	if cargando:
+		if paso-ataque[JEFE]<21: return
+		cargando=false
+		ataque_jefe=""
+		objetivo_doble=Vector2.ZERO
+	if _siguiente_fuego>=INCENDIARIO.ataques.size(): return
+	var fuego: Dictionary = INCENDIARIO.ataques[_siguiente_fuego]
+	if aviso_carga==0:
+		if pct>fuego.umbral: return
+		_tramo=ORDEN_ESCUDEROS[_siguiente_fuego]
+		ataque_jefe=fuego.nombre
+		objetivo_carga=estacas[_tramo]
+		if fuego.get("doble",false): objetivo_doble=estacas[19-_tramo]
+		aviso_carga=fuego.aviso
+		return
+	aviso_carga-=1
+	if aviso_carga>0: return
+	cargando=true
+	ataque[JEFE]=paso
+	_siguiente_fuego+=1
+	_quemar(_tramo,fuego.dano)
+	if objetivo_doble!=Vector2.ZERO: _quemar(19-_tramo,fuego.dano)
+
+func _quemar(j:int,fuerza:int) -> void:
+	impactos.append({"p":estacas[j],"paso":paso})
+	if muro[j]>0:
+		_golpear_tramo(j,15*fuerza)
+	else:
+		var d:=defensa[int(estacas[j].y/PASO)+1]
+		if d>=0:
+			salud[d]=maxi(0,salud[d]-2*fuerza)
+			if salud[d]==0:
+				aliados-=1
+				_relevo()
+
 func _marchar() -> void:
-	if jefe_activo:
+	if zona==6 and jefe_activo:
+		_incendiario()
+	elif jefe_activo:
 		if not sprint and vida[JEFE] * 100 <= vida_jefe_max * 35:
 			sprint = true
 			ritmo[JEFE] = 285. if zona == 1 else 225.
 		if _embestir(): return
 	# F03 siempre recorre 3000 plazas. Aquí solo hay que mover a los
 	# enemigos que han entrado, conservando el giro escalonado de F03.
-	for i in range(paso % 6, salidos, 6):
+	var caminantes := mini(salidos,JEFE) if zona==6 else salidos
+	for i in range(paso % 6, caminantes, 6):
 		if vida[i] > 0: _girar(i)
-	for i in salidos:
+	for i in caminantes:
 		if vida[i] <= 0: continue
 		var p := pos[i] + vel[i] * _escala_paso(i)
 		p.x = clampf(p.x, 25., 3420.)
@@ -696,6 +767,12 @@ func _herir(i: int, fuerza: int, arma: int, direccion: Vector2) -> void:
 			bajas_zona[_tirador] += 1
 			bajas_acumuladas[_tirador] += 1
 		oro += 30 if i == JEFE else 1
+		if i==JEFE:
+			jefe_activo=false
+			aviso_carga=0
+			cargando=false
+			ataque_jefe=""
+			objetivo_doble=Vector2.ZERO
 	elif i == JEFE:
 		vel[i] = velocidad
 

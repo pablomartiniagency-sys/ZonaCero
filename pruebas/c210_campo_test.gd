@@ -78,4 +78,4 @@ func _ruta() -> void:
 		if not c.victoria: return
 		comprobar(c.oro+piloto.gasto==oro+c.bonus+c.oro_madera+c.JEFE+30,"Caja al finalizar la zona")
 		piloto.campamento(r)
-	comprobar(r.liberadas==5 and not c.continuar(19031),"Cierre de Valle Verde")
+	comprobar(r.liberadas==5 and c.continuar(19031),"Valle Verde da paso al puerto")
